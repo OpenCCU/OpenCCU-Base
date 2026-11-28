@@ -943,6 +943,8 @@ jQuery.extend(true,langJSON, {
     "ruleConditionLblTimeDuringNight" : "at night",
     "ruleConditionLblTimeClock" : "o'clock",
     "ruleConditionLblTimeIteration" : "repetitions",
+    "ruleConditionLblTimeRandomOffset" : "randomly %B1",
+    "ruleConditionLblTimeRandomOffsetUnit" : "s",
     "ruleConditionLblNot" : "not",
 
     "ruleConditionSelectTriggerWhenUpdated" : "trigger when updated",
@@ -1003,6 +1005,8 @@ jQuery.extend(true,langJSON, {
     "timeModuleLblAstroNight" : "From sunset, shifted by",
     "timeModuleLblAstroNightTill" : "until sunrise or for",
     "timeModuleLblPointOfTime" : "Time",
+    "timeModuleLblRandomOffset" : "Deviate randomly: up to",
+    "timeModuleLblRandomOffsetUnit" : "seconds earlier or later",
 
     "timeModuleLblSerialPatternTitle" : "Serial pattern",
     "timeModuleLblSerialPatternOnce" : "Non-recurring",
@@ -1072,6 +1076,7 @@ jQuery.extend(true,langJSON, {
     "timeModuleAlertRangeStart" : "Please enter a valid time:  Time period - start",
     "timeModuleAlertRangeEnd" : "Please enter a valid time: Time period - end",
     "timeModuleAlertTimeBegin" : "Please enter a valid time: Point of time - start",
+    "timeModuleAlertRandomOffset" : "Please enter a whole number from 1 to 86400: Deviate randomly",
     "timeModuleAlertOnce" : "Please enter a valid date:  Serial pattern - once",
     "timeModuleAlertPeriodic" : "Please enter a valid number:  Serial pattern - time interval",
     "timeModuleAlertDaily" : "Please enter a valid number: Serial pattern - daily",

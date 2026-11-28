@@ -106,6 +106,12 @@
       <td></td>
       <td></td>
     </tr>
+    <!-- random offset of the time range or the point of time -->
+    <tr class="CLASS05107">
+      <td colspan="4">
+        <input id="tmRandom" type="checkbox" onclick="enableRandomOffset();" />${timeModuleLblRandomOffset}&nbsp;<input type="text" size="5" id="timerandom" />&nbsp;${timeModuleLblRandomOffsetUnit}
+      </td>
+    </tr>
     <tr><td colspan="4"><hr /></td></tr>
     
     <!-- Serienmuster -->
@@ -360,6 +366,16 @@
       alert(translateKey("timeModuleAlertTimeBegin"));
       return false;
     }
+    if( $("tmRandom").checked )
+    {
+      // maximum random offset: 1 to 86400 seconds
+      var iRandom = parseInt( $("timerandom").value, 10 );
+      if( !checkDigitsOnly( $("timerandom").value ) || isNaN( iRandom ) || ( iRandom < 1 ) || ( iRandom > 86400 ) )
+      {
+        alert(translateKey("timeModuleAlertRandomOffset"));
+        return false;
+      }
+    }
     if( $("ptOnce").checked )
     {
       if( !checkDate( $("onceDay").value) )
@@ -560,6 +576,8 @@
     tm.calcount = 0;
     tm.end      = "0";
     tm.sot      = "sotNone";
+    // (0: no random offset)
+    tm.random   = $("tmRandom").checked ? parseInt( $("timerandom").value, 10 ) : 0;
 
     if( $("tmRange").checked )
     {
@@ -951,6 +969,8 @@
     pb += "integer tmCalcount = " + tmJson.calcount + ";";
     pb += "string  tmEnd = '" + tmJson.end + "';";
     pb += "integer tmSot = " + tmJson.sot + ";";
+    if( isNaN( tmJson.random ) ) tmJson.random = 0;
+    pb += "integer tmRandom = " + tmJson.random + ";";
     
     var opts =
     {
@@ -1003,6 +1023,10 @@
     return hours + ":" + mins + ":" + addLeadingZero( secTotal % 60 );
   };
   
+  enableRandomOffset = function() {
+    $("timerandom").disabled = !$("tmRandom").checked;
+  };
+
   disableRangeControls = function(bDisabled) {
     $("tsRange").disabled = bDisabled;
     $("rangestart").disabled = bDisabled;
@@ -1021,6 +1045,7 @@
   };
 
   disableRangeControls(false);
+  enableRandomOffset();
   <% 
   if (system.IsVar("tmId") && (system.GetVar("tmId") != 0)) {
     object tmObj = dom.GetObject(system.GetVar("tmId"));
@@ -1231,6 +1256,13 @@
           WriteLine("$('tmEndN').checked = true;");
           WriteLine("$('tmEndNTxt').value = '"#iCalCount#"';");
         }
+      }
+
+      if (tmObj.CalRandomOffset() > 0)
+      {
+        WriteLine("$('tmRandom').checked = true;");
+        WriteLine("$('timerandom').value = '"#tmObj.CalRandomOffset()#"';");
+        WriteLine("enableRandomOffset();");
       }
       
     }

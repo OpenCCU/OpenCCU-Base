@@ -1101,6 +1101,13 @@ function ::saveTimeModule()
 
     if( tmObj.SunOffsetType() != sotNone ) { tmObj.TimeSeconds( system.GetVar("tmTime") ); }
 
+    if( system.IsVar("tmRandom") )
+    {
+      sCI=sCI#"Try to set CalRandomOffset to ["#system.GetVar("tmRandom")#"] ";
+      tmObj.CalRandomOffset( system.GetVar("tmRandom") );
+      if( tmObj.CalRandomOffset() == system.GetVar("tmRandom") ) { sCI=sCI#"OK, "; } else { sCI=sCI#"FAILED, "; }
+    }
+
     Write( 'dlgResult = '#tmObj.ID()#';' );
     Write( 'PopupClose();' );
   }
@@ -1179,6 +1186,10 @@ function ::TmToString() {
       sTm = sTm # " ${ruleConditionLblTimeClock} ";
     }
     
+    if (tm.CalRandomOffset() > 0) {
+      sTm = sTm # "${ruleConditionLblTimeRandomOffset}" # tm.CalRandomOffset() # " ${ruleConditionLblTimeRandomOffsetUnit} ";
+    }
+
     integer iCalRepCount = tm.CalRepetitionCount();
     !sTm = sTm # "beginnend am ";
     sTm = sTm # "${ruleConditionLblTimeStartAt} ";
