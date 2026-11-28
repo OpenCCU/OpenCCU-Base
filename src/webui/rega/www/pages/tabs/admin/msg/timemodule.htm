@@ -211,7 +211,7 @@
       var sTmp = $("ovH")[$("ovH").selectedIndex].innerHTML + ":" + $("ovM")[$("ovM").selectedIndex].innerHTML;
       // (keeps the seconds of the time)
       var arOld = $(lastTransTo).value.split(':');
-      var sSec = ( ( arOld.length == 3 ) && checkSeconds( arOld[2] ) ) ? addLeadingZero( parseInt( arOld[2], 10 ) ) : "00";
+      var sSec = ( ( arOld.length == 3 ) && /^[0-9]{1,2}$/.test( arOld[2] ) && checkSeconds( arOld[2] ) ) ? addLeadingZero( parseInt( arOld[2], 10 ) ) : "00";
       $(lastTransTo).value = sTmp + ":" + sSec;
     }
     hide("hmOverlay");
@@ -326,7 +326,8 @@
     var arTmp = val.split(':');
     if( ( arTmp.length < 2 ) || ( arTmp.length > 3 ) ) return false;
     if( !checkTime( arTmp[0] + ":" + arTmp[1] ) ) return false;
-    return ( arTmp.length == 2 ) || checkSeconds( arTmp[2] );
+    // (the seconds with 1 or 2 digits, checkSeconds() also accepts an empty string)
+    return ( arTmp.length == 2 ) || ( /^[0-9]{1,2}$/.test( arTmp[2] ) && checkSeconds( arTmp[2] ) );
   };
 
   // time of the day of a time of the time module ("2007-01-01 HH:MM:SS") as HH:MM:SS
