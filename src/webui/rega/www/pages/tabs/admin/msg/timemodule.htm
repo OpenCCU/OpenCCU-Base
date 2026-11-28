@@ -72,10 +72,10 @@
       </td>
       <td>
         <input type="radio" name="timespan" id="tsRange" />
-        ${timeModuleLblStart} <input type="text" size="5" id="rangestart" />&nbsp;<input id="btnRangeStart" type="button" value="v" onclick="showHMOverlay(id, 'rangestart');"/>
+        ${timeModuleLblStart} <input type="text" size="6" id="rangestart" />&nbsp;<input id="btnRangeStart" type="button" value="v" onclick="showHMOverlay(id, 'rangestart');"/>
       </td>
       <td>
-        ${timeModuleLblEnd} <input type="text" size="5" id="rangeend" />&nbsp;<input id="btnRangeEnd" type="button" value="v" onclick="showHMOverlay(id, 'rangeend');"/>
+        ${timeModuleLblEnd} <input type="text" size="6" id="rangeend" />&nbsp;<input id="btnRangeEnd" type="button" value="v" onclick="showHMOverlay(id, 'rangeend');"/>
       </td>
       <td>
         <!-- Dauer:
@@ -101,7 +101,7 @@
         <input id="tmPoint" type="radio" name="timerange" onclick="disableRangeControls(true);" />${timeModuleLblPointOfTime}
       </td>
       <td>
-        <input type="text" size="5" id="timebegin" />&nbsp;<input id="btntimebegin" type="button" value="v" onclick="showHMOverlay(id, 'timebegin');"/>
+        <input type="text" size="6" id="timebegin" />&nbsp;<input id="btntimebegin" type="button" value="v" onclick="showHMOverlay(id, 'timebegin');"/>
       </td>
       <td></td>
       <td></td>
@@ -181,8 +181,8 @@
   var mins = d.getMinutes();
   if (mins < 10) 
     mins = "0" + mins;
-  $("rangestart").value = hours + ":" + mins;
-  $("timebegin").value = hours + ":" + mins;
+  $("rangestart").value = hours + ":" + mins + ":00";
+  $("timebegin").value = hours + ":" + mins + ":00";
   d.setMinutes(d.getMinutes() + 30);
   var hours =  d.getHours();
   if (hours < 10) 
@@ -190,7 +190,7 @@
   var mins = d.getMinutes();
   if (mins < 10) 
     mins = "0" + mins;
-  $("rangeend").value = hours + ":" + mins;
+  $("rangeend").value = hours + ":" + mins + ":00";
 
   var lastTransTo = "";
   showHMOverlay = function(id, transferToId) {
@@ -209,7 +209,10 @@
   useOverlayValues = function() {
     if (lastTransTo != "") {
       var sTmp = $("ovH")[$("ovH").selectedIndex].innerHTML + ":" + $("ovM")[$("ovM").selectedIndex].innerHTML;
-      $(lastTransTo).value = sTmp;
+      // (keeps the seconds of the time)
+      var arOld = $(lastTransTo).value.split(':');
+      var sSec = ( ( arOld.length == 3 ) && checkSeconds( arOld[2] ) ) ? addLeadingZero( parseInt( arOld[2], 10 ) ) : "00";
+      $(lastTransTo).value = sTmp + ":" + sSec;
     }
     hide("hmOverlay");
   };
@@ -317,21 +320,40 @@
     $("patternStuff").innerHTML = s;
   };
   
+  // time of the day: HH:MM:SS (or HH:MM)
+  checkTimeOfDay = function(val)
+  {
+    var arTmp = val.split(':');
+    if( ( arTmp.length < 2 ) || ( arTmp.length > 3 ) ) return false;
+    if( !checkTime( arTmp[0] + ":" + arTmp[1] ) ) return false;
+    return ( arTmp.length == 2 ) || checkSeconds( arTmp[2] );
+  };
+
+  // time of the day of a time of the time module ("2007-01-01 HH:MM:SS") as HH:MM:SS
+  formatDomTime = function(domTime)
+  {
+    if( domTime.length === 0 ) { return ""; }
+    var arTmp = domTime.split(' ');
+    arTmp = arTmp[arTmp.length - 1].split(':');
+    var sSec = ( arTmp.length > 2 ) ? arTmp[2] : "00";
+    return arTmp[0] + ":" + arTmp[1] + ":" + sSec;
+  };
+
   checkInputs = function()
   {
-    if( !checkTime( $("rangestart").value ) )
+    if( !checkTimeOfDay( $("rangestart").value ) )
     {
       //alert("Bitte geben Sie eine gültige Zeit ein: Zeitbereich Beginn");
       alert(translateKey("timeModuleAlertRangeStart"));
       return false;
     }
-    if( !checkTime( $("rangeend").value ) )
+    if( !checkTimeOfDay( $("rangeend").value ) )
     {
       //alert("Bitte geben Sie eine gültige Zeit ein: Zeitbereich Ende");
       alert(translateKey("timeModuleAlertRangeEnd"));
       return false;
     }
-    if( !checkTime( $("timebegin").value ) )
+    if( !checkTimeOfDay( $("timebegin").value ) )
     {
       //alert("Bitte geben Sie eine gültige Zeit ein: Zeitpunkt Beginn");
       alert(translateKey("timeModuleAlertTimeBegin"));
@@ -577,7 +599,7 @@
         
         conInfo( "Timemodule: START = "+sHours+":"+sMinutes+":"+sSeconds );
         
-        var secStart = (iHours * 60 * 60) + (iMinutes * 60);
+        var secStart = (iHours * 60 * 60) + (iMinutes * 60) + iSeconds;
         
         tmp = $("rangeend").value;
         var arEnd = tmp.split(':');
@@ -611,7 +633,7 @@
         var sSeconds = addLeadingZero(iSeconds);
         conInfo( "Timemodule: END = "+sHours+":"+sMinutes+":"+sSeconds );
 
-        var secEnd = (iHours * 60 * 60) + (iMinutes * 60);
+        var secEnd = (iHours * 60 * 60) + (iMinutes * 60) + iSeconds;
         
         if( secEnd < secStart )
         {
@@ -963,7 +985,8 @@
     arTmp = arTmp[1].split(':');
     var iSec1 = parseInt( arTmp[0], 10 ) * 3600;
     var iSec2 = parseInt( arTmp[1], 10 ) * 60;
-    var secTotal = (iSec1+iSec2+secCount)%86400;
+    var iSec3 = ( arTmp.length > 2 ) ? parseInt( arTmp[2], 10 ) : 0;
+    var secTotal = (iSec1+iSec2+iSec3+secCount)%86400;
     var ifHours = Math.floor( secTotal / 3600 );
     var hours = parseInt( ifHours, 10 );
     if( hours < 10 )
@@ -976,7 +999,7 @@
     {
       mins = "0" + mins;
     }
-    return hours + ":" + mins;
+    return hours + ":" + mins + ":" + addLeadingZero( secTotal % 60 );
   };
   
   disableRangeControls = function(bDisabled) {
@@ -1008,12 +1031,12 @@
         else {
           if (tmObj.CalDuration() != 0) {
             WriteLine("$('tmRange').checked = true;");
-            WriteLine("$('rangestart').value = convertDomTime('"#tmObj.Time()#"');");
+            WriteLine("$('rangestart').value = formatDomTime('"#tmObj.Time()#"');");
             WriteLine("$('rangeend').value = calcEndTime('"#tmObj.Time()#"', "#tmObj.CalDuration()#");");
           }
           else {
             WriteLine("$('tmPoint').checked = true;");
-            WriteLine("$('timebegin').value = convertDomTime('"#tmObj.Time()#"');");
+            WriteLine("$('timebegin').value = formatDomTime('"#tmObj.Time()#"');");
             WriteLine("disableRangeControls(true);");
           }
         }

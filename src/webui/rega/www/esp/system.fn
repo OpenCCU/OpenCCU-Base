@@ -1132,6 +1132,9 @@ function ::TmToString() {
     !if (tm.TimerType() == ttCalYearly)  {sTm = sTm # "Jährlich ";}
     if (tm.TimerType() == ttCalYearly)  {sTm = sTm # "${ruleConditionLblTimeYearly} ";}
 
+    ! (the times with the seconds if not 0)
+    string sTimeFormat = "%H:%M";
+    if (((tm.TimeSeconds() % 60) != 0) || ((tm.CalDuration() % 60) != 0)) { sTimeFormat = "%H:%M:%S"; }
     if (tm.SunOffsetType() == sotNone) 
     {
       if ((tm.TimeSeconds() == 0) && (tm.CalDuration() == 0)) 
@@ -1153,7 +1156,7 @@ function ::TmToString() {
         }
         string s = tm.Time();
         !sTm = sTm # s.Format("%H:%M") # " Uhr ";
-        sTm = sTm # s.Format("%H:%M") # " ${ruleConditionLblTimeClock} ";
+        sTm = sTm # s.Format(sTimeFormat) # " ${ruleConditionLblTimeClock} ";
       }
     }
     elseif ((tm.SunOffsetType() == sotSunrise) ||
@@ -1172,7 +1175,7 @@ function ::TmToString() {
     }
     if ((tm.SunOffsetType() == sotNone) && (tm.CalDuration() != 0)) {
       sTm = sTm # "${lblTo} ";
-      sTm = sTm # (tm.TimeSeconds() + tm.CalDuration()).ToTime().Format("%H:%M");
+      sTm = sTm # (tm.TimeSeconds() + tm.CalDuration()).ToTime().Format(sTimeFormat);
       sTm = sTm # " ${ruleConditionLblTimeClock} ";
     }
     
