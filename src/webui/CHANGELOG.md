@@ -16,7 +16,8 @@ is published.
   of up to the given seconds, e.g. for a presence simulation or to spread
   time modules triggering at the same time. The description of a time
   module in the programs shows it ("randomly ±900 s").
-  (fixes [#1283](https://github.com/OpenCCU/OpenCCU/issues/1283), @jens-maus)
+  ([#433](https://github.com/OpenCCU/OpenCCU-Base/pull/433), fixes
+  [#1283](https://github.com/OpenCCU/OpenCCU/issues/1283), @jens-maus)
 * the time module dialog shows and takes the times of the day with seconds
   (hh:mm:ss, hh:mm is still accepted), e.g. to spread time modules which
   would all trigger at the same full minute: the begin and the end of a time
