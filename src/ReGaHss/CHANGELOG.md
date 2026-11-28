@@ -11,6 +11,24 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0274 (2026-11-28)
+
+* the random offset of the time modules (`tm.CalRandomOffset(seconds)`)
+  now also moves the time ranges: each range is moved as a whole, its
+  begin and its end by the same random offset between -seconds and
+  +seconds, and the conditions of the programs check the moved range. This
+  also applies to the full-day ranges and the ranges from sunrise or sunset,
+  whose begins and ends were moved independently of each other before, and
+  to periodic time modules limited to a time range of the day.
+  (cf. [OpenCCU/OpenCCU#1283](https://github.com/OpenCCU/OpenCCU/issues/1283))
+* the random offsets of a time module (`tm.CalRandomOffset(seconds)`) also
+  depend on a random value of the time module, created when its random
+  offset is set the first time and saved with it, so that they differ
+  between systems and cannot be computed in advance from the time module.
+  A time module whose random offset was set with R1.00.0388.0273 gets it
+  when its random offset is set again.
+  (cf. [OpenCCU/OpenCCU#1283](https://github.com/OpenCCU/OpenCCU/issues/1283))
+
 ## R1.00.0388.0273 (2026-11-27)
 
 * add a random offset to the time modules: `tm.CalRandomOffset(seconds)`
