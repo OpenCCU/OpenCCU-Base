@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* the time module dialog shows and takes the times of the day with seconds
+  (hh:mm:ss, hh:mm is still accepted), e.g. to spread time modules which
+  would all trigger at the same full minute: the begin and the end of a time
+  range and the point of time. The intervals of a periodic time module start at the
+  begin of its time range, so they can be moved by seconds that way. The
+  time picker keeps the seconds, the duration of a time range includes them
+  and the description of a time module in the programs shows them if they
+  are not 0.
+  ([#432](https://github.com/OpenCCU/OpenCCU-Base/pull/432), fixes
+  [#4810](https://github.com/OpenCCU/OpenCCU/issues/4810), @jens-maus)
 * moving a dialog by its title bar no longer leaves a mouse listener behind
   on the page, which kept closed dialogs in memory until the page was
   reloaded.
