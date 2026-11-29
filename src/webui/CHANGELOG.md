@@ -14,8 +14,9 @@ is published.
   and the entries of a favorite list while it is edited and not sorted by a
   column) and next to the arrows of each system variable in the user account
   dialog. The new order is saved at once, as with the arrows; the arrows
-  stay. (replaces [#372](https://github.com/OpenCCU/OpenCCU-Base/pull/372)
-  and [#396](https://github.com/OpenCCU/OpenCCU-Base/pull/396),
+  stay. ([#435](https://github.com/OpenCCU/OpenCCU-Base/pull/435), replaces
+  [#372](https://github.com/OpenCCU/OpenCCU-Base/pull/372) and
+  [#396](https://github.com/OpenCCU/OpenCCU-Base/pull/396),
   @unbox-digital-print)
 * the time module dialog sets the random offset of a time module (ReGaHss
   R1.00.0388.0274 or newer): "Deviate randomly: up to ... seconds earlier
