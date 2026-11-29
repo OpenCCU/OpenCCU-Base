@@ -9,6 +9,17 @@ is published.
 
 ## Unreleased
 
+* the time ranges from sunrise or sunset in the time module dialog can also
+  end moved by an offset (ReGaHss R1.00.0388.0275 or newer): "until sunset
+  (sunrise), shifted by ... min", e.g. from 30 minutes before sunset until
+  30 minutes after sunrise. Before, the end was the sunset (sunrise) or the
+  begin plus a duration. The offsets are whole minutes from -720 to 720,
+  the end has either an offset or a duration. The description of a time
+  module in the programs shows the offsets or the duration of a time range
+  from sunrise or sunset, e.g. "at night (sunset -30 min to sunrise +30
+  min)", and the dialog no longer shows a duration of 0.
+  ([#438](https://github.com/OpenCCU/OpenCCU-Base/pull/438), fixes
+  [#1245](https://github.com/OpenCCU/OpenCCU/issues/1245), @jens-maus)
 * the time module dialog enables an input field only while its option is
   selected, like the random offset: the begin and the end of a time range,
   the offsets and durations of the time ranges from sunrise and sunset, the
