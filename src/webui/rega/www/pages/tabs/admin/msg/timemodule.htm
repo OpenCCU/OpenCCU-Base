@@ -91,8 +91,10 @@
     <td></td>
     <td colspan="3">
       <input type="radio" name="timespan" id="tsDay" onclick="tmUpdateControls();" />${timeModuleLblAllDay}<br />
-      <input type="radio" name="timespan" id="tsDaytime" onclick="tmUpdateControls();" />${timeModuleLblAstroDay}&nbsp;<input type="text" id="tsDaytimeOffset" size="3" />&nbsp;min,&nbsp;${timeModuleLblAstroDayTill}&nbsp;<input type="text" id="tsDaytimeDuration" size="3" />&nbsp;min<br />
-      <input type="radio" name="timespan" id="tsNighttime" onclick="tmUpdateControls();" />${timeModuleLblAstroNight}&nbsp;<input type="text" id="tsNighttimeOffset" size="3" />&nbsp;min,&nbsp;${timeModuleLblAstroNightTill}&nbsp;<input type="text" id="tsNighttimeDuration" size="3" />&nbsp;min
+      <input type="radio" name="timespan" id="tsDaytime" onclick="tmUpdateControls();" />${timeModuleLblAstroDay}&nbsp;<input type="text" id="tsDaytimeOffset" size="3" />&nbsp;min,<br />
+      <span style="padding-left:22px;">${timeModuleLblAstroDayTillShifted}&nbsp;<input type="text" id="tsDaytimeEndOffset" size="3" />&nbsp;min,&nbsp;${timeModuleLblAstroOrFor}&nbsp;<input type="text" id="tsDaytimeDuration" size="3" />&nbsp;min</span><br />
+      <input type="radio" name="timespan" id="tsNighttime" onclick="tmUpdateControls();" />${timeModuleLblAstroNight}&nbsp;<input type="text" id="tsNighttimeOffset" size="3" />&nbsp;min,<br />
+      <span style="padding-left:22px;">${timeModuleLblAstroNightTillShifted}&nbsp;<input type="text" id="tsNighttimeEndOffset" size="3" />&nbsp;min,&nbsp;${timeModuleLblAstroOrFor}&nbsp;<input type="text" id="tsNighttimeDuration" size="3" />&nbsp;min</span>
     </td>
     </tr>
     
@@ -244,8 +246,8 @@
     var bRange = tmIsChecked("tmRange");
     tmSetDisabled(["tsRange", "tsDay", "tsDaytime", "tsNighttime"], !bRange);
     tmSetDisabled(["rangestart", "btnRangeStart", "rangeend", "btnRangeEnd"], !(bRange && tmIsChecked("tsRange")));
-    tmSetDisabled(["tsDaytimeOffset", "tsDaytimeDuration"], !(bRange && tmIsChecked("tsDaytime")));
-    tmSetDisabled(["tsNighttimeOffset", "tsNighttimeDuration"], !(bRange && tmIsChecked("tsNighttime")));
+    tmSetDisabled(["tsDaytimeOffset", "tsDaytimeEndOffset", "tsDaytimeDuration"], !(bRange && tmIsChecked("tsDaytime")));
+    tmSetDisabled(["tsNighttimeOffset", "tsNighttimeEndOffset", "tsNighttimeDuration"], !(bRange && tmIsChecked("tsNighttime")));
     tmSetDisabled(["timebegin", "btntimebegin"], !tmIsChecked("tmPoint"));
     tmSetDisabled(["timerandom"], !tmIsChecked("tmRandom"));
 
@@ -380,6 +382,13 @@
     return arTmp[0] + ":" + arTmp[1] + ":" + sSec;
   };
 
+  // offset of a time range from sunrise or sunset in minutes: empty or -720 to 720
+  checkAstroOffset = function(val)
+  {
+    if( val === "" ) return true;
+    return /^-?[0-9]+$/.test( val ) && ( Math.abs( parseInt( val, 10 ) ) <= 720 );
+  };
+
   checkInputs = function()
   {
     if( !checkTimeOfDay( $("rangestart").value ) )
@@ -407,6 +416,24 @@
       if( !checkDigitsOnly( $("timerandom").value ) || isNaN( iRandom ) || ( iRandom < 1 ) || ( iRandom > 86400 ) )
       {
         alert(translateKey("timeModuleAlertRandomOffset"));
+        return false;
+      }
+    }
+    if( $("tmRange").checked && ( $("tsDaytime").checked || $("tsNighttime").checked ) )
+    {
+      // offsets of a time range from sunrise or sunset: -720 to 720 minutes,
+      // the offset of the end only without duration
+      var sAstro = $("tsDaytime").checked ? "tsDaytime" : "tsNighttime";
+      if( !checkAstroOffset( $(sAstro + "Offset").value ) || !checkAstroOffset( $(sAstro + "EndOffset").value ) )
+      {
+        alert(translateKey("timeModuleAlertAstroOffset"));
+        return false;
+      }
+      var iEndOffset = parseInt( $(sAstro + "EndOffset").value, 10 );
+      var iDuration = parseInt( $(sAstro + "Duration").value, 10 );
+      if( !isNaN( iEndOffset ) && ( iEndOffset != 0 ) && !isNaN( iDuration ) && ( iDuration > 0 ) )
+      {
+        alert(translateKey("timeModuleAlertAstroEndOffsetDuration"));
         return false;
       }
     }
@@ -612,6 +639,8 @@
     tm.sot      = "sotNone";
     // (0: no random offset)
     tm.random   = $("tmRandom").checked ? parseInt( $("timerandom").value, 10 ) : 0;
+    // (offset of the end of a time range from sunrise or sunset, 0: none)
+    tm.endoffset = 0;
 
     if( $("tmRange").checked )
     {
@@ -713,8 +742,13 @@
         if(isNaN(tm.caldur) || tm.caldur < 0) {
           tm.caldur = 0;
         }
+        tm.endoffset = parseInt($("tsDaytimeEndOffset").value,10);
+        if(isNaN(tm.endoffset) || tm.caldur > 0) {
+          tm.endoffset = 0;
+        }
         tm.time *= 60
         tm.caldur *= 60
+        tm.endoffset *= 60
       }
       else if ($("tsNighttime").checked) {
         tm.time = parseInt($("tsNighttimeOffset").value,10);
@@ -731,8 +765,13 @@
         if(isNaN(tm.caldur) || tm.caldur < 0) {
           tm.caldur = 0;
         }
+        tm.endoffset = parseInt($("tsNighttimeEndOffset").value,10);
+        if(isNaN(tm.endoffset) || tm.caldur > 0) {
+          tm.endoffset = 0;
+        }
         tm.time *= 60
         tm.caldur *= 60
+        tm.endoffset *= 60
       }
     }
     if( $("tmPoint").checked )
@@ -1005,6 +1044,8 @@
     pb += "integer tmSot = " + tmJson.sot + ";";
     if( isNaN( tmJson.random ) ) tmJson.random = 0;
     pb += "integer tmRandom = " + tmJson.random + ";";
+    if( isNaN( tmJson.endoffset ) ) tmJson.endoffset = 0;
+    pb += "integer tmEndOffset = " + tmJson.endoffset + ";";
     
     var opts =
     {
@@ -1080,27 +1121,34 @@
       elseif (tmObj.SunOffsetType() == sotSunrise) {
         WriteLine("$('tsDaytime').checked = true;");
         WriteLine("$('tsDaytimeOffset').value = '';");
-        WriteLine("$('tsDaytimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
       } elseif (tmObj.SunOffsetType() == sotBeforeSunrise) {
         WriteLine("$('tsDaytime').checked = true;");
         WriteLine("$('tsDaytimeOffset').value = '-"#(tmObj.TimeSeconds()/60)#"';");
-        WriteLine("$('tsDaytimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
       } elseif (tmObj.SunOffsetType() == sotAfterSunrise) {
         WriteLine("$('tsDaytime').checked = true;");
         WriteLine("$('tsDaytimeOffset').value = '"#(tmObj.TimeSeconds()/60)#"';");
-        WriteLine("$('tsDaytimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
       } elseif (tmObj.SunOffsetType() == sotSunset) {
         WriteLine("$('tsNighttime').checked = true;");
         WriteLine("$('tsNighttimeOffset').value = '';");
-        WriteLine("$('tsNighttimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
       } elseif (tmObj.SunOffsetType() == sotBeforeSunset) {
         WriteLine("$('tsNighttime').checked = true;");
         WriteLine("$('tsNighttimeOffset').value = '-"#(tmObj.TimeSeconds()/60)#"';");
-        WriteLine("$('tsNighttimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
       } elseif (tmObj.SunOffsetType() == sotAfterSunset) {
         WriteLine("$('tsNighttime').checked = true;");
         WriteLine("$('tsNighttimeOffset').value = '"#(tmObj.TimeSeconds()/60)#"';");
-        WriteLine("$('tsNighttimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
+      }
+      if (tmObj.SunOffsetType() != sotNone) {
+        ! (the duration and the offset of the end of a time range from sunrise or sunset, empty if 0)
+        string sAstro = "tsNighttime";
+        if ((tmObj.SunOffsetType() == sotSunrise) || (tmObj.SunOffsetType() == sotBeforeSunrise) || (tmObj.SunOffsetType() == sotAfterSunrise)) {
+          sAstro = "tsDaytime";
+        }
+        if (tmObj.CalDuration() > 0) {
+          WriteLine("$('"#sAstro#"Duration').value = '"#(tmObj.CalDuration()/60)#"';");
+        }
+        if (tmObj.CalEndOffset() != 0) {
+          WriteLine("$('"#sAstro#"EndOffset').value = '"#(tmObj.CalEndOffset()/60)#"';");
+        }
       }
     
       string sCalRep = tmObj.CalRepeatTime();  
