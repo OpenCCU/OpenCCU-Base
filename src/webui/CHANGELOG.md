@@ -15,7 +15,7 @@ is published.
   number of days, weeks, months or years of a serial pattern, the number of
   occurrences and the end date of the validity. The times of the day with
   seconds are no longer cut off in their input fields.
-  (@jens-maus)
+  ([#436](https://github.com/OpenCCU/OpenCCU-Base/pull/436), @jens-maus)
 * the time module dialog sets the random offset of a time module (ReGaHss
   R1.00.0388.0274 or newer): "Deviate randomly: up to ... seconds earlier
   or later" moves each trigger time of a point of time and each range of a
