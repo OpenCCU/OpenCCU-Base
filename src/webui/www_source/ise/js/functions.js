@@ -548,6 +548,7 @@ enableRowSort = function(handle) {
   }
 
   var canceled = false;
+  var rowHeight = 0;
   var cancelOnEscape = function(event) {
     if (event.key == "Escape") {
       canceled = true;
@@ -568,6 +569,7 @@ enableRowSort = function(handle) {
     forcePlaceholderSize: true,
     // a copy of the row that keeps the widths of its cells
     helper: function(event, item) {
+      rowHeight = item.outerHeight(); // the row is hidden once the drag has started
       var cells = item.children();
       var helper = item.clone().removeAttr("id data-row-sort-id data-row-sort-group");
       helper.width(item.width());
@@ -576,8 +578,11 @@ enableRowSort = function(handle) {
       });
       return helper;
     },
-    start: function() {
+    start: function(event, ui) {
       canceled = false;
+      // jQuery UI sizes the free place only if it would have no height at all,
+      // but its empty row is about one line high: it gets the height of the row
+      ui.placeholder.children().css("height", rowHeight + "px");
       jQuery(document).on("keydown", cancelOnEscape);
     },
     stop: function() {

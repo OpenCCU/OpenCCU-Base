@@ -2052,6 +2052,7 @@ ise.User.prototype =
   // table again, see enableRowSort() (IDs checked there)
   MoveSysVarTo: function(uid, svId, targetId, after) {
     var self = this;
+    var table = $("userSysVarTbl"); // the table of the dialog open now
     var url = "/esp/system.htm?sid=" + SessionId;
     var pb = "string action = 'UserMoveSysVarToBuildTable';";
     pb += "integer userId = "+ uid +";";
@@ -2061,9 +2062,10 @@ ise.User.prototype =
     var opts = {
       postBody: ReGa.encode(pb),
       onComplete: function(response) {
-        if (!$("userSysVarTbl")) { return; } // dialog closed meanwhile
+        // the dialog was closed or opened again meanwhile
+        if (!table || (table !== $("userSysVarTbl"))) { return; }
         if ((200 == response.status) && (response.responseText.indexOf("<table") > -1)) {
-          $("userSysVarTbl").innerHTML = response.responseText;
+          table.innerHTML = response.responseText;
           translatePage("#userSysVarTbl");
         } else {
           MessageBox.show(translateKey("lblError"), translateKey("lblRowSortFailed"));

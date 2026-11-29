@@ -1,7 +1,5 @@
 <script type="text/javascript">
 ResetGAC();
-fltNF = new iseFilter('fltNF');
-arChSv = new Array();
 <%
   object oFavorites = dom.GetObject( ID_FAVORITES );
   object oOrigFav = dom.GetObject( system.GetSessionVar("sessionORIGFAVID") );
@@ -12,7 +10,6 @@ arChSv = new Array();
     Write( "alert(translateKey('alertLoadFavoriteError'));" );
     Write( "WebUI.enter(FavoriteListPage);" );
   }
-  boolean firstSort = false;
   boolean firstCall = true;
   if( system.GetSessionVar("sessionTAB") == "newFav" )
   {
@@ -88,27 +85,6 @@ arChSv = new Array();
   
   system.SetSessionVar("sessionTAB", "newFav");
   object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
-  if( oUser && (system.GetSessionVar("sessionCTV")=="true") )
-  {  
-    firstSort = true;
-    oUser.UserTempViewIDs().RemoveAll();
-    system.SetSessionVar("sessionLS","");
-    Write('iseClearLastSort();');
-    
-    object oFav = dom.GetObject( system.GetSessionVar("sessionFAVID") );
-    if( oFav )
-    {
-      string sTmp;
-      foreach( sTmp, oFav.EnumIDs() )
-      {
-        object oTmp = dom.GetObject( sTmp );
-        if( oTmp )
-        {
-          oUser.UserTempViewIDs().Add( oTmp.ID() );
-        }
-      }
-    }
-  }
 %>
 <%
   integer iSW = system.GetSessionVar("sessionSW").ToInteger();
@@ -161,10 +137,6 @@ arChSv = new Array();
     
 %>
   setPath("<span onclick='WebUI.enter(SystemConfigPage)'>" + translateKey("menuSettingsPage") + "</span> &gt; <span onclick='updateContent()'>"+ translateKey("submenuFavorites") +"</span> &gt; "+ translateKey("submenuCreateFavorite"));
-  DivSort = function(colName)
-  { 
-    IseSort(arChSv,colName,true);
-  }
    
 </script>
 
@@ -222,15 +194,26 @@ arChSv = new Array();
               string sUsedIndex;
               integer iIndex = 0;
               integer iDoublePos = 0;
-              string sEnumUserIDs = oUser.UserTempViewIDs().EnumIDs();
-              string sEnumUserInternalIDs = oUser.UserTempViewIDs().EnumEnabledInternalIDs();
-              if( sEnumUserInternalIDs != "" ) {
-                if( sEnumUserIDs != "" ) {
-                  sEnumUserIDs = sEnumUserIDs # "\t" # sEnumUserInternalIDs;
-                } else {
-                  sEnumUserIDs = sEnumUserInternalIDs;
+              ! IDs of the rows in the order of the list, also used for the list of
+              ! entries below; internal entries at their position, too (the former
+              ! temporary view listed them separately and so at the end)
+              string sEnumUserIDs = "";
+              string sRowID;
+              foreach( sRowID, oFav.EnumIDs() )
+              {
+                object oRow = dom.GetObject( sRowID );
+                if( oRow )
+                {
+                  if( sEnumUserIDs != "" ) { sEnumUserIDs = sEnumUserIDs # "\t"; }
+                  sEnumUserIDs = sEnumUserIDs # sRowID;
                 }
               }
+              string sFavRowIDs = sEnumUserIDs;
+              ! entries shown as status only, internal ones included
+              object oEnumAll = oFav.FavControlIDs();
+              string sEnumAllIDs = "";
+              Call("/esp/system.fn::EnumAllIDs()");
+              string sStatusIDs = sEnumAllIDs;
               foreach(sID, sEnumUserIDs )
               {                 
                 iIndex = iIndex + 1;
@@ -369,96 +352,17 @@ arChSv = new Array();
       <table cellpadding="0" cellspacing="0" class="CLASS06305">
         <thead id="favHead">
         <tr>    
-          <%string sCssName="Sort"; if(firstSort){sCssName="SortSelected";}if(system.GetSessionVar("sessionLS")=="pos"){sCssName="SortSelected";} %>
-          <th class="tHeader"><%system.GetSessionVar("sessionLS")%><div id="pos" class="pt11 <%Write(sCssName); %>" onclick="DivSort('pos');">${thPosition}</div></th>
-          <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="name"){sCssName="SortSelected";} %>
-          <th class="tHeader"><div id="name" class="pt11 <%Write(sCssName); %>" onclick="DivSort('name');">${thName}</div></th>
-          <th class="tHeader">${thTypeDescriptor}</th>
+          <th class="tHeader"><div class="pt11 Sort">${thPosition}</div></th>
+          <th class="tHeader"><div class="pt11 Sort">${thName}</div></th>
+          <th class="tHeader"><div class="pt11 Sort">${thTypeDescriptor}</div></th>
           <th class="tHeader"><div class="pt11 Sort">${thPicture}</div></th>
           <!--"width:420px;" instead of "width:120px;" for positioning in IE-->
-          <th class="tHeader CLASS06307">${thDescriptor}</th>
-          <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="sn"){sCssName="SortSelected";} %>
-          <th class="tHeader"><div id="sn" class="pt11 <%Write(sCssName); %>" onclick="DivSort('sn');">${thSerialNumber}</div></th>
-          <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="funcs"){sCssName="SortSelected";} %>
-          <th class="tHeader"><div id="funcs" class="pt11 <%Write(sCssName); %>" onclick="DivSort('funcs');">${thFunc}</div></th>
-          <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="rooms"){sCssName="SortSelected";} %>
-          <th class="tHeader"><div id="rooms" class="pt11 <%Write(sCssName); %>" onclick="DivSort('rooms');">${thRoom}</div></th>
+          <th class="tHeader CLASS06307"><div class="pt11 Sort">${thDescriptor}</div></th>
+          <th class="tHeader"><div class="pt11 Sort">${thSerialNumber}</div></th>
+          <th class="tHeader"><div class="pt11 Sort">${thFunc}</div></th>
+          <th class="tHeader"><div class="pt11 Sort">${thRoom}</div></th>
           <th class="tHeader"><div class="pt11 Sort">${thFunction}</div></th>
           <th class="tHeader"><div class="pt11 Sort">${thAction}</div></th>
-        </tr>
-        <tr>
-          <td class="tFilter"></td>
-          <td class="tFilter tClick">
-            <div id="btnFilterName" class="CLASS06308 FilterBtn">${thFilter}</div>
-            <div class="FilterSubMenu" id="btnFilterNameSub" style="display:none">
-                <input id="ftName" type="text" size="15" class="CLASS06332" />
-                <div class='FilterSetButton CLASS06333' onclick="setSFilter(fltNF, 'ftName', FIL_NAME);updateTable();">${filterSet}</div>
-                <div class='FilterSetButton' onclick="$('btnFilterNameSub').hide();">${filterClose}</div>
-            </div>
-          </td>
-          <td class="tFilter"></td>
-          <td class="tFilter"></td>
-          <td class="tFilter"></td>
-          <td class="tFilter tClick">
-            <div id="btnFilterSN" class="CLASS06308 FilterBtn">${thFilter}</div>
-            <div class="FilterSubMenu" id="btnFilterSNSub" style="display:none">
-                <input id="ftSN" type="text" size="15" class="CLASS06332" />
-                <div class="FilterSetButton CLASS06333" onclick="setSFilter(fltNF, 'ftSN', FIL_SN);updateTable();">${filterSet}</div>
-                <div class='FilterSetButton' onclick="$('btnFilterSNSub').hide();">${filterClose}</div>
-            </div>
-          </td>
-          <td class="tFilter tClick">
-            <div id="btnFilterFunc" class="CLASS06308 FilterBtn">${thFilter}</div>
-            <div class="FilterSubMenu" id="btnFilterFuncSub" style="display:none">
-              <% 
-                Write("<table class='CLASS06309'>");
-                object obj = dom.GetObject(ID_FUNCTIONS);
-                if ( obj ) {
-                  string tmp = "";
-                  foreach( tmp, obj.EnumEnabledIDs() ) {
-                    object elem = dom.GetObject(tmp);
-                    if (elem) {
-                      string divId = "rdiv"#tmp;
-                        Write("<tr>");
-                          Write("<td  class='CLASS06310'>"#elem.Name().HtmlEncode()#"</td>");
-                          Write("<td  class='CLASS06310'><input type='checkbox' id='ff"#elem.ID()#"'/></td>");
-                        Write("</tr>");
-                    }
-                  }
-                }
-                Write("</table>");
-                Write("<div class='FilterSetButton' onclick='setAFilter(fltNF, \"funcs\");updateTable();'>${filterSet}</div>");
-                Write("<div class='FilterSetButton' onclick='$(\"btnFilterFuncSub\").hide();'>${filterClose}</div>");
-              %>
-            </div>
-          </td>
-          <td class="tFilter tClick">
-            <div id="btnFilterRoom" class="CLASS06308 FilterBtn">${thFilter}</div>
-            <div class="FilterSubMenu" id="btnFilterRoomSub" style="display:none">
-              <% 
-                Write("<table class='CLASS06309'>");
-                object obj = dom.GetObject(ID_ROOMS);
-                if ( obj ) {
-                  string tmp = "";
-                  foreach( tmp, obj.EnumEnabledIDs() ) {
-                    object elem = dom.GetObject(tmp);
-                    if (elem) {
-                      string divId = "rdiv"#tmp;
-                        Write("<tr>");
-                          Write("<td  class='CLASS06310'>"#elem.Name().HtmlEncode()#"</td>");
-                          Write("<td  class='CLASS06310'><input type='checkbox' id='fr"#elem.ID()#"'/></td>");
-                        Write("</tr>");
-                    }
-                  }
-                }
-                Write("</table>");
-                Write("<div class='FilterSetButton' onclick='setAFilter(fltNF, \"rooms\");updateTable();'>${filterSet}</div>");
-                Write("<div class='FilterSetButton' onclick='$(\"btnFilterRoomSub\").hide();'>${filterClose}</div>");
-              %>
-            </div>
-          </td>
-          <td class="tFilter"></td>
-          <td class="tFilter"></td>
         </tr>
         </thead>
         <tbody id ="favBody" data-row-sort="favorites">
@@ -467,34 +371,20 @@ arChSv = new Array();
     string sID;
     integer iIndex = 0;
     string sUsedIndex = "";
-      if (oUser.UserTempViewIDs().Count() == 0)
+      if (sFavRowIDs == "")
       {
         WriteLine("<script type='text/javascript'>");
         WriteLine("Cursor.set(Cursor.NORMAL);");
         WriteLine("</script>");
       }  
-      string sEnumUserIDs = oUser.UserTempViewIDs().EnumIDs();
-      string sEnumUserInternalIDs = oUser.UserTempViewIDs().EnumEnabledInternalIDs();
-      if( sEnumUserInternalIDs != "" ) {
-        if( sEnumUserIDs != "" ) {
-          sEnumUserIDs = sEnumUserIDs # "\t" # sEnumUserInternalIDs;
-        } else {
-          sEnumUserIDs = sEnumUserInternalIDs;
-        }
-      }
+      ! the same rows as in the positioning preview above
+      string sEnumUserIDs = sFavRowIDs;
       foreach(sID, sEnumUserIDs )
       {
-        !Vars für Filterung
-        string sName = "";
-        string sSN = "";
-        string roomIDs = "";
-        string funcIDs = "";
-        string sChSvId = sID;
         string sTrid = oFav.ID()#"cs"#sID;
       
         integer iDoublePos = 0;
         object oEntry = dom.GetObject( sID );
-        sName = oEntry.Name();
         iIndex = iIndex + 1;
         
         integer iID = oEntry.ID();
@@ -556,40 +446,13 @@ arChSv = new Array();
                 Write('<td rowspan="2" id="favPosCount" class="CLASS06313">' );
 !               Write('<td rowspan="2" id="favPosCount" class="CLASS06314">' );
 ! - - - wernerf - - -
-                object oEnte = dom.GetObject( oEntry.ID() );
-                if (system.GetSessionVar("sessionLS")!="")
+                Write( iIndex );   
+                if( iDoublePos > 0 )
                 {
-                  if (oEnte.MetaData("pos"))
-                  {
-                    Write( oEnte.MetaData("pos"));
-                  }
+                  Write( '+' );
+                  Write( iDoublePos ); 
                 }
-                else
-                {
-                  string iIpP = "";
-                  Write( iIndex );   
-                  if (oEnte.MetaData("pos"))
-                  {
-                    oEnte.RemoveMetaData("pos");
-                  }
-                  oEnte.AddMetaData("pos");      
-                  if( iDoublePos > 0 )
-                  {
-                    iIpP = iIndex#'+'#iDoublePos;
-                    Write( '+' );
-                    Write( iDoublePos ); 
-                  }
-                  else
-                  {
-                    iIpP = iIndex#'';
-                  } 
-                  oEnte.MetaData("pos",iIpP);        
-                }
-                ! drag sorting only while the rows show the order of the list (not sorted by a column)
-                if (system.GetSessionVar("sessionLS") == "")
-                {
-                  Write('<span class="RowSortHandle" aria-hidden="true">&#8801;</span>');
-                }
+                Write('<span class="RowSortHandle" aria-hidden="true">&#8801;</span>');
                 Write( '</td>');
                 Write('<td class="tMoveUp CLASS06315" onclick="MoveUp('#oFav.ID()#','#oEntry.ID()#');"></td>');
               Write('</tr>');
@@ -601,7 +464,6 @@ arChSv = new Array();
           
           if( bChannel )
           {
-            sSN = oEntry.Address();
             sJS = sJS#oEntry.ID()#"\t";
             Write( '<td class="tCell">' );
               Write( oEntry.Name().HtmlEncode() );
@@ -631,7 +493,6 @@ arChSv = new Array();
               {
                 Write( dom.GetObject(s).Name().HtmlEncode() );
                 Write( '<br />' );
-                funcIDs = funcIDs # s # "\t";
               }
             Write( '</td>' );
             Write( '<td class="tCell">' );
@@ -640,7 +501,6 @@ arChSv = new Array();
               {
                 Write( dom.GetObject(s).Name().HtmlEncode() );
                 Write( '<br />' );
-                roomIDs = roomIDs # s # "\t";
               }
             Write( '</td>' );            
           }
@@ -677,7 +537,7 @@ arChSv = new Array();
             if( bSysVar ) { bFullAccess = false; }
             boolean bInStatusList = false;
             string s;
-            foreach(s,oFav.FavControlIDs().EnumIDs() )
+            foreach(s,sStatusIDs )
             {
               if( s == oEntry.ID().ToString() )
               {
@@ -740,26 +600,6 @@ arChSv = new Array();
           Write('</td>');
         Write('</tr>');
         Write("<script type='text/javascript'>");
-        Write("var tmp = new Object();");
-        Write("tmp['name'] = '"#sName.JsEncode()#"';");
-        Write("tmp['id'] = '"#sChSvId#"';");
-        Write("tmp['trid'] = '"#sTrid#"';");
-        Write("tmp['sn'] = '"#sSN#"';");
-        Write("tmp['rooms'] = '"#roomIDs#"';");
-        Write("tmp['funcs'] = '"#funcIDs#"';");
-        object oEnt = dom.GetObject( oEntry.ID() );
-        if (oEnt)
-        {
-          if (oEnt.MetaData("pos"))
-          {
-            string sIPos = oEnt.MetaData("pos");
-            Write("tmp['pos'] = '"#sIPos#"';");
-          }
-        }
-        Write("tmp['fltOpts'] = new Object();");
-        Write("tmp['fltOpts']['rooms'] = '"#roomIDs#"';");
-        Write("tmp['fltOpts']['funcs'] = '"#funcIDs#"';");
-        Write("arChSv[arChSv.length] = tmp;");
         Write("Cursor.set(Cursor.NORMAL);");
         Write("</script>");
       }
@@ -771,16 +611,6 @@ arChSv = new Array();
 </table>
 
 <script type="text/javascript">
-  // Build filter object
-  var mouseOpts = {
-    onTopOver: function(divToShow) {
-      selectFilters(fltNF, divToShow);
-    }
-  };
-  new iseSubMenuControl("btnFilterRoom", "btnFilterRoomSub", "tblNewFav", {d: 20, r: 16}, mouseOpts, false, true);
-  new iseSubMenuControl("btnFilterFunc", "btnFilterFuncSub", "tblNewFav", {d: 20, r: 16}, mouseOpts, false, true);
-  new iseSubMenuControl("btnFilterName", "btnFilterNameSub", "tblNewFav", {d: 20, r: 16}, mouseOpts, false, true);
-  new iseSubMenuControl("btnFilterSN", "btnFilterSNSub", "tblNewFav",     {d: 20, r: 16}, mouseOpts, false, true);
 <%
   string s;
   foreach( s, sJS )
@@ -855,18 +685,6 @@ arChSv = new Array();
 </div>  
 
 <script type="text/javascript">
-  updateTable = function() {
-    colorFilterBtns(fltNF);
-    for (var i = 0; i < arChSv.length; i++) {
-      if (fltNF.objPassFilter(arChSv[i])) {
-        show(arChSv[i]['trid']);
-      }
-      else {
-        hide(arChSv[i]['trid']);
-      }
-    }
-  }
- 
   MoveUp = function(flid,id)
   {
     iseFavorites.MovePosition(flid,id,"-");

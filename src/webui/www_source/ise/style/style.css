@@ -1551,8 +1551,9 @@ div.caption  { display: table-caption; }
 
 tr.RowSortPlaceholder > td
 {
+  box-sizing: border-box;
   background-color: $_(inactiveBackground);
-  border: 1px dashed $_(black); /* black */
+  border: 2px dashed $_(black); /* black */
 }
 
 .oLine

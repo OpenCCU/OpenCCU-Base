@@ -455,7 +455,11 @@ function ::UpdateUI()
   if (oUser)
   {
     string svId;
-    foreach(svId, oUser.UserSharedObjects().EnumIDs())
+    ! all system variables of the home page, internal ones included
+    object oEnumAll = oUser.UserSharedObjects();
+    string sEnumAllIDs = "";
+    Call("/esp/system.fn::EnumAllIDs()");
+    foreach(svId, sEnumAllIDs)
     {
       var oDP = dom.GetObject(svId);
       string sSysVarVal = "";
@@ -1507,7 +1511,11 @@ function ::BuildUserSvTable() {
   if (system.GetVar("userId") != 0) 
   {
     object user = dom.GetObject(system.GetVar("userId"));
-    enumTmp = user.UserSharedObjects().EnumIDs();
+    ! all system variables, internal ones included
+    object oEnumAll = user.UserSharedObjects();
+    string sEnumAllIDs = "";
+    Call("/esp/system.fn::EnumAllIDs()");
+    enumTmp = sEnumAllIDs;
   }
   else 
   {
@@ -1652,12 +1660,40 @@ function ::UserMoveSysVarToBuildTable() {
   return;
 }
 
+! [oEnumAll], [sEnumAllIDs]
+! Writes the IDs of all members of the list oEnumAll in their order into
+! sEnumAllIDs (separated by tabs), internal members included: EnumIDs() of
+! some lists (e.g. UserSharedObjects(), FavControlIDs()) leaves them out.
+! GetAt() counts from 0. The caller declares both variables.
+function ::EnumAllIDs() {
+  sEnumAllIDs = "";
+  if (oEnumAll)
+  {
+    integer iEnumAllCount = oEnumAll.Count();
+    integer iEnumAllIndex = 0;
+    while (iEnumAllIndex < iEnumAllCount)
+    {
+      object oEnumAllMember = oEnumAll.GetAt(iEnumAllIndex);
+      if (oEnumAllMember)
+      {
+        if (sEnumAllIDs != "") { sEnumAllIDs = sEnumAllIDs # "\t"; }
+        sEnumAllIDs = sEnumAllIDs # oEnumAllMember.ID().ToString();
+      }
+      iEnumAllIndex = iEnumAllIndex + 1;
+    }
+  }
+  return;
+}
+
 ! [oMoveEnum], [iMoveId], [iMoveTargetId], [iMoveAfter], [bMoveDone]
 ! Moves the member iMoveId of the enumeration oMoveEnum directly before
 ! (iMoveAfter 0) or after (iMoveAfter 1) its member iMoveTargetId. The caller
 ! declares these variables; bMoveDone is set to true only when the member is
 ! at its new position afterwards. Used for sorting lists by dragging, see
 ! favorites.fn::MovePositionTo() and UserMoveSysVarToBuildTable().
+! The positions are read with GetAt() (0 to Count() - 1), which also counts
+! internal members, as MoveObject() does; EnumIDs() of some lists (e.g. the
+! system variables of a user) leaves them out.
 function ::MoveEnumMemberTo() {
   bMoveDone = false;
   boolean bMoveValid = false;
@@ -1673,14 +1709,18 @@ function ::MoveEnumMemberTo() {
   }
   integer iMoveSourceIndex = -1;
   integer iMoveTargetIndex = -1;
-  string sMoveMember;
   if (bMoveValid)
   {
+    integer iMoveCount = oMoveEnum.Count();
     integer iMoveIndex = 0;
-    foreach (sMoveMember, oMoveEnum.EnumIDs())
+    while (iMoveIndex < iMoveCount)
     {
-      if (sMoveMember.ToInteger() == iMoveId) { iMoveSourceIndex = iMoveIndex; }
-      if (sMoveMember.ToInteger() == iMoveTargetId) { iMoveTargetIndex = iMoveIndex; }
+      object oMoveMember = oMoveEnum.GetAt(iMoveIndex);
+      if (oMoveMember)
+      {
+        if (oMoveMember.ID() == iMoveId) { iMoveSourceIndex = iMoveIndex; }
+        if (oMoveMember.ID() == iMoveTargetId) { iMoveTargetIndex = iMoveIndex; }
+      }
       iMoveIndex = iMoveIndex + 1;
     }
     bMoveValid = ((iMoveSourceIndex >= 0) && (iMoveTargetIndex >= 0));
@@ -1691,24 +1731,14 @@ function ::MoveEnumMemberTo() {
     ! is in front of the target
     integer iMoveDestination = iMoveTargetIndex + iMoveAfter;
     if (iMoveSourceIndex < iMoveDestination) { iMoveDestination = iMoveDestination - 1; }
-    ! MoveObject() moves by any number of positions (negative: to the front);
-    ! its return value is not used, the check below decides
+    ! MoveObject() moves by any number of positions (negative: to the front)
     integer iMoveOffset = iMoveDestination - iMoveSourceIndex;
     if (iMoveOffset != 0) { oMoveEnum.MoveObject(iMoveId, iMoveOffset); }
-    ! check the result: the member is now directly before or after the target
-    integer iMoveLast = 0;
-    foreach (sMoveMember, oMoveEnum.EnumIDs())
+    ! check the result: the member is at the index it should get
+    object oMoveResult = oMoveEnum.GetAt(iMoveDestination);
+    if (oMoveResult)
     {
-      integer iMoveMember = sMoveMember.ToInteger();
-      if (iMoveAfter == 0)
-      {
-        if ((iMoveMember == iMoveTargetId) && (iMoveLast == iMoveId)) { bMoveDone = true; }
-      }
-      else
-      {
-        if ((iMoveMember == iMoveId) && (iMoveLast == iMoveTargetId)) { bMoveDone = true; }
-      }
-      iMoveLast = iMoveMember;
+      if (oMoveResult.ID() == iMoveId) { bMoveDone = true; }
     }
   }
   return;

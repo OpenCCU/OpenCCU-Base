@@ -11,10 +11,17 @@ is published.
 
 * favorites and the system variables of the home page can be sorted by
   dragging: a handle next to the position of each favorite (favorite lists
-  and the entries of a favorite list while it is edited and not sorted by a
-  column) and next to the arrows of each system variable in the user account
-  dialog. The new order is saved at once, as with the arrows; the arrows
-  stay. ([#435](https://github.com/OpenCCU/OpenCCU-Base/pull/435), replaces
+  and the entries of a favorite list while it is edited) and next to the
+  arrows of each system variable in the user account dialog. The new order
+  is saved at once, as with the arrows; the arrows stay. Internal system
+  variables, which could be added to a favorite list or to the home page but
+  were shown at the end of the favorite editor or not at all, are now shown
+  at their position: in the favorite editor, in the user account dialog and
+  on the home page. An internal entry set to "Status" in a favorite list can
+  no longer be operated, and an entry removed from a favorite list is also
+  removed from its status entries. The favorite editor no longer sorts and
+  filters its rows by a column, as only the position of an entry counts
+  there. ([#435](https://github.com/OpenCCU/OpenCCU-Base/pull/435), replaces
   [#372](https://github.com/OpenCCU/OpenCCU-Base/pull/372) and
   [#396](https://github.com/OpenCCU/OpenCCU-Base/pull/396),
   @unbox-digital-print)
