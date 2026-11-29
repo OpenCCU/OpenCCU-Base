@@ -1527,6 +1527,34 @@ div.caption  { display: table-caption; }
   mix-blend-mode: darken;
 }
 
+/* Table rows sorted by dragging, see enableRowSort() in ise/js/functions.js:
+   handle, handle next to other controls, free place while dragging */
+.RowSortHandle
+{
+  display: inline-block;
+  width: 24px;
+  margin: 0 4px;
+  font-size: 20px;
+  line-height: 24px;
+  text-align: center;
+  vertical-align: middle;
+  color: $_(textColorB); /* black */
+  cursor: grab;
+  user-select: none;
+}
+
+.RowSortControls
+{
+  display: flex;
+  align-items: center;
+}
+
+tr.RowSortPlaceholder > td
+{
+  background-color: $_(inactiveBackground);
+  border: 1px dashed $_(black); /* black */
+}
+
 .oLine
 {
   width: 100%;

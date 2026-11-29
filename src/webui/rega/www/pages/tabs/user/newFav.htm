@@ -461,7 +461,7 @@ arChSv = new Array();
           <td class="tFilter"></td>
         </tr>
         </thead>
-        <tbody id ="favBody">
+        <tbody id ="favBody" data-row-sort="favorites">
 <%
   string sJS = "";
     string sID;
@@ -548,7 +548,7 @@ arChSv = new Array();
           if( iIndex == sDP.ToInteger() ) { iIndex = iIndex + 1; }
         }
         
-        Write('<tr id="'#sTrid#'">');
+        Write('<tr id="'#sTrid#'" data-row-sort-id="'#oEntry.ID()#'" data-row-sort-group="'#oFav.ID()#'">');
           Write('<td class="bcWhite CLASS06311" >');
             Write('<table class="CLASS06312">');
               Write('<tr>');
@@ -584,6 +584,11 @@ arChSv = new Array();
                     iIpP = iIndex#'';
                   } 
                   oEnte.MetaData("pos",iIpP);        
+                }
+                ! drag sorting only while the rows show the order of the list (not sorted by a column)
+                if (system.GetSessionVar("sessionLS") == "")
+                {
+                  Write('<span class="RowSortHandle" aria-hidden="true">&#8801;</span>');
                 }
                 Write( '</td>');
                 Write('<td class="tMoveUp CLASS06315" onclick="MoveUp('#oFav.ID()#','#oEntry.ID()#');"></td>');

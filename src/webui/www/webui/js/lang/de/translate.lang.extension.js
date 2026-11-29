@@ -1107,6 +1107,9 @@ jQuery.extend(true,langJSON, {
     "lblSysVarMoveUp" : "Nach oben verschieben",
     "lblSysVarMoveDown" : "Nach unten verschieben",
 
+    "lblRowSortHandle" : "Zum Sortieren ziehen",
+    "lblRowSortFailed" : "Die Reihenfolge konnte nicht gespeichert werden. Die Liste wird neu geladen.",
+
     "theEnd" : ""
   }
 });

@@ -1103,6 +1103,9 @@ jQuery.extend(true, langJSON, {
     "lblSysVarMoveUp" : "Move up",
     "lblSysVarMoveDown" : "Move down",
 
+    "lblRowSortHandle" : "Drag to reorder",
+    "lblRowSortFailed" : "The order could not be saved. The list is reloaded.",
+
     "theEnd" : ""
   }
 });

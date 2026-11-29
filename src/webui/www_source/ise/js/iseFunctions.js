@@ -189,6 +189,32 @@ ise.Favorites.prototype =
     };
     new Ajax.Request(url, opts);
   },
+  // Moves the entry id of the list flid directly before (after false) or after
+  // (after true) the entry targetId, see enableRowSort() (IDs checked there)
+  MovePositionTo: function(flid,id,targetId,after)
+  {
+    var url = "/esp/favorites.htm?sid="+SessionId;
+    var pb = '';
+    pb += 'string action = "MovePositionTo";';
+    pb += 'string flid = "'+flid+'";';
+    pb += 'string id = "'+id+'";';
+    pb += 'string target = "'+targetId+'";';
+    pb += 'string after = "'+(after ? 1 : 0)+'";';
+    var opts =
+    {
+      postBody: ReGa.encode(pb),
+      onComplete: function(t)
+      {
+        if(dbg){alert(t.responseText);}
+        if ((t.status == 200) && (t.responseText.trim() == "OK")) {
+          reloadPage();
+        } else {
+          MessageBox.show(translateKey("lblError"), translateKey("lblRowSortFailed"), reloadPage);
+        }
+      }
+    };
+    new Ajax.Request(url, opts);
+  },
   FavColumnCount: function(id,count)
   {
     var url = "/esp/favorites.htm?sid="+SessionId;
@@ -2019,6 +2045,33 @@ ise.User.prototype =
       }
     };
     new Ajax.Updater("userSysVarTbl", url, opts);
+  },
+
+  // Moves the system variable svId of the user uid directly before (after
+  // false) or after (after true) the system variable targetId and shows the
+  // table again, see enableRowSort() (IDs checked there)
+  MoveSysVarTo: function(uid, svId, targetId, after) {
+    var self = this;
+    var url = "/esp/system.htm?sid=" + SessionId;
+    var pb = "string action = 'UserMoveSysVarToBuildTable';";
+    pb += "integer userId = "+ uid +";";
+    pb += "integer svId = " + svId + ";";
+    pb += "integer svTargetId = " + targetId + ";";
+    pb += "integer svAfter = " + (after ? 1 : 0) + ";";
+    var opts = {
+      postBody: ReGa.encode(pb),
+      onComplete: function(response) {
+        if (!$("userSysVarTbl")) { return; } // dialog closed meanwhile
+        if ((200 == response.status) && (response.responseText.indexOf("<table") > -1)) {
+          $("userSysVarTbl").innerHTML = response.responseText;
+          translatePage("#userSysVarTbl");
+        } else {
+          MessageBox.show(translateKey("lblError"), translateKey("lblRowSortFailed"));
+          self.buildSysVarTable(uid);
+        }
+      }
+    };
+    new Ajax.Request(url, opts);
   },
     
   buildTmpSysVarTable: function(arSysVars) {

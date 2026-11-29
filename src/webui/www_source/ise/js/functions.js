@@ -95,6 +95,12 @@ FIL_TIME     = 15;
 FIL_DATE     = 16;
 FIL_USERS    = 17;
 
+// Sorting table rows by dragging a handle, see enableRowSort() (sizes in px)
+ROW_SORT_DISTANCE           = 5;  // the mouse moves this far before the drag starts
+ROW_SORT_SCROLL_SENSITIVITY = 24; // a scrolling list scrolls when the mouse is this near to its edge
+ROW_SORT_SCROLL_SPEED       = 10; // pixels scrolled per step
+ROW_SORT_BUSY_KEY           = "rowSortBusy"; // jQuery data of a list whose new order is being saved
+
 TM_ONCE = 8; // ttCalOnce
 TM_PERIODIC = 4; // ttCalPeriodic
 TM_DAILY = 9; // ttCalDaily
@@ -494,6 +500,122 @@ reloadPage = function() {
   doClearTempView = true;
   updateContent(sActPage, sActPageArgs);
 };
+
+/**
+ * Sorting of table rows by dragging a handle (jQuery UI Sortable).
+ *
+ * The element around the rows (table or tbody) names its function in
+ * rowSortHandlers in data-row-sort. Each row that can be moved has the ID of
+ * its object in data-row-sort-id and the ID of its list in data-row-sort-group
+ * (a row only moves among the rows of its list); its handle has the class
+ * RowSortHandle. The sorting is set up when a handle is pressed, so it also
+ * works for rows written again later.
+ *
+ * The function gets (group, id, targetId, after): the object id was dropped
+ * directly before (after false) or after (after true) the object targetId. It
+ * saves the new order and then shows the list again as the CCU returns it;
+ * until then the list cannot be sorted again.
+ **/
+rowSortHandlers = {
+  favorites: function(group, id, targetId, after) {
+    iseFavorites.MovePositionTo(group, id, targetId, after);
+  },
+  userSysVars: function(group, id, targetId, after) {
+    iseUser.MoveSysVarTo(group, id, targetId, after);
+  }
+};
+
+/* IDs from the page are checked before they are sent to the CCU */
+isRowSortId = function(value) {
+  return /^[1-9][0-9]*$/.test(value || "");
+};
+
+enableRowSort = function(handle) {
+  var row = jQuery(handle).closest("[data-row-sort-id]");
+  var list = row.closest("[data-row-sort]");
+  var handlerName = list.attr("data-row-sort");
+  var group = row.attr("data-row-sort-group");
+  if ((list.length == 0) || (typeof jQuery.fn.sortable != "function") ||
+      !Object.prototype.hasOwnProperty.call(rowSortHandlers, handlerName) ||
+      !isRowSortId(group) || !isRowSortId(row.attr("data-row-sort-id"))) {
+    return;
+  }
+  // only the rows of the same list are moved and taken as target
+  var items = "[data-row-sort-id][data-row-sort-group='" + group + "']";
+  if (list.hasClass("ui-sortable")) {
+    list.sortable("option", "items", items);
+    return;
+  }
+
+  var canceled = false;
+  var cancelOnEscape = function(event) {
+    if (event.key == "Escape") {
+      canceled = true;
+      list.sortable("cancel");
+    }
+  };
+
+  list.sortable({
+    items: items,
+    handle: ".RowSortHandle",
+    axis: "y",
+    tolerance: "pointer",
+    cursor: "grabbing",
+    distance: ROW_SORT_DISTANCE,
+    scrollSensitivity: ROW_SORT_SCROLL_SENSITIVITY,
+    scrollSpeed: ROW_SORT_SCROLL_SPEED,
+    placeholder: "RowSortPlaceholder",
+    forcePlaceholderSize: true,
+    // a copy of the row that keeps the widths of its cells
+    helper: function(event, item) {
+      var cells = item.children();
+      var helper = item.clone().removeAttr("id data-row-sort-id data-row-sort-group");
+      helper.width(item.width());
+      helper.children().each(function(index) {
+        jQuery(this).width(cells.eq(index).width());
+      });
+      return helper;
+    },
+    start: function() {
+      canceled = false;
+      jQuery(document).on("keydown", cancelOnEscape);
+    },
+    stop: function() {
+      jQuery(document).off("keydown", cancelOnEscape);
+    },
+    // called only when the row is at another position
+    update: function(event, ui) {
+      if (canceled) { return; }
+      var itemsNow = list.sortable("option", "items");
+      var next = ui.item.nextAll(itemsNow).first();
+      var target = (next.length > 0) ? next : ui.item.prevAll(itemsNow).first();
+      var id = ui.item.attr("data-row-sort-id");
+      var targetId = target.attr("data-row-sort-id");
+      var groupNow = ui.item.attr("data-row-sort-group");
+      if (!isRowSortId(id) || !isRowSortId(targetId) || !isRowSortId(groupNow)) { return; }
+      list.data(ROW_SORT_BUSY_KEY, true);
+      rowSortHandlers[handlerName](groupNow, id, targetId, next.length == 0);
+    }
+  });
+};
+
+// Set up the sorting before the mousedown reaches the list (capture phase),
+// a list whose new order is being saved ignores the mousedown.
+document.addEventListener("mousedown", function(event) {
+  var handle = event.target.closest ? event.target.closest(".RowSortHandle") : null;
+  if (!handle) { return; }
+  if (jQuery(handle).closest("[data-row-sort]").data(ROW_SORT_BUSY_KEY)) {
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
+  enableRowSort(handle);
+}, true);
+
+// translatePage() only translates text, so the handle gets its tooltip here
+jQuery(document).on("mouseover", ".RowSortHandle", function() {
+  if (!this.title) { this.title = translateKey("lblRowSortHandle"); }
+});
 
 loadStartPage = function(fid)
 {
