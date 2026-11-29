@@ -9,6 +9,13 @@ is published.
 
 ## Unreleased
 
+* the time module dialog enables an input field only while its option is
+  selected, like the random offset: the begin and the end of a time range,
+  the offsets and durations of the time ranges from sunrise and sunset, the
+  number of days, weeks, months or years of a serial pattern, the number of
+  occurrences and the end date of the validity. The times of the day with
+  seconds are no longer cut off in their input fields.
+  (@jens-maus)
 * the time module dialog sets the random offset of a time module (ReGaHss
   R1.00.0388.0274 or newer): "Deviate randomly: up to ... seconds earlier
   or later" moves each trigger time of a point of time and each range of a
