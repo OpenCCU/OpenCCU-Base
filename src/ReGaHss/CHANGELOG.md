@@ -11,6 +11,26 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0275 (2026-11-29)
+
+* fix the conditions of programs checking a new time module right after
+  the timers were updated (e.g. after saving the program or by
+  `dom.RTUpdate()`): until the timer thread had initialized the time
+  module, it was never in its time range ("interface pointer are not
+  initialized" in the log). The condition now initializes it on demand,
+  like `Next()` does.
+  ([#66](https://github.com/OpenCCU/ReGaHss/pull/66))
+* add an offset of the end of the time ranges from sunrise or sunset:
+  `tm.CalEndOffset(seconds)` (-43200 to 43200, default 0: none) moves the
+  end of a time range from sunrise (sunset) or from sunset (sunrise of the
+  next day) without duration, e.g. from 30 minutes before sunset until 30
+  minutes after sunrise. Before, only the begin could be moved. With a
+  duration, the duration applies. It is saved with the time module (an
+  earlier version ignores it). `tm.CalStartOffset(seconds)` gets and sets
+  the offset of the begin likewise as one value (negative: before), which
+  is kept as the sun offset type and the time of the time module.
+  (cf. [OpenCCU/OpenCCU#1245](https://github.com/OpenCCU/OpenCCU/issues/1245))
+
 ## R1.00.0388.0274 (2026-11-28)
 
 * the random offset of the time modules (`tm.CalRandomOffset(seconds)`)
