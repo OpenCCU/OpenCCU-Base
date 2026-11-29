@@ -11,6 +11,28 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0276 (2026-11-29)
+
+* fix a program with a condition on a key press (or another data point of
+  an action, e.g. the timer event of a CUxD timer) never being executed if
+  the condition had the trigger "check only", e.g. left from a data point
+  selected before in the same condition in the WebUI, which does not show
+  the trigger for a key: the data point was not registered as trigger of
+  the program, so the condition could never be met. A data point of an
+  action is now always a trigger of the program, which also repairs
+  existing programs, and selecting a data point of an action instead of
+  another data point or system variable (`LeftVal()`) sets the trigger of
+  a new condition of a key.
+  (cf. [OpenCCU/OpenCCU#4811](https://github.com/OpenCCU/OpenCCU/issues/4811))
+* fix time modules due at the first second after the hour skipped by the
+  change to daylight saving time, e.g. a time module of 03:00: on the day of
+  the change the program was not executed, as only the time modules of the
+  skipped hour (which are triggered at 03:00) were triggered before the
+  timers were updated for the new time. Now the time modules due until the
+  current time are triggered. When the timers are moved to the new time,
+  every second one was also left with its old time; they are removed now.
+  ([#67](https://github.com/OpenCCU/ReGaHss/pull/67))
+
 ## R1.00.0388.0275 (2026-11-29)
 
 * fix the conditions of programs checking a new time module right after
