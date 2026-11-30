@@ -11,6 +11,29 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0277 (2026-11-30)
+
+* add the condition "any value" of programs (`ConditionType(16)`), met by
+  each value of its data point or system variable, e.g. to execute a
+  program on each position of a window handle or on each new temperature
+  without a condition for each value. The trigger of the condition decides
+  when it triggers the program: "on change" (4) when the value of the event
+  differs from the value before it, "on update" (13) on each event and
+  "check only" (15) never. Before, `ConditionType(16)` compared the current
+  value of the data point with its previous value, also when the program
+  was triggered by another data point, and could read a newer value than
+  the one of the event. Programs now get the value before the event with
+  it, like the value of the event.
+  (cf. [OpenCCU/OpenCCU#1157](https://github.com/OpenCCU/OpenCCU/issues/1157))
+* fix the option "logged" (`DPArchive()`) of internal system variables
+  ("Settings > System variables" with "Show internal system variables"),
+  which could not be switched on: it was silently ignored and the
+  checkbox was cleared again on the next visit of the page. Internal
+  system variables can now be logged in the system protocol like the
+  other ones. Switching on the logging of a channel still leaves out its
+  internal data points, e.g. the helper system variables of a device.
+  (cf. [OpenCCU/OpenCCU-Base#410](https://github.com/OpenCCU/OpenCCU-Base/issues/410))
+
 ## R1.00.0388.0276 (2026-11-29)
 
 * fix a program with a condition on a key press (or another data point of
