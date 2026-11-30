@@ -7,7 +7,7 @@
 
 "optionIgnore" : "Profile not active",
 "optionOn" : "Auto mode",
-"optionOff" : "Manu mode",
+"optionOff" : "Manual mode",
 
 "optionLocked" : "Unlock",
 "optionOpen" : "Open",
