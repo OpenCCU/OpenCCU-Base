@@ -39,7 +39,7 @@ jQuery.extend(true, langJSON, {
     "optionColorTURQUOISE" : "T%FCrkis",
     "optionColorTemperature" : "Farbtemperatur",
     "optionColorValue" : "Farbwert",
-    "optionColorWHITE" : "Weiss",
+    "optionColorWHITE" : "Wei%DF",
     "optionColorYELLOW" : "Gelb",
     "optionConvectorActive" : "Aktiver Konvektor (mit L&uuml;fter)",
     "optionConvectorPassiv" : "Passiver Konvektor",

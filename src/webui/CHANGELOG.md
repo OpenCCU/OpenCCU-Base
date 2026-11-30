@@ -9,6 +9,13 @@ is published.
 
 ## Unreleased
 
+* cleaned up the German and English texts of the WebUI and its easymode
+  profiles: current German spelling ("dass", "muss", "heißt", "größer",
+  "Schließen", "Rollladen" …), "heruntergefahren" instead of the colloquial
+  "runtergefahren", no blank before the full stop of the delay time
+  descriptions, the umlaut entities with a closing semicolon (`&ouml;`) and
+  `<br/>` instead of the invalid `</br>`
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
 * fixed about 40 typos and wrong words in the English texts of the WebUI
   and its easymode profiles, e.g. "Drought" (was "Draught") for the rain
   sensors, "manual mode" (was "manu mode"), "switched", "brighter",

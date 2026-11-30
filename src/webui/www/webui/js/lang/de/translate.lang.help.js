@@ -112,19 +112,19 @@ jQuery.extend(true, langJSON, {
 
     "helpAlarmSwitchParamDurationValue":
       "Aufgrund gesetzlicher Vorgaben ist die Zeitdauer des Alarms auf 10 Minuten begrenzt.  " +
-      "Das hei%DFt, eine Eingabe von Werten gr%F6sser 10 Minuten bzw. 600 Sekunden wird ignoriert.",
+      "Das hei%DFt, eine Eingabe von Werten gr%F6%DFer 10 Minuten bzw. 600 Sekunden wird ignoriert.",
 
     "helpCombinedParameterTimeLimit" :
-      "Eine nicht aktivierte Checkbox bedeutet 'dauerhaft ein'.<br/></br>" +
+      "Eine nicht aktivierte Checkbox bedeutet 'dauerhaft ein'.<br/><br/>" +
       "Wenn Sie diese Checkbox aktivieren, k%F6nnen Sie die Einschaltdauer bestimmen. " +
       "Zu beachten ist, dass die Einschaltdauer auf 30 Stunden begrenzt ist. Ein Wert von 31 Stunden bedeutet 'dauerhaft ein'.",
     "helpCombinedParameterTimeLimitWithRampOff" :
-      "Eine nicht aktivierte Checkbox bedeutet 'dauerhaft ein'.<br/></br>" +
+      "Eine nicht aktivierte Checkbox bedeutet 'dauerhaft ein'.<br/><br/>" +
       "Wenn Sie diese Checkbox aktivieren, k%F6nnen Sie die Einschaltdauer, sowie die Ausschalt-Rampenzeit bestimmen. " +
       "Zu beachten ist, dass die Einschaltdauer auf 30 Stunden begrenzt ist. Ein Wert von 31 Stunden bedeutet 'dauerhaft ein'.",
 
     "helpCombinedParameterTimeLimitWindowDrive" :
-      "Eine nicht aktivierte Checkbox bedeutet 'dauerhaft ge%F6ffnet'.<br/></br>" +
+      "Eine nicht aktivierte Checkbox bedeutet 'dauerhaft ge%F6ffnet'.<br/><br/>" +
       "Wenn Sie diese Checkbox aktivieren, k%F6nnen Sie die %D6ffnungsdauer bestimmen. " +
       "Zu beachten ist, dass die %D6ffnungsdauer auf 30 Stunden begrenzt ist. Ein Wert von 31 Stunden bedeutet 'dauerhaft ge%F6ffnet'.",
 
@@ -165,7 +165,7 @@ jQuery.extend(true, langJSON, {
       "Bet%E4tigen Sie die Entriegelungstaste des zugewiesenen Keypads, um die Konfigurationsdaten zu %FCbertragen.",
 
     "helpPrgPermanentFullRX" :
-      "Diese Funktionen k%F6nnen nur korrekt ausgef%FChrt werden, wenn als Spannungsversorgung 'Netzbetrieb' ausgew%E4hlt wird. Aktuell ist jedoch 'Batteriebetrieb' eingestellt.<br/></br>" +
+      "Diese Funktionen k%F6nnen nur korrekt ausgef%FChrt werden, wenn als Spannungsversorgung 'Netzbetrieb' ausgew%E4hlt wird. Aktuell ist jedoch 'Batteriebetrieb' eingestellt.<br/><br/>" +
       "Wenn Sie diese Funktionalit%E4t ben%F6tigen, schalten Sie den Parameter 'Spannungsversorgung' unter Ger%E4teeinstellung (Kanal 0) auf 'Netzbetrieb'.",
 
     "helpColorBehaviour" : "Das eingestellte Verhalten wird nur f%FCr die Zielkan%E4le 8 und 12 ber%FCcksichtigt!",

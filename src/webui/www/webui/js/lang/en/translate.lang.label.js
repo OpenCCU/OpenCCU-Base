@@ -193,7 +193,7 @@ jQuery.extend(true,langJSON, {
     "lblNo" : "No",
     "lblNoError" : "No error",
     "lblNoLinksAvailable": "There are no connections available.",
-    "lblNoOfDecimalPlaces" : "Number of</br>decimal places",
+    "lblNoOfDecimalPlaces" : "Number of<br/>decimal places",
     "lblNonHorizontal" : "Tilted",
     "lblNormal" : "Normal",
     "lblNotPassed" :  "not exceeded",

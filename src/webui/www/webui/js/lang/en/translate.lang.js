@@ -254,7 +254,7 @@ jQuery.extend(true,langJSON, {
     "lblUsrLogin" : "Login",
     "lblUsrLogoff" : "Logout",
     "lblLogoutSuccess" : "Logout successful",
-    "hintUsrCfgPassword" : "Attention!</br>Please write down your password and keep it in a safe place.<br/>For security reasons, there is no (!) possibility to reset or bypass the password.",
+    "hintUsrCfgPassword" : "Attention!<br/>Please write down your password and keep it in a safe place.<br/>For security reasons, there is no (!) possibility to reset or bypass the password.",
     "hintLoginInvalid" : "User name and / or password unknown or wrong! Please pay attention to small and capital letters.",
     "hintUsrAutoLoginRow1" : "Attention!",
     "hintUsrAutoLoginRow2" : "If automatic login is activated you will be logged-in to the system without entering your user name or password.<br/>",

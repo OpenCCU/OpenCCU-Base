@@ -112,16 +112,16 @@ jQuery.extend(true, langJSON, {
       "This means that an entered value greater than 10 minutes or 600 seconds is ignored.",
 
     "helpCombinedParameterTimeLimit" :
-      "A non-activated checkbox indicates 'permanently on'.<br/></br>" +
+      "A non-activated checkbox indicates 'permanently on'.<br/><br/>" +
       "When you activate this checkbox, you can then determine the switch-on time.  " +
       "Please note that the switch-on time is limited to 30 hours. A value of 31 hours means 'permanently on'.",
     "helpCombinedParameterTimeLimitWithRampOff" :
-      "A non-activated checkbox indicates 'permanently on'.<br/></br>" +
+      "A non-activated checkbox indicates 'permanently on'.<br/><br/>" +
       "When you activate this checkbox, you can then determine the switch-on time as well as the ramp time switch-off. " +
       "Please note that the switch-on time is limited to 30 hours. A value of 31 hours means 'permanently on'. ",
 
     "helpCombinedParameterTimeLimitWindowDrive" :
-      "A non-activated checkbox indicates ‘permanently open’.<br/></br>" +
+      "A non-activated checkbox indicates ‘permanently open’.<br/><br/>" +
       "When you activate this checkbox, you can then determine the open time. " +
       "Please note that the switch-on time is limited to 30 hours. A value of 31 hours means 'permanently open'.",
 
@@ -160,7 +160,7 @@ jQuery.extend(true, langJSON, {
       "Press the unlock button of the assigned keypad to transmit the configuration data.",
 
     "helpPrgPermanentFullRX" :
-      "These functions can only performed when 'Mains operation' is selected as the power supply. 'Battery operation' is currently set.<br/></br>" +
+      "These functions can only performed when 'Mains operation' is selected as the power supply. 'Battery operation' is currently set.<br/><br/>" +
       "If you require this functionality, then switch the 'Power supply' parameter under Device settings (channel 0) to 'Mains operation'.",
 
     "helpColorBehaviour" : "The selected behaviour is only taken into account for the target channels 8 and 12!",

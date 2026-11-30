@@ -335,7 +335,7 @@ jQuery.extend(true,langJSON, {
     "dialogSetSecKeyRebootLbl" : "Sicherheitsschl&uuml;ssel: ",
     "dialogSetSecKeyRebootFalseTitle" : "System-Reset: Sicherheitsfehler",
     "dialogSetSecKeyRebootFalseContent" : "Der eingegebene Sicherheitsschl&uuml;ssel entspricht nicht dem aktuellen Sicherheitsschl&uuml;ssel der Zentrale.",
-    "dialogSetSecKeyLoadBackupHead" : "Bitte geben Sie den zum einzuspielenden Backup geh&ouml;renden Sicherheitsschl&uuml;ssel ein. Zus&auml;tzlich mu&szlig; eine der beiden folgenden Bedingungen erf&uuml;llt werden:",
+    "dialogSetSecKeyLoadBackupHead" : "Bitte geben Sie den zum einzuspielenden Backup geh&ouml;renden Sicherheitsschl&uuml;ssel ein. Zus&auml;tzlich muss eine der beiden folgenden Bedingungen erf&uuml;llt werden:",
     "dialogSetSecKeyLoadBackuplblA" : "Die Zentrale verwendet denselben Sicherheitsschl&uuml;ssel, der auch f&uuml;r das Erstellen des Backup verwendet wurde.",
     "dialogSetSecKeyLoadBackuplblB" : "Die Zentrale befindet sich im Auslieferungszustand und es wurde noch kein Sicherheitsschl&uuml;ssel gesetzt.",
     "dialogSetSecKeyLoadBackupLblC" : "Sicherheitsschl&uuml;ssel:",
@@ -747,7 +747,7 @@ jQuery.extend(true,langJSON, {
     "dialogRestartWebserverContent" : "Der Webserver wird jetzt neu gestartet.",
     "timeModuleUserHint" :
       "<br/>Wir empfehlen bei der Benutzung des Zeitmoduls, keine Zeitabst&auml;nde kleiner 15 Min. zu verwenden.&nbsp;" +
-      " So ist sichergestellt, dass alle konfigurierten Programme zuverl&auml;ssig ausgef&uuml;hrt werden k&ouml;nnen.</br><br/>",
+      " So ist sichergestellt, dass alle konfigurierten Programme zuverl&auml;ssig ausgef&uuml;hrt werden k&ouml;nnen.<br/><br/>",
     "dialogSetWPModeTitle" :                     "Modus einstellen",
     "statePresenceFalse" :                       "Keine Pr%E4senz erkannt",
     "statePresenceTrue" :                        "Pr%E4senz erkannt",
@@ -1002,7 +1002,7 @@ jQuery.extend(true,langJSON, {
     "thAvailableVersion": "Verf%FCgbare Version",
     "thInstalledVersion": "Installierte Version",
     "btnReload": "Neu laden",
-    "btnAccessPoints": "Access Points mit</br>inkompatibler FW updaten",
+    "btnAccessPoints": "Access Points mit<br/>inkompatibler FW updaten",
     "apSearchMigrationDescription":
       "F%FCr die Aktualisierung werden das Passwort des Homematic IP Access Points sowie eine aktive Internetverbindung ben%F6tigt. Das Passwort (PW) finden Sie auf dem Aufkleber am Ger%E4t.",
     "apSearchDescription": "F%FCr die Aktualisierung wird das Passwort des Homematic IP Access Points ben%F6tigt. Das Passwort (PW) finden Sie auf dem Aufkleber am Ger%E4t.",
@@ -1027,8 +1027,8 @@ jQuery.extend(true,langJSON, {
     "hintGroupDevice" : "Achtung! Dieses Ger%E4t ist Teil einer Heizgruppe.<br/>Anpassungen an den Temperaturprofilen sollten in der Gruppe vorgenommen werden.",
     "hintSetReady" : "Bitte bet%E4tigen Sie den Fertig Button und konfigurieren das Ger%E4t in der Ger%E4teliste",
     "drapRescueIntroTitle" : "HmIP-DRAP Vorbereitungsupdate",
-    "drapRescueIntroText" : "Dieser HmIP-DRAP mit der Firmware Version 2.0.16 erfordert ein Zwischenupdate, bevor das eigentliche Update ausgef%FChrt werden kann.</br>Geben Sie hierf%FCr das auf dem HmIP-DRAP aufgedruckte Passwort (PW) ein und klicken Sie anschlie%DFend auf &bdquo;OK&ldquo;",
-    "drapRescueUpdateSuccessful" : "Das Zwischenupdate wurde erfolgreich abgeschlossen.</br>Warten Sie, bis die LED des HmIP-DRAP blau blinkt, bzw. t%FCrkis leuchtet. Starten Sie dann das eigentliche Update, indem Sie erneut den &ldquo;Update&rdquo; Button klicken.",
+    "drapRescueIntroText" : "Dieser HmIP-DRAP mit der Firmware Version 2.0.16 erfordert ein Zwischenupdate, bevor das eigentliche Update ausgef%FChrt werden kann.<br/>Geben Sie hierf%FCr das auf dem HmIP-DRAP aufgedruckte Passwort (PW) ein und klicken Sie anschlie%DFend auf &bdquo;OK&ldquo;",
+    "drapRescueUpdateSuccessful" : "Das Zwischenupdate wurde erfolgreich abgeschlossen.<br/>Warten Sie, bis die LED des HmIP-DRAP blau blinkt, bzw. t%FCrkis leuchtet. Starten Sie dann das eigentliche Update, indem Sie erneut den &ldquo;Update&rdquo; Button klicken.",
     "hintSetReadyWeeklyProgram" : "Zum Konfigurieren des Wochenprogramms bitte den Fertig Button bet%E4tigen und das Ger%E4t anschlie%DFend in der Ger%E4teliste aufrufen.",
     "btnDirectFwUpload" : "Automatisches Update durchf%FChren",
     "dialogSettingsCMLblAlternateSoftwareUpdate" : "Manuelle Vorgehensweise:",
