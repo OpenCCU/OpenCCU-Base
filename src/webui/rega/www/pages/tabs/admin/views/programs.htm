@@ -881,6 +881,35 @@
       });
   };
 
+  // labels the option "any value" of a data point of a device in the conditions
+  // with the name of the data point, taken from the translated label of one of
+  // its values (e.g. "Fensterzustand: verriegelt" gives "Fensterzustand: bei
+  // jedem Wert"), see OpenCCU/OpenCCU#1157
+  SetConditionAnyValueLabels = function()
+  {
+    jQuery("#prgrulecontent select[name='selectConditionWhen'] option").each(function() {
+      var option = jQuery(this);
+      var value = String(option.val());
+      if ((value.indexOf(":[ANY]") === -1) || option.data("anyValueLabeled")) {
+        return;
+      }
+      option.data("anyValueLabeled", true);
+      var dpPrefix = value.substr(0, value.indexOf(":") + 1);
+      var name = "";
+      option.siblings("option").each(function() {
+        var siblingValue = String(jQuery(this).val());
+        var text = jQuery(this).text();
+        var pos = text.indexOf(": ");
+        if (!name && (siblingValue.indexOf(dpPrefix) === 0) && (siblingValue.indexOf("[") === -1) && (pos > 0)) {
+          name = text.substr(0, pos);
+        }
+      });
+      if (name) {
+        option.text(name + ": " + option.text());
+      }
+    });
+  };
+
   SetLeftValue = function(scid,dpid)
   {
     var iPosColon = dpid.indexOf(":");
@@ -1098,6 +1127,7 @@
       setConditionBlockColor();
       translatePage('#prgrulecontent');
       translateButtons(buttons);
+      SetConditionAnyValueLabels();
 
       // Set the width of the selectbox for the condition rules to the width of the selected option.
       // Otherwise the width of the selectbox equals the size of the longest option

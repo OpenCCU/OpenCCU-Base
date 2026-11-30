@@ -890,6 +890,7 @@ jQuery.extend(true,langJSON, {
     "ruleConditionIf" : "Wenn...",
     "ruleConditionSelectDeviceList" : "Ger%E4teauswahl",
     "ruleConditionLblWhen" : "bei",
+    "ruleConditionLblAnyValue" : "bei jedem Wert",
     "ruleConditionSelectSystemState" : "Systemzustand",
     "ruleConditionLblWithinValueRange" : "im Wertebereich / mit Wert",
     "ruleConditionLblRangeFrom" : "von",

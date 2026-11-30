@@ -9,6 +9,18 @@ is published.
 
 ## Unreleased
 
+* the conditions of programs can be met by any value of a data point or
+  system variable ("bei jedem Wert"), e.g. to execute a program on each
+  position of a window handle or on each new temperature without a
+  condition for each value: logic values and value lists have an entry
+  "... bei jedem Wert" in the selection of the value, numbers in the dialog
+  of the value range and strings in the selection "bei / nicht bei". The
+  trigger decides when the condition triggers the program: "bei Änderung
+  auslösen" when the value changed, "bei Aktualisierung auslösen" on each
+  update. The program list shows "bei jedem Wert". Requires ReGaHss
+  R1.00.0388.0277.
+  ([#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442),
+  fixes [#1157](https://github.com/OpenCCU/OpenCCU/issues/1157), @jens-maus)
 * the homebrew devices of the
   [JP-HB-Devices addon](https://github.com/jp112sdl/JP-HB-Devices-addon)
   (86 device types such as HB-UNI-Sen-*, HB-UNI-SenAct-*, HB-OU-*, HB-RC-*,
