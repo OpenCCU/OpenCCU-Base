@@ -19,6 +19,150 @@ is published.
   ([#416](https://github.com/OpenCCU/OpenCCU-Base/pull/416), see
   [homematic-forum.de](https://homematic-forum.de/forum/viewtopic.php?p=869130#p869129),
   @MichaelN0815)
+* the local teach-in of HmIP devices ("Geräte anlernen", SGTIN and KEY
+  without key server) now ignores blanks, line breaks and other separators
+  of a value copied from the label or an OCR scan, and rejects a SGTIN or
+  KEY of wrong length or with wrong characters with a message. Before, only
+  hyphens were removed: a blank in the KEY of the label gave a wrong key and
+  the device was silently not taught in
+  ([#395](https://github.com/OpenCCU/OpenCCU-Base/pull/395), fixes
+  [OpenCCU/OpenCCU#2715](https://github.com/OpenCCU/OpenCCU/issues/2715),
+  @MichaelN0815)
+* the SGTIN, KEY and serial number fields of the teach-in dialog accept
+  only the characters valid for them while typing or pasting, SGTIN and KEY
+  converted to upper case; blanks and other characters are dropped. In the
+  SGTIN and KEY fields an `O` becomes `0` and an `I` becomes `1`, as these
+  letters are never part of them. SGTIN and KEY are shown with hyphens in
+  the groups of the device label (the hex KEY of the QR code in groups of
+  4), the caret stays behind the typed character. Pasting the text of the QR code of the
+  label (`EQ01SG…DLK…`) into one of the two fields, or reading it in with a
+  USB scanner with keyboard output, fills both; a help icon
+  next to the KEY field explains the input
+  ([#395](https://github.com/OpenCCU/OpenCCU-Base/pull/395), fixes
+  [OpenCCU/OpenCCU#2715](https://github.com/OpenCCU/OpenCCU/issues/2715),
+  @MichaelN0815)
+* the teach-in of BidCos-RF devices by serial number now ignores blanks
+  and hyphens and rejects a serial number that is not 10 letters and digits
+  with a message before anything is sent. Before, a blank let the teach-in
+  fail after the radio attempts. The case of the serial number is kept, as
+  the device compares it exactly and self-built devices (e.g. AskSin++) may
+  have lower case letters in it; the message of a failed teach-in now asks
+  to check the case too. The temporary security key of the key dialog is
+  now sent URL-encoded, so a `+` or `&` in it no longer changes or cuts it,
+  and the teach-in repeated after entering that key uses the serial number
+  again, which was lost before
+  ([#395](https://github.com/OpenCCU/OpenCCU-Base/pull/395), fixes
+  [OpenCCU/OpenCCU#2715](https://github.com/OpenCCU/OpenCCU/issues/2715),
+  @MichaelN0815)
+* the time ranges from sunrise or sunset in the time module dialog can also
+  end moved by an offset (ReGaHss R1.00.0388.0275 or newer): "until sunset
+  (sunrise), shifted by ... min", e.g. from 30 minutes before sunset until
+  30 minutes after sunrise. Before, the end was the sunset (sunrise) or the
+  begin plus a duration. The offsets are whole minutes from -720 to 720,
+  the end has either an offset or a duration. The description of a time
+  module in the programs shows the offsets or the duration of a time range
+  from sunrise or sunset, e.g. "at night (sunset -30 min to sunrise +30
+  min)", and the dialog no longer shows a duration of 0.
+  ([#438](https://github.com/OpenCCU/OpenCCU-Base/pull/438), fixes
+  [#1245](https://github.com/OpenCCU/OpenCCU/issues/1245), @jens-maus)
+* the time module dialog enables an input field only while its option is
+  selected, like the random offset: the begin and the end of a time range,
+  the offsets and durations of the time ranges from sunrise and sunset, the
+  number of days, weeks, months or years of a serial pattern, the number of
+  occurrences and the end date of the validity. The times of the day with
+  seconds are no longer cut off in their input fields.
+  ([#436](https://github.com/OpenCCU/OpenCCU-Base/pull/436), @jens-maus)
+* the time module dialog sets the random offset of a time module (ReGaHss
+  R1.00.0388.0274 or newer): "Deviate randomly: up to ... seconds earlier
+  or later" moves each trigger time of a point of time and each range of a
+  time range (its begin and its end by the same offset) by a random offset
+  of up to the given seconds, e.g. for a presence simulation or to spread
+  time modules triggering at the same time. The description of a time
+  module in the programs shows it ("randomly ±900 s").
+  ([#433](https://github.com/OpenCCU/OpenCCU-Base/pull/433), fixes
+  [#1283](https://github.com/OpenCCU/OpenCCU/issues/1283), @jens-maus)
+* the time module dialog shows and takes the times of the day with seconds
+  (hh:mm:ss, hh:mm is still accepted), e.g. to spread time modules which
+  would all trigger at the same full minute: the begin and the end of a time
+  range and the point of time. The intervals of a periodic time module start at the
+  begin of its time range, so they can be moved by seconds that way. The
+  time picker keeps the seconds, the duration of a time range includes them
+  and the description of a time module in the programs shows them if they
+  are not 0.
+  ([#432](https://github.com/OpenCCU/OpenCCU-Base/pull/432), fixes
+  [#4810](https://github.com/OpenCCU/OpenCCU/issues/4810), @jens-maus)
+* moving a dialog by its title bar no longer leaves a mouse listener behind
+  on the page, which kept closed dialogs in memory until the page was
+  reloaded.
+  ([#429](https://github.com/OpenCCU/OpenCCU-Base/pull/429), fixes
+  [#4806](https://github.com/OpenCCU/OpenCCU/issues/4806), @MichaelN0815)
+* the device settings and the channel selection of direct links describe the
+  channels 3 to 5 of the HmIP-PS, HmIP-PSM, HmIP-PSM-PE, HmIP-PS-UK,
+  HmIP-PSM-IT and HmIP-PSM-CH as switch actuator again instead of
+  "Currently not supported", and a blind channel of the HmIPW blind
+  actuators, the HmIP-DRBLI4 and the HmIP-BBL-2 in shutter mode as shutter
+  actuator instead of blind actuator.
+  ([#426](https://github.com/OpenCCU/OpenCCU-Base/pull/426), fixes
+  [#4797](https://github.com/OpenCCU/OpenCCU/issues/4797), @jens-maus)
+* names, descriptions, units and values are escaped with the new string
+  methods of ReGaHss R1.00.0388.0271 instead of chains of `Replace()`
+  calls, which the WebUI therefore requires. Units show every character
+  reference they contain as the character, e.g. `m&sup2;` as "m²". The unit
+  field of the system variable dialog shows the unit as stored (e.g.
+  `&deg;C` instead of "°C"), so saving the dialog no longer changes it, and
+  the start page of the guest user shows names of favorites containing `&`,
+  `<` or `>` correctly instead of escaped twice. The login page shows the
+  names of the users as text: markup in a first or last name was
+  interpreted by the browser.
+  ([#420](https://github.com/OpenCCU/OpenCCU-Base/pull/420), @jens-maus)
+* the profiles of direct links show umlauts instead of escape
+  sequences such as "T%FCr %F6ffnen" ("Tür öffnen"), e.g. in the profile
+  list and description of a door lock, the access receivers, the virtual
+  receivers of switch, dimmer and blind actuators and the names of their
+  parameters.
+  ([#422](https://github.com/OpenCCU/OpenCCU-Base/pull/422), @jens-maus)
+* the description of a favorite is shown as text on the favorites page and
+  the guest start page: markup in it was interpreted by the browser, as it
+  was written into the page without escaping.
+  ([#421](https://github.com/OpenCCU/OpenCCU-Base/pull/421), @jens-maus)
+* the link profile pages of several senders showed no texts because
+  their localization table could not be read: the German tables of the
+  rain quantity and wind direction senders of blind actuators and 12
+  English tables (e.g. humidity, rain drop and wind speed senders, the
+  heat demand pump senders of the MIOB and the virtual key of dual white
+  lights) contained a missing or doubled comma or a broken string.
+  ([#423](https://github.com/OpenCCU/OpenCCU-Base/pull/423), @jens-maus)
+* units of data points and system variables that contain a character
+  reference, such as `&#176;C` of CUxD devices or `&deg;C` and `&euro;`
+  entered as the unit of a system variable, are shown as the character
+  again ("°C", "€") instead of the reference itself in the conditions and
+  activities of the program editor, the program list, the system protocol
+  and the system variable views. Markup in a unit is still shown as text.
+  (fixes [OpenCCU/OpenCCU#4790](https://github.com/OpenCCU/OpenCCU/issues/4790),
+  @jens-maus)
+* the program list no longer changes the programs it shows: it set an
+  invalid comparison or trigger of the first condition of a program to a
+  default when the list was shown. After a channel is selected for a
+  condition or an activity in the program editor, the first entry shown
+  for the new channel is now saved once the condition or activity is shown
+  again, instead of after a fixed delay, which could save the entry of the
+  previous channel. Together with ReGaHss R1.00.0388.0270, which corrects
+  the invalid settings of a condition or activity when its data point or
+  system variable is changed, this fixes programs which only triggered
+  once, never or on the wrong value after they were edited.
+  ([#406](https://github.com/OpenCCU/OpenCCU-Base/pull/406), see
+  [OpenCCU/OpenCCU#4775](https://github.com/OpenCCU/OpenCCU/issues/4775),
+  [OpenCCU/OpenCCU#4776](https://github.com/OpenCCU/OpenCCU/issues/4776),
+  @jens-maus)
+* the message of an invalid or expired session ("Die Sitzung ist ungültig
+  oder abgelaufen!") is shown centered in the content area like the login
+  mask, with the link to the login ("Neu anmelden") as a WebUI button, and in
+  the language of the WebUI. It needs a ReGaHss (R1.00.0388.0270 or newer) that marks the
+  message with the id `sessionInvalid` and the keys of its translations;
+  with an older ReGaHss the message is shown as before.
+  ([#415](https://github.com/OpenCCU/OpenCCU-Base/pull/415),
+  [#368](https://github.com/OpenCCU/OpenCCU-Base/pull/368),
+  @unbox-digital-print, @MichaelN0815, @jens-maus)
 
 ## 3.89.13 (2026-11-18)
 
