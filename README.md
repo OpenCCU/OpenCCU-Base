@@ -26,6 +26,7 @@ This repository is used as the common base package that delivers:
 ## Repository layout (high level)
 
 - `src/` - source code and module-local build logic (Makefiles) for core components.
+  Closed-source components (`src/ReGaHss/`, `src/hmipserver/`) only contain a `README.md` and their `CHANGELOG.md` there, their binaries are part of `bin/` and `opt/`.
 - `bin/` - architecture-specific executable binaries and helper/startup scripts.
 - `www/` - WebUI and Tcl-based runtime resources.
 - `etc/` - configuration templates used during deployment/runtime setup.
@@ -45,3 +46,5 @@ This repository contains components under different licenses.
 
 - Main license references are available in `licenses/licenses.md`.
 - Additional bundled license texts are available in `licenses/` (for example `gpl-2.0.txt`, `lgpl-2.1.txt`, and `HMSL2.txt`).
+
+
