@@ -11,14 +11,16 @@ is published.
 
 * the LAN gateway configuration no longer accepts serial numbers that cannot
   belong to a BidCos LAN gateway: the add and edit dialogs only take serial
-  numbers with 10 letters and digits. A Homematic IP device such as the
-  access point HmIP-HAP, entered with its HmIP address, was written to the
-  rfd configuration as LAN gateway, which rfd could not connect to and the
-  watchdog reported as disconnected; the dialogs now point to teaching in
-  such devices instead. Existing entries are not changed.
+  numbers with 10 letters and digits, ignoring blanks, line breaks and
+  hyphens of a value copied from the label, and save them in upper case. A
+  Homematic IP device such as the access point HmIP-HAP, entered with its
+  HmIP address, was written to the rfd configuration as LAN gateway, which
+  rfd could not connect to and the watchdog reported as disconnected; the
+  dialogs now point to teaching in such devices instead. Existing entries
+  are not changed.
   ([#416](https://github.com/OpenCCU/OpenCCU-Base/pull/416), see
   [homematic-forum.de](https://homematic-forum.de/forum/viewtopic.php?p=869130#p869129),
-  @MichaelN0815)
+  @MichaelN0815, @jens-maus)
 * the local teach-in of HmIP devices ("Geräte anlernen", SGTIN and KEY
   without key server) now ignores blanks, line breaks and other separators
   of a value copied from the label or an OCR scan, and rejects a SGTIN or

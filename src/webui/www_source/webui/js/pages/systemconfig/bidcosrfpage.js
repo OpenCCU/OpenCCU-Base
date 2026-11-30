@@ -686,6 +686,18 @@ BidcosRfPage =
 };
 
 /**
+ * @fn normalizeGatewaySerial
+ * @brief Entfernt Leerzeichen, Zeilenumbrueche und Bindestriche (z.B. beim Kopieren vom Etikett)
+ *        aus der Seriennummer eines LAN Gateways und wandelt sie in Grossbuchstaben um
+ * @param serial Seriennummer aus dem Dialog
+ * @return die bereinigte Seriennummer
+ **/
+BidcosRfPage.normalizeGatewaySerial = function(serial)
+{
+  return ((typeof serial == "string") ? serial : "").replace(/[\s-]/g, "").toUpperCase();
+};
+
+/**
  * @fn checkGatewaySerial
  * @brief Prueft die Seriennummer eines LAN Gateways und zeigt bei ungueltiger Eingabe einen Hinweis an
  * @param serial Seriennummer aus dem Dialog
@@ -693,11 +705,11 @@ BidcosRfPage =
  **/
 BidcosRfPage.checkGatewaySerial = function(serial)
 {
-  var value = (typeof serial == "string") ? serial : "";
+  var value = BidcosRfPage.normalizeGatewaySerial(serial);
   if (globalLGWSerialPattern.test(value)) { return true; }
 
   var errorKey = "dialogSettingsBidCosRFSerialErrorLength";
-  if (globalHmIPSerialPattern.test(value.replace(/[\s-]/g, ""))) {
+  if (globalHmIPSerialPattern.test(value)) {
     errorKey = "dialogSettingsBidCosRFSerialErrorHmIP";
   }
   MessageBox.show(translateKey("dialogSettingsBidCosRFSerialErrorTitle"), translateKey(errorKey), null, 400, 120);
@@ -1422,7 +1434,7 @@ BidcosRfPage.EditGatewayDialog = Class.create({
 
   getSerial: function()
   {
-    return this.m_serialTextEdit.getText();
+    return BidcosRfPage.normalizeGatewaySerial(this.m_serialTextEdit.getText());
   },
   
   getKey: function()
@@ -1747,7 +1759,7 @@ BidcosRfPage.AddGatewayDialog = Class.create({
    **/
   getSerial: function()
   {
-    return this.m_serialTextEdit.getText().toUpperCase();
+    return BidcosRfPage.normalizeGatewaySerial(this.m_serialTextEdit.getText());
   },
   
   /**
