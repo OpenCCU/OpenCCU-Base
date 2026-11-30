@@ -7,5 +7,5 @@
 
 "switchPoint" : "Switching at",
 
-"subset_1": "Reaching the upper wind threshhold",
+"subset_1": "Reaching the upper wind threshold",
 "subset_2": "Reaching the lower wind threshold",
