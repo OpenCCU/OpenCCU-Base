@@ -109,7 +109,7 @@
 
 "REPETITION" : "<span class=\"translated\">Wiederholungen</span>",
 
-"SATURATION_CHANGE_DELAY" : "<span class=\"translated\">S&auml;ttigungwechselverz&ouml;gerung</span>",
+"SATURATION_CHANGE_DELAY" : "<span class=\"translated\">S&auml;ttigungswechselverz&ouml;gerung</span>",
 "SATURATION_MAX_LEVEL" : "<span class=\"translated\">S&auml;ttigungsbegrenzung beim Hochdimmen</span>",
 "SATURATION_MIN_LEVEL" : "<span class=\"translated\">S&auml;ttigungsbegrenzung beim Runterdimmen</span>",
 

@@ -193,7 +193,7 @@ jQuery.extend(true,langJSON, {
     "lblNo" : "Nein",
     "lblNoError" : "Kein Fehler",
     "lblNoLinksAvailable" : "Es sind keine Verkn%FCpfungen vorhanden.",
-    "lblNoOfDecimalPlaces" : "Anzahl der</br>Dezimalstellen",
+    "lblNoOfDecimalPlaces" : "Anzahl der<br/>Dezimalstellen",
     "lblNonHorizontal" : "Geneigt",
     "lblNormal" : "Normal",
     "lblNotPassed" :  "nicht %FCberschritten",

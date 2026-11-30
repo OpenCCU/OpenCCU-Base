@@ -1101,6 +1101,20 @@ function ::saveTimeModule()
 
     if( tmObj.SunOffsetType() != sotNone ) { tmObj.TimeSeconds( system.GetVar("tmTime") ); }
 
+    if( system.IsVar("tmEndOffset") )
+    {
+      sCI=sCI#"Try to set CalEndOffset to ["#system.GetVar("tmEndOffset")#"] ";
+      tmObj.CalEndOffset( system.GetVar("tmEndOffset") );
+      if( tmObj.CalEndOffset() == system.GetVar("tmEndOffset") ) { sCI=sCI#"OK, "; } else { sCI=sCI#"FAILED, "; }
+    }
+
+    if( system.IsVar("tmRandom") )
+    {
+      sCI=sCI#"Try to set CalRandomOffset to ["#system.GetVar("tmRandom")#"] ";
+      tmObj.CalRandomOffset( system.GetVar("tmRandom") );
+      if( tmObj.CalRandomOffset() == system.GetVar("tmRandom") ) { sCI=sCI#"OK, "; } else { sCI=sCI#"FAILED, "; }
+    }
+
     Write( 'dlgResult = '#tmObj.ID()#';' );
     Write( 'PopupClose();' );
   }
@@ -1132,6 +1146,12 @@ function ::TmToString() {
     !if (tm.TimerType() == ttCalYearly)  {sTm = sTm # "Jährlich ";}
     if (tm.TimerType() == ttCalYearly)  {sTm = sTm # "${ruleConditionLblTimeYearly} ";}
 
+    ! (the begin and the end of a time range from sunrise or sunset)
+    string sAstroBegin = "";
+    string sAstroEnd = "";
+    ! (the times with the seconds if not 0)
+    string sTimeFormat = "%H:%M";
+    if (((tm.TimeSeconds() % 60) != 0) || ((tm.CalDuration() % 60) != 0)) { sTimeFormat = "%H:%M:%S"; }
     if (tm.SunOffsetType() == sotNone) 
     {
       if ((tm.TimeSeconds() == 0) && (tm.CalDuration() == 0)) 
@@ -1153,7 +1173,7 @@ function ::TmToString() {
         }
         string s = tm.Time();
         !sTm = sTm # s.Format("%H:%M") # " Uhr ";
-        sTm = sTm # s.Format("%H:%M") # " ${ruleConditionLblTimeClock} ";
+        sTm = sTm # s.Format(sTimeFormat) # " ${ruleConditionLblTimeClock} ";
       }
     }
     elseif ((tm.SunOffsetType() == sotSunrise) ||
@@ -1162,6 +1182,8 @@ function ::TmToString() {
     {
       !sTm = sTm # "tagsüber ";
       sTm = sTm # "${ruleConditionLblTimeDuringDay} ";
+      sAstroBegin = "${ruleConditionLblTimeSunrise}";
+      sAstroEnd = "${ruleConditionLblTimeSunset}";
     }
     elseif ((tm.SunOffsetType() == sotSunset) ||
             (tm.SunOffsetType() == sotBeforeSunset) ||
@@ -1169,13 +1191,37 @@ function ::TmToString() {
     {
       !sTm = sTm # "nachts ";
       sTm = sTm # "${ruleConditionLblTimeDuringNight} ";
+      sAstroBegin = "${ruleConditionLblTimeSunset}";
+      sAstroEnd = "${ruleConditionLblTimeSunrise}";
+    }
+    if ((tm.SunOffsetType() != sotNone) && ((tm.CalStartOffset() != 0) || (tm.CalEndOffset() != 0) || (tm.CalDuration() != 0))) {
+      ! (the offsets of a time range from sunrise or sunset or its duration in minutes, e.g.
+      ! "(sunset -30 min to sunrise +30 min)")
+      integer iAstroOffset = tm.CalStartOffset() / 60;
+      sTm = sTm # "(" # sAstroBegin;
+      if (iAstroOffset > 0) { sTm = sTm # " +" # iAstroOffset # " min"; }
+      if (iAstroOffset < 0) { sTm = sTm # " " # iAstroOffset # " min"; }
+      if (tm.CalDuration() != 0) {
+        sTm = sTm # " ${ruleConditionLblTimeFor} " # (tm.CalDuration() / 60) # " min";
+      }
+      else {
+        iAstroOffset = tm.CalEndOffset() / 60;
+        sTm = sTm # " ${lblTo} " # sAstroEnd;
+        if (iAstroOffset > 0) { sTm = sTm # " +" # iAstroOffset # " min"; }
+        if (iAstroOffset < 0) { sTm = sTm # " " # iAstroOffset # " min"; }
+      }
+      sTm = sTm # ") ";
     }
     if ((tm.SunOffsetType() == sotNone) && (tm.CalDuration() != 0)) {
       sTm = sTm # "${lblTo} ";
-      sTm = sTm # (tm.TimeSeconds() + tm.CalDuration()).ToTime().Format("%H:%M");
+      sTm = sTm # (tm.TimeSeconds() + tm.CalDuration()).ToTime().Format(sTimeFormat);
       sTm = sTm # " ${ruleConditionLblTimeClock} ";
     }
     
+    if (tm.CalRandomOffset() > 0) {
+      sTm = sTm # "${ruleConditionLblTimeRandomOffset}" # tm.CalRandomOffset() # " ${ruleConditionLblTimeRandomOffsetUnit} ";
+    }
+
     integer iCalRepCount = tm.CalRepetitionCount();
     !sTm = sTm # "beginnend am ";
     sTm = sTm # "${ruleConditionLblTimeStartAt} ";

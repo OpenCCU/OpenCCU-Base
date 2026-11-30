@@ -2,7 +2,7 @@
 
 "description_2" : "<span class=\"translated\">According to the selected switching mode, the selected MP3 file will be switched on for the desired time.</span><br/><br/>",
 
-"description_3" : "<span class=\"translated\">eAccording to the selected switching mode, a running MP3 file will be switched off</span><br/><br/>",
+"description_3" : "<span class=\"translated\">According to the selected switching mode, a running MP3 file will be switched off</span><br/><br/>",
 
 "subset_1": "Motion/Tilted",
 "subset_2": "Standby/Horizontal",

@@ -36,6 +36,115 @@ is published.
   elements were numbered by a counter instead of by their channel.
   ([#414](https://github.com/OpenCCU/OpenCCU-Base/pull/414), @jp112sdl,
   @jens-maus)
+* cleaned up the German and English texts of the WebUI and its easymode
+  profiles: current German spelling ("dass", "muss", "heißt", "größer",
+  "Schließen", "Rollladen" …), "heruntergefahren" instead of the colloquial
+  "runtergefahren", no blank before the full stop of the delay time
+  descriptions, the umlaut entities with a closing semicolon (`&ouml;`) and
+  `<br/>` instead of the invalid `</br>`
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
+* fixed about 40 typos and wrong words in the English texts of the WebUI
+  and its easymode profiles, e.g. "Drought" (was "Draught") for the rain
+  sensors, "manual mode" (was "manu mode"), "switched", "brighter",
+  "program", "threshold", "Remote Control" (HmIP-RC8), "Consumption mode"
+  and the missing blanks in "Theirrigation", "thewindow" and "Sensor wind
+  directionNorth"
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
+* fixed about 50 typos in the German texts of the WebUI and its easymode
+  profiles, e.g. "Tastendruck" (was "Tastedruck"), "entsprechend",
+  "Garagentor", "Neustart", "Stromversorgung", "Kompatibilität",
+  "Präsenzdetektor", "CO2-Konzentration", "Fußbodenheizung" and the
+  doubled "wird die die Markise"
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
+* the English WebUI shows texts that were missing, broken or still German:
+  the BidCos-RF and BidCos-Wired filter of the device list (was empty),
+  the status of the absolute angle, the second option of the brightness,
+  humidity and rain conditions of several easymode profiles (the first one
+  was overwritten), the remaining options of the window handle and shutter
+  contact profiles and the profile descriptions of the switch actuator for
+  shutters, the passage detector, the servo, the particulate matter and the
+  colour temperature texts. In German, the umlaut of "fährt" is no longer
+  shown as `%auml;` in the profiles of the universal actor
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
+* fixed typos and a broken line break in the German channel descriptions
+  of the WebUI: "Türschlossantrieb" (was "Tüschlossantrieb"),
+  "Fußbodenheizung" (was "Fussbodenheizung"), "Fenster-/Drehgriffkontakt"
+  (also in the device names) and "Statusmitteilung Messwertkanal" like the
+  other status channels. The invalid `</br/>` in the German and English
+  description of the soil moisture channel is now a `<br/>`
+  (fixes [#407](https://github.com/OpenCCU/OpenCCU-Base/issues/407), @jens-maus)
+* the local teach-in of HmIP devices ("Geräte anlernen", SGTIN and KEY
+  without key server) now ignores blanks, line breaks and other separators
+  of a value copied from the label or an OCR scan, and rejects a SGTIN or
+  KEY of wrong length or with wrong characters with a message. Before, only
+  hyphens were removed: a blank in the KEY of the label gave a wrong key and
+  the device was silently not taught in
+  ([#395](https://github.com/OpenCCU/OpenCCU-Base/pull/395), fixes
+  [OpenCCU/OpenCCU#2715](https://github.com/OpenCCU/OpenCCU/issues/2715),
+  @MichaelN0815)
+* the SGTIN, KEY and serial number fields of the teach-in dialog accept
+  only the characters valid for them while typing or pasting, SGTIN and KEY
+  converted to upper case; blanks and other characters are dropped. In the
+  SGTIN and KEY fields an `O` becomes `0` and an `I` becomes `1`, as these
+  letters are never part of them. SGTIN and KEY are shown with hyphens in
+  the groups of the device label (the hex KEY of the QR code in groups of
+  4), the caret stays behind the typed character. Pasting the text of the QR code of the
+  label (`EQ01SG…DLK…`) into one of the two fields, or reading it in with a
+  USB scanner with keyboard output, fills both; a help icon
+  next to the KEY field explains the input
+  ([#395](https://github.com/OpenCCU/OpenCCU-Base/pull/395), fixes
+  [OpenCCU/OpenCCU#2715](https://github.com/OpenCCU/OpenCCU/issues/2715),
+  @MichaelN0815)
+* the teach-in of BidCos-RF devices by serial number now ignores blanks
+  and hyphens and rejects a serial number that is not 10 letters and digits
+  with a message before anything is sent. Before, a blank let the teach-in
+  fail after the radio attempts. The case of the serial number is kept, as
+  the device compares it exactly and self-built devices (e.g. AskSin++) may
+  have lower case letters in it; the message of a failed teach-in now asks
+  to check the case too. The temporary security key of the key dialog is
+  now sent URL-encoded, so a `+` or `&` in it no longer changes or cuts it,
+  and the teach-in repeated after entering that key uses the serial number
+  again, which was lost before
+  ([#395](https://github.com/OpenCCU/OpenCCU-Base/pull/395), fixes
+  [OpenCCU/OpenCCU#2715](https://github.com/OpenCCU/OpenCCU/issues/2715),
+  @MichaelN0815)
+* the time ranges from sunrise or sunset in the time module dialog can also
+  end moved by an offset (ReGaHss R1.00.0388.0275 or newer): "until sunset
+  (sunrise), shifted by ... min", e.g. from 30 minutes before sunset until
+  30 minutes after sunrise. Before, the end was the sunset (sunrise) or the
+  begin plus a duration. The offsets are whole minutes from -720 to 720,
+  the end has either an offset or a duration. The description of a time
+  module in the programs shows the offsets or the duration of a time range
+  from sunrise or sunset, e.g. "at night (sunset -30 min to sunrise +30
+  min)", and the dialog no longer shows a duration of 0.
+  ([#438](https://github.com/OpenCCU/OpenCCU-Base/pull/438), fixes
+  [#1245](https://github.com/OpenCCU/OpenCCU/issues/1245), @jens-maus)
+* the time module dialog enables an input field only while its option is
+  selected, like the random offset: the begin and the end of a time range,
+  the offsets and durations of the time ranges from sunrise and sunset, the
+  number of days, weeks, months or years of a serial pattern, the number of
+  occurrences and the end date of the validity. The times of the day with
+  seconds are no longer cut off in their input fields.
+  ([#436](https://github.com/OpenCCU/OpenCCU-Base/pull/436), @jens-maus)
+* the time module dialog sets the random offset of a time module (ReGaHss
+  R1.00.0388.0274 or newer): "Deviate randomly: up to ... seconds earlier
+  or later" moves each trigger time of a point of time and each range of a
+  time range (its begin and its end by the same offset) by a random offset
+  of up to the given seconds, e.g. for a presence simulation or to spread
+  time modules triggering at the same time. The description of a time
+  module in the programs shows it ("randomly ±900 s").
+  ([#433](https://github.com/OpenCCU/OpenCCU-Base/pull/433), fixes
+  [#1283](https://github.com/OpenCCU/OpenCCU/issues/1283), @jens-maus)
+* the time module dialog shows and takes the times of the day with seconds
+  (hh:mm:ss, hh:mm is still accepted), e.g. to spread time modules which
+  would all trigger at the same full minute: the begin and the end of a time
+  range and the point of time. The intervals of a periodic time module start at the
+  begin of its time range, so they can be moved by seconds that way. The
+  time picker keeps the seconds, the duration of a time range includes them
+  and the description of a time module in the programs shows them if they
+  are not 0.
+  ([#432](https://github.com/OpenCCU/OpenCCU-Base/pull/432), fixes
+  [#4810](https://github.com/OpenCCU/OpenCCU/issues/4810), @jens-maus)
 * moving a dialog by its title bar no longer leaves a mouse listener behind
   on the page, which kept closed dialogs in memory until the page was
   reloaded.

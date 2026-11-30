@@ -4,7 +4,7 @@
 
 "description_3" : "<span class=\"translated\">With each opening / closing of the window / door contact  the blind will be moved up completely or down completely (toggle function). If a delay is set the blind will be moved after the delay time has expired.</span><br/><br/>",
 
-"description_4" : "<span class=\"translated\">With each opening / closing of thewindow / door contact  the blind will be moved for the set time to a required position. If a delay is set the blind will be moved after the delay time has expired.</span><br/><br/>",
+"description_4" : "<span class=\"translated\">With each opening / closing of the window / door contact  the blind will be moved for the set time to a required position. If a delay is set the blind will be moved after the delay time has expired.</span><br/><br/>",
 
 "subset_1" : "moved up",
 "subset_2" : "moved down",
