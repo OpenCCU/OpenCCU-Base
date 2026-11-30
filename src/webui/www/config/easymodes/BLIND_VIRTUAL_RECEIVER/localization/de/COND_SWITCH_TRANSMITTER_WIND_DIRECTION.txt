@@ -11,7 +11,7 @@
 "subset_3" : "hoch- / heruntergefahren im Wechsel",
 
 
-"subset_4" : "Unterscrheiten des unteren Wertes",
+"subset_4" : "Unterschreiten des unteren Wertes",
 "subset_5" : "%DCberschreiten des oberen Wertes",
 
 

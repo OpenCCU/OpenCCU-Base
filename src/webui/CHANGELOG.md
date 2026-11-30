@@ -9,6 +9,12 @@ is published.
 
 ## Unreleased
 
+* fixed about 50 typos in the German texts of the WebUI and its easymode
+  profiles, e.g. "Tastendruck" (was "Tastedruck"), "entsprechend",
+  "Garagentor", "Neustart", "Stromversorgung", "Kompatibilität",
+  "Präsenzdetektor", "CO2-Konzentration", "Fußbodenheizung" and the
+  doubled "wird die die Markise"
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
 * the English WebUI shows texts that were missing, broken or still German:
   the BidCos-RF and BidCos-Wired filter of the device list (was empty),
   the status of the absolute angle, the second option of the brightness,

@@ -283,7 +283,7 @@ jQuery.extend(true,langJSON, {
     "lblCreateProgramsAndLinks1" : "%DCbersicht aller zentral gesteuerten Ger%E4te-/ Kanalverkn%FCpfungen",
     "lblCreateProgramsAndLinks2" : "Zentral gesteuerte Ger%E4te-/ Kanalverkn%FCpfungen bearbeiten",
     "lblCreateProgramsAndLinks3" : "Zentral gesteuerte Ger%E4te-/ Kanalverkn%FCpfungen l%F6schen",
-    "lblCreateProgramsAndLinks4" : "Neue, zentral gesteuerte Ger%E4te-/ Kanalverk%FCpfungen erstellen",
+    "lblCreateProgramsAndLinks4" : "Neue, zentral gesteuerte Ger%E4te-/ Kanalverkn%FCpfungen erstellen",
     "lblCreateProgramsAndLinks5" : "%DCbersicht aller Zeit-/ Ablaufprogramme",
     "lblCreateProgramsAndLinks6" : "Zeit-/ Ablaufprogramme bearbeiten",
     "lblCreateProgramsAndLinks7" : "Zeit-/ Ablaufprogramme l%F6schen",

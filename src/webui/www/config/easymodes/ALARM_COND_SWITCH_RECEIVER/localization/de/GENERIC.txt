@@ -6,7 +6,7 @@
 
 "stringTableAlarmDisableOpticalSignal" : "Kein optisches Signal",
 "stringTableAlarmBlinkingAlternatelyRepeating" : "Abwechselndes, langsames Blinken",
-"stringTableAlarmBlinkingBothRepeating" : "Gleichzeitigs langsames Blinken",
+"stringTableAlarmBlinkingBothRepeating" : "Gleichzeitiges langsames Blinken",
 "stringTableAlarmDoubleFlashingRepeating" : "Gleichzeitiges schnelles Blinken",
 "stringTableAlarmFlashingBothRepeating" : "Gleichzeitiges kurzes Blinken",
 "stringTableAlarmConfirmingSignal0" : "Best%E4tigungssignal 0 - lang lang",

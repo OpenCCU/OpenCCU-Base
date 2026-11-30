@@ -228,7 +228,7 @@ jQuery.extend(true,langJSON, {
     "HmIP-HAP JS1" : "LAN ROUTER",
     "HmIP-KRCK" : "Homematic IP Schl%FCsselbundfernbedienung - Zutritt",
     "HmIP-LSC" : "Homematic IP Lightstrip Controller",
-    "HmIP-MIO16-PCB" : "Homematic IP Multi IO Modulpatine - 4x4",
+    "HmIP-MIO16-PCB" : "Homematic IP Multi IO Modulplatine - 4x4",
     "HmIP-MOD-HO" : "Homematic IP Modul f%FCr H%F6rmann-Antriebe",
     "HmIP-MOD-OC8": "Homematic IP Schaltaktor mit OC-Ausgang",
     "HmIP-MOD-RC8": "Homematic IP Modulplatine Sender - 8-fach",

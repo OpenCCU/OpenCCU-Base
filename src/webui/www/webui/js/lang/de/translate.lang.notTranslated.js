@@ -230,7 +230,7 @@ jQuery.extend(true, langJSON, {
     "dlpLockTeachInState_6" : "T%FCrschloss-Anlern-Prozedur Fehler: sonstige",
 
     "stringTableErrorDoorLockedWhileOpen" : "Verschlossen bei offener T%FCr",
-    "stringTableErrorDoorOpenedWhileLocked" : "T%FCr im verschlossenem Zustand ge%F6ffnet",
+    "stringTableErrorDoorOpenedWhileLocked" : "T%FCr im verschlossenen Zustand ge%F6ffnet",
     "stringTableSabotageAcceleration" : "Sabotage Beschleunigungssensor",
     "stringTableSabotageBattery" : "Sabotage Batterie",
     "stringTableSabotageMagneticField" : "Sabotage Magnetsensor",
