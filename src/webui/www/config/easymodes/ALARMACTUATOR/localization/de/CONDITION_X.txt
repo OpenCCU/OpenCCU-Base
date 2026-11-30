@@ -7,4 +7,4 @@
 "description_4_s" : "<span class=\"translated\">Bei Empfang des oberen Grenzwerts wird",
 "description_4_e" : "f&uuml;r die gew&auml;hlte Zeit ein-, beim Empfang des unteren Grenzwerts ausgeschaltet. </span><br/><br/>",
 "descrHint" : "<span class=\"translated\">Wann der Schaltbefehl vom Schaltaktor mit Leistungsmessung gesendet wird, wird am entsprechenden Kanal eingestellt.</span><br/><br/>",
-"descrHintMS" : "<span class=\"translated\">Damit das Profil wirksam wird, muss der enstprechende Kanal des Schaltaktors mit Leistungsmessung so eingestellt werden, da&szlig; bei &Uuml;ber- und Unterschreiten des gew&auml;hlten Wertes ein Schaltbefehl gesendet wird.</span><br/><br/>",
+"descrHintMS" : "<span class=\"translated\">Damit das Profil wirksam wird, muss der entsprechende Kanal des Schaltaktors mit Leistungsmessung so eingestellt werden, dass bei &Uuml;ber- und Unterschreiten des gew&auml;hlten Wertes ein Schaltbefehl gesendet wird.</span><br/><br/>",
