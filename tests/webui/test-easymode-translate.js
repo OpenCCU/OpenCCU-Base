@@ -17,12 +17,6 @@ const WWW = path.join(__dirname, '..', '..', 'src', 'webui', 'www');
 const SOURCE = path.join(WWW, 'config', 'easymodes', 'js', 'ic_translate.js');
 const EASYMODES = path.join(WWW, 'config', 'easymodes');
 const ESCAPE = /%[0-9A-Fa-f]{2}/;
-// Tables which cannot be loaded for reasons unrelated to the decoding: the
-// last entry of these files is not followed by a comma.
-const BROKEN = new Set([
-  'BLIND_VIRTUAL_RECEIVER/COND_SWITCH_TRANSMITTER_RAIN_QUANTITY.txt',
-  'BLIND_VIRTUAL_RECEIVER/COND_SWITCH_TRANSMITTER_WIND_DIRECTION.txt',
-]);
 
 function loadTranslate() {
   const context = {
@@ -105,7 +99,6 @@ test('getLangInfo() leaves no %XX escapes in any easymode table', () => {
     const genericEscaped = ESCAPE.test(fs.readFileSync(path.join(dir, 'GENERIC.txt'), 'latin1'));
     for (const file of fs.readdirSync(dir)) {
       if (!file.endsWith('.txt') || file === 'GENERIC.txt') continue;
-      if (BROKEN.has(`${actor}/${file}`)) continue;
       const sender = file.slice(0, -4);
       if (!genericEscaped && !ESCAPE.test(fs.readFileSync(path.join(dir, file), 'latin1'))) continue;
       T.failures.length = 0;
@@ -120,4 +113,37 @@ test('getLangInfo() leaves no %XX escapes in any easymode table', () => {
     }
   }
   assert.ok(checked.length > 50, `only ${checked.length} tables checked`);
+});
+
+test('getLangInfo() loads every easymode table', () => {
+  // getLangInfo() evaluates the sender table, PNAME.txt and the GENERIC.txt
+  // files as one array literal, so a missing comma after the last entry of
+  // a table breaks the link profile page of that sender.
+  const getLang = T.getLang;
+  const checked = [];
+  try {
+    for (const actor of fs.readdirSync(EASYMODES)) {
+      const base = path.join(EASYMODES, actor, 'localization');
+      if (actor === 'etc' || !fs.existsSync(base)) continue;
+      for (const lang of fs.readdirSync(base)) {
+        const dir = path.join(base, lang);
+        if (!fs.statSync(dir).isDirectory()) continue;
+        T.getLang = () => lang;
+        T.langJSON[lang] = T.langJSON[lang] || {};
+        for (const file of fs.readdirSync(dir)) {
+          if (!file.endsWith('.txt') || file === 'GENERIC.txt') continue;
+          const table = `${actor}/${lang}/${file}`;
+          T.failures.length = 0;
+          T.localized = undefined;
+          assert.doesNotThrow(() => T.getLangInfo(file.slice(0, -4), actor), table);
+          assert.deepEqual(T.failures, [], table);
+          assert.equal(T.localized[0].dummy, 'dummy', table);
+          checked.push(table);
+        }
+      }
+    }
+  } finally {
+    T.getLang = getLang;
+  }
+  assert.ok(checked.length > 1000, `only ${checked.length} tables checked`);
 });
