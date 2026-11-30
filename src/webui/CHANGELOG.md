@@ -21,6 +21,43 @@ is published.
   ([#416](https://github.com/OpenCCU/OpenCCU-Base/pull/416), see
   [homematic-forum.de](https://homematic-forum.de/forum/viewtopic.php?p=869130#p869129),
   @MichaelN0815, @jens-maus)
+* cleaned up the German and English texts of the WebUI and its easymode
+  profiles: current German spelling ("dass", "muss", "heißt", "größer",
+  "Schließen", "Rollladen" …), "heruntergefahren" instead of the colloquial
+  "runtergefahren", no blank before the full stop of the delay time
+  descriptions, the umlaut entities with a closing semicolon (`&ouml;`) and
+  `<br/>` instead of the invalid `</br>`
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
+* fixed about 40 typos and wrong words in the English texts of the WebUI
+  and its easymode profiles, e.g. "Drought" (was "Draught") for the rain
+  sensors, "manual mode" (was "manu mode"), "switched", "brighter",
+  "program", "threshold", "Remote Control" (HmIP-RC8), "Consumption mode"
+  and the missing blanks in "Theirrigation", "thewindow" and "Sensor wind
+  directionNorth"
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
+* fixed about 50 typos in the German texts of the WebUI and its easymode
+  profiles, e.g. "Tastendruck" (was "Tastedruck"), "entsprechend",
+  "Garagentor", "Neustart", "Stromversorgung", "Kompatibilität",
+  "Präsenzdetektor", "CO2-Konzentration", "Fußbodenheizung" and the
+  doubled "wird die die Markise"
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
+* the English WebUI shows texts that were missing, broken or still German:
+  the BidCos-RF and BidCos-Wired filter of the device list (was empty),
+  the status of the absolute angle, the second option of the brightness,
+  humidity and rain conditions of several easymode profiles (the first one
+  was overwritten), the remaining options of the window handle and shutter
+  contact profiles and the profile descriptions of the switch actuator for
+  shutters, the passage detector, the servo, the particulate matter and the
+  colour temperature texts. In German, the umlaut of "fährt" is no longer
+  shown as `%auml;` in the profiles of the universal actor
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
+* fixed typos and a broken line break in the German channel descriptions
+  of the WebUI: "Türschlossantrieb" (was "Tüschlossantrieb"),
+  "Fußbodenheizung" (was "Fussbodenheizung"), "Fenster-/Drehgriffkontakt"
+  (also in the device names) and "Statusmitteilung Messwertkanal" like the
+  other status channels. The invalid `</br/>` in the German and English
+  description of the soil moisture channel is now a `<br/>`
+  (fixes [#407](https://github.com/OpenCCU/OpenCCU-Base/issues/407), @jens-maus)
 * the local teach-in of HmIP devices ("Geräte anlernen", SGTIN and KEY
   without key server) now ignores blanks, line breaks and other separators
   of a value copied from the label or an OCR scan, and rejects a SGTIN or
