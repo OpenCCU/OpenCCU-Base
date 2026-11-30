@@ -152,17 +152,20 @@
             sEnumUserIDs = sEnumUserInternalIDs;
           }
         }
-        ! Show the water stop valve even when system-internal channels are hidden.
-        if (device.HssType() == "HmIP-WSS") {
-          string valveId;
-          foreach(valveId, device.Channels().EnumIDs()) {
-            object valveChannel = dom.GetObject(valveId);
-            if (valveChannel && (valveChannel.ChnNumber() == 2) && (valveChannel.HssType() == "VALVE_ACTUATOR_RECEIVER")) {
-              string listedIds = "\t"#sEnumUserIDs#"\t";
-              string valveEntry = "\t"#valveId#"\t";
-              if (listedIds.Find(valveEntry) == -1) {
-                if (sEnumUserIDs != "") { sEnumUserIDs = sEnumUserIDs#"\t"; }
-                sEnumUserIDs = sEnumUserIDs#valveId;
+        ! The valve of a water stop valve (VALVE_ACTUATOR_RECEIVER, e.g. HmIP-WSS) is
+        ! a system-internal channel: show it also when those channels are hidden,
+        ! so that the valve can be opened and closed.
+        if( sEnumUserInternalIDs == "" ) {
+          string sValveID;
+          foreach(sValveID, oUser.UserTempViewIDs().EnumEnabledInternalIDs()) {
+            object oValveChn = dom.GetObject(sValveID);
+            if (oValveChn) {
+              if (oValveChn.HssType() == "VALVE_ACTUATOR_RECEIVER") {
+                if( sEnumUserIDs != "" ) {
+                  sEnumUserIDs = sEnumUserIDs # "\t" # sValveID;
+                } else {
+                  sEnumUserIDs = sValveID;
+                }
               }
             }
           }

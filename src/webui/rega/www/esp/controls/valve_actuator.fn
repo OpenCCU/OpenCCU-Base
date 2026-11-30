@@ -1,0 +1,45 @@
+function ::CreateValveActuatorLevel()
+{
+  ! Position of a valve (LEVEL of a VALVE_ACTUATOR_RECEIVER channel, e.g. of the
+  ! water stop valve HmIP-WSS) and, for users who may operate the channel, the
+  ! buttons to open and to close it.
+  ! Called by datapointconfigurator.fn::CreateUnknown() with oDP (the LEVEL
+  ! datapoint) and bStatusOnly (true if the user may operate the channel).
+  var valveLevel = oDP.Value();
+  boolean bValveOpen = false;
+  boolean bValveClosed = false;
+  string sValvePosition = "${lblUnknown}";
+  if( valveLevel.Type() == "real" )
+  {
+    if( valveLevel >= 1.0 )
+    {
+      bValveOpen = true;
+      sValvePosition = "${lblPosOpen}";
+    }
+    else
+    {
+      if( valveLevel <= 0.0 )
+      {
+        bValveClosed = true;
+        sValvePosition = "${lblPosClosed}";
+      }
+      else
+      {
+        real rValvePercent = valveLevel * 100.0;
+        sValvePosition = rValvePercent.ToString(0) # "&nbsp;%";
+      }
+    }
+  }
+  WriteLine( sValvePosition );
+
+  if( bStatusOnly )
+  {
+    string sValveClass = "CLASS02516";
+    if( bValveOpen ) { sValveClass = "CLASS02517"; }
+    WriteLine( "<br /><span class='" # sValveClass # "' onclick='setDpState(" # oDP.ID() # ", 1)'>&nbsp;&nbsp;${lblOpen}&nbsp;&nbsp;</span>&nbsp;&nbsp;" );
+    sValveClass = "CLASS02516";
+    if( bValveClosed ) { sValveClass = "CLASS02517"; }
+    WriteLine( "<span class='" # sValveClass # "' onclick='setDpState(" # oDP.ID() # ", 0)'>&nbsp;&nbsp;${lblClose}&nbsp;&nbsp;</span>" );
+  }
+  return;
+}
