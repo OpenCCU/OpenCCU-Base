@@ -9,6 +9,15 @@ is published.
 
 ## Unreleased
 
+* the switch channel 10 of an HmIP-BWTH in a room or function view now reads
+  the valve type of its own device: it read the channel 8 parameters of the
+  device whose heating control was shown before it, so the valve state was
+  wrong or "not available" and, if that device has no channel 8 (e.g. a
+  heating group), a script error left all following heating controls of the
+  page without values. A missing valve type no longer stops the page.
+  ([#417](https://github.com/OpenCCU/OpenCCU-Base/pull/417), fixes
+  [OpenCCU/OpenCCU#4787](https://github.com/OpenCCU/OpenCCU/issues/4787),
+  @bhuertgen, @jens-maus)
 * the LAN gateway configuration no longer accepts serial numbers that cannot
   belong to a BidCos LAN gateway: the add and edit dialogs only take serial
   numbers with 10 letters and digits, ignoring blanks, line breaks and
