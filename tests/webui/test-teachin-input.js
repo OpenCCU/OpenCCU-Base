@@ -99,14 +99,17 @@ test('KEY of wrong length or with wrong characters is rejected', () => {
   }
 });
 
-test('BidCos serial number with blanks, hyphens and lower case is accepted', () => {
+test('BidCos serial number with blanks and hyphens is accepted, its case is kept', () => {
   assert.equal(f.getBidCosTeachInSerial('MEQ0123456'), 'MEQ0123456');
-  assert.equal(f.getBidCosTeachInSerial(' meq0123456 '), 'MEQ0123456');
   assert.equal(f.getBidCosTeachInSerial('MEQ 012-3456\n'), 'MEQ0123456');
+  // rfd sends the serial number byte by byte and the device compares it
+  // exactly, self-built devices (AskSin++) may have lower case letters in it
+  assert.equal(f.getBidCosTeachInSerial(' papa42a2b7 '), 'papa42a2b7');
+  assert.equal(f.getBidCosTeachInSerial('JPsw-000001'), 'JPsw000001');
 });
 
 test('BidCos serial number of wrong length is rejected', () => {
-  for (const value of ['', 'MEQ012345', 'MEQ01234567', '   ']) {
+  for (const value of ['', 'MEQ012345', 'MEQ01234567', '   ', 'papa42a2b']) {
     assert.equal(f.getBidCosTeachInSerial(value), null, JSON.stringify(value));
   }
 });
@@ -129,7 +132,7 @@ function input(field, element, value, caret, inputType) {
   return element;
 }
 
-test('input filter removes invalid characters, converts to upper case and groups', () => {
+test('input filter removes invalid characters, converts to upper case (not the serial number) and groups', () => {
   const sgtin = input(f.TEACHIN_FIELD_HMIP_SGTIN, fakeInput(''), '3014 f711 a0g0');
   assert.equal(sgtin.value, '3014-F711-A00');
 
@@ -137,7 +140,7 @@ test('input filter removes invalid characters, converts to upper case and groups
   assert.equal(key.value, '0D9Z');
 
   const serial = input(f.TEACHIN_FIELD_BIDCOS_SERIAL, fakeInput(''), 'meq 012-345ß6');
-  assert.equal(serial.value, 'MEQ0123456');
+  assert.equal(serial.value, 'meq0123456');
 });
 
 test('values are grouped like on the label, a hex KEY in groups of 4', () => {
@@ -168,8 +171,9 @@ test('pasted values with separators of the label are taken over', () => {
 test('input filter turns O and I into 0 and 1 only where they are invalid', () => {
   assert.equal(input(f.TEACHIN_FIELD_HMIP_SGTIN, fakeInput(''), '3o14-fi11').value, '3014-F111');
   assert.equal(input(f.TEACHIN_FIELD_HMIP_KEY, fakeInput(''), '1O2i-3D').value, '10213-D');
-  // O and I are valid in a BidCos serial number and stay letters
-  assert.equal(input(f.TEACHIN_FIELD_BIDCOS_SERIAL, fakeInput(''), 'oeqi123456').value, 'OEQI123456');
+  // O and I are valid in a BidCos serial number and stay letters, in their case
+  assert.equal(input(f.TEACHIN_FIELD_BIDCOS_SERIAL, fakeInput(''), 'OEQI123456').value, 'OEQI123456');
+  assert.equal(input(f.TEACHIN_FIELD_BIDCOS_SERIAL, fakeInput(''), 'oeqi123456').value, 'oeqi123456');
 });
 
 test('caret stays behind the same character when separators move', () => {
@@ -280,10 +284,11 @@ test('typing by hand is filtered as usual once it leaves the QR code pattern', (
   typeChars(f.TEACHIN_FIELD_HMIP_SGTIN, sgtin, 'A');
   assert.equal(sgtin.value, 'E01A');
 
-  // the BidCos serial number field does not wait for a QR code
+  // the BidCos serial number field does not wait for a QR code (which
+  // would show the value in upper case) and keeps the case
   const serial = fakeInput('');
-  typeChars(f.TEACHIN_FIELD_BIDCOS_SERIAL, serial, 'eq01sg');
-  assert.equal(serial.value, 'EQ01SG');
+  typeChars(f.TEACHIN_FIELD_BIDCOS_SERIAL, serial, 'eq01 sg');
+  assert.equal(serial.value, 'eq01sg');
 });
 
 test('tooltip of the help icon is attached after translatePage()', () => {

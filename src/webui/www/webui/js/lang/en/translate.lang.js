@@ -845,7 +845,7 @@ jQuery.extend(true,langJSON, {
     "dialogNewDevicesLblSearchDevices" : "Devices are being searched...",
 
     "dialogNewDevicesError1a" : HMIdentifier.en.BidCosRF + " teaching-in with serial number ",
-    "dialogNewDevicesError1b" : " failed. Please check the serial number.",
+    "dialogNewDevicesError1b" : " failed. Please check the serial number, including upper and lower case.",
     "dialogNewDevicesError2" : "Searching " + HMIdentifier.en.BidCosWired + " devices failed.",
     "dialogNewDevicesError3" : "The temporary security key could not be set.",
     "dialogNewDevicesError4" : HMIdentifier.en.BidCosRF + " teach-in mode could not be activated.",

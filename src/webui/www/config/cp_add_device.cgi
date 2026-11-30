@@ -517,20 +517,32 @@ puts "</div>"
 
       /**
        * Serial number of a BidCos-RF device as the teach-in by serial number
-       * expects it: 10 upper case letters and digits (the CONFIG_SERIAL field of
-       * the rfd frame has a fixed length of 10 bytes)
+       * expects it: 10 letters and digits (the CONFIG_SERIAL field of the rfd
+       * frame has a fixed length of 10 bytes). Its case is kept: rfd sends it
+       * byte by byte and the device answers only if it equals its own serial
+       * number exactly, and self-built devices (e.g. AskSin++) may have lower
+       * case letters in it.
        */
       BIDCOS_SERIAL_LENGTH = 10;
-      BIDCOS_SERIAL_CHARS = /^[0-9A-Z]+$/;
+      BIDCOS_SERIAL_CHARS = /^[0-9A-Za-z]+$/;
 
       /**
-       * Converts to upper case and removes everything but digits and letters, e.g.
-       * hyphens, blanks and line breaks of a value copied from a label or OCR scan
+       * Removes everything but digits and letters, e.g. hyphens, blanks and
+       * line breaks of a value copied from a label or OCR scan; keeps the case
+       * @param value
+       */
+      stripTeachInValue = function(value) {
+        return String(value).replace(/[^0-9A-Za-z]/g, "");
+      };
+
+      /**
+       * Removes everything but digits and letters (stripTeachInValue()) and
+       * converts to upper case
        * @param value
        */
       normalizeTeachInValue = function(value) {
         // strip first: toUpperCase() turns some letters into A-Z (e.g. "\u00df" into "SS")
-        return String(value).replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+        return stripTeachInValue(value).toUpperCase();
       };
 
       /**
@@ -540,6 +552,8 @@ puts "</div>"
        * TEACHIN_GROUP_SEPARATOR, like on the device label. The KEY is shown
        * like the label up to its Base32 length, longer only as hex (e.g. the
        * KEY of the QR code). Length and exact format are checked on submit.
+       * upperCase: the value is converted to upper case; not in the BidCos
+       * serial number field, whose case matters (BIDCOS_SERIAL_CHARS).
        */
       TEACHIN_GROUP_SEPARATOR = "-";
       TEACHIN_GROUPS_HMIP_SGTIN = [4, 4, 4, 4, 4, 4];
@@ -548,6 +562,7 @@ puts "</div>"
       TEACHIN_FIELD_HMIP_SGTIN = {
         invalidChars: /[^0-9A-F]/g,
         groups: function(length) { return TEACHIN_GROUPS_HMIP_SGTIN; },
+        upperCase: true,
         qrCode: true
       };
       TEACHIN_FIELD_HMIP_KEY = {
@@ -555,11 +570,13 @@ puts "</div>"
         groups: function(length) {
           return (length > HMIP_KEY_BASE32_LENGTH) ? TEACHIN_GROUPS_HMIP_KEY_HEX : TEACHIN_GROUPS_HMIP_KEY_BASE32;
         },
+        upperCase: true,
         qrCode: true
       };
       TEACHIN_FIELD_BIDCOS_SERIAL = {
-        invalidChars: /[^0-9A-Z]/g,
+        invalidChars: /[^0-9A-Za-z]/g,
         groups: null,
+        upperCase: false,
         qrCode: false
       };
 
@@ -583,13 +600,14 @@ puts "</div>"
 
       /**
        * Returns the value without invalid characters of the field, in upper
-       * case; an invalid O or I becomes 0 or 1 (TEACHIN_LOOKALIKE_DIGITS)
+       * case if the field asks for it (upperCase); an invalid O or I becomes
+       * 0 or 1 (TEACHIN_LOOKALIKE_DIGITS)
        * @param value
        * @param field one of the TEACHIN_FIELD_* descriptions
        */
       cleanTeachInValue = function(value, field) {
         var isInvalid = function(c) { return c.replace(field.invalidChars, "") == ""; };
-        return normalizeTeachInValue(value)
+        return (field.upperCase ? normalizeTeachInValue(value) : stripTeachInValue(value))
           .replace(TEACHIN_LOOKALIKE_LETTERS, function(c) { return isInvalid(c) ? TEACHIN_LOOKALIKE_DIGITS[c] : c; })
           .replace(field.invalidChars, "");
       };
@@ -668,8 +686,9 @@ puts "</div>"
 
       /**
        * oninput handler of the teach-in fields: removes invalid characters
-       * (TEACHIN_FIELD_*), converts to upper case and shows the value in the
-       * groups of the label, keeping the caret behind the same character, so
+       * (TEACHIN_FIELD_*), converts to upper case (except the BidCos serial
+       * number) and shows the value in the groups of the label, keeping the
+       * caret behind the same character, so
        * typing and pasting work alike. A deleted separator deletes the
        * character next to it, otherwise it would only reappear. Pasting the
        * QR code content into the SGTIN or KEY field fills both, as does
@@ -718,7 +737,7 @@ puts "</div>"
        * @param value
        */
       getBidCosTeachInSerial = function(value) {
-        var serial = normalizeTeachInValue(value);
+        var serial = stripTeachInValue(value);
         return (serial.length == BIDCOS_SERIAL_LENGTH && BIDCOS_SERIAL_CHARS.test(serial)) ? serial : null;
       };
 
@@ -1084,7 +1103,7 @@ puts "</div>"
     # Teach-in by serial number repeated after the security key dialog
     # (serial=...&call_js=rf_serial()): put the serial number back into its
     # field, only if it is a valid one (BIDCOS_SERIAL_LENGTH letters and digits)
-    if {[regexp {^[A-Z0-9]{10}$} $serial]} {
+    if {[regexp {^[A-Za-z0-9]{10}$} $serial]} {
       puts "jQuery('#text_serial').val('$serial');"
     }
     catch {

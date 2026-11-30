@@ -19,12 +19,12 @@ is published.
   [OpenCCU/OpenCCU#2715](https://github.com/OpenCCU/OpenCCU/issues/2715),
   @MichaelN0815)
 * the SGTIN, KEY and serial number fields of the teach-in dialog accept
-  only the characters valid for them while typing or pasting, converted to
-  upper case; blanks and other characters are dropped. In the SGTIN and KEY
-  fields an `O` becomes `0` and an `I` becomes `1`, as these letters are
-  never part of them. SGTIN and KEY are shown with hyphens in the groups of
-  the device label (the hex KEY of the QR code in groups of 4), the caret
-  stays behind the typed character. Pasting the text of the QR code of the
+  only the characters valid for them while typing or pasting, SGTIN and KEY
+  converted to upper case; blanks and other characters are dropped. In the
+  SGTIN and KEY fields an `O` becomes `0` and an `I` becomes `1`, as these
+  letters are never part of them. SGTIN and KEY are shown with hyphens in
+  the groups of the device label (the hex KEY of the QR code in groups of
+  4), the caret stays behind the typed character. Pasting the text of the QR code of the
   label (`EQ01SG…DLK…`) into one of the two fields, or reading it in with a
   USB scanner with keyboard output, fills both; a help icon
   next to the KEY field explains the input
@@ -32,13 +32,15 @@ is published.
   [OpenCCU/OpenCCU#2715](https://github.com/OpenCCU/OpenCCU/issues/2715),
   @MichaelN0815)
 * the teach-in of BidCos-RF devices by serial number now ignores blanks
-  and hyphens, converts the serial number to upper case and rejects one that
-  is not 10 letters and digits with a message before anything is sent.
-  Before, a blank or a lower case letter let the teach-in fail after the
-  radio attempts. The temporary security key of the key dialog is now sent
-  URL-encoded, so a `+` or `&` in it no longer changes or cuts it, and the
-  teach-in repeated after entering that key uses the serial number again,
-  which was lost before
+  and hyphens and rejects a serial number that is not 10 letters and digits
+  with a message before anything is sent. Before, a blank let the teach-in
+  fail after the radio attempts. The case of the serial number is kept, as
+  the device compares it exactly and self-built devices (e.g. AskSin++) may
+  have lower case letters in it; the message of a failed teach-in now asks
+  to check the case too. The temporary security key of the key dialog is
+  now sent URL-encoded, so a `+` or `&` in it no longer changes or cuts it,
+  and the teach-in repeated after entering that key uses the serial number
+  again, which was lost before
   ([#395](https://github.com/OpenCCU/OpenCCU-Base/pull/395), fixes
   [OpenCCU/OpenCCU#2715](https://github.com/OpenCCU/OpenCCU/issues/2715),
   @MichaelN0815)

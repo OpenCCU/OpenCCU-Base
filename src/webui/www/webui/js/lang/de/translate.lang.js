@@ -828,7 +828,7 @@ jQuery.extend(true,langJSON, {
     "dialogNewDevicesfooterBtnDeviceInputB" : " ",
     "dialogNewDevicesLblSearchDevices" : "Ger%E4te werden gesucht.",
     "dialogNewDevicesError1a" : HMIdentifier.de.BidCosRF + " Anlernen mit Seriennummer ",
-    "dialogNewDevicesError1b" : " fehlgeschlagen. %DCberpr%FCfen Sie die Seriennummer.",
+    "dialogNewDevicesError1b" : " fehlgeschlagen. %DCberpr%FCfen Sie die Seriennummer, auch auf Gro%DF- und Kleinschreibung.",
     "dialogNewDevicesError2" : HMIdentifier.de.BidCosWired + " Ger%E4te suchen fehlgeschlagen",
     "dialogNewDevicesError3" : "Tempor%E4rer Sicherheitsschl%FCssel konnte nicht gesetzt werden.",
     "dialogNewDevicesError4" : HMIdentifier.de.BidCosRF + " Anlernmodus konnte nicht aktiviert werden.",
