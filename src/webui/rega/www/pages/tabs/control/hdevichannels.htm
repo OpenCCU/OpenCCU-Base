@@ -152,6 +152,24 @@
             sEnumUserIDs = sEnumUserInternalIDs;
           }
         }
+        ! The valve of a water stop valve (VALVE_ACTUATOR_RECEIVER, e.g. HmIP-WSS) is
+        ! a system-internal channel: show it also when those channels are hidden,
+        ! so that the valve can be opened and closed.
+        if( sEnumUserInternalIDs == "" ) {
+          string sValveID;
+          foreach(sValveID, oUser.UserTempViewIDs().EnumEnabledInternalIDs()) {
+            object oValveChn = dom.GetObject(sValveID);
+            if (oValveChn) {
+              if (oValveChn.HssType() == "VALVE_ACTUATOR_RECEIVER") {
+                if( sEnumUserIDs != "" ) {
+                  sEnumUserIDs = sEnumUserIDs # "\t" # sValveID;
+                } else {
+                  sEnumUserIDs = sValveID;
+                }
+              }
+            }
+          }
+        }
         string tmp;
         foreach(tmp, sEnumUserIDs) {
           object chn = dom.GetObject(tmp);
