@@ -459,7 +459,7 @@ jQuery.extend(true, langJSON, {
     "stringTableActorWindowTT_1" : "Window unlocks in tilt position ",
     "stringTableActorWindowTT_2" : "Window is unlocked in tilt position, vent frame is due",
     "stringTableActorWindowTT_3" : "Window opens in tilt position ",
-    "stringTableActorWindowTT_4" : "Window is in tilt position, partitial open",
+    "stringTableActorWindowTT_4" : "Window is in tilt position, partially open",
     "stringTableActorWindowTT_5" : "Window is in tilt position, full open",
     "stringTableActorWindowTT_6" : "Window closes from tilt position ",
     "stringTableActorWindowTT_7" : "Window locks from tilt position ",
@@ -657,7 +657,7 @@ jQuery.extend(true, langJSON, {
     "dialogShowDeviceFirmwareDownloadInfo3": "",
     "dialogShowDeviceFirmwareLinkDownload": "To download area",
     "hintDevFwAlreadyUploaded" : "" +
-      "The latest firmware version of the device is alreay installed on the  " + HMIdentifier.en.CCUShortName + ".\n"+
+      "The latest firmware version of the device is already installed on the  " + HMIdentifier.en.CCUShortName + ".\n"+
           "Please perform the firmware update on the configuration page.\n\n",
     "deviceUpdate" : "Device update:",
     "btnTakeCurrentBrightness" : "Apply current brightness",

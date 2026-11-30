@@ -341,7 +341,7 @@ jQuery.extend(true,langJSON, {
     "PSM-PE": "Homematic IP Pluggable Switch and Meter (Pin Earth)",
     "PSM-UK": "Homematic IP Pluggable Switch and Meter (UK)",
     "PSMCO": "Homematic IP Switch and Meter",
-    "RC8": "Homematic IP Remote Contro, 8-channel",
+    "RC8": "Homematic IP Remote Control, 8-channel",
     "RF-LAN-Sniffer" : "RF-LAN-Sniffer",
     "RM-110-45" : "TEXINO Tubular Drive HmIP Octagonal Shaft 60mm/15Nm",
     "RPI-RF-MOD" : "Homematic IP Central Control Unit",

@@ -1,7 +1,7 @@
 jQuery.extend(true,langJSON, {
   "en" : {
     "chType_ACOUSTIC_DISPLAY_RECEIVER" : "Acoustic Display<br/>Receiver",
-    "chType_AKKU" : "Accu",
+    "chType_AKKU" : "Rechargeable battery",
     "chType_ALARMACTUATOR" : "Alarm actuator",
     "chType_BRIGHTNESS_TRANSMITTER" : "Brightness Sensor",
     "chType_CAPACITIVE_FILLING_LEVEL_SENSOR" : "Filling Level Sensor",
@@ -47,8 +47,8 @@ jQuery.extend(true,langJSON, {
     "chType_SWITCH_SENSOR" : "Switch Sensor",
     "chType_TILT_SENSOR" : "Tilt Sensor",
     "chType_VIRTUAL_KEY" : "Virtual push button",
-    "chType_WATER_DETECTION_TRANSMITTER" : "Waterdetector<br/>Transmitter",
-    "chType_WATERDETECTIONSENSOR" : "Waterdetector<br/>Sensor Channel",
+    "chType_WATER_DETECTION_TRANSMITTER" : "Water detector<br/>Transmitter",
+    "chType_WATERDETECTIONSENSOR" : "Water detector<br/>Sensor Channel",
     "chType_WEATHER" : "Weather-/<br/>Climate channel",
     "chType_WINMATIC" : "Winmatic",
     "chType_ACCELERATION_TRANSCEIVER" : "Position/Acceleration sensor",

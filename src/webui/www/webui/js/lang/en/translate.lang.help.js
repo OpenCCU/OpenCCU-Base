@@ -126,19 +126,19 @@ jQuery.extend(true, langJSON, {
       "Please note that the switch-on time is limited to 30 hours. A value of 31 hours means 'permanently open'.",
 
     "helpAccessReceiverUserAccessAuth" :
-      "If the authorisation is changed manually, the user channel switches to manu mode. " +
-      "Control of the authorisation by the week progam is then deactivated. Switching back to auto mode can be activated again via the channel week progam.",
+      "If the authorisation is changed manually, the user channel switches to manual mode. " +
+      "Control of the authorisation by the week program is then deactivated. Switching back to auto mode can be activated again via the channel week program.",
 
     "helpAccessTransceiverUserAccessAuth" :
-      "If the authorisation is changed manually, this channel switches to manu mode. " +
-      "Control of the authorisation by the week progam is then deactivated. Switching back to auto mode can be activated again via the channel week progam.",
+      "If the authorisation is changed manually, this channel switches to manual mode. " +
+      "Control of the authorisation by the week program is then deactivated. Switching back to auto mode can be activated again via the channel week program.",
 
-    "helpPrgAccessReceiver" : "These actions deactivate the week progam for this user channel (=manu mode).<br/><br/>" +
+    "helpPrgAccessReceiver" : "These actions deactivate the week program for this user channel (=manual mode).<br/><br/>" +
       "<u><b>Note:</b></u><br/><br/>" +
-      "To change to auto mode, the week progam channel can be used in the central control unit program under 'Activity'.",
+      "To change to auto mode, the week program channel can be used in the central control unit program under 'Activity'.",
     "helpWeeklyProgramDlg" :
-      "When using the auto mode, corresponding week progam entries must be available. " +
-      "You can configure the week progam for the device under 'Settings/devices'.",
+      "When using the auto mode, corresponding week program entries must be available. " +
+      "You can configure the week program for the device under 'Settings/devices'.",
 
     "helpFWICodeCommand" :
       "The Wiegand interface allows the use of up to 20 different Wiegand codes. " +

@@ -9,6 +9,13 @@ is published.
 
 ## Unreleased
 
+* fixed about 40 typos and wrong words in the English texts of the WebUI
+  and its easymode profiles, e.g. "Drought" (was "Draught") for the rain
+  sensors, "manual mode" (was "manu mode"), "switched", "brighter",
+  "program", "threshold", "Remote Control" (HmIP-RC8), "Consumption mode"
+  and the missing blanks in "Theirrigation", "thewindow" and "Sensor wind
+  directionNorth"
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
 * fixed about 50 typos in the German texts of the WebUI and its easymode
   profiles, e.g. "Tastendruck" (was "Tastedruck"), "entsprechend",
   "Garagentor", "Neustart", "Stromversorgung", "Kompatibilität",
