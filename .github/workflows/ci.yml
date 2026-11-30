@@ -239,6 +239,7 @@ jobs:
           tests/webui/test-updatecontent-queue.js
           tests/webui/test-extended-description.js
           tests/webui/test-teachin-input.js
+          tests/webui/test-lgw-serial.js
 
       - name: Check ReGa scripts in bin/
         run: python3 tests/test-hm-scripts.py -v
