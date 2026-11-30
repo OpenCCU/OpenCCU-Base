@@ -12,6 +12,7 @@ Der Inhalt von OpenCCU-Base wird unter verschiedenen Lizenzbedingungen veröffen
 lib/libXmlRpc.so | LGPL-2.1
 lib/libxmlparser.so | LGPL-2.1
 src/bcm2835_raw_uart/bcm2835_raw_uart.c | GPL-2.0
+src/devicetypes/rftypes/hb-\*.xml, src/devicetypes/rftypes/hb_switch_tp.xml | Apache 2.0 (device descriptions of the HB devices from the [JP-HB-Devices addon](https://github.com/jp112sdl/JP-HB-Devices-addon), licensed by their authors, see [#414](https://github.com/OpenCCU/OpenCCU-Base/pull/414))
 src/eq3_char_loop/eq3_char_loop.c | GPL-2.0+
 src/eq3_char_loop/mxs_raw_auart.c | GPL-2.0+
 src/libxmlrpc | LGPL-2.1
