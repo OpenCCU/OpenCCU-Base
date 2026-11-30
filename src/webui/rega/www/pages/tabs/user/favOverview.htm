@@ -70,7 +70,7 @@ Bitte w&auml;hlen Sie "Neu", um einen Favoriten anzulegen.</td>
 <td class="CLASS06402"></td>
 </tr>
 </table>
-<table id="tblFavs" class="tMain" cellpadding="0" cellspacing="0" style="display:none">
+<table id="tblFavs" class="tMain" cellpadding="0" cellspacing="0" style="display:none" data-row-sort="favorites">
   <colgroup>
   <col />
   <col />
@@ -230,13 +230,14 @@ Bitte w&auml;hlen Sie "Neu", um einen Favoriten anzulegen.</td>
             if( sNamePosition == "0" ) { sNamePosition = "${lblLeft}"; }
             if( sNamePosition == "1" ) { sNamePosition = "${lblTop}"; }
             string trid = "tf" # oUserFav.ID() # "_" # oFav.ID();
-            Write('<tr id="'#trid#'">');
+            Write('<tr id="'#trid#'" data-row-sort-id="'#oFav.ID()#'" data-row-sort-group="'#oUserFav.ID()#'">');
               Write('<td class="bcWhite CLASS06311">');
                 Write('<table class="CLASS06312">');
                   Write('<tr>');
                     Write('<td rowspan="2" id="favPosCount" class="CLASS06313">');
                       string iIpP = localCount;
                       Write( iIpP );
+                      Write('<span class="RowSortHandle" aria-hidden="true">&#8801;</span>');
                     Write('</td>');
                     Write('<td class="tMoveUp CLASS06315" onclick="MoveUp('#oUserFav.ID()#','#oFav.ID()#');"></td>');
                   Write('</tr>');

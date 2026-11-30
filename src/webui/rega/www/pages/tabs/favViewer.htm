@@ -102,7 +102,11 @@
       if (iCol > iFavColumnCount) { iCol = 1; }
     }
     
-    string sEnumTmp = obj.FavControlIDs().EnumIDs();
+    ! entries shown as status only, internal ones included
+    object oEnumAll = obj.FavControlIDs();
+    string sEnumAllIDs = "";
+    Call("/esp/system.fn::EnumAllIDs()");
+    string sEnumTmp = sEnumAllIDs;
 
     ! Spalte 1 ausgeben
     if (iFavColumnCount >= 1)
