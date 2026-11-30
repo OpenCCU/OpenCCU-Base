@@ -48,7 +48,7 @@ jQuery.extend(true,langJSON, {
     "<li>OR: The connection result are all active primary colors (RGB) of the connected channels.</li>" +
     "<li>AND: The connection result are the common primary colors (RGB) of the connected channels.</li>" +
   " <table border=\"1\">" +
-    "<tr><td>Red-Bit</td><td>Green-Bit</td><td>Blue-Bit</td><td>Farbe</td><td>Farbwert (bin&auml;r)</td></tr>" +
+    "<tr><td>Red-Bit</td><td>Green-Bit</td><td>Blue-Bit</td><td>Colour</td><td>Colour value (binary)</td></tr>" +
     "<tr><td>0</td><td>0</td><td>0</td><td>Off /Black</td><td>0 (0b000)</td></tr>" +
     "<tr><td>0</td><td>0</td><td>1</td><td>Blue</td><td>1 (0b001)</td></tr>" +
     "<tr><td>0</td><td>1</td><td>0</td><td>Green</td><td>2 (0b010)</td></tr>" +

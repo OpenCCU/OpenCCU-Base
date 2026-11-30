@@ -85,7 +85,7 @@ jQuery.extend(true, langJSON, {
       "To delete a text line, please enter a space.<br/><br/>" +
       "Since only a limited character set is available, some characters cannot be used and are replaced by other characters.<br/><br/>" +
       "<table style=\"margin-left:auto; margin-right:auto\">" +
-      "<tr><th align='center'>Zeichen</th><th align='center'>ersetzt durch</th></tr>" +
+      "<tr><th align='center'>Character</th><th align='center'>replaced by</th></tr>" +
       "<tr><td  style='text-align:center;'><span>[</span></td><td  style='text-align:center;'><span>%C4</span></td></tr>" +
       "<tr><td  style='text-align:center;'><span>#</span></td><td  style='text-align:center;'><span>%D6</span></td></tr>" +
       "<tr><td  style='text-align:center;'><span>$</span></td><td  style='text-align:center;'><span>%DC</span></td></tr>" +

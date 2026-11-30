@@ -37,6 +37,7 @@ jQuery.extend(true, langJSON, {
       "If there is <b><u>no</u></b> link between an Homematic IP wall thermostat and an Homematic IP heating controller, the mode can also be actively changed.<br/><br/>" +
       "<b>In heating groups, the two fields only display the set mode. A change is not possible.</b>",
 
+    "stringTableAbsoluteAngleStatus" : "Status",
     "stringTableAltitude" : "Height above sea level",
     "stringTableAirPressure" : "Air pressure",
     "lblMeter" : "Meter",

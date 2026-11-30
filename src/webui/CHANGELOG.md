@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* the English WebUI shows texts that were missing, broken or still German:
+  the BidCos-RF and BidCos-Wired filter of the device list (was empty),
+  the status of the absolute angle, the second option of the brightness,
+  humidity and rain conditions of several easymode profiles (the first one
+  was overwritten), the remaining options of the window handle and shutter
+  contact profiles and the profile descriptions of the switch actuator for
+  shutters, the passage detector, the servo, the particulate matter and the
+  colour temperature texts. In German, the umlaut of "fährt" is no longer
+  shown as `%auml;` in the profiles of the universal actor
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
 * fixed typos and a broken line break in the German channel descriptions
   of the WebUI: "Türschlossantrieb" (was "Tüschlossantrieb"),
   "Fußbodenheizung" (was "Fussbodenheizung"), "Fenster-/Drehgriffkontakt"
