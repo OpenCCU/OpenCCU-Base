@@ -34,12 +34,16 @@ function ::CreateValveActuatorLevel()
 
   if( bStatusOnly )
   {
+    ! role='button' and tabindex='0' make the buttons keyboard operable (Enter
+    ! and Space, see the keydown handler for [role='button'] in functions.js)
     string sValveClass = "CLASS02516";
-    if( bValveOpen ) { sValveClass = "CLASS02517"; }
-    WriteLine( "<br /><span class='" # sValveClass # "' onclick='setDpState(" # oDP.ID() # ", 1)'>&nbsp;&nbsp;${lblOpen}&nbsp;&nbsp;</span>&nbsp;&nbsp;" );
+    string sValvePressed = "false";
+    if( bValveOpen ) { sValveClass = "CLASS02517"; sValvePressed = "true"; }
+    WriteLine( "<br /><span class='" # sValveClass # "' role='button' tabindex='0' aria-pressed='" # sValvePressed # "' onclick='setDpState(" # oDP.ID() # ", 1)'>&nbsp;&nbsp;${lblOpen}&nbsp;&nbsp;</span>&nbsp;&nbsp;" );
     sValveClass = "CLASS02516";
-    if( bValveClosed ) { sValveClass = "CLASS02517"; }
-    WriteLine( "<span class='" # sValveClass # "' onclick='setDpState(" # oDP.ID() # ", 0)'>&nbsp;&nbsp;${lblClose}&nbsp;&nbsp;</span>" );
+    sValvePressed = "false";
+    if( bValveClosed ) { sValveClass = "CLASS02517"; sValvePressed = "true"; }
+    WriteLine( "<span class='" # sValveClass # "' role='button' tabindex='0' aria-pressed='" # sValvePressed # "' onclick='setDpState(" # oDP.ID() # ", 0)'>&nbsp;&nbsp;${lblClose}&nbsp;&nbsp;</span>" );
   }
   return;
 }
