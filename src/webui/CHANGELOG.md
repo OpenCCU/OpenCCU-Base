@@ -24,7 +24,7 @@ is published.
   there. ([#435](https://github.com/OpenCCU/OpenCCU-Base/pull/435), replaces
   [#372](https://github.com/OpenCCU/OpenCCU-Base/pull/372) and
   [#396](https://github.com/OpenCCU/OpenCCU-Base/pull/396),
-  @unbox-digital-print)
+  @MichaelN0815, @unbox-digital-print)
 * the conditions of programs can be met by any value of a data point or
   system variable ("bei jedem Wert"), e.g. to execute a program on each
   position of a window handle or on each new temperature without a
