@@ -28,3 +28,5 @@ The WebUI (`src/webui`, installed to `www`) contains icons of third parties. The
 - icons from [Icons8](https://icons8.com) (e.g. the menu icons in `src/webui/www/ise/img/menuicons` and icons of the HB devices), used under the free [Icons8 license](https://icons8.com/license), which requires a link to Icons8
 - icons by [popcic](https://www.flaticon.com/authors/popcic/others?author_id=6817) from [Flaticon](https://www.flaticon.com) (icons of the HB devices), used under the free Flaticon license, which requires to credit the author and Flaticon
 - icons of the [KNX-UF iconset](https://github.com/OpenAutomationProject/knx-uf-iconset) of the OpenAutomationProject (e.g. in `src/webui/www/ise/img/icons_hb_dis_ep_75bw` and `src/webui/www/ise/img/garage`), licensed under [CC BY-SA 3.0 DE](https://creativecommons.org/licenses/by-sa/3.0/de/)
+
+The device images of the HB devices in `src/webui/www/config/img/devices` also come from Icons8 and Flaticon (popcic), except `hb-lc-bl2-rd*.png` and `hb-cdl-6*.png`, which their authors license under the Apache 2.0 license (see [#414](https://github.com/OpenCCU/OpenCCU-Base/pull/414)).
