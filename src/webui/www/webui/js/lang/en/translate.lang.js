@@ -923,6 +923,7 @@ jQuery.extend(true,langJSON, {
 
     "ruleConditionSelectDeviceList" : "Device selection",
     "ruleConditionLblWhen" : "when",
+    "ruleConditionLblAnyValue" : "on any value",
 
     "ruleConditionSelectSystemState" : "System state",
     "ruleConditionLblWithinValueRange" : "within value range / with value",
