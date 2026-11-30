@@ -9,6 +9,13 @@ is published.
 
 ## Unreleased
 
+* fixed typos and a broken line break in the German channel descriptions
+  of the WebUI: "Türschlossantrieb" (was "Tüschlossantrieb"),
+  "Fußbodenheizung" (was "Fussbodenheizung"), "Fenster-/Drehgriffkontakt"
+  (also in the device names) and "Statusmitteilung Messwertkanal" like the
+  other status channels. The invalid `</br/>` in the German and English
+  description of the soil moisture channel is now a `<br/>`
+  (fixes [#407](https://github.com/OpenCCU/OpenCCU-Base/issues/407), @jens-maus)
 * the local teach-in of HmIP devices ("Geräte anlernen", SGTIN and KEY
   without key server) now ignores blanks, line breaks and other separators
   of a value copied from the label or an OCR scan, and rejects a SGTIN or
