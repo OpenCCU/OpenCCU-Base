@@ -212,13 +212,7 @@ iseMessageBox.prototype =
         break;   
       case ID_USER_ACCOUNT_CONFIG_USER:
         this.setTitle(translateKey("dialogUserAccountTitle")/*"Benutzerkonto - Konfiguration" */);
-        this.setWidthInViewport(Math.max(1000, WebUI.getWidth() * DIALOG_USER_ACCOUNT_WIDTH_PERCENT / 100));
-        this.setTopInViewport(DIALOG_USER_ACCOUNT_TOP_PERCENT);
-        this.resizable = {
-          minWidth: DIALOG_USER_ACCOUNT_MIN_WIDTH,
-          minHeight: DIALOG_USER_ACCOUNT_MIN_HEIGHT,
-          height: WebUI.getHeight() * DIALOG_USER_ACCOUNT_HEIGHT_PERCENT / 100
-        };
+        this.setWidth(1000);
         this.setFile( "/pages/msg/userAccountConfigUser.htm" );
         break;
       case ID_AUTO_LOGIN_CONFIG:
