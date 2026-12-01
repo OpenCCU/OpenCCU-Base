@@ -17,7 +17,7 @@ is published.
   `/etc/config/syslog`, which the init scripts read as shell script, so a
   wrong value broke the remote logging and a value with shell code was run
   as root at the next start. The log levels are checked as well.
-  ([#PRNUM](https://github.com/OpenCCU/OpenCCU-Base/pull/PRNUM), fixes
+  ([#448](https://github.com/OpenCCU/OpenCCU-Base/pull/448), fixes
   [OpenCCU/OpenCCU#907](https://github.com/OpenCCU/OpenCCU/issues/907),
   @jens-maus)
 * favorites and the system variables of the home page can be sorted by
