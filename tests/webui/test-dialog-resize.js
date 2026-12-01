@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Tests for the dialogs that adapt to the browser window:
-// - getDialogMaxSize() and getDialogShiftIntoWindow() in
+// - getDialogMaxSize(), getDialogShiftIntoWindow() and loadDialogSize() in
 //   src/webui/www_source/ise/js/functions.js
 // - iseMessageBox.restorePrevious() in
 //   src/webui/www_source/ise/js/iseMessageBox.js, which has to bring the
@@ -31,10 +31,11 @@ function slice(text, from, to) {
 }
 
 // ---------------------------------------------------------------------------
-// getDialogMaxSize(), getDialogShiftIntoWindow()
+// getDialogMaxSize(), getDialogShiftIntoWindow(), loadDialogSize()
 // ---------------------------------------------------------------------------
 
-function loadHelpers(windowWidth, windowHeight) {
+// storage: optional stub of the localStorage of the browser
+function loadHelpers(windowWidth, windowHeight, storage) {
   const text = read('functions.js');
   const code =
     slice(text, 'DIALOG_VIEWPORT_MARGIN ', 'GROUPASSIGNMENT') +
@@ -42,8 +43,22 @@ function loadHelpers(windowWidth, windowHeight) {
   const context = {
     WebUI: { getWidth: () => windowWidth, getHeight: () => windowHeight }
   };
+  if (storage) { context.localStorage = storage; }
   vm.runInNewContext(code, context);
   return context;
+}
+
+// size kept for the dialog "test" (null: none), read with a minimum size of
+// 360 x 300 in a window of the given size
+function loadSize(value, windowWidth, windowHeight) {
+  const keys = [];
+  const c = loadHelpers(windowWidth || 1400, windowHeight || 900, {
+    getItem: (key) => { keys.push(key); return value; }
+  });
+  const size = c.loadDialogSize('test', 360, 300);
+  assert.deepEqual(keys, [c.DIALOG_SIZE_STORAGE_PREFIX + 'test']);
+  // as a plain object, the result belongs to the other context
+  return size && { width: size.width, height: size.height };
 }
 
 test('getDialogMaxSize leaves the margin on each side', () => {
@@ -95,6 +110,44 @@ test('getDialogShiftIntoWindow keeps the start of a too large dialog visible', (
   const c = loadHelpers(220, 160);
   assert.equal(c.getDialogShiftIntoWindow(-40, 300, 220), 40);
   assert.equal(c.getDialogShiftIntoWindow(25, 300, 220), -25);
+});
+
+test('loadDialogSize returns the size that is kept', () => {
+  assert.deepEqual(loadSize('800x600'), { width: 800, height: 600 });
+});
+
+test('loadDialogSize returns null if no size is kept', () => {
+  assert.equal(loadSize(null), null);
+  assert.equal(loadSize(''), null);
+});
+
+test('loadDialogSize rejects a value that is not <width>x<height>', () => {
+  ['800', '800x', 'x600', '800X600', '800x600 ', ' 800x600', '-800x600',
+   '8e2x600', '800.5x600', '800x600x400', '123456x600', '{"width":800}',
+   '[object Object]'].forEach((value) => {
+    assert.equal(loadSize(value), null, `"${value}"`);
+  });
+});
+
+test('loadDialogSize keeps the minimum size', () => {
+  assert.deepEqual(loadSize('10x10'), { width: 360, height: 300 });
+  assert.deepEqual(loadSize('0x600'), { width: 360, height: 600 });
+});
+
+test('loadDialogSize limits the size to the browser window', () => {
+  const c = loadHelpers(1400, 900);
+  const max = c.getDialogMaxSize();
+  assert.deepEqual(loadSize('99999x99999'), { width: max.width, height: max.height });
+  assert.deepEqual(loadSize('800x99999'), { width: 800, height: max.height });
+  // a window smaller than the minimum size: the window wins
+  assert.deepEqual(loadSize('800x600', 220, 160), { width: 220, height: 160 });
+});
+
+test('loadDialogSize returns null if the storage is blocked', () => {
+  const blocked = { getItem: () => { throw new Error('SecurityError'); } };
+  assert.equal(loadHelpers(1400, 900, blocked).loadDialogSize('test', 360, 300), null);
+  // no localStorage at all
+  assert.equal(loadHelpers(1400, 900).loadDialogSize('test', 360, 300), null);
 });
 
 // ---------------------------------------------------------------------------

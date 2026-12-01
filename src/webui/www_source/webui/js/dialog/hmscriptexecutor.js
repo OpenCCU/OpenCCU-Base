@@ -218,11 +218,6 @@ HMScriptExecutor = Class.create({
   
 });
 
-// fixed size of the content area up to the CodeMirror 6 editor (#340), replaced
-// by WIDTH_RATIO and HEIGHT_RATIO
-// HMScriptExecutor.CONTENT_WIDTH = 800;
-// HMScriptExecutor.CONTENT_HEIGHT = 500;
-
 HMScriptExecutor.WIDTH_RATIO  = 0.65; // content area when opened, as part of the
 HMScriptExecutor.HEIGHT_RATIO = 0.8;  // browser window
 HMScriptExecutor.MIN_WIDTH    = 360;  // smallest size of the dialog (px, with border)
