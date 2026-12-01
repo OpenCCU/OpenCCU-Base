@@ -245,6 +245,7 @@ jobs:
           tests/webui/test-extended-description.js
           tests/webui/test-teachin-input.js
           tests/webui/test-lgw-serial.js
+          tests/webui/test-dialog-resize.js
           tests/webui/test-syslog-server.js
 
       - name: Check ReGa scripts in bin/
