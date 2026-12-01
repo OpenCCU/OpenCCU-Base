@@ -1,5 +1,5 @@
 import {EditorState, Prec} from "@codemirror/state";
-import {EditorView, keymap} from "@codemirror/view";
+import {Decoration, EditorView, ViewPlugin, keymap} from "@codemirror/view";
 import {
   defaultKeymap,
   history,
@@ -223,6 +223,109 @@ function foldReGaBraces(state, lineStart, lineEnd) {
   return pair ? {from: pair.open + 1, to: pair.close} : null;
 }
 
+// Indentation guides of a ReGa script: one guide per multi-line brace pair
+// (see bracePairs), in the indentation column of the line that opens the
+// block, from the line after the opening brace to the line before the closing
+// one. A guide is only drawn on blank lines and on lines indented further than
+// the guide, so it never crosses text. The guides of all lines are computed
+// once per document; scrolling only picks those of the visible lines.
+const INDENT_GUIDE_CLASS = "cm-rega-indent-guide";
+const INDENT_GUIDE_OFFSET = "0.5ch";
+const INDENT_GUIDE_WIDTH = "1px";
+const indentGuideCache = new WeakMap();
+
+function indentColumn(text, tabSize) {
+  let column = 0;
+  for (const ch of text) {
+    if (ch === " ") {
+      ++column;
+    } else if (ch === "\t") {
+      column += tabSize - column % tabSize;
+    } else {
+      break;
+    }
+  }
+  return column;
+}
+
+function indentGuideLayer(column) {
+  const left = `calc(${column}ch + ${INDENT_GUIDE_OFFSET})`;
+  const right = `calc(${column}ch + ${INDENT_GUIDE_OFFSET} + ${INDENT_GUIDE_WIDTH})`;
+  return `linear-gradient(to right, transparent ${left}, var(--rega-indent-guide) ${left}, ` +
+    `var(--rega-indent-guide) ${right}, transparent ${right})`;
+}
+
+// Line decorations by line number (no entry: no guide on that line).
+function indentGuideMarks(doc, tabSize) {
+  const cached = indentGuideCache.get(doc);
+  if (cached && cached.tabSize === tabSize) {
+    return cached.marks;
+  }
+
+  // Indentation column by line number, null for blank lines.
+  const indents = [null];
+  for (const text of doc.iterLines()) {
+    indents.push(/\S/.test(text) ? indentColumn(text, tabSize) : null);
+  }
+
+  const columns = [];
+  for (const pair of bracePairs(doc)) {
+    const open = doc.lineAt(pair.open).number;
+    const close = doc.lineAt(pair.close).number;
+    const column = indents[open];
+    for (let line = open + 1; line < close; ++line) {
+      if (indents[line] !== null && indents[line] <= column) {
+        continue;
+      }
+      const lineColumns = columns[line] || (columns[line] = []);
+      if (!lineColumns.includes(column)) {
+        lineColumns.push(column);
+      }
+    }
+  }
+
+  const marks = [];
+  columns.forEach((lineColumns, line) => {
+    const layers = lineColumns.sort((a, b) => a - b).map(indentGuideLayer).join(", ");
+    marks[line] = Decoration.line({
+      class: INDENT_GUIDE_CLASS,
+      attributes: {style: `--rega-indent-layers: ${layers}`}
+    });
+  });
+
+  indentGuideCache.set(doc, {tabSize, marks});
+  return marks;
+}
+
+function indentGuideDecorations(view) {
+  const doc = view.state.doc;
+  const marks = indentGuideMarks(doc, view.state.tabSize);
+  const ranges = [];
+  let lastLine = 0;
+  for (const {from, to} of view.visibleRanges) {
+    const last = doc.lineAt(to).number;
+    for (let line = Math.max(doc.lineAt(from).number, lastLine + 1); line <= last; ++line) {
+      if (marks[line]) {
+        ranges.push(marks[line].range(doc.line(line).from));
+      }
+    }
+    lastLine = Math.max(lastLine, last);
+  }
+  return Decoration.set(ranges);
+}
+
+const regaIndentGuides = ViewPlugin.fromClass(class {
+  constructor(view) {
+    this.decorations = indentGuideDecorations(view);
+  }
+
+  update(update) {
+    if (update.docChanged || update.viewportChanged) {
+      this.decorations = indentGuideDecorations(update.view);
+    }
+  }
+}, {decorations: (plugin) => plugin.decorations});
+
 // CodeMirror 5 key names that CodeMirror 6 spells differently.
 const KEY_NAMES = {Esc: "Escape"};
 
@@ -327,7 +430,7 @@ function fromTextArea(textarea, options = {}) {
     extensions.push(EditorState.readOnly.of(true), EditorView.editable.of(false));
   }
   if (options.mode === "text/x-rega") {
-    extensions.push(REGA_LANGUAGE, foldService.of(foldReGaBraces));
+    extensions.push(REGA_LANGUAGE, foldService.of(foldReGaBraces), regaIndentGuides);
   }
 
   let adapter = null;

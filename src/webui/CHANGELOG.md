@@ -9,6 +9,14 @@ is published.
 
 ## Unreleased
 
+* the script editor of programs and the "Execute script" dialog show
+  indent guides: one guide per block of braces that spans several
+  lines, in the column of the line that opens the block. The guides run
+  through blank lines and lines indented further, never through text, and
+  ignore braces in comments and strings. Lines indented outside of a block
+  get no guide. ([#444](https://github.com/OpenCCU/OpenCCU-Base/pull/444),
+  replaces [#390](https://github.com/OpenCCU/OpenCCU-Base/pull/390),
+  @MichaelN0815, @unbox-digital-print)
 * favorites and the system variables of the home page can be sorted by
   dragging: a handle next to the position of each favorite (favorite lists
   and the entries of a favorite list while it is edited) and next to the
