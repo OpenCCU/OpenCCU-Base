@@ -224,6 +224,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install Tcl
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends tcl
+
       - name: Run WebUI tests
         run: >-
           node --test
@@ -241,6 +246,7 @@ jobs:
           tests/webui/test-teachin-input.js
           tests/webui/test-lgw-serial.js
           tests/webui/test-dialog-resize.js
+          tests/webui/test-syslog-server.js
 
       - name: Check ReGa scripts in bin/
         run: python3 tests/test-hm-scripts.py -v
