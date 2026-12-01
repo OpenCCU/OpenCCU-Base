@@ -143,6 +143,11 @@ const REGA_LANGUAGE = StreamLanguage.define(clike({
       }
       stream.skipToEnd();
       return "comment";
+    },
+    // ReGa only knows "! " comments: "/" is always the division operator and
+    // never starts a C comment ("//", "/* */") as in clike.
+    "/": function() {
+      return "operator";
     }
   }
 }));
