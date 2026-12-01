@@ -9,6 +9,17 @@ is published.
 
 ## Unreleased
 
+* the syslog server address of the logging settings ("Fehlerprotokoll") is
+  checked before it is saved: only an IPv4 address, an IPv6 address (in
+  brackets if a port follows) or a host name, each optionally with a port,
+  or an empty field are accepted; anything else, e.g. "192.168.1234", is
+  rejected with a hint. Before, any text was written unquoted to
+  `/etc/config/syslog`, which the init scripts read as shell script, so a
+  wrong value broke the remote logging and a value with shell code was run
+  as root at the next start. The log levels are checked as well.
+  ([#PRNUM](https://github.com/OpenCCU/OpenCCU-Base/pull/PRNUM), fixes
+  [OpenCCU/OpenCCU#907](https://github.com/OpenCCU/OpenCCU/issues/907),
+  @jens-maus)
 * favorites and the system variables of the home page can be sorted by
   dragging: a handle next to the position of each favorite (favorite lists
   and the entries of a favorite list while it is edited) and next to the
