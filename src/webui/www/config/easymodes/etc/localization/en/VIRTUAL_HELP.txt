@@ -24,9 +24,9 @@ jQuery.extend(true,langJSON, {
     "<li>PLUS_INVERS: The channel to be connected (on the right side of the 'o') will be reversed fist (100% - level) and afterwards the connection PLUS will be executed.</li>" +
     "<li>MINUS_INVERS: The channel to be connected (on the right side of the 'o') will be reversed fist (100% - level) and afterwards the connection MINUS will be executed.</li>" +
     "<li>MULTI_INVERS: The channel to be connected (on the right side of the 'o') will be reversed fist (100% - level) and afterwards the connection MULTI will be executed.</li>" +
-    "<li>INVERS_PLUS: Both levels will be added (max. 100%) and the the result will be reversed afterwards (100% - level)</li>" +
+    "<li>INVERS_PLUS: Both levels will be added (max. 100%) and the result will be reversed afterwards (100% - level)</li>" +
     "<li>INVERS_MINUS: Both levels will be subtracted (max. 100%) and the result will be reversed afterwards (100% - level)</li>" +
-    "<li>INVERS_MULTI: Both levels will be multiplied and the the result will be reversed afterwards (100% - level)</li>" +
+    "<li>INVERS_MULTI: Both levels will be multiplied and the result will be reversed afterwards (100% - level)</li>" +
     "</ul>Example:<br/><blockquote>A = 70%, B = 25%, C = 80%<br/><br/>" +
     "Connection: (((0% OR A) NOR B) AND_INVERS C)<br/><br/>" +
     "0% OR A = 70%<br/>" +
@@ -48,11 +48,11 @@ jQuery.extend(true,langJSON, {
     "<li>OR: The connection result are all active primary colors (RGB) of the connected channels.</li>" +
     "<li>AND: The connection result are the common primary colors (RGB) of the connected channels.</li>" +
   " <table border=\"1\">" +
-    "<tr><td>Red-Bit</td><td>Green-Bit</td><td>Blue-Bit</td><td>Farbe</td><td>Farbwert (bin&auml;r)</td></tr>" +
+    "<tr><td>Red-Bit</td><td>Green-Bit</td><td>Blue-Bit</td><td>Colour</td><td>Colour value (binary)</td></tr>" +
     "<tr><td>0</td><td>0</td><td>0</td><td>Off /Black</td><td>0 (0b000)</td></tr>" +
     "<tr><td>0</td><td>0</td><td>1</td><td>Blue</td><td>1 (0b001)</td></tr>" +
     "<tr><td>0</td><td>1</td><td>0</td><td>Green</td><td>2 (0b010)</td></tr>" +
-    "<tr><td>0</td><td>1</td><td>1</td><td>Turqoise</td><td>3 (0b011)</td></tr>" +
+    "<tr><td>0</td><td>1</td><td>1</td><td>Turquoise</td><td>3 (0b011)</td></tr>" +
     "<tr><td>1</td><td>0</td><td>0</td><td>Red</td><td>4 (0b400)</td></tr>" +
     "<tr><td>1</td><td>0</td><td>1</td><td>Violet</td><td>5 (0b101)</td></tr>" +
     "<tr><td>1</td><td>1</td><td>0</td><td>Yellow</td><td>6 (0b110)</td></tr>" +

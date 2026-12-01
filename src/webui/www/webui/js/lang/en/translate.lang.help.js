@@ -85,7 +85,7 @@ jQuery.extend(true, langJSON, {
       "To delete a text line, please enter a space.<br/><br/>" +
       "Since only a limited character set is available, some characters cannot be used and are replaced by other characters.<br/><br/>" +
       "<table style=\"margin-left:auto; margin-right:auto\">" +
-      "<tr><th align='center'>Zeichen</th><th align='center'>ersetzt durch</th></tr>" +
+      "<tr><th align='center'>Character</th><th align='center'>replaced by</th></tr>" +
       "<tr><td  style='text-align:center;'><span>[</span></td><td  style='text-align:center;'><span>%C4</span></td></tr>" +
       "<tr><td  style='text-align:center;'><span>#</span></td><td  style='text-align:center;'><span>%D6</span></td></tr>" +
       "<tr><td  style='text-align:center;'><span>$</span></td><td  style='text-align:center;'><span>%DC</span></td></tr>" +
@@ -112,33 +112,33 @@ jQuery.extend(true, langJSON, {
       "This means that an entered value greater than 10 minutes or 600 seconds is ignored.",
 
     "helpCombinedParameterTimeLimit" :
-      "A non-activated checkbox indicates 'permanently on'.<br/></br>" +
+      "A non-activated checkbox indicates 'permanently on'.<br/><br/>" +
       "When you activate this checkbox, you can then determine the switch-on time.  " +
       "Please note that the switch-on time is limited to 30 hours. A value of 31 hours means 'permanently on'.",
     "helpCombinedParameterTimeLimitWithRampOff" :
-      "A non-activated checkbox indicates 'permanently on'.<br/></br>" +
+      "A non-activated checkbox indicates 'permanently on'.<br/><br/>" +
       "When you activate this checkbox, you can then determine the switch-on time as well as the ramp time switch-off. " +
       "Please note that the switch-on time is limited to 30 hours. A value of 31 hours means 'permanently on'. ",
 
     "helpCombinedParameterTimeLimitWindowDrive" :
-      "A non-activated checkbox indicates ‘permanently open’.<br/></br>" +
+      "A non-activated checkbox indicates ‘permanently open’.<br/><br/>" +
       "When you activate this checkbox, you can then determine the open time. " +
       "Please note that the switch-on time is limited to 30 hours. A value of 31 hours means 'permanently open'.",
 
     "helpAccessReceiverUserAccessAuth" :
-      "If the authorisation is changed manually, the user channel switches to manu mode. " +
-      "Control of the authorisation by the week progam is then deactivated. Switching back to auto mode can be activated again via the channel week progam.",
+      "If the authorisation is changed manually, the user channel switches to manual mode. " +
+      "Control of the authorisation by the week program is then deactivated. Switching back to auto mode can be activated again via the channel week program.",
 
     "helpAccessTransceiverUserAccessAuth" :
-      "If the authorisation is changed manually, this channel switches to manu mode. " +
-      "Control of the authorisation by the week progam is then deactivated. Switching back to auto mode can be activated again via the channel week progam.",
+      "If the authorisation is changed manually, this channel switches to manual mode. " +
+      "Control of the authorisation by the week program is then deactivated. Switching back to auto mode can be activated again via the channel week program.",
 
-    "helpPrgAccessReceiver" : "These actions deactivate the week progam for this user channel (=manu mode).<br/><br/>" +
+    "helpPrgAccessReceiver" : "These actions deactivate the week program for this user channel (=manual mode).<br/><br/>" +
       "<u><b>Note:</b></u><br/><br/>" +
-      "To change to auto mode, the week progam channel can be used in the central control unit program under 'Activity'.",
+      "To change to auto mode, the week program channel can be used in the central control unit program under 'Activity'.",
     "helpWeeklyProgramDlg" :
-      "When using the auto mode, corresponding week progam entries must be available. " +
-      "You can configure the week progam for the device under 'Settings/devices'.",
+      "When using the auto mode, corresponding week program entries must be available. " +
+      "You can configure the week program for the device under 'Settings/devices'.",
 
     "helpFWICodeCommand" :
       "The Wiegand interface allows the use of up to 20 different Wiegand codes. " +
@@ -160,7 +160,7 @@ jQuery.extend(true, langJSON, {
       "Press the unlock button of the assigned keypad to transmit the configuration data.",
 
     "helpPrgPermanentFullRX" :
-      "These functions can only performed when 'Mains operation' is selected as the power supply. 'Battery operation' is currently set.<br/></br>" +
+      "These functions can only performed when 'Mains operation' is selected as the power supply. 'Battery operation' is currently set.<br/><br/>" +
       "If you require this functionality, then switch the 'Power supply' parameter under Device settings (channel 0) to 'Mains operation'.",
 
     "helpColorBehaviour" : "The selected behaviour is only taken into account for the target channels 8 and 12!",

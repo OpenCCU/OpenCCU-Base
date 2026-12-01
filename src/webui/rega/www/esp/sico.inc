@@ -72,17 +72,32 @@
       boolean isGenericValueType = ((oLV.ValueType() == ivtFloat) || (oLV.ValueType() == ivtInteger));
       boolean bSysVarGeneric = ( (iLVT == ivtSystemId) && (isGenericValueType)  && (oLV.ValueSubType() == istGeneric ) );
       boolean bSysVarString  = ( (iLVT == ivtSystemId) && (oLV.ValueType() == ivtString) && (oLV.ValueSubType() == istChar8859) );
-      string  sNotSelectedFalse = "selected";string sNotSelectedTrue = "";
+      ! condition "any value" (ConditionType 16): met by each value, its trigger
+      ! decides when it triggers the program (see OpenCCU/OpenCCU#1157)
+      boolean bAnyValue = ( iCT1 == 16 );
+      string  sNotSelectedFalse = "selected";string sNotSelectedTrue = "";string sAnySelected = "";
       if( oSC.NegateCondition() ) { sNotSelectedTrue = "selected"; sNotSelectedFalse = ""; }
+      if( bAnyValue ) { sNotSelectedTrue = ""; sNotSelectedFalse = ""; sAnySelected = "selected"; }
 
-      if ( (!bSysVarGeneric) || (bSysVarString) ) {
-        Write( '&nbsp;<select id="selectConditionNot'#oSC.ID()#'" name="selectConditionNot" onchange="iseSingleCondition.SetNegateCondition('#oSC.ID()#',this.value);" class="SelectBox">' );
+      ! (no "when" / "not when" for "any value", except for a string, which
+      ! selects "any value" here)
+      if ( (bSysVarString) || ((!bSysVarGeneric) && (!bAnyValue)) ) {
+        string sOnChangeNot = "iseSingleCondition.SetNegateCondition("#oSC.ID()#",this.value);";
+        if( bSysVarString )
+        {
+          sOnChangeNot = "if(this.value=='any'){iseSingleCondition.SetValueRange("#oSC.ID()#",0,0,16);}else{"#sOnChangeNot#"}";
+        }
+        Write( '&nbsp;<select id="selectConditionNot'#oSC.ID()#'" name="selectConditionNot" onchange="'#sOnChangeNot#'" class="SelectBox">' );
         Write( '<option value="false"'#sNotSelectedFalse#' >${ruleConditionLblWhen}</option>');
         Write( '<option value="true"'#sNotSelectedTrue#'>${ruleConditionLblNot} ${ruleConditionLblWhen}</option>' );
+        if( bSysVarString )
+        {
+          Write( '<option value="any"'#sAnySelected#'>${ruleConditionLblAnyValue}</option>' );
+        }
         Write( '</select> ');
       }
 
-      if (bSysVarString)
+      if ((bSysVarString) && (!bAnyValue))
       {
         !Write("<i>bei</i>");
         !Write("<i>${ruleConditionLblWhen}</i>");
@@ -118,6 +133,7 @@
                 integer iVLCount = web.webGetValueListCount( oDP.ValueList() );
                 iVLCount = iVLCount - 1;
                 string sVLKey;
+                boolean bDPShown = false;
                 foreach( sVLKey, system.GenerateEnum(0,iVLCount) )
                 {
                   sVLValue = web.webGetValueFromList( oDP.ValueList(), sVLKey );
@@ -133,8 +149,8 @@
                     Call("/esp/functions.fn::conditionIsParameterVisible()");
                     if (showChannelParam == true)
                     {
-
-                      if( (oDP.ID() == iLV) && (iRV1 == sVLKey) ) { sSelected = " selected"; } else { sSelected = ""; }
+                      bDPShown = true;
+                      if( (oDP.ID() == iLV) && (iRV1 == sVLKey) && (!bAnyValue) ) { sSelected = " selected"; } else { sSelected = ""; }
                       Write( '<option value="'#oDP.ID()#':'#sVLKey#'"'#sSelected#'>' );
                       string sValue = oDP.Name()#": "#sVLValue;
                       if( !oDP.IsTypeOf( OT_VARDP ) )
@@ -158,6 +174,13 @@
                     }
                   }
                 }
+                ! (any value of the data point, labeled with its name by
+                ! SetConditionAnyValueLabels() of the program page)
+                if( bDPShown )
+                {
+                  if( (oDP.ID() == iLV) && (bAnyValue) ) { sSelected = " selected"; } else { sSelected = ""; }
+                  Write( '<option value="'#oDP.ID()#':[ANY]"'#sSelected#'>${ruleConditionLblAnyValue}</option>' );
+                }
               }
               else
               {
@@ -167,7 +190,7 @@
                   Call("/esp/functions.fn::conditionIsParameterVisible()");
                   if (showChannelParam == true)
                   {
-                    if( (oDP.ID() == iLV) && (iRV1 == 1) ) { sSelected = " selected"; } else { sSelected = ""; }
+                    if( (oDP.ID() == iLV) && (iRV1 == 1) && (!bAnyValue) ) { sSelected = " selected"; } else { sSelected = ""; }
                     Write( '<option value="'#oDP.ID()#':1"'#sSelected#'>' );
                     string sValue = oDP.Name()#": "#oDP.ValueName1();
                     if( (!oDP.IsTypeOf( OT_VARDP )) && (!oDP.IsTypeOf( OT_ALARMDP )) )
@@ -193,7 +216,7 @@
                     Call("/esp/functions.fn::conditionIsBinaryOptionVisible()");
                     if (showChannelParam == true)
                     {
-                      if( (oDP.ID() == iLV) && (iRV1 == 0) ) { sSelected = " selected"; } else { sSelected = ""; }
+                      if( (oDP.ID() == iLV) && (iRV1 == 0) && (!bAnyValue) ) { sSelected = " selected"; } else { sSelected = ""; }
 
                       Write( '<option value="'#oDP.ID()#':0"'#sSelected#'>' );
                       string sValue = oDP.Name()#": "#oDP.ValueName0();
@@ -217,6 +240,9 @@
                       Write( sValue );
                       Write( '</option>' );
                     }
+                    ! (any value of the data point, see above)
+                    if( (oDP.ID() == iLV) && (bAnyValue) ) { sSelected = " selected"; } else { sSelected = ""; }
+                    Write( '<option value="'#oDP.ID()#':[ANY]"'#sSelected#'>${ruleConditionLblAnyValue}</option>' );
                   }
 
                 }
@@ -255,7 +281,7 @@
               string s;
               foreach( s, oDP.EnumSpecialIDs() )
               {
-                if( (oDP.ID() == iLV) && (s == iRV1.ToString()) && (iRV1T == ivtSpecialValue) ) { sSelected = " selected"; } else { sSelected = ""; }
+                if( (oDP.ID() == iLV) && (s == iRV1.ToString()) && (iRV1T == ivtSpecialValue) && (!bAnyValue) ) { sSelected = " selected"; } else { sSelected = ""; }
                 Write( '<option value="'#oDP.ID()#':[SV]'#s#'"'#sSelected#'>' );
                 string sLongKey = oCC.ChnLabel()#"|"#oDP.HSSID()#"="#s;
                 string sShortKey = oDP.HSSID()#"="#s;
@@ -292,7 +318,7 @@
           foreach( sVLKey, system.GenerateEnum(0,iVLCount) )
           {
             sVLValue = web.webGetValueFromList( oLV.ValueList(), sVLKey );
-            if( iRV1 == sVLKey ) { sSelected = " selected"; } else { sSelected = ""; }
+            if( (iRV1 == sVLKey) && (!bAnyValue) ) { sSelected = " selected"; } else { sSelected = ""; }
             Write( '<option value="'#oLV.ID()#':'#sVLKey#'"'#sSelected#'>' );
             sVLValue = sVLValue.HtmlEncode();
             Write( sVLValue );
@@ -301,18 +327,24 @@
         }
         if( bBinary )
         {
-          if( iRV1 == 0 ) { sSelected = " selected"; } else { sSelected = ""; }
+          if( (iRV1 == 0) && (!bAnyValue) ) { sSelected = " selected"; } else { sSelected = ""; }
           Write( '<option value="'#oLV.ID()#':0"'#sSelected#'>' );
           string sValueName0 = oLV.ValueName0();
           sValueName0 = sValueName0.HtmlEncode();
           Write( sValueName0 );
           Write( '</option>' );
-          if( iRV1 == 1 ) { sSelected = " selected"; } else { sSelected = ""; }
+          if( (iRV1 == 1) && (!bAnyValue) ) { sSelected = " selected"; } else { sSelected = ""; }
           Write( '<option value="'#oLV.ID()#':1"'#sSelected#'>' );
           string sValueName1 = oLV.ValueName1();
           sValueName1 = sValueName1.HtmlEncode();
           Write( sValueName1 );
           Write( '</option>' );
+        }
+        if( bOptionList || bBinary )
+        {
+          ! (any value of the system variable)
+          if( bAnyValue ) { sSelected = " selected"; } else { sSelected = ""; }
+          Write( '<option value="'#oLV.ID()#':[ANY]"'#sSelected#'>${ruleConditionLblAnyValue}</option>' );
         }
       }
 
@@ -321,20 +353,24 @@
         Write( '</select>' );
       }
 
-      boolean bSpecial = (iRV1T==ivtSpecialValue);
+      boolean bSpecial = ( (iRV1T==ivtSpecialValue) && (!bAnyValue) );
 
       if( (!bOptionList) && (!bBinary) && (!bSpecial) && (!bSysVarString) )
       {
         !Write( ' <i>im Wertebereich</i> ' );
         if ( (!bSysVarGeneric) && (!bSysVarString) ) {
-        if (iCT1 != 5) {
+        if ((iCT1 != 5) && (!bAnyValue)) {
           Write( ' <i>${ruleConditionLblWithinValueRange}</i> ' );
         }
         } else {
+          if( bAnyValue ) {
+            Write( ' ' );
+          } else {
           Write( ' <select id="selectConditionNot'#oSC.ID()#'" name="selectConditionNot" onchange="iseSingleCondition.SetNegateCondition('#oSC.ID()#',this.value);" class="SelectBox">' );
           Write( '<option value="false"'#sNotSelectedFalse#' >${ruleConditionLblWithinValueRange}</option>');
           Write( '<option value="true"'#sNotSelectedTrue#'>${ruleConditionLblNot} ${ruleConditionLblWithinValueRange}</option>' );
           Write( '</select> ');
+          }
         }
         string sCT = "";
         ! the unit is HTML: keep its character references (e.g. &#176;C of CUxD)
@@ -360,12 +396,13 @@
           sValueUnit = "";
         }
 
-        if( (iCT1 != 5) && (iCT1 != 6) && (iCT1 != 8) && (iCT1 != 9) && (iCT1 != 10) && (iCT1 != 11) && (iCT1 != 12) )
+        if( (iCT1 != 5) && (iCT1 != 6) && (iCT1 != 8) && (iCT1 != 9) && (iCT1 != 10) && (iCT1 != 11) && (iCT1 != 12) && (iCT1 != 16) )
         {
           oSC.ConditionType(6);
           iCT1 = 6;
         }
 
+        if( iCT1 == 16 ) { sCT = "${ruleConditionLblAnyValue}"; }
         if( iCT1 == 5 ) { sCT = "${ruleConditionLblIsEqual} "#iRV1.ToString(2)#sValueUnit; }
         if( iCT1 == 6 ) {
           if (iRV1 < iRV2) {

@@ -21,6 +21,196 @@ is published.
   [#376](https://github.com/OpenCCU/OpenCCU-Base/pull/376),
   [#382](https://github.com/OpenCCU/OpenCCU-Base/pull/382),
   @unbox-digital-print, @MichaelN0815).
+* favorites and the system variables of the home page can be sorted by
+  dragging: a handle next to the position of each favorite (favorite lists
+  and the entries of a favorite list while it is edited) and next to the
+  arrows of each system variable in the user account dialog. The new order
+  is saved at once, as with the arrows; the arrows stay. Internal system
+  variables, which could be added to a favorite list or to the home page but
+  were shown at the end of the favorite editor or not at all, are now shown
+  at their position: in the favorite editor, in the user account dialog and
+  on the home page. An internal entry set to "Status" in a favorite list can
+  no longer be operated, and an entry removed from a favorite list is also
+  removed from its status entries. The favorite editor no longer sorts and
+  filters its rows by a column, as only the position of an entry counts
+  there. ([#435](https://github.com/OpenCCU/OpenCCU-Base/pull/435), replaces
+  [#372](https://github.com/OpenCCU/OpenCCU-Base/pull/372) and
+  [#396](https://github.com/OpenCCU/OpenCCU-Base/pull/396),
+  @MichaelN0815, @unbox-digital-print)
+* the conditions of programs can be met by any value of a data point or
+  system variable ("bei jedem Wert"), e.g. to execute a program on each
+  position of a window handle or on each new temperature without a
+  condition for each value: logic values and value lists have an entry
+  "... bei jedem Wert" in the selection of the value, numbers in the dialog
+  of the value range and strings in the selection "bei / nicht bei". The
+  trigger decides when the condition triggers the program: "bei Änderung
+  auslösen" when the value changed, "bei Aktualisierung auslösen" on each
+  update. The program list shows "bei jedem Wert". Requires ReGaHss
+  R1.00.0388.0277.
+  ([#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442),
+  fixes [#1157](https://github.com/OpenCCU/OpenCCU/issues/1157), @jens-maus)
+* the homebrew devices of the
+  [JP-HB-Devices addon](https://github.com/jp112sdl/JP-HB-Devices-addon)
+  (86 device types such as HB-UNI-Sen-*, HB-UNI-SenAct-*, HB-OU-*, HB-RC-*,
+  HB-LC-* and HB-DIS-EP-*) are supported without the addon: their device
+  images and descriptions, channel controls, settings and link pages,
+  translations and the program editor conditions and activities are now
+  part of the WebUI, with English texts, escaped names and values and
+  profile descriptions of the fans, servos, air flaps and the RGBW LED
+  strip that describe these devices instead of a dimmer or a chime. The
+  info and error buttons of the addon in the header, its `jp.*` API
+  methods and its update check are not taken over. The help page names the
+  sources of the icons (Icons8, Flaticon, KNX-UF iconset). The software
+  page shows why an upload of the addon is refused when the firmware
+  supports its devices itself.
+  ([#414](https://github.com/OpenCCU/OpenCCU-Base/pull/414), @jp112sdl,
+  @jens-maus)
+* the week program of the thermostats and of the HB-LC-Sw*-TP switch
+  actuators reports a time period that does not end after the previous one
+  with its correct number and in the language of the WebUI instead of
+  always in German.
+  ([#414](https://github.com/OpenCCU/OpenCCU-Base/pull/414), @jp112sdl,
+  @jens-maus)
+* the settings of the internal keys of a device are saved for the right
+  channel if a channel before them shows no internal keys: their hidden
+  elements were numbered by a counter instead of by their channel.
+  ([#414](https://github.com/OpenCCU/OpenCCU-Base/pull/414), @jp112sdl,
+  @jens-maus)
+* the switch channel 10 of an HmIP-BWTH in a room or function view now reads
+  the valve type of its own device: it read the channel 8 parameters of the
+  device whose heating control was shown before it, so the valve state was
+  wrong or "not available" and, if that device has no channel 8 (e.g. a
+  heating group), a script error left all following heating controls of the
+  page without values. A missing valve type no longer stops the page.
+  ([#417](https://github.com/OpenCCU/OpenCCU-Base/pull/417), fixes
+  [OpenCCU/OpenCCU#4787](https://github.com/OpenCCU/OpenCCU/issues/4787),
+  @bhuertgen, @jens-maus)
+* the LAN gateway configuration no longer accepts serial numbers that cannot
+  belong to a BidCos LAN gateway: the add and edit dialogs only take serial
+  numbers with 10 letters and digits, ignoring blanks, line breaks and
+  hyphens of a value copied from the label, and save them in upper case. A
+  Homematic IP device such as the access point HmIP-HAP, entered with its
+  HmIP address, was written to the rfd configuration as LAN gateway, which
+  rfd could not connect to and the watchdog reported as disconnected; the
+  dialogs now point to teaching in such devices instead. Existing entries
+  are not changed.
+  ([#416](https://github.com/OpenCCU/OpenCCU-Base/pull/416), see
+  [homematic-forum.de](https://homematic-forum.de/forum/viewtopic.php?p=869130#p869129),
+  @MichaelN0815, @jens-maus)
+* cleaned up the German and English texts of the WebUI and its easymode
+  profiles: current German spelling ("dass", "muss", "heißt", "größer",
+  "Schließen", "Rollladen" …), "heruntergefahren" instead of the colloquial
+  "runtergefahren", no blank before the full stop of the delay time
+  descriptions, the umlaut entities with a closing semicolon (`&ouml;`) and
+  `<br/>` instead of the invalid `</br>`
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
+* fixed about 40 typos and wrong words in the English texts of the WebUI
+  and its easymode profiles, e.g. "Drought" (was "Draught") for the rain
+  sensors, "manual mode" (was "manu mode"), "switched", "brighter",
+  "program", "threshold", "Remote Control" (HmIP-RC8), "Consumption mode"
+  and the missing blanks in "Theirrigation", "thewindow" and "Sensor wind
+  directionNorth"
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
+* fixed about 50 typos in the German texts of the WebUI and its easymode
+  profiles, e.g. "Tastendruck" (was "Tastedruck"), "entsprechend",
+  "Garagentor", "Neustart", "Stromversorgung", "Kompatibilität",
+  "Präsenzdetektor", "CO2-Konzentration", "Fußbodenheizung" and the
+  doubled "wird die die Markise"
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
+* the English WebUI shows texts that were missing, broken or still German:
+  the BidCos-RF and BidCos-Wired filter of the device list (was empty),
+  the status of the absolute angle, the second option of the brightness,
+  humidity and rain conditions of several easymode profiles (the first one
+  was overwritten), the remaining options of the window handle and shutter
+  contact profiles and the profile descriptions of the switch actuator for
+  shutters, the passage detector, the servo, the particulate matter and the
+  colour temperature texts. In German, the umlaut of "fährt" is no longer
+  shown as `%auml;` in the profiles of the universal actor
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
+* fixed typos and a broken line break in the German channel descriptions
+  of the WebUI: "Türschlossantrieb" (was "Tüschlossantrieb"),
+  "Fußbodenheizung" (was "Fussbodenheizung"), "Fenster-/Drehgriffkontakt"
+  (also in the device names) and "Statusmitteilung Messwertkanal" like the
+  other status channels. The invalid `</br/>` in the German and English
+  description of the soil moisture channel is now a `<br/>`
+  (fixes [#407](https://github.com/OpenCCU/OpenCCU-Base/issues/407), @jens-maus)
+* the local teach-in of HmIP devices ("Geräte anlernen", SGTIN and KEY
+  without key server) now ignores blanks, line breaks and other separators
+  of a value copied from the label or an OCR scan, and rejects a SGTIN or
+  KEY of wrong length or with wrong characters with a message. Before, only
+  hyphens were removed: a blank in the KEY of the label gave a wrong key and
+  the device was silently not taught in
+  ([#395](https://github.com/OpenCCU/OpenCCU-Base/pull/395), fixes
+  [OpenCCU/OpenCCU#2715](https://github.com/OpenCCU/OpenCCU/issues/2715),
+  @MichaelN0815)
+* the SGTIN, KEY and serial number fields of the teach-in dialog accept
+  only the characters valid for them while typing or pasting, SGTIN and KEY
+  converted to upper case; blanks and other characters are dropped. In the
+  SGTIN and KEY fields an `O` becomes `0` and an `I` becomes `1`, as these
+  letters are never part of them. SGTIN and KEY are shown with hyphens in
+  the groups of the device label (the hex KEY of the QR code in groups of
+  4), the caret stays behind the typed character. Pasting the text of the QR code of the
+  label (`EQ01SG…DLK…`) into one of the two fields, or reading it in with a
+  USB scanner with keyboard output, fills both; a help icon
+  next to the KEY field explains the input
+  ([#395](https://github.com/OpenCCU/OpenCCU-Base/pull/395), fixes
+  [OpenCCU/OpenCCU#2715](https://github.com/OpenCCU/OpenCCU/issues/2715),
+  @MichaelN0815)
+* the teach-in of BidCos-RF devices by serial number now ignores blanks
+  and hyphens and rejects a serial number that is not 10 letters and digits
+  with a message before anything is sent. Before, a blank let the teach-in
+  fail after the radio attempts. The case of the serial number is kept, as
+  the device compares it exactly and self-built devices (e.g. AskSin++) may
+  have lower case letters in it; the message of a failed teach-in now asks
+  to check the case too. The temporary security key of the key dialog is
+  now sent URL-encoded, so a `+` or `&` in it no longer changes or cuts it,
+  and the teach-in repeated after entering that key uses the serial number
+  again, which was lost before
+  ([#395](https://github.com/OpenCCU/OpenCCU-Base/pull/395), fixes
+  [OpenCCU/OpenCCU#2715](https://github.com/OpenCCU/OpenCCU/issues/2715),
+  @MichaelN0815)
+* the time ranges from sunrise or sunset in the time module dialog can also
+  end moved by an offset (ReGaHss R1.00.0388.0275 or newer): "until sunset
+  (sunrise), shifted by ... min", e.g. from 30 minutes before sunset until
+  30 minutes after sunrise. Before, the end was the sunset (sunrise) or the
+  begin plus a duration. The offsets are whole minutes from -720 to 720,
+  the end has either an offset or a duration. The description of a time
+  module in the programs shows the offsets or the duration of a time range
+  from sunrise or sunset, e.g. "at night (sunset -30 min to sunrise +30
+  min)", and the dialog no longer shows a duration of 0.
+  ([#438](https://github.com/OpenCCU/OpenCCU-Base/pull/438), fixes
+  [#1245](https://github.com/OpenCCU/OpenCCU/issues/1245), @jens-maus)
+* the time module dialog enables an input field only while its option is
+  selected, like the random offset: the begin and the end of a time range,
+  the offsets and durations of the time ranges from sunrise and sunset, the
+  number of days, weeks, months or years of a serial pattern, the number of
+  occurrences and the end date of the validity. The times of the day with
+  seconds are no longer cut off in their input fields.
+  ([#436](https://github.com/OpenCCU/OpenCCU-Base/pull/436), @jens-maus)
+* the time module dialog sets the random offset of a time module (ReGaHss
+  R1.00.0388.0274 or newer): "Deviate randomly: up to ... seconds earlier
+  or later" moves each trigger time of a point of time and each range of a
+  time range (its begin and its end by the same offset) by a random offset
+  of up to the given seconds, e.g. for a presence simulation or to spread
+  time modules triggering at the same time. The description of a time
+  module in the programs shows it ("randomly ±900 s").
+  ([#433](https://github.com/OpenCCU/OpenCCU-Base/pull/433), fixes
+  [#1283](https://github.com/OpenCCU/OpenCCU/issues/1283), @jens-maus)
+* the time module dialog shows and takes the times of the day with seconds
+  (hh:mm:ss, hh:mm is still accepted), e.g. to spread time modules which
+  would all trigger at the same full minute: the begin and the end of a time
+  range and the point of time. The intervals of a periodic time module start at the
+  begin of its time range, so they can be moved by seconds that way. The
+  time picker keeps the seconds, the duration of a time range includes them
+  and the description of a time module in the programs shows them if they
+  are not 0.
+  ([#432](https://github.com/OpenCCU/OpenCCU-Base/pull/432), fixes
+  [#4810](https://github.com/OpenCCU/OpenCCU/issues/4810), @jens-maus)
+* moving a dialog by its title bar no longer leaves a mouse listener behind
+  on the page, which kept closed dialogs in memory until the page was
+  reloaded.
+  ([#429](https://github.com/OpenCCU/OpenCCU-Base/pull/429), fixes
+  [#4806](https://github.com/OpenCCU/OpenCCU/issues/4806), @MichaelN0815)
 * the device settings and the channel selection of direct links describe the
   channels 3 to 5 of the HmIP-PS, HmIP-PSM, HmIP-PSM-PE, HmIP-PS-UK,
   HmIP-PSM-IT and HmIP-PSM-CH as switch actuator again instead of
