@@ -863,6 +863,8 @@ proc action_put_page {} {
       };
 
       isSyslogHostname = function(host) {
+        // an absolute name may end with a dot
+        if (host.length > 1 && host.charAt(host.length - 1) == ".") host = host.slice(0, -1);
         if (host.length > 253) return false;
         var labels = host.split(".");
         for (var i = 0; i < labels.length; i++) {
@@ -1583,6 +1585,10 @@ proc is_valid_logserver_ipv6 {host} {
 }
 
 proc is_valid_logserver_hostname {host} {
+  # an absolute name may end with a dot
+  if {[string length $host] > 1 && [string index $host end] == "."} {
+    set host [string range $host 0 end-1]
+  }
   if {[string length $host] > 253} { return 0 }
   set labels [split $host "."]
   foreach label $labels {
