@@ -245,6 +245,13 @@ test('restorePrevious keeps the place of a resized and moved parent dialog', () 
   const before = place(box);
 
   const popup = openSecondary(iseMessageBox, box);
+  // the secondary dialog is centered, not placed where the parent was
+  assert.deepEqual(place(box), {
+    left: (WINDOW_WIDTH - 1000) / 2,
+    top: (WINDOW_HEIGHT - CONTENT_HEIGHT.secondary) / 2,
+    width: 1000,
+    height: CONTENT_HEIGHT.secondary
+  });
   popup.restorePrevious();
   assert.deepEqual(place(box), before);
 

@@ -42,6 +42,9 @@ iseMessageBox.prototype =
       this.oldMsgHeight = jQuery("#messagebox").height();
       // place of the parent dialog in the window, see restorePrevious
       this.oldMsgRect = $("messagebox").getBoundingClientRect();
+      // the secondary dialog is centered (centerMessageBox), not placed where
+      // the parent was moved to or put by setTopInViewport
+      $("messagebox").style.top = "";
       this.oldMsgResizable = disableDialogResize("#messagebox");
       this.oldMsgHtml = $("messagebox").innerHTML;
       this.oldMsgWidth = $("messagebox").getWidth();
