@@ -983,6 +983,23 @@ getDialogMaxSize = function() {
 };
 
 /**
+ * Shift that brings a dialog into the browser window along one axis.
+ *
+ * start: left or top edge of the dialog in the window
+ * size:  width or height of the dialog
+ * room:  width or height of the window
+ *
+ * The margin to the window edge is kept only as far as there is room for it,
+ * and a dialog larger than the window keeps its left or top edge visible.
+ **/
+getDialogShiftIntoWindow = function(start, size, room) {
+  var margin = Math.min(DIALOG_VIEWPORT_MARGIN, Math.max(0, (room - size) / 2));
+  var lowest = margin;
+  var highest = Math.max(lowest, room - margin - size);
+  return Math.min(Math.max(start, lowest), highest) - start;
+};
+
+/**
  * Makes a dialog resizable by the grip in its lower right corner. The dialog
  * stays within the browser window, also when the window gets smaller.
  *
@@ -1038,21 +1055,11 @@ enableDialogResize = function(element, options) {
     }
   };
 
-  // shift that brings a dialog edge from start (size px long) into a window
-  // of room px; the margin only as far as there is room for it, and a dialog
-  // larger than the window keeps its start (left or top edge) visible
-  var getShiftIntoWindow = function(start, size, room) {
-    var margin = Math.min(DIALOG_VIEWPORT_MARGIN, Math.max(0, (room - size) / 2));
-    var lowest = margin;
-    var highest = Math.max(lowest, room - margin - size);
-    return Math.min(Math.max(start, lowest), highest) - start;
-  };
-
   // move the dialog back into the window if a part of it is outside
   var keepInWindow = function() {
     var rect = dialog[0].getBoundingClientRect();
-    var dx = getShiftIntoWindow(rect.left, rect.width,  WebUI.getWidth());
-    var dy = getShiftIntoWindow(rect.top,  rect.height, WebUI.getHeight());
+    var dx = getDialogShiftIntoWindow(rect.left, rect.width,  WebUI.getWidth());
+    var dy = getDialogShiftIntoWindow(rect.top,  rect.height, WebUI.getHeight());
     if (dx != 0) { dialog.css("left", (parseFloat(dialog.css("left")) + dx) + "px"); }
     if (dy != 0) { dialog.css("top",  (parseFloat(dialog.css("top"))  + dy) + "px"); }
   };

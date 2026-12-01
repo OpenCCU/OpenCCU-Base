@@ -40,12 +40,8 @@ iseMessageBox.prototype =
     {
       this.secondary = true;
       this.oldMsgHeight = jQuery("#messagebox").height();
-      this.oldMsgPosition = {
-        left: $("messagebox").style.left,
-        top: $("messagebox").style.top,
-        marginLeft: $("messagebox").style.marginLeft,
-        marginTop: $("messagebox").style.marginTop
-      };
+      // place of the parent dialog in the window, see restorePrevious
+      this.oldMsgRect = $("messagebox").getBoundingClientRect();
       this.oldMsgResizable = disableDialogResize("#messagebox");
       this.oldMsgHtml = $("messagebox").innerHTML;
       this.oldMsgWidth = $("messagebox").getWidth();
@@ -495,12 +491,23 @@ iseMessageBox.prototype =
   restorePrevious: function() {
     $("messagebox").innerHTML = this.oldMsgHtml;
     $("messagebox").setStyle({width: this.oldMsgWidth + "px"});
-    $("messagebox").setStyle(this.oldMsgPosition);
     if (this.oldMsgDraggable) {
       jQuery("#messagebox").draggable("enable");
     }
     if (this.oldMsgResizable) {
       jQuery("#messagebox").height(this.oldMsgHeight);
+    }
+    // The dialogs call readaptSize() after restorePrevious(), which sets the
+    // margins by the size the dialog has now: set them here already and move
+    // the dialog back to its place in the window by left and top, so it stays
+    // there also if it was resized or moved before
+    this.readaptSize();
+    var box = jQuery("#messagebox"), rect = box[0].getBoundingClientRect();
+    box.css({
+      left: ((parseFloat(box.css("left")) || 0) + this.oldMsgRect.left - rect.left) + "px",
+      top:  ((parseFloat(box.css("top"))  || 0) + this.oldMsgRect.top  - rect.top)  + "px"
+    });
+    if (this.oldMsgResizable) {
       // keep the size the dialog had, not the one it opened with
       enableDialogResize("#messagebox", jQuery.extend({}, this.oldMsgResizable, {height: null}));
     }
