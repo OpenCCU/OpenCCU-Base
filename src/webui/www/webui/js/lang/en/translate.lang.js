@@ -1031,6 +1031,7 @@ jQuery.extend(true,langJSON, {
     "ruleSortReloadFailed" : "The rule could not be reloaded after the sorting. The sorting itself is done.",
     "ruleSortReloadRetry" : "Reload",
     "ruleSortReloading" : "Reloading the rule...",
+    "ruleSortConfirmElse" : "The branch becomes the ELSE branch: its conditions are deleted and its activities are placed before those of the former ELSE branch. The following branches are kept. Continue?",
     "ruleSortErr_invalid" : "Invalid parameters",
     "ruleSortErr_scope" : "Only possible in an editor copy",
     "ruleSortErr_stale" : "The editor is outdated, please reload",

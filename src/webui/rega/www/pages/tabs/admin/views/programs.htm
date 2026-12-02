@@ -1085,14 +1085,19 @@
   };
   CancelProgramEdit = function(copy)
   {
+    iseProgramSort.close();
     isePrograms.Delete(copy, '<% Write(prevPage); %>');
   };
+  // iseProgramSort.beforeSave() answers false while a sorting of the program
+  // logic is running or could not be confirmed.
   SaveProgramEdit = function(orig,copy)
   {
+    if( !iseProgramSort.beforeSave() ) { return; }
     setTimeout( "isePrograms.Restore("+orig+","+copy+", '<% Write(prevPage); %>')", 500 );
   };
   CopyToNewProgram = function(copy)
   {
+    if( !iseProgramSort.beforeSave() ) { return; }
     setTimeout( "isePrograms.CopyToNewProgram("+copy+", '<% Write(prevPage); %>')", 500 );
   };
   AddSubRuleSelectChange = function(idx,rid)
@@ -1103,11 +1108,14 @@
       if(dbg){alert(rid);}
     }
   };
-  DeleteSubRuleSelectChange = function(idx,rid)
+  // select: the selection box of the ELSE IF branch behind the rule rid.
+  // The branch becomes the ELSE branch, the following branches are kept
+  // (isePrograms.DeleteSubRule() would delete them with the branch).
+  DeleteSubRuleSelectChange = function(idx,rid,select)
   {
     if( idx == 0 )
     {
-      isePrograms.DeleteSubRule(rid);
+      iseProgramSort.elseIfToElse(rid, select);
     }
   };
 
@@ -1206,14 +1214,19 @@
     iseRefr(true);
     TranslatePrgRulePage();
   };
-  ReloadRule = function(rid)
+  // onReloaded (optional): called with the response when the read has ended,
+  // also when it failed
+  ReloadRule = function(rid, onReloaded)
   {
     iseRefr(false);
     var url = "/esp/programs.htm?sid="+SessionId;
     var pb = '';
     pb += 'string action = "ReloadRule";';
     pb += 'string rid = "'+rid+'";';
-    var opt = { postBody: pb, onComplete: ReloadRuleCallback };
+    var opt = { postBody: pb, onComplete: function(t) {
+      ReloadRuleCallback(t);
+      if (typeof onReloaded == "function") { onReloaded(t); }
+    } };
     new Ajax.Updater("rule"+rid,url,opt);
   };
   LoadRule = function(pid,rid)
@@ -1228,6 +1241,7 @@
     var opt = { postBody: pb, onComplete: LoadRuleCallback }
     new Ajax.Request(url,opt);
   };
+  iseProgramSort.open(<% Write(oPrg.ID()); %>);
   LoadRule(<% Write(oPrg.ID()); %>, <% Write(sFirstRule); %>);
 
   var s = "";

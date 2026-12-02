@@ -16,7 +16,7 @@
         else
         {
           !Write( '<select onchange="DeleteSubRuleSelectChange(this.selectedIndex,'#oR.RuleParentID()#');" class="SelectBox BigFont"><option>Sonst...</option><option selected>Sonst Wenn...</option></select>' );
-          Write( '<select onchange="DeleteSubRuleSelectChange(this.selectedIndex,'#oR.RuleParentID()#');" class="SelectBox BigFont"><option>${ruleSelectElse}</option><option selected>${ruleSelectElseIf}</option></select>' );
+          Write( '<select onchange="DeleteSubRuleSelectChange(this.selectedIndex,'#oR.RuleParentID()#',this);" class="SelectBox BigFont"><option>${ruleSelectElse}</option><option selected>${ruleSelectElseIf}</option></select>' );
         }
         Write( '</div>' );
         integer iRuleCondCount = oR.RuleConditions().Count();

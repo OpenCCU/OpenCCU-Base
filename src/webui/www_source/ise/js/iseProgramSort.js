@@ -6,14 +6,18 @@
  * an ELSE IF branch into the ELSE branch keeps the following branches. The CCU
  * changes the editor copy of the program (esp/programs.fn: DnDReorder,
  * DnDReorderBranches, DnDMove, ElseIfToElse).
+ * The editor page (pages/tabs/admin/views/programs.htm) calls
+ * iseProgramSort.open() when it is loaded, iseProgramSort.beforeSave() before
+ * it saves the program and iseProgramSort.elseIfToElse() for the selection
+ * "Else..." of an ELSE IF branch.
  **/
 (function (win) {
   'use strict';
   var doc = win.document;
-  // Never install observers and listeners twice.
+  // Never install the listeners twice. Add-ons that bring a program sorting of their own check this flag.
   if (win.iseProgramSortInstalled) { return; }
   win.iseProgramSortInstalled = true;
-  var ruleSort = {};
+  var ruleSort = win.iseProgramSort = {};
   // After a click on OK or Save as new program the editor starts the save 500 ms later and leaves the page
   // when the request ends, so sorting stays locked until then. This is only the way out if no save starts.
   var SAVE_LOCK_MS = 30000;
@@ -28,7 +32,7 @@
   // Longest wait for the answer to a sort request. The request is not sent again: ReGa may have done it.
   var REQUEST_TIMEOUT_MS = 30000;
   var scanPending = false;
-  // Schedules a scan of the editor, its DOM is replaced asynchronously.
+  // Schedules a scan of the editor, its rules are loaded and replaced asynchronously.
   function schedule() {
     if (scanPending) { return; }
     scanPending = true;
@@ -51,13 +55,15 @@
   function attr(node, name) { return (node && node.getAttribute && node.getAttribute(name)) || ''; }
 
   var S = ruleSort.state = {
-    container: null,      
+    copyId: '',
+    copyEnded: false,
+    container: null,
+    observer: null,
     sortChanged: false,
     busy: false,
     poisoned: false,
     reloads: null,
     awaitingReload: false,
-    reloadGeneration: 0,
     saveLocked: false,
     saveTimer: null,
     reloadTimer: null,
@@ -69,15 +75,30 @@
     model: null
   };
 
-  // Resets the state when another program is opened.
-  function resetState(container) {
-    if(S.branchSizer){S.branchSizer.disconnect();S.branchSizer=null;}
-    if(container&&win.ResizeObserver){S.branchSizer=new win.ResizeObserver(schedule);S.branchSizer.observe(container);}
-    S.generation++;
+  // Watches the rules of the editor: they are loaded one after the other and replaced after every change.
+  function watch(container) {
+    if (S.observer) { S.observer.disconnect(); S.observer = null; }
+    if (S.branchSizer) { S.branchSizer.disconnect(); S.branchSizer = null; }
     S.container = container;
-    S.sortChanged = false;
+    if (!container) { return; }
+    if (win.MutationObserver) {
+      S.observer = new win.MutationObserver(schedule);
+      S.observer.observe(container, { childList: true, subtree: true });
+    }
+    if (win.ResizeObserver) { S.branchSizer = new win.ResizeObserver(schedule); S.branchSizer.observe(container); }
+  }
+
+  // Resets the state of the requests when the editor page is loaded. An unconfirmed sorting and the
+  // notice about a sorting belong to the editor copy and are kept as long as the same copy is edited.
+  // The ID alone does not tell: ReGaHss may give the ID of a deleted copy to the next one, so the
+  // editor page reports when the copy is discarded (close()) or saved (beforeSave()).
+  function resetState(copyId) {
+    var same = (copyId !== '') && (copyId === S.copyId) && !S.copyEnded;
+    S.generation++;
+    S.copyId = copyId;
+    S.copyEnded = false;
+    if (!same) { S.sortChanged = false; S.poisoned = false; }
     S.busy = false;
-    S.poisoned = false;
     S.reloads = null;
     S.awaitingReload = false;
     S.model = null;
@@ -89,7 +110,20 @@
     if (S.saveTimer) { win.clearTimeout(S.saveTimer); S.saveTimer = null; }
     disarmReloadTimer();
     removeRetry();
+    watch(null);
   }
+
+  // The editor page was loaded for the editor copy copyId (also after a reload of the page).
+  ruleSort.open = function (copyId) {
+    resetState(String(copyId === undefined || copyId === null ? '' : copyId));
+    schedule();
+  };
+
+  // The editor page discards the editor copy ("Back"): nothing of it is kept.
+  ruleSort.close = function () {
+    resetState('');
+    S.copyEnded = true;
+  };
 
   // Reads the program structure rendered by the original editor.
   function readModel(container) {
@@ -187,7 +221,7 @@
   }
 
   // Marks a sortable entry.
-  function decorateItem(item, cont, where) {
+  function decorateItem(item, cont) {
     var node = item.el;
     if (!node) { return; }
     if (node.querySelector && node.querySelector(':scope > .RuleSortHandle')) { return; }
@@ -211,13 +245,15 @@
     return rules.some(function (r, i) { return r.conditional && !r.groups.length && i < rules.length - 1; });
   }
 
-  // Creates the vertical bar of a program branch.
-  function buildBranchBar(rule) {
+  // Creates the vertical bar of a program branch. A single IF branch cannot be sorted and gets no handle.
+  function buildBranchBar(rule, sortable) {
     var bar=el('div','RuleSortBranchBar'); bar.setAttribute('data-rulesort','branchbar');
     if(rule.conditional){
-      var h=makeHandle(tr('ruleSortMoveBranch'));
-      h.setAttribute('data-rulesort-key','branches'); h.setAttribute('data-rulesort-id',rule.rid);
-      bar.appendChild(h);
+      if(sortable){
+        var h=makeHandle(tr('ruleSortMoveBranch'));
+        h.setAttribute('data-rulesort-key','branches'); h.setAttribute('data-rulesort-id',rule.rid);
+        bar.appendChild(h);
+      }
     } else if(rule.kind==='else'){
       bar.classList.add('RuleSortBranchBarElse');
       bar.title=tr('ruleSortElseBar');
@@ -251,6 +287,8 @@
   function setStatus(msg, bad) {
     var st = doc.getElementById('RuleSortStatus');
     if (!st) { return; }
+    // An unconfirmed sorting stays shown until the editing is discarded.
+    if (!msg && S.poisoned) { msg = tr('ruleSortPostfailStatus'); bad = true; }
     msg = msg || (S.sortChanged ? sortNotice() : '');
     // The warning about a branch without condition replaces the notice, not an error or progress text.
     if (S.noCondWarn && (!msg || msg === sortNotice())) { msg = tr('ruleSortWarnNoCondition'); bad = true; }
@@ -263,12 +301,12 @@
   ruleSort.scan = function () {
     var container = doc.getElementById('prgrulecontent');
     if (!container) {
-      if (S.container) { resetState(null); }
+      if (S.container) { watch(null); }
       return;
     }
-    if (S.container !== container) { resetState(container); }
+    if (S.container !== container) { watch(container); }
     ensureToolbar(container);
-    if(S.sortChanged && !S.busy && !doc.getElementById('RuleSortStatus').textContent){setStatus(sortNotice());}
+    if((S.sortChanged || S.poisoned) && !S.busy && !doc.getElementById('RuleSortStatus').textContent){setStatus('');}
     var m = S.model = readModel(container);
     var warn = blockingBranch(m);
     if (warn !== S.noCondWarn) {
@@ -286,8 +324,9 @@
       if (S.result) { setStatus(S.result.msg, S.result.bad); } else { setStatus(sortNotice()); }
     }
 
+    var sortableBranches = m.rules.filter(function (r) { return r.conditional; }).length > 1;
     branchList(m).forEach(function (r) {
-      if (!r.el.querySelector(':scope > .RuleSortBranchBar')) { buildBranchBar(r); }
+      if (!r.el.querySelector(':scope > .RuleSortBranchBar')) { buildBranchBar(r, sortableBranches); }
       var bar=r.el.querySelector(':scope > .RuleSortBranchBar'),tailHeight=0;
       if(r.emptyElse){
         r.emptyElse.classList.add('RuleSortEmptyElse');
@@ -348,18 +387,28 @@
     tb.appendChild(link);
   }
 
-  // Reloads the affected branches with the original editor.
+  // Reloads the affected branches with ReloadRule() of the editor page, which reports the end of each read.
   // S.reloads counts the open reads per rule: a retry while an older read is still open adds one, every
   // response (also a failed one) takes one away.
   function reloadRules(rids) {
     if(!rids.length){return;}
+    var generation = S.generation;
     if (!S.awaitingReload || !S.reloads) { S.reloads = {}; }
-    S.busy=true;S.awaitingReload=true;S.reloadGeneration=S.generation;S.reloadFailedFlag=false;
+    S.busy=true;S.awaitingReload=true;S.reloadFailedFlag=false;
     rids.forEach(function(rid){S.reloads[rid]=(S.reloads[rid]||0)+1;});
     S.retry = function () { reloadRules(rids); };
     armReloadTimer();
     rids.forEach(function (rid) {
-      if (typeof win.ReloadRule === 'function') { win.ReloadRule(rid); }
+      if (typeof win.ReloadRule !== 'function') { return; }
+      win.ReloadRule(rid, function (t) {
+        if (generation !== S.generation || !S.awaitingReload) { return; }
+        if (S.reloads && S.reloads[rid]) {
+          S.reloads[rid]--;
+          if (!S.reloads[rid]) { delete S.reloads[rid]; }
+        }
+        if (!t || t.status !== 200) { reloadFailed(); return; }
+        schedule();
+      });
     });
   }
 
@@ -632,7 +681,7 @@
     D.active = false; D.pending = null; D.ghost = null; D.cont = null; D.target = null; D.from = -1; D.insert = -1; D.valid = false;
   };
 
-  D.end = function (x, y) {
+  D.end = function () {
     var wasActive = D.active;
     var cont = D.cont, target = D.target, from = D.from, ins = D.insert, valid = D.valid;
     D.cancel();
@@ -677,74 +726,68 @@
     if (D.pending || D.active) { D.move(e.clientX, e.clientY); if (D.active) { e.preventDefault(); } }
   }, true);
   doc.addEventListener('pointerup', function (e) {
-    if (D.active) { D.end(e.clientX, e.clientY); e.preventDefault(); }
+    if (D.active) { D.end(); e.preventDefault(); }
     else { D.pending = null; }
   }, true);
   doc.addEventListener('pointercancel', function () { D.cancel(); }, true);
   doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (D.active || D.pending)) { D.cancel(); } }, true);
 
-  // Blocks saving while a sorting is running or unconfirmed.
-  doc.addEventListener('click', function (e) {
-    var button = e.target && e.target.closest && e.target.closest('[onclick*="SaveProgramEdit("], [onclick*="CopyToNewProgram("]');
-    if (button && S.container && (S.busy || S.poisoned)) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
+  // Called by the editor page before it saves the program (OK, Save as new program). Answers false while a
+  // sorting is running or unconfirmed: the page then does not save.
+  ruleSort.beforeSave = function () {
+    if (S.busy || S.poisoned) {
       setStatus(S.poisoned ? tr('ruleSortSaveBlockedUnconfirmed') : tr('ruleSortSaveBlockedBusy'), true);
-    } else if (button && S.container) {
-      // The editor saves 500 ms later, a sorting must not start in between.
-      S.saveLocked = true;
-      if (S.saveTimer) { win.clearTimeout(S.saveTimer); }
-      S.saveTimer = win.setTimeout(function () { S.saveLocked = false; S.saveTimer = null; }, SAVE_LOCK_MS);
+      return false;
     }
-  }, true);
+    // The editor copy ends with the saving: the editor page loaded next belongs to another copy.
+    S.copyEnded = true;
+    // The editor saves 500 ms later, a sorting must not start in between.
+    S.saveLocked = true;
+    if (S.saveTimer) { win.clearTimeout(S.saveTimer); }
+    S.saveTimer = win.setTimeout(function () { S.saveLocked = false; S.saveTimer = null; }, SAVE_LOCK_MS);
+    return true;
+  };
 
-  // The selection "Else..." of an ELSE IF branch. DeleteSubRule() of the editor deletes the branch with its
-  // activities and all following branches; instead the CCU turns the branch into the ELSE branch and keeps
-  // the following branches (ElseIfToElse in esp/programs.fn). Runs before the onchange of the selection.
-  doc.addEventListener('change', function (e) {
-    var sel = e.target;
-    if (!sel || sel.tagName !== 'SELECT' || !S.container || !S.container.contains(sel)) { return; }
-    var mm = /DeleteSubRuleSelectChange\(\s*this\.selectedIndex\s*,\s*(\d+)\s*\)/.exec(attr(sel, 'onchange') || '');
-    if (!mm || sel.selectedIndex !== 0) { return; }
-    e.stopImmediatePropagation();
+  // Called by the editor page for the selection "Else..." of the ELSE IF branch behind the rule parentRid
+  // (select: its selection box). The CCU turns the branch into the ELSE branch and keeps the following
+  // branches (ElseIfToElse in esp/programs.fn). The conditions of the branch are lost, so the user is
+  // asked first when it has any.
+  ruleSort.elseIfToElse = function (parentRid, select) {
+    function back() { if (select) { select.selectedIndex = 1; } }
     if (S.busy || S.poisoned || S.saveLocked) {
-      sel.selectedIndex = 1;
+      back();
       setStatus(S.poisoned ? tr('ruleSortSaveBlockedUnconfirmed') : tr('ruleSortSaveBlockedBusy'), true);
       return;
     }
-    whenIdle(function () {
-      var generation = S.generation;
-      S.busy = true;
-      setStatus(tr('ruleSortSaving'));
-      api('ElseIfToElse', { rid: mm[1] }, function (kind, text) {
-        if (generation !== S.generation) { return; }
-        S.busy = false;
-        // The chain of branches changed: reload the program like the editor does after DeleteSubRule().
-        if (kind === 'OK') { win.reloadPage(); return; }
-        sel.selectedIndex = 1;
-        finishRequest(kind, text, []);
+    var generation = S.generation;
+    function convert() {
+      if (generation !== S.generation || S.busy || S.poisoned || S.saveLocked) { back(); return; }
+      whenIdle(function () {
+        S.busy = true;
+        setStatus(tr('ruleSortSaving'));
+        api('ElseIfToElse', { rid: String(parentRid) }, function (kind, text) {
+          if (generation !== S.generation) { return; }
+          S.busy = false;
+          // The chain of branches changed: reload the program like the editor does after AddNewElseRule().
+          if (kind === 'OK') { S.sortChanged = true; win.reloadPage(); return; }
+          back();
+          finishRequest(kind, text, []);
+        });
+      }, back);
+    }
+    var branch = null;
+    if (S.model) {
+      S.model.rules.forEach(function (r, i) {
+        if (i > 0 && S.model.rules[i - 1].rid === String(parentRid)) { branch = r; }
       });
-    }, function () { sel.selectedIndex = 1; });
-  }, true);
+    }
+    if (branch && branch.groups.length && typeof win.YesNoDialog === 'function') {
+      new win.YesNoDialog(tr('dialogSafetyCheck'), tr('ruleSortConfirmElse'), function (result) {
+        if (result == win.YesNoDialog.RESULT_YES) { convert(); } else { back(); }
+      });
+      return;
+    }
+    convert();
+  };
 
-  if (win.Ajax && win.Ajax.Responders) {
-    win.Ajax.Responders.register({ onComplete: function (request) {
-      if (String(request.url || '').indexOf('/esp/programs.htm') < 0) { return; }
-      var body = String(request.options && request.options.postBody || '');
-      try { body = win.unescape(body); } catch (ignored) {}
-      var failed = !request.transport || request.transport.status !== 200;
-      if (!S.awaitingReload || S.reloadGeneration !== S.generation) { return; }
-      if (body.indexOf('"ReloadRule"') < 0) { return; }
-      var match = /string rid\s*=\s*"(\d+)"/.exec(body);
-      if (match && S.reloads && S.reloads[match[1]]) {
-        S.reloads[match[1]]--;
-        if (!S.reloads[match[1]]) { delete S.reloads[match[1]]; }
-      }
-      if (failed) { reloadFailed(); return; }
-      schedule();
-    }});
-  }
-
-  new win.MutationObserver(schedule).observe(doc.documentElement, { childList: true, subtree: true });
-  schedule();
 })(window);
