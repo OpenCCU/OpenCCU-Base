@@ -5438,6 +5438,11 @@ color: $_(textColorA); /* white */
   font-family: monospace;
 }
 
+/* an editor in full screen (F11) cannot be resized by a divider */
+.cm6-fullscreen > .ui-resizable-handle {
+  display: none;
+}
+
 .cm-editor {
   text-align: left;
   font-family: monospace;

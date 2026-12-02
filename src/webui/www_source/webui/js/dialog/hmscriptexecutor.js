@@ -130,9 +130,12 @@ HMScriptExecutor = Class.create({
       lineWrapping: true,
       lineNumbers: false
     });
+    // height of the output set by the divider last time, null until it is moved
+    this.m_outputHeight = HMScriptExecutor.loadOutputHeight();
     this.m_layout(frameWidth, frameHeight);
 
     var _this_ = this;
+    this.m_enableDivider();
     enableDialogResize(this.m_frame.getElement(), {
       minWidth: HMScriptExecutor.MIN_WIDTH,
       minHeight: HMScriptExecutor.MIN_HEIGHT,
@@ -151,15 +154,70 @@ HMScriptExecutor = Class.create({
    **/
   m_layout: function(contentWidth, contentHeight)
   {
-    var buttonY      = contentHeight - HMScriptExecutor.BUTTON_BOTTOM;
-    var editorHeight = contentHeight - HMScriptExecutor.EDITOR_RESERVED_HEIGHT;
+    var buttonY = contentHeight - HMScriptExecutor.BUTTON_BOTTOM;
 
+    this.m_editorHeight = contentHeight - HMScriptExecutor.EDITOR_RESERVED_HEIGHT;
     this.m_frame.setContentSize(contentWidth, contentHeight);
     this.m_runButton.setPosition(HMScriptExecutor.BUTTON_MARGIN, buttonY);
     this.m_closeButton.setPosition(contentWidth - UI.Button.DEFAULT_WIDTH - HMScriptExecutor.BUTTON_MARGIN
                                    - HMScriptExecutor.RESIZE_GRIP_SIZE, buttonY);
-    this.m_input.setSize("100%", parseInt(editorHeight * HMScriptExecutor.INPUT_HEIGHT_RATIO));
-    this.m_output.setSize("100%", parseInt(editorHeight * HMScriptExecutor.OUTPUT_HEIGHT_RATIO));
+    this.m_layoutEditors(this.m_getOutputHeight(this.m_outputHeight));
+  },
+
+  /**
+   * Height of the output (px) for the wanted height, or for the default
+   * height if wanted is null: the default is a part of the editor height, at
+   * most OUTPUT_MAX_HEIGHT. The output gets at most OUTPUT_MAX_RATIO of the
+   * editor height, so it gets smaller with a small dialog, and the input keeps
+   * at least EDITOR_MIN_HEIGHT.
+   **/
+  m_getOutputHeight: function(wanted)
+  {
+    var editorHeight = this.m_editorHeight;
+    if (wanted === null) {
+      wanted = Math.min(HMScriptExecutor.OUTPUT_MAX_HEIGHT, editorHeight * HMScriptExecutor.OUTPUT_HEIGHT_RATIO);
+    }
+    var maxHeight = Math.min(editorHeight * HMScriptExecutor.OUTPUT_MAX_RATIO,
+                             editorHeight - HMScriptExecutor.EDITOR_MIN_HEIGHT);
+    return Math.round(Math.max(HMScriptExecutor.EDITOR_MIN_HEIGHT, Math.min(wanted, maxHeight)));
+  },
+
+  /* sizes the editors: the output in the given height, the input in the rest */
+  m_layoutEditors: function(outputHeight)
+  {
+    this.m_input.setSize("100%", Math.max(0, this.m_editorHeight - outputHeight));
+    this.m_output.setSize("100%", outputHeight);
+  },
+
+  /**
+   * The lower edge of the input is a divider to the output: dragging it sets
+   * the height of the output, which is kept in the browser. The output keeps
+   * this height when the dialog is resized, within the limits of
+   * m_getOutputHeight().
+   **/
+  m_enableDivider: function()
+  {
+    var _this_ = this;
+    var inputHost = jQuery(this.m_input.view.dom).parent();
+    if (typeof jQuery.fn.resizable != "function") { return; }
+
+    inputHost.resizable({
+      handles: "s",
+      // limits of the divider by the current editor height
+      start: function() {
+        inputHost.resizable("option", {
+          minHeight: _this_.m_editorHeight - _this_.m_getOutputHeight(_this_.m_editorHeight),
+          maxHeight: _this_.m_editorHeight - _this_.m_getOutputHeight(0)
+        });
+      },
+      resize: function(event, ui) {
+        _this_.m_outputHeight = _this_.m_getOutputHeight(_this_.m_editorHeight - ui.size.height);
+        _this_.m_layoutEditors(_this_.m_outputHeight);
+      },
+      stop: function() {
+        HMScriptExecutor.saveOutputHeight(_this_.m_outputHeight);
+      }
+    });
   },
 
   run: function()
@@ -212,6 +270,8 @@ HMScriptExecutor = Class.create({
   
   close: function()
   {
+    var inputHost = jQuery(this.m_input.view.dom).parent();
+    if (inputHost.hasClass("ui-resizable")) { inputHost.resizable("destroy"); }
     disableDialogResize(this.m_frame.getElement());
     Layer.remove(this.m_layer);
   }
@@ -223,13 +283,36 @@ HMScriptExecutor.HEIGHT_RATIO = 0.8;  // browser window
 HMScriptExecutor.MIN_WIDTH    = 360;  // smallest size of the dialog (px, with border)
 HMScriptExecutor.MIN_HEIGHT   = 300;  // when resized by the grip
 HMScriptExecutor.EDITOR_RESERVED_HEIGHT = 70;  // height of the content area not used by the editors
-HMScriptExecutor.INPUT_HEIGHT_RATIO     = 0.6; // parts of the remaining height for the
-HMScriptExecutor.OUTPUT_HEIGHT_RATIO    = 0.4; // input and the output editor
+HMScriptExecutor.OUTPUT_HEIGHT_RATIO    = 0.3; // default height of the output: part of the editor
+HMScriptExecutor.OUTPUT_MAX_HEIGHT      = 180; // height, at most this (px)
+HMScriptExecutor.OUTPUT_MAX_RATIO       = 0.5; // the output gets at most this part of the editor height
+HMScriptExecutor.EDITOR_MIN_HEIGHT      = 50;  // smallest height of each editor (px): about 3 lines
+                                               // (".cm-line" has a line height of 14px)
 HMScriptExecutor.BUTTON_MARGIN    = 5;  // gap of the buttons to the left and right edge
 HMScriptExecutor.BUTTON_BOTTOM    = 30; // top of the buttons above the bottom of the content area
 HMScriptExecutor.RESIZE_GRIP_SIZE = 16; // grip of enableDialogResize(), see
                                         // ".DialogResizable > .ui-resizable-se" in dialog.css
 HMScriptExecutor.STORAGE_KEY = "scriptExecutor"; // the size set by the grip, see loadDialogSize()
+HMScriptExecutor.OUTPUT_STORAGE_KEY = "scriptExecutorOutput"; // the height of the output set by the divider
+
+/**
+ * Height of the output (px) last set by the divider, kept in the browser as a
+ * number. null if none is kept or the value is not valid.
+ **/
+HMScriptExecutor.loadOutputHeight = function()
+{
+  var value = null;
+  try { value = localStorage.getItem(DIALOG_SIZE_STORAGE_PREFIX + HMScriptExecutor.OUTPUT_STORAGE_KEY); } catch (e) {}
+  // the browser storage can be changed by anyone
+  return /^\d{1,5}$/.test(value || "") ? parseInt(value, 10) : null;
+};
+
+HMScriptExecutor.saveOutputHeight = function(height)
+{
+  try {
+    localStorage.setItem(DIALOG_SIZE_STORAGE_PREFIX + HMScriptExecutor.OUTPUT_STORAGE_KEY, String(Math.round(height)));
+  } catch (e) {}
+};
 
 /**
  * Size of the content area for a size of the frame including its border, as
