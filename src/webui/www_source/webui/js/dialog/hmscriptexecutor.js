@@ -199,19 +199,23 @@ HMScriptExecutor = Class.create({
   {
     var _this_ = this;
     var inputHost = jQuery(this.m_input.view.dom).parent();
+    // jQuery UI gives and limits the height of the input without its border,
+    // the editors are sized with it (box-sizing: border-box)
+    var borderHeight = 0;
     if (typeof jQuery.fn.resizable != "function") { return; }
 
     inputHost.resizable({
       handles: "s",
       // limits of the divider by the current editor height
       start: function() {
+        borderHeight = inputHost.outerHeight() - inputHost.height();
         inputHost.resizable("option", {
-          minHeight: _this_.m_editorHeight - _this_.m_getOutputHeight(_this_.m_editorHeight),
-          maxHeight: _this_.m_editorHeight - _this_.m_getOutputHeight(0)
+          minHeight: _this_.m_editorHeight - _this_.m_getOutputHeight(_this_.m_editorHeight) - borderHeight,
+          maxHeight: _this_.m_editorHeight - _this_.m_getOutputHeight(0) - borderHeight
         });
       },
       resize: function(event, ui) {
-        _this_.m_outputHeight = _this_.m_getOutputHeight(_this_.m_editorHeight - ui.size.height);
+        _this_.m_outputHeight = _this_.m_getOutputHeight(_this_.m_editorHeight - ui.size.height - borderHeight);
         _this_.m_layoutEditors(_this_.m_outputHeight);
       },
       stop: function() {
