@@ -27,6 +27,8 @@ function ::WriteConditionText()
               integer iCT1 = oSC.ConditionType();
               integer iCT2 = oSC.ConditionType2();
               integer iCC = oSC.ConditionChannel();
+              ! condition "any value" (see OpenCCU/OpenCCU#1157)
+              boolean bAnyValue = ( iCT1 == 16 );
               if( iLVT == ivtEmpty ) { sRet = sRet#"?"; }
               !if( iLVT == ivtObjectId ) { sRet = sRet#"Kanalzustand:"; }
               if( iLVT == ivtObjectId ) { sRet = sRet#"${ruleDescrChannelState}"; }
@@ -74,7 +76,11 @@ function ::WriteConditionText()
                 
                   boolean bSysVarGeneric = ( (iLVT == ivtSystemId) && ((oLV.ValueType() == ivtFloat) || (oLV.ValueType() == ivtInteger)) && (oLV.ValueSubType() == istGeneric) );
 
-                  if( !bSysVarGeneric )
+                  if( bAnyValue )
+                  {
+                    sRet = sRet#" ${ruleConditionLblAnyValue}";
+                  }
+                  elseif( !bSysVarGeneric )
                   {
                     if (oSC.NegateCondition()) { sRet = sRet#" ${ruleConditionLblNot} ";}
                     !sRet = sRet#" bei";
@@ -82,7 +88,7 @@ function ::WriteConditionText()
                   }
 
                   !SPHM-934
-                  if( (iLVT == ivtSystemId) || (iLVT == 19) )
+                  if( ((iLVT == ivtSystemId) || (iLVT == 19)) && (!bAnyValue) )
                   {
                     if( bBinary )
                     {
@@ -102,7 +108,7 @@ function ::WriteConditionText()
                   }
                   !END SPHM-934
 
-                  if( iLVT == ivtObjectId )
+                  if( (iLVT == ivtObjectId) && (!bAnyValue) )
                   {
                     string sDP;
                     foreach( sDP, oCC.DPs().EnumEnabledVisibleIDs() )
@@ -273,7 +279,7 @@ function ::WriteConditionText()
                   
                   !--------------------------right Value---------------------                
                   boolean bSpecial = (iRV1T==ivtSpecialValue);
-                  if( (!bOptionList) && (!bBinary) && (!bSpecial) )
+                  if( (!bOptionList) && (!bBinary) && (!bSpecial) && (!bAnyValue) )
                   {
                     !sRet = sRet#' <i>im Wertebereich</i> ';
 
@@ -362,7 +368,7 @@ function ::WriteConditionText()
               
               !--------------------------SysVar---------------------
 
-              if( (iLVT == ivtSystemId) || (iLVT == 19) )
+              if( ((iLVT == ivtSystemId) || (iLVT == 19)) && (!bAnyValue) )
               {
                 if( bOptionList )
                 {

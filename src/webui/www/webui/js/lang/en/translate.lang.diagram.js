@@ -30,7 +30,7 @@ jQuery.extend(true, langJSON, {
     "btnDiagramShowNotAssigned": "Show not assigned channels",
     "btnDiagramHideNotAssigned": "Hide not assigned channels",
     "dialogQuestionRemoveDiagram": "Do you really want to delete the diagram?",
-    "diagramDataloggingNotInitialised": "A microSD card has to be inserted to enable saving of diagram data. The microSD card has not been inserted or the diagram data can not be accessed. A microSD card is required to save the diagramm data.",
+    "diagramDataloggingNotInitialised": "A microSD card has to be inserted to enable saving of diagram data. The microSD card has not been inserted or the diagram data can not be accessed. A microSD card is required to save the diagram data.",
     "diagramTooManyDataSources": "The maximum number of data sources has been reached. To be able to add new data, existing data sources have to be deleted first.",
     "alertDiagramCharsNotAllowed": "Descriptions may not contain any of the following characters: ', \u0022 and \u002E",
     "diagramSaveMessageTitle": "Saving diagram",

@@ -564,7 +564,11 @@
         }
         if (user.UserSharedObjects().Count() > 0) {
           string tmp = "";
-          foreach (tmp, user.UserSharedObjects().EnumIDs()) {
+          ! all system variables, internal ones included
+          object oEnumAll = user.UserSharedObjects();
+          string sEnumAllIDs = "";
+          Call("/esp/system.fn::EnumAllIDs()");
+          foreach (tmp, sEnumAllIDs) {
             Write("arSysVars[arSysVars.length] = "#tmp#";");
           }
         }

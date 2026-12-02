@@ -40,6 +40,9 @@ ID_USER_ACCOUNT_CONFIG_USER  = 1017;
 ID_AUTO_LOGIN_CONFIG     = 1018;
 ID_PROGRAM_CHOOSER       = 1019;
 ID_EDIT_SYSVAR           = 1021;
+ID_SET_HBOUCFM_MODE      = 1923;
+ID_SET_HBRC6LED_MODE     = 1924;
+ID_SET_HBOURGBWLEDFX_MODE = 1925;
 ID_CHOOSE_LED            = 1022;
 ID_SET_OUCFM_MODE        = 1023;
 ID_SET_STATUS_DISPLAY    = 1024;
@@ -95,6 +98,12 @@ FIL_TIME     = 15;
 FIL_DATE     = 16;
 FIL_USERS    = 17;
 
+// Sorting table rows by dragging a handle, see enableRowSort() (sizes in px)
+ROW_SORT_DISTANCE           = 5;  // the mouse moves this far before the drag starts
+ROW_SORT_SCROLL_SENSITIVITY = 24; // a scrolling list scrolls when the mouse is this near to its edge
+ROW_SORT_SCROLL_SPEED       = 10; // pixels scrolled per step
+ROW_SORT_BUSY_KEY           = "rowSortBusy"; // jQuery data of a list whose new order is being saved
+
 TM_ONCE = 8; // ttCalOnce
 TM_PERIODIC = 4; // ttCalPeriodic
 TM_DAILY = 9; // ttCalDaily
@@ -113,6 +122,20 @@ TM_WORKDAYS = (TM_FRI * 2) - 1;
 
 CALL_STRCUT = 1;
 CALL_SPACECUT = 2;
+
+// Dialogs that adapt to the browser window, see getDialogMaxSize(),
+// enableDialogResize() and iseMessageBox.setWidthInViewport() (sizes in px)
+DIALOG_VIEWPORT_MARGIN              = 12;  // smallest gap between a dialog and the window edge (per side)
+DIALOG_VIEWPORT_MIN_WIDTH           = 240; // a dialog never gets narrower, even in a very small window
+DIALOG_VIEWPORT_MIN_HEIGHT          = 180; // a dialog never gets lower, even in a very small window
+DIALOG_USER_ACCOUNT_MIN_WIDTH       = 360; // user account dialog: smallest size when resized
+DIALOG_USER_ACCOUNT_MIN_HEIGHT      = 320;
+DIALOG_USER_ACCOUNT_LIST_MIN_HEIGHT = 100; // smallest height of its list of system variables
+DIALOG_USER_ACCOUNT_WIDTH_PERCENT   = 65;  // user account dialog when opened: width, top and
+DIALOG_USER_ACCOUNT_TOP_PERCENT     = 10;  // height in percent of the browser window
+DIALOG_USER_ACCOUNT_HEIGHT_PERCENT  = 80;
+DIALOG_RESIZE_DATA_KEY              = "dialogResize"; // jQuery data of a resizable dialog
+DIALOG_SIZE_STORAGE_PREFIX          = "dialogSize_";  // localStorage key of a size set by the grip
 
 GROUPASSIGNMENT = null;
 
@@ -495,6 +518,127 @@ reloadPage = function() {
   updateContent(sActPage, sActPageArgs);
 };
 
+/**
+ * Sorting of table rows by dragging a handle (jQuery UI Sortable).
+ *
+ * The element around the rows (table or tbody) names its function in
+ * rowSortHandlers in data-row-sort. Each row that can be moved has the ID of
+ * its object in data-row-sort-id and the ID of its list in data-row-sort-group
+ * (a row only moves among the rows of its list); its handle has the class
+ * RowSortHandle. The sorting is set up when a handle is pressed, so it also
+ * works for rows written again later.
+ *
+ * The function gets (group, id, targetId, after): the object id was dropped
+ * directly before (after false) or after (after true) the object targetId. It
+ * saves the new order and then shows the list again as the CCU returns it;
+ * until then the list cannot be sorted again.
+ **/
+rowSortHandlers = {
+  favorites: function(group, id, targetId, after) {
+    iseFavorites.MovePositionTo(group, id, targetId, after);
+  },
+  userSysVars: function(group, id, targetId, after) {
+    iseUser.MoveSysVarTo(group, id, targetId, after);
+  }
+};
+
+/* IDs from the page are checked before they are sent to the CCU */
+isRowSortId = function(value) {
+  return /^[1-9][0-9]*$/.test(value || "");
+};
+
+enableRowSort = function(handle) {
+  var row = jQuery(handle).closest("[data-row-sort-id]");
+  var list = row.closest("[data-row-sort]");
+  var handlerName = list.attr("data-row-sort");
+  var group = row.attr("data-row-sort-group");
+  if ((list.length == 0) || (typeof jQuery.fn.sortable != "function") ||
+      !Object.prototype.hasOwnProperty.call(rowSortHandlers, handlerName) ||
+      !isRowSortId(group) || !isRowSortId(row.attr("data-row-sort-id"))) {
+    return;
+  }
+  // only the rows of the same list are moved and taken as target
+  var items = "[data-row-sort-id][data-row-sort-group='" + group + "']";
+  if (list.hasClass("ui-sortable")) {
+    list.sortable("option", "items", items);
+    return;
+  }
+
+  var canceled = false;
+  var rowHeight = 0;
+  var cancelOnEscape = function(event) {
+    if (event.key == "Escape") {
+      canceled = true;
+      list.sortable("cancel");
+    }
+  };
+
+  list.sortable({
+    items: items,
+    handle: ".RowSortHandle",
+    axis: "y",
+    tolerance: "pointer",
+    cursor: "grabbing",
+    distance: ROW_SORT_DISTANCE,
+    scrollSensitivity: ROW_SORT_SCROLL_SENSITIVITY,
+    scrollSpeed: ROW_SORT_SCROLL_SPEED,
+    placeholder: "RowSortPlaceholder",
+    forcePlaceholderSize: true,
+    // a copy of the row that keeps the widths of its cells
+    helper: function(event, item) {
+      rowHeight = item.outerHeight(); // the row is hidden once the drag has started
+      var cells = item.children();
+      var helper = item.clone().removeAttr("id data-row-sort-id data-row-sort-group");
+      helper.width(item.width());
+      helper.children().each(function(index) {
+        jQuery(this).width(cells.eq(index).width());
+      });
+      return helper;
+    },
+    start: function(event, ui) {
+      canceled = false;
+      // jQuery UI sizes the free place only if it would have no height at all,
+      // but its empty row is about one line high: it gets the height of the row
+      ui.placeholder.children().css("height", rowHeight + "px");
+      jQuery(document).on("keydown", cancelOnEscape);
+    },
+    stop: function() {
+      jQuery(document).off("keydown", cancelOnEscape);
+    },
+    // called only when the row is at another position
+    update: function(event, ui) {
+      if (canceled) { return; }
+      var itemsNow = list.sortable("option", "items");
+      var next = ui.item.nextAll(itemsNow).first();
+      var target = (next.length > 0) ? next : ui.item.prevAll(itemsNow).first();
+      var id = ui.item.attr("data-row-sort-id");
+      var targetId = target.attr("data-row-sort-id");
+      var groupNow = ui.item.attr("data-row-sort-group");
+      if (!isRowSortId(id) || !isRowSortId(targetId) || !isRowSortId(groupNow)) { return; }
+      list.data(ROW_SORT_BUSY_KEY, true);
+      rowSortHandlers[handlerName](groupNow, id, targetId, next.length == 0);
+    }
+  });
+};
+
+// Set up the sorting before the mousedown reaches the list (capture phase),
+// a list whose new order is being saved ignores the mousedown.
+document.addEventListener("mousedown", function(event) {
+  var handle = event.target.closest ? event.target.closest(".RowSortHandle") : null;
+  if (!handle) { return; }
+  if (jQuery(handle).closest("[data-row-sort]").data(ROW_SORT_BUSY_KEY)) {
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
+  enableRowSort(handle);
+}, true);
+
+// translatePage() only translates text, so the handle gets its tooltip here
+jQuery(document).on("mouseover", ".RowSortHandle", function() {
+  if (!this.title) { this.title = translateKey("lblRowSortHandle"); }
+});
+
 loadStartPage = function(fid)
 {
   var startPage = "/pages/tabs/startpage.htm";
@@ -825,6 +969,208 @@ centerMessageBox = function() {
       msgbox.style.marginTop = (dimMsgBox.height / 2) + 'px';
     }*/
   }
+};
+
+/**
+ * Largest size of a dialog in the current browser window: the window without
+ * its margins, but at least the minimum size, and never more than the window.
+ **/
+getDialogMaxSize = function() {
+  var windowWidth = WebUI.getWidth(), windowHeight = WebUI.getHeight();
+  return {
+    width:  Math.min(windowWidth,  Math.max(DIALOG_VIEWPORT_MIN_WIDTH,  windowWidth  - 2 * DIALOG_VIEWPORT_MARGIN)),
+    height: Math.min(windowHeight, Math.max(DIALOG_VIEWPORT_MIN_HEIGHT, windowHeight - 2 * DIALOG_VIEWPORT_MARGIN))
+  };
+};
+
+/**
+ * Shift that brings a dialog into the browser window along one axis.
+ *
+ * start: left or top edge of the dialog in the window
+ * size:  width or height of the dialog
+ * room:  width or height of the window
+ *
+ * The margin to the window edge is kept only as far as there is room for it,
+ * and a dialog larger than the window keeps its left or top edge visible.
+ **/
+getDialogShiftIntoWindow = function(start, size, room) {
+  var margin = Math.min(DIALOG_VIEWPORT_MARGIN, Math.max(0, (room - size) / 2));
+  var lowest = margin;
+  var highest = Math.max(lowest, room - margin - size);
+  return Math.min(Math.max(start, lowest), highest) - start;
+};
+
+/**
+ * Size of a dialog (px, with border) last set by the grip and kept under
+ * storageKey by enableDialogResize(), within the minimum size and the size of
+ * the browser window (see getDialogMaxSize()). null if no valid size is kept.
+ **/
+loadDialogSize = function(storageKey, minWidth, minHeight) {
+  var value = null;
+  try { value = localStorage.getItem(DIALOG_SIZE_STORAGE_PREFIX + storageKey); } catch (e) {}
+  // written as "<width>x<height>", but the browser storage can be changed by anyone
+  var match = /^(\d{1,5})x(\d{1,5})$/.exec(value || "");
+  if (!match) { return null; }
+
+  var maxSize = getDialogMaxSize();
+  return {
+    width:  Math.min(maxSize.width,  Math.max(minWidth,  parseInt(match[1], 10))),
+    height: Math.min(maxSize.height, Math.max(minHeight, parseInt(match[2], 10)))
+  };
+};
+
+/**
+ * Makes a dialog resizable by the grip in its lower right corner. The dialog
+ * stays within the browser window, also when the window gets smaller.
+ *
+ * element: the dialog (element, selector or jQuery object)
+ * options: minWidth, minHeight  smallest size of the dialog
+ *          growElement          optional selector of an element inside the dialog
+ *                               whose height follows the height of the dialog
+ *          growElementMinHeight smallest height of growElement
+ *          height               optional height of the dialog when made resizable
+ *          onResize             optional function(width, height), called after
+ *                               each size change of the dialog
+ *          storageKey           optional key under which the size set by the grip
+ *                               is kept in the browser, see loadDialogSize()
+ **/
+enableDialogResize = function(element, options) {
+  var dialog = jQuery(element);
+  if ((dialog.length == 0) || (typeof jQuery.fn.resizable != "function")) { return; }
+
+  disableDialogResize(dialog);
+
+  var opts = jQuery.extend({
+    minWidth: 0,
+    minHeight: 0,
+    growElement: null,
+    growElementMinHeight: 0,
+    height: null,
+    onResize: null,
+    storageKey: null
+  }, options);
+  var growElement = opts.growElement ? dialog.find(opts.growElement) : jQuery();
+
+  // largest overflow of the dialog and of the scrolling areas around growElement
+  var getOverflow = function() {
+    var overflow = 0;
+    growElement.parentsUntil(dialog).add(dialog).each(function() {
+      if (jQuery(this).css("overflow-y") != "visible") {
+        overflow = Math.max(overflow, this.scrollHeight - this.clientHeight);
+      }
+    });
+    return overflow;
+  };
+
+  // gives growElement the height that is left: first surely too high, then
+  // reduced by what overflows, so wrapped text and tables are measured as
+  // the browser lays them out; 1px less, because scrollHeight is rounded
+  var fitGrowElement = function() {
+    var height = growElement.height() + dialog[0].clientHeight;
+    growElement.height(height);
+    growElement.height(Math.max(opts.growElementMinHeight, height - getOverflow() - 1));
+  };
+
+  var applySize = function() {
+    if (growElement.length) { fitGrowElement(); }
+    if (typeof opts.onResize == "function") {
+      opts.onResize(dialog.width(), dialog.height());
+    }
+  };
+
+  // move the dialog back into the window if a part of it is outside
+  var keepInWindow = function() {
+    var rect = dialog[0].getBoundingClientRect();
+    var dx = getDialogShiftIntoWindow(rect.left, rect.width,  WebUI.getWidth());
+    var dy = getDialogShiftIntoWindow(rect.top,  rect.height, WebUI.getHeight());
+    if (dx != 0) { dialog.css("left", (parseFloat(dialog.css("left")) + dx) + "px"); }
+    if (dy != 0) { dialog.css("top",  (parseFloat(dialog.css("top"))  + dy) + "px"); }
+  };
+
+  // limits of the size of the dialog, given as size including its border
+  var setLimits = function(maxWidth, maxHeight) {
+    var frameWidth  = dialog.outerWidth()  - dialog.width();
+    var frameHeight = dialog.outerHeight() - dialog.height();
+    dialog.resizable("option", {
+      minWidth:  Math.min(opts.minWidth,  maxWidth)  - frameWidth,
+      minHeight: Math.min(opts.minHeight, maxHeight) - frameHeight,
+      maxWidth:  maxWidth  - frameWidth,
+      maxHeight: maxHeight - frameHeight
+    });
+    return {width: maxWidth - frameWidth, height: maxHeight - frameHeight};
+  };
+
+  // at the start of a resize: the grip may not leave the window
+  var onResizeStart = function() {
+    var maxSize = getDialogMaxSize();
+    var rect = dialog[0].getBoundingClientRect();
+    setLimits(Math.min(maxSize.width,  WebUI.getWidth()  - DIALOG_VIEWPORT_MARGIN - rect.left),
+              Math.min(maxSize.height, WebUI.getHeight() - DIALOG_VIEWPORT_MARGIN - rect.top));
+  };
+
+  var limitToWindow = function() {
+    var maxSize = getDialogMaxSize();
+    var limit = setLimits(maxSize.width, maxSize.height);
+    if ((dialog.width() > limit.width) || (dialog.height() > limit.height)) {
+      dialog.width(Math.min(dialog.width(), limit.width));
+      dialog.height(Math.min(dialog.height(), limit.height));
+      applySize();
+    }
+    keepInWindow();
+  };
+
+  var onWindowResize = function(event) {
+    // the resize events of jQuery UI bubble up to the window as well
+    if (event.target !== window) { return; }
+    if (!jQuery.contains(document.documentElement, dialog[0])) {
+      jQuery(window).off("resize", onWindowResize);
+      return;
+    }
+    limitToWindow();
+  };
+
+  // at the end of a resize: keep the size the user has set (not a size the
+  // dialog gets from a smaller window), as "<width>x<height>" with border
+  var saveSize = function() {
+    if (!opts.storageKey) { return; }
+    try {
+      localStorage.setItem(DIALOG_SIZE_STORAGE_PREFIX + opts.storageKey,
+        Math.round(dialog.outerWidth()) + "x" + Math.round(dialog.outerHeight()));
+    } catch (e) {}
+  };
+
+  dialog.addClass("DialogResizable").resizable({
+    handles: "se",
+    start: onResizeStart,
+    resize: applySize,
+    stop: saveSize
+  });
+  // the larger grip icon of the jQuery UI theme, the small one is hard to see
+  dialog.children(".ui-resizable-se").removeClass("ui-icon-gripsmall-diagonal-se").addClass("ui-icon-grip-diagonal-se");
+  if (opts.height) {
+    dialog.height(opts.height - (dialog.outerHeight() - dialog.height()));
+  }
+  if (dialog[0].style.height) {
+    applySize();
+  }
+  limitToWindow();
+  jQuery(window).on("resize", onWindowResize);
+  dialog.data(DIALOG_RESIZE_DATA_KEY, {options: options, onWindowResize: onWindowResize});
+};
+
+/**
+ * Ends enableDialogResize() for a dialog. The dialog gets its automatic height
+ * back. Returns the options it was made resizable with (null if it was not).
+ **/
+disableDialogResize = function(element) {
+  var dialog = jQuery(element);
+  var state = dialog.data(DIALOG_RESIZE_DATA_KEY);
+  if (!state) { return null; }
+
+  jQuery(window).off("resize", state.onWindowResize);
+  if (dialog.hasClass("ui-resizable")) { dialog.resizable("destroy"); }
+  dialog.removeClass("DialogResizable").removeData(DIALOG_RESIZE_DATA_KEY).css("height", "");
+  return state.options;
 };
 
 saveDlgResult = function(id) {

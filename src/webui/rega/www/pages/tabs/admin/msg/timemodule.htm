@@ -67,15 +67,15 @@
     
     <tr class="CLASS05107">
       <td>
-        <input type="radio" id="tmRange" name="timerange" checked="checked" onclick="disableRangeControls(false);" />
+        <input type="radio" id="tmRange" name="timerange" checked="checked" onclick="tmUpdateControls();" />
         ${timeModuleLblTimeRange}
       </td>
       <td style="white-space:nowrap;">
-        <input type="radio" name="timespan" id="tsRange" />
-        ${timeModuleLblStart} <input type="text" size="6" id="rangestart" />&nbsp;<input id="btnRangeStart" type="button" value="v" onclick="showHMOverlay(id, 'rangestart');"/>
+        <input type="radio" name="timespan" id="tsRange" onclick="tmUpdateControls();" />
+        ${timeModuleLblStart} <input type="text" size="8" maxlength="8" id="rangestart" />&nbsp;<input id="btnRangeStart" type="button" value="v" onclick="showHMOverlay(id, 'rangestart');"/>
       </td>
       <td style="white-space:nowrap;">
-        ${timeModuleLblEnd} <input type="text" size="6" id="rangeend" />&nbsp;<input id="btnRangeEnd" type="button" value="v" onclick="showHMOverlay(id, 'rangeend');"/>
+        ${timeModuleLblEnd} <input type="text" size="8" maxlength="8" id="rangeend" />&nbsp;<input id="btnRangeEnd" type="button" value="v" onclick="showHMOverlay(id, 'rangeend');"/>
       </td>
       <td>
         <!-- Dauer:
@@ -90,18 +90,20 @@
     <tr>
     <td></td>
     <td colspan="3">
-      <input type="radio" name="timespan" id="tsDay" />${timeModuleLblAllDay}<br />
-      <input type="radio" name="timespan" id="tsDaytime" />${timeModuleLblAstroDay}&nbsp;<input type="text" id="tsDaytimeOffset" size="3" />&nbsp;min,&nbsp;${timeModuleLblAstroDayTill}&nbsp;<input type="text" id="tsDaytimeDuration" size="3" />&nbsp;min<br />
-      <input type="radio" name="timespan" id="tsNighttime" />${timeModuleLblAstroNight}&nbsp;<input type="text" id="tsNighttimeOffset" size="3" />&nbsp;min,&nbsp;${timeModuleLblAstroNightTill}&nbsp;<input type="text" id="tsNighttimeDuration" size="3" />&nbsp;min
+      <input type="radio" name="timespan" id="tsDay" onclick="tmUpdateControls();" />${timeModuleLblAllDay}<br />
+      <input type="radio" name="timespan" id="tsDaytime" onclick="tmUpdateControls();" />${timeModuleLblAstroDay}&nbsp;<input type="text" id="tsDaytimeOffset" size="3" />&nbsp;min,<br />
+      <span style="padding-left:22px;">${timeModuleLblAstroDayTillShifted}&nbsp;<input type="text" id="tsDaytimeEndOffset" size="3" />&nbsp;min,&nbsp;${timeModuleLblAstroOrFor}&nbsp;<input type="text" id="tsDaytimeDuration" size="3" />&nbsp;min</span><br />
+      <input type="radio" name="timespan" id="tsNighttime" onclick="tmUpdateControls();" />${timeModuleLblAstroNight}&nbsp;<input type="text" id="tsNighttimeOffset" size="3" />&nbsp;min,<br />
+      <span style="padding-left:22px;">${timeModuleLblAstroNightTillShifted}&nbsp;<input type="text" id="tsNighttimeEndOffset" size="3" />&nbsp;min,&nbsp;${timeModuleLblAstroOrFor}&nbsp;<input type="text" id="tsNighttimeDuration" size="3" />&nbsp;min</span>
     </td>
     </tr>
     
     <tr class="CLASS05107">
       <td>
-        <input id="tmPoint" type="radio" name="timerange" onclick="disableRangeControls(true);" />${timeModuleLblPointOfTime}
+        <input id="tmPoint" type="radio" name="timerange" onclick="tmUpdateControls();" />${timeModuleLblPointOfTime}
       </td>
       <td>
-        <input type="text" size="6" id="timebegin" />&nbsp;<input id="btntimebegin" type="button" value="v" onclick="showHMOverlay(id, 'timebegin');"/>
+        <input type="text" size="8" maxlength="8" id="timebegin" />&nbsp;<input id="btntimebegin" type="button" value="v" onclick="showHMOverlay(id, 'timebegin');"/>
       </td>
       <td></td>
       <td></td>
@@ -109,7 +111,7 @@
     <!-- random offset of the time range or the point of time -->
     <tr class="CLASS05107">
       <td colspan="4">
-        <input id="tmRandom" type="checkbox" onclick="enableRandomOffset();" />${timeModuleLblRandomOffset}&nbsp;<input type="text" size="5" id="timerandom" />&nbsp;${timeModuleLblRandomOffsetUnit}
+        <input id="tmRandom" type="checkbox" onclick="tmUpdateControls();" />${timeModuleLblRandomOffset}&nbsp;<input type="text" size="5" id="timerandom" />&nbsp;${timeModuleLblRandomOffsetUnit}
       </td>
     </tr>
     <tr><td colspan="4"><hr /></td></tr>
@@ -156,16 +158,16 @@
          &nbsp;&nbsp;${timeModuleLblValidityBegin} <input id='tmBegin' type='text' name='valDate' size='13' /> <input type='button'  value="v" onclick="displayDatePicker('valDate', false, 'dmy', '.');" />
       </td>
       <td colspan="2">
-        <input id="tmNoEnd" type='radio' name='valPattern' checked /> ${timeModuleLblValidityNoEnd}
+        <input id="tmNoEnd" type='radio' name='valPattern' checked onclick="tmUpdateControls();" /> ${timeModuleLblValidityNoEnd}
       </td>
     </tr>
     <tr>
      <td colspan="2"></td>
-     <td colspan="2"><input id='tmEndN' type='radio' name='valPattern' /> ${timeModuleLblValidityXIterationsA} <input id='tmEndNTxt' type='text' size='3' /> ${timeModuleLblValidityXIterationsB}</td>
+     <td colspan="2"><input id='tmEndN' type='radio' name='valPattern' onclick="tmUpdateControls();" /> ${timeModuleLblValidityXIterationsA} <input id='tmEndNTxt' type='text' size='3' /> ${timeModuleLblValidityXIterationsB}</td>
      </tr>
     <tr>
       <td colspan="2"></td>
-      <td colspan="2"><input id='tmEnd' type='radio' name='valPattern' /> ${timeModuleLblValidityEndDate}  <input id='tmEndTxt' type='text' name='endDate' size='13' /> <input type='button'  value="v" onclick="displayDatePicker('endDate', false, 'dmy', '.');" /></td>
+      <td colspan="2"><input id='tmEnd' type='radio' name='valPattern' onclick="tmUpdateControls();" /> ${timeModuleLblValidityEndDate}  <input id='tmEndTxt' type='text' name='endDate' size='13' /> <input id='btnEndDate' type='button'  value="v" onclick="displayDatePicker('endDate', false, 'dmy', '.');" /></td>
     </tr>
   </table>
 </div>
@@ -226,6 +228,39 @@
   hideHmOverlay = function() {
     hide("hmOverlay");
   };
+
+  // disables or enables the given inputs (the inputs of a serial pattern
+  // exist only while the serial pattern is selected)
+  tmSetDisabled = function(arIds, bDisabled) {
+    for (var i = 0; i < arIds.length; i++) {
+      if ($(arIds[i])) { $(arIds[i]).disabled = bDisabled; }
+    }
+  };
+
+  tmIsChecked = function(id) {
+    return ($(id) != null) && $(id).checked;
+  };
+
+  // enables only the inputs of the selected options
+  tmUpdateControls = function() {
+    var bRange = tmIsChecked("tmRange");
+    tmSetDisabled(["tsRange", "tsDay", "tsDaytime", "tsNighttime"], !bRange);
+    tmSetDisabled(["rangestart", "btnRangeStart", "rangeend", "btnRangeEnd"], !(bRange && tmIsChecked("tsRange")));
+    tmSetDisabled(["tsDaytimeOffset", "tsDaytimeEndOffset", "tsDaytimeDuration"], !(bRange && tmIsChecked("tsDaytime")));
+    tmSetDisabled(["tsNighttimeOffset", "tsNighttimeEndOffset", "tsNighttimeDuration"], !(bRange && tmIsChecked("tsNighttime")));
+    tmSetDisabled(["timebegin", "btntimebegin"], !tmIsChecked("tmPoint"));
+    tmSetDisabled(["timerandom"], !tmIsChecked("tmRandom"));
+
+    tmSetDisabled(["txtptdN"], !tmIsChecked("ptdN"));
+    tmSetDisabled(["txtptwN"], !tmIsChecked("ptwN"));
+    tmSetDisabled(["ptmN1", "ptmN2"], !tmIsChecked("ptmN"));
+    tmSetDisabled(["ptmCount", "ptmDays", "txtptmN"], !tmIsChecked("ptmS"));
+    tmSetDisabled(["txtptyN", "selptyN"], !tmIsChecked("ptyN"));
+    tmSetDisabled(["ptyCount", "ptyDays", "ptyMonth"], !tmIsChecked("ptyS"));
+
+    tmSetDisabled(["tmEndNTxt"], !tmIsChecked("tmEndN"));
+    tmSetDisabled(["tmEndTxt", "btnEndDate"], !tmIsChecked("tmEnd"));
+  };
     
   onChangePattern = function(id) {
     var s = "";
@@ -245,22 +280,22 @@
     
     if (id == "ptDaily") {
      s += "<table class='popupTable CLASS05110' border='0' >";
-     s += "<tr><td><input id='ptdDaily' type='radio' name='dailyPattern' checked='checked' />"+translateKey("timeModuleLblSerialPatternEveryDay")+"</td></tr>";
-     s += "<tr><td><input id='ptdN' type='radio' name='dailyPattern' />"+translateKey("timeModuleLblSerialPatternEveryXDaysA")+" <input id='txtptdN' type='text' size='3' />  "+translateKey("timeModuleLblSerialPatternEveryXDaysB")+"</td></tr>";
-     s += "<tr><td><input id='ptdWE' type='radio' name='dailyPattern' />"+translateKey("timeModuleLblSerialPatternWeekend")+"</td></tr>";
-     s += "<tr><td><input id='ptdNoWE' type='radio' name='dailyPattern' />"+translateKey("timeModuleLblSerialPatternWeekday")+" </td></tr>";
+     s += "<tr><td><input id='ptdDaily' type='radio' name='dailyPattern' onclick='tmUpdateControls();' checked='checked' />"+translateKey("timeModuleLblSerialPatternEveryDay")+"</td></tr>";
+     s += "<tr><td><input id='ptdN' type='radio' name='dailyPattern' onclick='tmUpdateControls();' />"+translateKey("timeModuleLblSerialPatternEveryXDaysA")+" <input id='txtptdN' type='text' size='3' />  "+translateKey("timeModuleLblSerialPatternEveryXDaysB")+"</td></tr>";
+     s += "<tr><td><input id='ptdWE' type='radio' name='dailyPattern' onclick='tmUpdateControls();' />"+translateKey("timeModuleLblSerialPatternWeekend")+"</td></tr>";
+     s += "<tr><td><input id='ptdNoWE' type='radio' name='dailyPattern' onclick='tmUpdateControls();' />"+translateKey("timeModuleLblSerialPatternWeekday")+" </td></tr>";
      s += "</table>";
     }
     
     if (id == "ptWeekly") {
       s += "<table class='popupTable CLASS05110' border='0' >";
       s += "<tr>";
-        s += "<td><input id='ptwE' type='radio' name='weeklyPattern' /> "+translateKey("timeModuleLblSerialPatternEveryWeek")+" </td>";
+        s += "<td><input id='ptwE' type='radio' name='weeklyPattern' onclick='tmUpdateControls();' /> "+translateKey("timeModuleLblSerialPatternEveryWeek")+" </td>";
         s += "<td><input id='ptwMo' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternMonday")+"</td>";
         s += "<td><input id='ptwSa' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternSaturday")+"</td>";
       s += "</tr>";
       s += "<tr>";
-        s += "<td><input id='ptwN' type='radio' name='weeklyPattern' /> "+translateKey("timeModuleLblSerialPatternEveryXWeeksA")+" <input id='txtptwN' type='text' size='3' /> "+translateKey("timeModuleLblSerialPatternEveryXWeeksB")+"</td>";
+        s += "<td><input id='ptwN' type='radio' name='weeklyPattern' onclick='tmUpdateControls();' /> "+translateKey("timeModuleLblSerialPatternEveryXWeeksA")+" <input id='txtptwN' type='text' size='3' /> "+translateKey("timeModuleLblSerialPatternEveryXWeeksB")+"</td>";
         s += "<td><input id='ptwTu' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternTuesday")+"</td>";
         s += "<td><input id='ptwSu' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternSunday")+"</td>";
       s += "</tr>";
@@ -274,12 +309,12 @@
       s += "<table class='popupTable CLASS05110' border='0' >";
       s += "<tr>";
         s += "<td>";
-        s += "<input id='ptmN' type='radio' name='monthlyPattern' />";
+        s += "<input id='ptmN' type='radio' name='monthlyPattern' onclick='tmUpdateControls();' />";
         //s += "Am <input type='text' id='ptmN1' name='montlyPattern' size='3' />. Tag jedes <input id='ptmN2' type='text' size='2' />. Monats";
         s += translateKey("timeModuleLblSerialPatternMonthlyAt")+" <input type='text' id='ptmN1' name='montlyPattern' size='3' /> "+translateKey("timeModuleLblSerialPatternMonthlyA")+" <input id='ptmN2' type='text' size='2' /> " + translateKey("timeModuleLblSerialPatternMonthlyMonth");
         s += "</td></tr>";
         s += "<td>";
-        s += "<input id='ptmS' type='radio' name='monthlyPattern' />";
+        s += "<input id='ptmS' type='radio' name='monthlyPattern' onclick='tmUpdateControls();' />";
         s += translateKey("timeModuleLblSerialPatternMonthlyAt");
         s += " <select id='ptmCount' >";
         s += "<option>"+translateKey("timeModuleSelectSerialPatternFirst")+"</option><option>"+translateKey("timeModuleSelectSerialPatternSecond")+"</option><option>"+translateKey("timeModuleSelectSerialPatternThird")+"</option><option>"+translateKey("timeModuleSelectSerialPatternFourth")+"</option><option>"+translateKey("timeModuleSelectSerialPatternFifth")+"</option>";
@@ -298,7 +333,7 @@
        s += "<table class='popupTable CLASS05110' border='0' >";
        s += "<tr>";
          s += "<td>";
-           s += "<input id='ptyN' type='radio' name='yearlyPattern' /> "+translateKey("timeModuleLblSerialPatternEach")+" "; // Jeden
+           s += "<input id='ptyN' type='radio' name='yearlyPattern' onclick='tmUpdateControls();' /> "+translateKey("timeModuleLblSerialPatternEach")+" "; // Jeden
            s += "<input id='txtptyN' type='text' size='3' />.";
            s += "<select id='selptyN'>";
             s += "<option>"+translateKey("timeModuleSelectSerialPatternJan")+"</option><option>"+translateKey("timeModuleSelectSerialPatternFeb")+"</option><option>"+translateKey("timeModuleSelectSerialPatternMar")+"</option><option>"+translateKey("timeModuleSelectSerialPatternApr")+"</option><option>"+translateKey("timeModuleSelectSerialPatternMay")+"</option>";
@@ -307,7 +342,7 @@
            s += "</select>";
          s += "</td>";
          s += "<tr><td>";
-          s += "<input id='ptyS' type='radio' name='yearlyPattern' /> "+translateKey("timeModuleLblSerialPatternMonthlyAt");
+          s += "<input id='ptyS' type='radio' name='yearlyPattern' onclick='tmUpdateControls();' /> "+translateKey("timeModuleLblSerialPatternMonthlyAt");
           s += " <select id='ptyCount' >";
            s += "<option>"+translateKey("timeModuleSelectSerialPatternFirst")+"</option><option>"+translateKey("timeModuleSelectSerialPatternSecond")+"</option><option>"+translateKey("timeModuleSelectSerialPatternThird")+"</option><option>"+translateKey("timeModuleSelectSerialPatternFourth")+"</option><option>"+translateKey("timeModuleSelectSerialPatternFifth")+"</option>";
           s += "</select>&nbsp;";
@@ -324,6 +359,7 @@
        s += "</table>";
     }
     $("patternStuff").innerHTML = s;
+    tmUpdateControls();
   };
   
   // time of the day: HH:MM:SS (or HH:MM)
@@ -344,6 +380,13 @@
     arTmp = arTmp[arTmp.length - 1].split(':');
     var sSec = ( arTmp.length > 2 ) ? arTmp[2] : "00";
     return arTmp[0] + ":" + arTmp[1] + ":" + sSec;
+  };
+
+  // offset of a time range from sunrise or sunset in minutes: empty or -720 to 720
+  checkAstroOffset = function(val)
+  {
+    if( val === "" ) return true;
+    return /^-?[0-9]+$/.test( val ) && ( Math.abs( parseInt( val, 10 ) ) <= 720 );
   };
 
   checkInputs = function()
@@ -373,6 +416,24 @@
       if( !checkDigitsOnly( $("timerandom").value ) || isNaN( iRandom ) || ( iRandom < 1 ) || ( iRandom > 86400 ) )
       {
         alert(translateKey("timeModuleAlertRandomOffset"));
+        return false;
+      }
+    }
+    if( $("tmRange").checked && ( $("tsDaytime").checked || $("tsNighttime").checked ) )
+    {
+      // offsets of a time range from sunrise or sunset: -720 to 720 minutes,
+      // the offset of the end only without duration
+      var sAstro = $("tsDaytime").checked ? "tsDaytime" : "tsNighttime";
+      if( !checkAstroOffset( $(sAstro + "Offset").value ) || !checkAstroOffset( $(sAstro + "EndOffset").value ) )
+      {
+        alert(translateKey("timeModuleAlertAstroOffset"));
+        return false;
+      }
+      var iEndOffset = parseInt( $(sAstro + "EndOffset").value, 10 );
+      var iDuration = parseInt( $(sAstro + "Duration").value, 10 );
+      if( !isNaN( iEndOffset ) && ( iEndOffset != 0 ) && !isNaN( iDuration ) && ( iDuration > 0 ) )
+      {
+        alert(translateKey("timeModuleAlertAstroEndOffsetDuration"));
         return false;
       }
     }
@@ -578,6 +639,8 @@
     tm.sot      = "sotNone";
     // (0: no random offset)
     tm.random   = $("tmRandom").checked ? parseInt( $("timerandom").value, 10 ) : 0;
+    // (offset of the end of a time range from sunrise or sunset, 0: none)
+    tm.endoffset = 0;
 
     if( $("tmRange").checked )
     {
@@ -679,8 +742,13 @@
         if(isNaN(tm.caldur) || tm.caldur < 0) {
           tm.caldur = 0;
         }
+        tm.endoffset = parseInt($("tsDaytimeEndOffset").value,10);
+        if(isNaN(tm.endoffset) || tm.caldur > 0) {
+          tm.endoffset = 0;
+        }
         tm.time *= 60
         tm.caldur *= 60
+        tm.endoffset *= 60
       }
       else if ($("tsNighttime").checked) {
         tm.time = parseInt($("tsNighttimeOffset").value,10);
@@ -697,8 +765,13 @@
         if(isNaN(tm.caldur) || tm.caldur < 0) {
           tm.caldur = 0;
         }
+        tm.endoffset = parseInt($("tsNighttimeEndOffset").value,10);
+        if(isNaN(tm.endoffset) || tm.caldur > 0) {
+          tm.endoffset = 0;
+        }
         tm.time *= 60
         tm.caldur *= 60
+        tm.endoffset *= 60
       }
     }
     if( $("tmPoint").checked )
@@ -971,6 +1044,8 @@
     pb += "integer tmSot = " + tmJson.sot + ";";
     if( isNaN( tmJson.random ) ) tmJson.random = 0;
     pb += "integer tmRandom = " + tmJson.random + ";";
+    if( isNaN( tmJson.endoffset ) ) tmJson.endoffset = 0;
+    pb += "integer tmEndOffset = " + tmJson.endoffset + ";";
     
     var opts =
     {
@@ -1023,29 +1098,6 @@
     return hours + ":" + mins + ":" + addLeadingZero( secTotal % 60 );
   };
   
-  enableRandomOffset = function() {
-    $("timerandom").disabled = !$("tmRandom").checked;
-  };
-
-  disableRangeControls = function(bDisabled) {
-    $("tsRange").disabled = bDisabled;
-    $("rangestart").disabled = bDisabled;
-    $("rangeend").disabled = bDisabled;
-    $("btnRangeStart").disabled = bDisabled;
-    $("btnRangeEnd").disabled = bDisabled;
-    $("tsDay").disabled = bDisabled;
-    $("tsDaytime").disabled = bDisabled;
-    $("tsDaytimeOffset").disabled = bDisabled;
-    $("tsDaytimeDuration").disabled = bDisabled;
-    $("tsNighttime").disabled = bDisabled;
-    $("tsNighttimeOffset").disabled = bDisabled;
-    $("tsNighttimeDuration").disabled = bDisabled;
-    $("timebegin").disabled = !bDisabled;
-    $("btntimebegin").disabled = !bDisabled;
-  };
-
-  disableRangeControls(false);
-  enableRandomOffset();
   <% 
   if (system.IsVar("tmId") && (system.GetVar("tmId") != 0)) {
     object tmObj = dom.GetObject(system.GetVar("tmId"));
@@ -1063,34 +1115,40 @@
           else {
             WriteLine("$('tmPoint').checked = true;");
             WriteLine("$('timebegin').value = formatDomTime('"#tmObj.Time()#"');");
-            WriteLine("disableRangeControls(true);");
           }
         }
       }
       elseif (tmObj.SunOffsetType() == sotSunrise) {
         WriteLine("$('tsDaytime').checked = true;");
         WriteLine("$('tsDaytimeOffset').value = '';");
-        WriteLine("$('tsDaytimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
       } elseif (tmObj.SunOffsetType() == sotBeforeSunrise) {
         WriteLine("$('tsDaytime').checked = true;");
         WriteLine("$('tsDaytimeOffset').value = '-"#(tmObj.TimeSeconds()/60)#"';");
-        WriteLine("$('tsDaytimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
       } elseif (tmObj.SunOffsetType() == sotAfterSunrise) {
         WriteLine("$('tsDaytime').checked = true;");
         WriteLine("$('tsDaytimeOffset').value = '"#(tmObj.TimeSeconds()/60)#"';");
-        WriteLine("$('tsDaytimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
       } elseif (tmObj.SunOffsetType() == sotSunset) {
         WriteLine("$('tsNighttime').checked = true;");
         WriteLine("$('tsNighttimeOffset').value = '';");
-        WriteLine("$('tsNighttimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
       } elseif (tmObj.SunOffsetType() == sotBeforeSunset) {
         WriteLine("$('tsNighttime').checked = true;");
         WriteLine("$('tsNighttimeOffset').value = '-"#(tmObj.TimeSeconds()/60)#"';");
-        WriteLine("$('tsNighttimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
       } elseif (tmObj.SunOffsetType() == sotAfterSunset) {
         WriteLine("$('tsNighttime').checked = true;");
         WriteLine("$('tsNighttimeOffset').value = '"#(tmObj.TimeSeconds()/60)#"';");
-        WriteLine("$('tsNighttimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
+      }
+      if (tmObj.SunOffsetType() != sotNone) {
+        ! (the duration and the offset of the end of a time range from sunrise or sunset, empty if 0)
+        string sAstro = "tsNighttime";
+        if ((tmObj.SunOffsetType() == sotSunrise) || (tmObj.SunOffsetType() == sotBeforeSunrise) || (tmObj.SunOffsetType() == sotAfterSunrise)) {
+          sAstro = "tsDaytime";
+        }
+        if (tmObj.CalDuration() > 0) {
+          WriteLine("$('"#sAstro#"Duration').value = '"#(tmObj.CalDuration()/60)#"';");
+        }
+        if (tmObj.CalEndOffset() != 0) {
+          WriteLine("$('"#sAstro#"EndOffset').value = '"#(tmObj.CalEndOffset()/60)#"';");
+        }
       }
     
       string sCalRep = tmObj.CalRepeatTime();  
@@ -1262,12 +1320,11 @@
       {
         WriteLine("$('tmRandom').checked = true;");
         WriteLine("$('timerandom').value = '"#tmObj.CalRandomOffset()#"';");
-        WriteLine("enableRandomOffset();");
       }
       
     }
   }
 %>
-  
+  tmUpdateControls();
 </script>
 

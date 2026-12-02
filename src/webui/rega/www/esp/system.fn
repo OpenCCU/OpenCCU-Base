@@ -455,7 +455,11 @@ function ::UpdateUI()
   if (oUser)
   {
     string svId;
-    foreach(svId, oUser.UserSharedObjects().EnumIDs())
+    ! all system variables of the home page, internal ones included
+    object oEnumAll = oUser.UserSharedObjects();
+    string sEnumAllIDs = "";
+    Call("/esp/system.fn::EnumAllIDs()");
+    foreach(svId, sEnumAllIDs)
     {
       var oDP = dom.GetObject(svId);
       string sSysVarVal = "";
@@ -1101,6 +1105,13 @@ function ::saveTimeModule()
 
     if( tmObj.SunOffsetType() != sotNone ) { tmObj.TimeSeconds( system.GetVar("tmTime") ); }
 
+    if( system.IsVar("tmEndOffset") )
+    {
+      sCI=sCI#"Try to set CalEndOffset to ["#system.GetVar("tmEndOffset")#"] ";
+      tmObj.CalEndOffset( system.GetVar("tmEndOffset") );
+      if( tmObj.CalEndOffset() == system.GetVar("tmEndOffset") ) { sCI=sCI#"OK, "; } else { sCI=sCI#"FAILED, "; }
+    }
+
     if( system.IsVar("tmRandom") )
     {
       sCI=sCI#"Try to set CalRandomOffset to ["#system.GetVar("tmRandom")#"] ";
@@ -1139,6 +1150,9 @@ function ::TmToString() {
     !if (tm.TimerType() == ttCalYearly)  {sTm = sTm # "Jährlich ";}
     if (tm.TimerType() == ttCalYearly)  {sTm = sTm # "${ruleConditionLblTimeYearly} ";}
 
+    ! (the begin and the end of a time range from sunrise or sunset)
+    string sAstroBegin = "";
+    string sAstroEnd = "";
     ! (the times with the seconds if not 0)
     string sTimeFormat = "%H:%M";
     if (((tm.TimeSeconds() % 60) != 0) || ((tm.CalDuration() % 60) != 0)) { sTimeFormat = "%H:%M:%S"; }
@@ -1172,6 +1186,8 @@ function ::TmToString() {
     {
       !sTm = sTm # "tagsüber ";
       sTm = sTm # "${ruleConditionLblTimeDuringDay} ";
+      sAstroBegin = "${ruleConditionLblTimeSunrise}";
+      sAstroEnd = "${ruleConditionLblTimeSunset}";
     }
     elseif ((tm.SunOffsetType() == sotSunset) ||
             (tm.SunOffsetType() == sotBeforeSunset) ||
@@ -1179,6 +1195,26 @@ function ::TmToString() {
     {
       !sTm = sTm # "nachts ";
       sTm = sTm # "${ruleConditionLblTimeDuringNight} ";
+      sAstroBegin = "${ruleConditionLblTimeSunset}";
+      sAstroEnd = "${ruleConditionLblTimeSunrise}";
+    }
+    if ((tm.SunOffsetType() != sotNone) && ((tm.CalStartOffset() != 0) || (tm.CalEndOffset() != 0) || (tm.CalDuration() != 0))) {
+      ! (the offsets of a time range from sunrise or sunset or its duration in minutes, e.g.
+      ! "(sunset -30 min to sunrise +30 min)")
+      integer iAstroOffset = tm.CalStartOffset() / 60;
+      sTm = sTm # "(" # sAstroBegin;
+      if (iAstroOffset > 0) { sTm = sTm # " +" # iAstroOffset # " min"; }
+      if (iAstroOffset < 0) { sTm = sTm # " " # iAstroOffset # " min"; }
+      if (tm.CalDuration() != 0) {
+        sTm = sTm # " ${ruleConditionLblTimeFor} " # (tm.CalDuration() / 60) # " min";
+      }
+      else {
+        iAstroOffset = tm.CalEndOffset() / 60;
+        sTm = sTm # " ${lblTo} " # sAstroEnd;
+        if (iAstroOffset > 0) { sTm = sTm # " +" # iAstroOffset # " min"; }
+        if (iAstroOffset < 0) { sTm = sTm # " " # iAstroOffset # " min"; }
+      }
+      sTm = sTm # ") ";
     }
     if ((tm.SunOffsetType() == sotNone) && (tm.CalDuration() != 0)) {
       sTm = sTm # "${lblTo} ";
@@ -1489,7 +1525,10 @@ function ::AddSysVarAndBuildTable() {
 
 ! [userId], [opt: sTmpVars]
 function ::BuildUserSvTable() {
-  WriteLine('<table cellpadding="3" cellspacing="1" class="CLASS02105" width="100%">');
+  ! the list of an existing user is sorted by dragging, see enableRowSort() in functions.js
+  string sRowSort = "";
+  if (system.GetVar("userId") != 0) { sRowSort = ' data-row-sort="userSysVars"'; }
+  WriteLine('<table cellpadding="3" cellspacing="1" class="CLASS02105" width="100%"' # sRowSort # '>');
   WriteLine('<colgroup> <col style="width:15%;" /> <col style="width:20%;" /> <col style="width:15%;" /> <col style="width:20%;" /> <col style="width:15%;" /> <col style="width:11%;" /> <col style="width:4%;" />');
   WriteLine('</colgroup> <tbody> <tr> <th class="CLASS02106">${thName}</th>');
   WriteLine('<th class="CLASS02107">${thDescription}</th>');
@@ -1504,7 +1543,11 @@ function ::BuildUserSvTable() {
   if (system.GetVar("userId") != 0) 
   {
     object user = dom.GetObject(system.GetVar("userId"));
-    enumTmp = user.UserSharedObjects().EnumIDs();
+    ! all system variables, internal ones included
+    object oEnumAll = user.UserSharedObjects();
+    string sEnumAllIDs = "";
+    Call("/esp/system.fn::EnumAllIDs()");
+    enumTmp = sEnumAllIDs;
   }
   else 
   {
@@ -1517,7 +1560,7 @@ function ::BuildUserSvTable() {
     if (sysvar) 
     {
       string trid = "u" # system.GetVar("userId") # "s" # tmp;
-      WriteLine("<tr id='"#trid#"'>");
+      WriteLine("<tr id='"#trid#"' data-row-sort-id='"#tmp#"' data-row-sort-group='"#system.GetVar("userId")#"'>");
         WriteLine("<td class='GrayBkg CLASS02109'>"#sysvar.Name().HtmlEncode()#"</td>");
         WriteLine("<td class='GrayBkg'>"#sysvar.DPInfo().HtmlEncode().Replace("\r\n", "<br/>").Replace("\r", "<br/>").Replace("\n", "<br/>")#"</td>");
         
@@ -1565,11 +1608,14 @@ function ::BuildUserSvTable() {
         WriteLine("</td>");
         WriteLine("<td class='WhiteBkg CLASS02110'>");
           if (system.GetVar("userId") != 0) {
+            WriteLine("<div class='RowSortControls'>");
+            WriteLine("<span class='RowSortHandle' aria-hidden='true'>&#8801;</span>");
             !WriteLine("<table class='CLASS02108'>");                                                                                        
             WriteLine("<table role='presentation'>");
               WriteLine("<tr><td class='tSysvarMoveUp' role='button' tabindex='0' data-aria-key='lblSysVarMoveUp' onclick='iseUser.MoveSysVar("#userId#", "#tmp#", -1);'></td></tr>");                   
               WriteLine("<tr><td class='tSysvarMoveDown' role='button' tabindex='0' data-aria-key='lblSysVarMoveDown' onclick='iseUser.MoveSysVar("#userId#", "#tmp#", 1);'></td></tr>");                  
             WriteLine("</table>");
+            WriteLine("</div>");
           }
         WriteLine("</td>");  
       WriteLine("</tr>");
@@ -1617,6 +1663,118 @@ function ::UserMoveSysVarBuildTable() {
   }                                                                                                 
   return;                                                                                                        
 } 
+
+! [userId], [svId], [svTargetId], [svAfter]
+! Moves the system variable svId of the user directly before (svAfter 0) or
+! after (svAfter 1) the system variable svTargetId. The table is only written
+! when the system variable is at its new position.
+function ::UserMoveSysVarToBuildTable() {
+  boolean bMoveDone = false;
+  integer uid = system.GetSessionVar("sessionUserID");
+  object oUser = dom.GetObject( uid );
+  if( (oUser.UserLevel() != iulGuest) && (oUser.UserLevel() != iulNone) )
+  {
+    integer targetUID = system.GetVar("userId");
+    if( (targetUID == uid) || (oUser.UserLevel() == iulAdmin) )
+    {
+      object user = dom.GetObject(targetUID);
+      if (user)
+      {
+        object oMoveEnum = user.UserSharedObjects();
+        integer iMoveId = system.GetVar("svId");
+        integer iMoveTargetId = system.GetVar("svTargetId");
+        integer iMoveAfter = system.GetVar("svAfter");
+        Call("system.fn::MoveEnumMemberTo()");
+      }
+    }
+  }
+  if (bMoveDone) { Call("system.fn::BuildUserSvTable()"); }
+  return;
+}
+
+! [oEnumAll], [sEnumAllIDs]
+! Writes the IDs of all members of the list oEnumAll in their order into
+! sEnumAllIDs (separated by tabs), internal members included: EnumIDs() of
+! some lists (e.g. UserSharedObjects(), FavControlIDs()) leaves them out.
+! GetAt() counts from 0. The caller declares both variables.
+function ::EnumAllIDs() {
+  sEnumAllIDs = "";
+  if (oEnumAll)
+  {
+    integer iEnumAllCount = oEnumAll.Count();
+    integer iEnumAllIndex = 0;
+    while (iEnumAllIndex < iEnumAllCount)
+    {
+      object oEnumAllMember = oEnumAll.GetAt(iEnumAllIndex);
+      if (oEnumAllMember)
+      {
+        if (sEnumAllIDs != "") { sEnumAllIDs = sEnumAllIDs # "\t"; }
+        sEnumAllIDs = sEnumAllIDs # oEnumAllMember.ID().ToString();
+      }
+      iEnumAllIndex = iEnumAllIndex + 1;
+    }
+  }
+  return;
+}
+
+! [oMoveEnum], [iMoveId], [iMoveTargetId], [iMoveAfter], [bMoveDone]
+! Moves the member iMoveId of the enumeration oMoveEnum directly before
+! (iMoveAfter 0) or after (iMoveAfter 1) its member iMoveTargetId. The caller
+! declares these variables; bMoveDone is set to true only when the member is
+! at its new position afterwards. Used for sorting lists by dragging, see
+! favorites.fn::MovePositionTo() and UserMoveSysVarToBuildTable().
+! The positions are read with GetAt() (0 to Count() - 1), which also counts
+! internal members, as MoveObject() does; EnumIDs() of some lists (e.g. the
+! system variables of a user) leaves them out.
+function ::MoveEnumMemberTo() {
+  bMoveDone = false;
+  boolean bMoveValid = false;
+  if (oMoveEnum)
+  {
+    if ((iMoveId > 0) && (iMoveTargetId > 0))
+    {
+      if ((iMoveId != iMoveTargetId) && ((iMoveAfter == 0) || (iMoveAfter == 1)))
+      {
+        bMoveValid = true;
+      }
+    }
+  }
+  integer iMoveSourceIndex = -1;
+  integer iMoveTargetIndex = -1;
+  if (bMoveValid)
+  {
+    integer iMoveCount = oMoveEnum.Count();
+    integer iMoveIndex = 0;
+    while (iMoveIndex < iMoveCount)
+    {
+      object oMoveMember = oMoveEnum.GetAt(iMoveIndex);
+      if (oMoveMember)
+      {
+        if (oMoveMember.ID() == iMoveId) { iMoveSourceIndex = iMoveIndex; }
+        if (oMoveMember.ID() == iMoveTargetId) { iMoveTargetIndex = iMoveIndex; }
+      }
+      iMoveIndex = iMoveIndex + 1;
+    }
+    bMoveValid = ((iMoveSourceIndex >= 0) && (iMoveTargetIndex >= 0));
+  }
+  if (bMoveValid)
+  {
+    ! the index the member gets: counted without the member itself when it
+    ! is in front of the target
+    integer iMoveDestination = iMoveTargetIndex + iMoveAfter;
+    if (iMoveSourceIndex < iMoveDestination) { iMoveDestination = iMoveDestination - 1; }
+    ! MoveObject() moves by any number of positions (negative: to the front)
+    integer iMoveOffset = iMoveDestination - iMoveSourceIndex;
+    if (iMoveOffset != 0) { oMoveEnum.MoveObject(iMoveId, iMoveOffset); }
+    ! check the result: the member is at the index it should get
+    object oMoveResult = oMoveEnum.GetAt(iMoveDestination);
+    if (oMoveResult)
+    {
+      if (oMoveResult.ID() == iMoveId) { bMoveDone = true; }
+    }
+  }
+  return;
+}
 
 ! [alPC], [alPDA]
 function ::setAutoLogin() {

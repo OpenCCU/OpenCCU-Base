@@ -165,6 +165,15 @@
       </td>
     </tr>
 
+    <tr>
+      <td>
+        <% string sChecked = ""; if(iCT==16) { sChecked="checked"; } %>
+        <input id="Radio7" type="radio" <% Write(sChecked); %> onclick="SetCT(this);" name="valueRange"/>
+        <span class="CLASS00804">${ruleConditionLblAnyValue}</span>
+      </td>
+      <td></td>
+    </tr>
+
     </table>
     </td>
     <tr class="popupTableRow">
@@ -200,6 +209,7 @@
     if( elem.id=="Radio4" ) ct = 9;
     if( elem.id=="Radio5" ) ct = 11;
     if( elem.id=="Radio6" ) ct = 12;
+    if( elem.id=="Radio7" ) ct = 16;
   }
   SaveValueRange = function()
   {
@@ -320,6 +330,10 @@
             go = 6;
           }
         }
+        break;
+      case 16:
+        // any value: met by each value, the values above are kept
+        go = 0;
         break;
       default:
         break;

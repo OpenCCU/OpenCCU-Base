@@ -101,6 +101,43 @@
       ReloadSingleDestination(sdid);
     };
   };  
+  
+  // HB-RC-6-PBU-LED
+  ChangeHBRC6LEDValue = function(sdid)
+  {
+    iseSingleDestination.reload = false;
+    dlgResult = "";
+    CreatePopup(ID_SET_HBRC6LED_MODE, "X:"+sdid);
+    PopupClose = function()
+    {
+      dlgPopup.hide();
+      ReloadSingleDestination(sdid);
+    };
+  };
+  // HB-OU-RGBW-LED-FX
+  ChangeHBOURGBWLEDFXValue = function(sdid)
+  {
+    iseSingleDestination.reload = false;
+    dlgResult = "";
+    CreatePopup(ID_SET_HBOURGBWLEDFX_MODE, "X:"+sdid);
+    PopupClose = function()
+    {
+      dlgPopup.hide();
+      ReloadSingleDestination(sdid);
+    };
+  };
+  // MP3 HB Funkgong
+  ChangeHBOUCFMValue = function(sdid)
+  {
+    iseSingleDestination.reload = false;
+    dlgResult = "";
+    CreatePopup(ID_SET_HBOUCFM_MODE, "X:"+sdid);
+    PopupClose = function()
+    {
+      dlgPopup.hide();
+      ReloadSingleDestination(sdid);
+    };
+  };
 
   // Heating thermostate
   SetPartyMode = function(elm) {
@@ -162,6 +199,9 @@
       case "ACOUSTIC_DIS-EP":
         elm = jQuery("#ePaperAcousticDisplay" + regaDialogID);
         break;
+      case "DIS-EP42BW":
+        elm = jQuery("#setHbStatusDisplayEPaper" + regaDialogID);
+        break;
     }
 
     jQuery(elm).prop("disabled", true);
@@ -198,6 +238,19 @@
             conInfo(cfgString);
             inputElm.val(cfgString); //.change();
             encodeStringStatusDisplay(inputElm.prop("id"));
+            inputElm.change();
+          }
+        }, "html");
+      } else if (mode == "DIS-EP42BW") {
+         statusDisplayDialog = new HbStatusDisplayDialogEPaper(translateKey("statusDisplayDialogTitle"), htmlContent, jQuery(inputElm).val(), function (result) {
+          jQuery(elm).prop("disabled", false);
+          if (result == 1) {
+            conInfo("SetStatusDisplay: Yes pressed");
+            var inputElm = jQuery(elm).prev();
+            var cfgString = this.getConfigString();
+            conInfo(cfgString);
+            inputElm.val(cfgString); //.change();
+            encodeStringStatusDisplay(inputElm.prop("id"),false, '0x7e');
             inputElm.change();
           }
         }, "html");
@@ -828,6 +881,35 @@
       });
   };
 
+  // labels the option "any value" of a data point of a device in the conditions
+  // with the name of the data point, taken from the translated label of one of
+  // its values (e.g. "Fensterzustand: verriegelt" gives "Fensterzustand: bei
+  // jedem Wert"), see OpenCCU/OpenCCU#1157
+  SetConditionAnyValueLabels = function()
+  {
+    jQuery("#prgrulecontent select[name='selectConditionWhen'] option").each(function() {
+      var option = jQuery(this);
+      var value = String(option.val());
+      if ((value.indexOf(":[ANY]") === -1) || option.data("anyValueLabeled")) {
+        return;
+      }
+      option.data("anyValueLabeled", true);
+      var dpPrefix = value.substr(0, value.indexOf(":") + 1);
+      var name = "";
+      option.siblings("option").each(function() {
+        var siblingValue = String(jQuery(this).val());
+        var text = jQuery(this).text();
+        var pos = text.indexOf(": ");
+        if (!name && (siblingValue.indexOf(dpPrefix) === 0) && (siblingValue.indexOf("[") === -1) && (pos > 0)) {
+          name = text.substr(0, pos);
+        }
+      });
+      if (name) {
+        option.text(name + ": " + option.text());
+      }
+    });
+  };
+
   SetLeftValue = function(scid,dpid)
   {
     var iPosColon = dpid.indexOf(":");
@@ -1045,6 +1127,7 @@
       setConditionBlockColor();
       translatePage('#prgrulecontent');
       translateButtons(buttons);
+      SetConditionAnyValueLabels();
 
       // Set the width of the selectbox for the condition rules to the width of the selected option.
       // Otherwise the width of the selectbox equals the size of the longest option
