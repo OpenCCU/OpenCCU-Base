@@ -28,7 +28,7 @@ function wordSet(value) {
   return out;
 }
 
-const REGA_LANGUAGE = StreamLanguage.define(clike({
+const REGA_MODE = clike({
   name: "clike",
   keywords: wordSet("if while foreach return quit else elseif break continue Call Write WriteLine WriteURL WriteXML WriteHTML Debug Dump"),
   types: wordSet("var boolean integer real string time object idarray xml"),
@@ -150,7 +150,14 @@ const REGA_LANGUAGE = StreamLanguage.define(clike({
       return "operator";
     }
   }
-}));
+});
+
+// clike announces "//" and "/* */" as comment tokens, which the comment
+// commands (Mod-/) would insert: ReGa only knows the line comment "! ".
+const REGA_LANGUAGE = StreamLanguage.define({
+  ...REGA_MODE,
+  languageData: {...REGA_MODE.languageData, commentTokens: {line: "!"}}
+});
 
 const FULLSCREEN_CLASS = "cm6-fullscreen";
 const REGA_HIGHLIGHT_STYLE = HighlightStyle.define([
