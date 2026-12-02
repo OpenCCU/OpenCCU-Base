@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* the file selection of the add-on, firmware update, certificate and backup
+  dialogs no longer scrolls the whole page away: since its file input was
+  made reachable by keyboard, it was placed relative to the dialog box,
+  outside the scrolling part of the dialog, so with many add-ons it made
+  the page longer and clicking "Choose file..." scrolled the page and showed
+  the blue background behind the dialog. The input is now kept inside the
+  dialog.
+  ([#449](https://github.com/OpenCCU/OpenCCU-Base/pull/449), fixes
+  [OpenCCU/OpenCCU#4755](https://github.com/OpenCCU/OpenCCU/issues/4755),
+  @jens-maus)
 * the "Execute script" dialog opens at 65% instead of 80% of the window
   width and can be resized by the grip in its lower right corner. It stays
   within the browser window. The lower edge of the input editor is a divider
