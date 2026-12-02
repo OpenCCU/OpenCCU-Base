@@ -153,7 +153,8 @@ const REGA_MODE = clike({
 });
 
 // clike announces "//" and "/* */" as comment tokens, which the comment
-// commands (Mod-/) would insert: ReGa only knows the line comment "! ".
+// commands of CodeMirror would insert: ReGa only knows the line comment "! "
+// (see toggleReGaComment for Mod-/).
 const REGA_LANGUAGE = StreamLanguage.define({
   ...REGA_MODE,
   languageData: {...REGA_MODE.languageData, commentTokens: {line: "!"}}
@@ -338,6 +339,57 @@ const regaIndentGuides = ViewPlugin.fromClass(class {
   }
 }, {decorations: (plugin) => plugin.decorations});
 
+// Mod-/ in a ReGa script: comments the selected lines with "! " in the column
+// of the least indented one, or removes the "! " again when all of them are
+// comments. Unlike the comment command of CodeMirror, only "! " counts as a
+// comment: a "!" without a following space is the negation ("!flag").
+const REGA_COMMENT = "! ";
+
+function toggleReGaComment(view) {
+  const state = view.state;
+  if (state.readOnly) {
+    return false;
+  }
+
+  // Lines of all selections, without a last line the selection only touches
+  // at its start.
+  const lines = [];
+  let lastLine = 0;
+  for (const range of state.selection.ranges) {
+    for (let pos = range.from; pos <= range.to;) {
+      const line = state.doc.lineAt(pos);
+      if (line.number > lastLine && (range.empty || range.to > line.from)) {
+        lastLine = line.number;
+        lines.push({
+          line,
+          indent: /^\s*/.exec(line.text)[0].length,
+          blank: !/\S/.test(line.text)
+        });
+      }
+      pos = line.to + 1;
+    }
+  }
+
+  // Blank lines are skipped, unless there is nothing else.
+  const filled = lines.filter((entry) => !entry.blank);
+  const targets = filled.length ? filled : lines;
+  const isComment = (entry) => entry.line.text.startsWith(REGA_COMMENT, entry.indent);
+
+  let changes;
+  if (filled.length && filled.every(isComment)) {
+    changes = filled.map((entry) => {
+      const from = entry.line.from + entry.indent;
+      return {from, to: from + REGA_COMMENT.length};
+    });
+  } else {
+    const indent = Math.min(...targets.map((entry) => entry.indent));
+    changes = targets.map((entry) => ({from: entry.line.from + indent, insert: REGA_COMMENT}));
+  }
+
+  view.dispatch(state.update({changes, scrollIntoView: true, userEvent: "input.comment"}));
+  return true;
+}
+
 // CodeMirror 5 key names that CodeMirror 6 spells differently.
 const KEY_NAMES = {Esc: "Escape"};
 
@@ -442,7 +494,12 @@ function fromTextArea(textarea, options = {}) {
     extensions.push(EditorState.readOnly.of(true), EditorView.editable.of(false));
   }
   if (options.mode === "text/x-rega") {
-    extensions.push(REGA_LANGUAGE, foldService.of(foldReGaBraces), regaIndentGuides);
+    extensions.push(
+      REGA_LANGUAGE,
+      foldService.of(foldReGaBraces),
+      regaIndentGuides,
+      Prec.high(keymap.of([{key: "Mod-/", run: toggleReGaComment}]))
+    );
   }
 
   let adapter = null;
