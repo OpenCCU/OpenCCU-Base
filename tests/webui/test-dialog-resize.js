@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Tests for the dialogs that adapt to the browser window:
-// - getDialogMaxSize() and getDialogShiftIntoWindow() in
+// - getDialogMaxSize(), getDialogShiftIntoWindow() and loadDialogSize() in
 //   src/webui/www_source/ise/js/functions.js
 // - iseMessageBox.restorePrevious() in
 //   src/webui/www_source/ise/js/iseMessageBox.js, which has to bring the
 //   parent dialog back to its place after a secondary dialog
+// - the height of the output of the "Execute script" dialog in
+//   src/webui/www_source/webui/js/dialog/hmscriptexecutor.js
 // The code is extracted from the sources and run with small DOM stubs.
 // Run with: node --test tests/webui/test-dialog-resize.js
 'use strict';
@@ -18,8 +20,11 @@ const vm = require('node:vm');
 const JS_DIR = path.join(__dirname, '..', '..', 'src', 'webui', 'www_source',
   'ise', 'js');
 
-function read(name) {
-  return fs.readFileSync(path.join(JS_DIR, name), 'latin1').replace(/\r\n/g, '\n');
+const DIALOG_JS_DIR = path.join(__dirname, '..', '..', 'src', 'webui',
+  'www_source', 'webui', 'js', 'dialog');
+
+function read(name, dir) {
+  return fs.readFileSync(path.join(dir || JS_DIR, name), 'latin1').replace(/\r\n/g, '\n');
 }
 
 function slice(text, from, to) {
@@ -31,10 +36,11 @@ function slice(text, from, to) {
 }
 
 // ---------------------------------------------------------------------------
-// getDialogMaxSize(), getDialogShiftIntoWindow()
+// getDialogMaxSize(), getDialogShiftIntoWindow(), loadDialogSize()
 // ---------------------------------------------------------------------------
 
-function loadHelpers(windowWidth, windowHeight) {
+// storage: optional stub of the localStorage of the browser
+function loadHelpers(windowWidth, windowHeight, storage) {
   const text = read('functions.js');
   const code =
     slice(text, 'DIALOG_VIEWPORT_MARGIN ', 'GROUPASSIGNMENT') +
@@ -42,8 +48,22 @@ function loadHelpers(windowWidth, windowHeight) {
   const context = {
     WebUI: { getWidth: () => windowWidth, getHeight: () => windowHeight }
   };
+  if (storage) { context.localStorage = storage; }
   vm.runInNewContext(code, context);
   return context;
+}
+
+// size kept for the dialog "test" (null: none), read with a minimum size of
+// 360 x 300 in a window of the given size
+function loadSize(value, windowWidth, windowHeight) {
+  const keys = [];
+  const c = loadHelpers(windowWidth || 1400, windowHeight || 900, {
+    getItem: (key) => { keys.push(key); return value; }
+  });
+  const size = c.loadDialogSize('test', 360, 300);
+  assert.deepEqual(keys, [c.DIALOG_SIZE_STORAGE_PREFIX + 'test']);
+  // as a plain object, the result belongs to the other context
+  return size && { width: size.width, height: size.height };
 }
 
 test('getDialogMaxSize leaves the margin on each side', () => {
@@ -95,6 +115,149 @@ test('getDialogShiftIntoWindow keeps the start of a too large dialog visible', (
   const c = loadHelpers(220, 160);
   assert.equal(c.getDialogShiftIntoWindow(-40, 300, 220), 40);
   assert.equal(c.getDialogShiftIntoWindow(25, 300, 220), -25);
+});
+
+test('loadDialogSize returns the size that is kept', () => {
+  assert.deepEqual(loadSize('800x600'), { width: 800, height: 600 });
+});
+
+test('loadDialogSize returns null if no size is kept', () => {
+  assert.equal(loadSize(null), null);
+  assert.equal(loadSize(''), null);
+});
+
+test('loadDialogSize rejects a value that is not <width>x<height>', () => {
+  ['800', '800x', 'x600', '800X600', '800x600 ', ' 800x600', '-800x600',
+   '8e2x600', '800.5x600', '800x600x400', '123456x600', '{"width":800}',
+   '[object Object]'].forEach((value) => {
+    assert.equal(loadSize(value), null, `"${value}"`);
+  });
+});
+
+test('loadDialogSize keeps the minimum size', () => {
+  assert.deepEqual(loadSize('10x10'), { width: 360, height: 300 });
+  assert.deepEqual(loadSize('0x600'), { width: 360, height: 600 });
+});
+
+test('loadDialogSize limits the size to the browser window', () => {
+  const c = loadHelpers(1400, 900);
+  const max = c.getDialogMaxSize();
+  assert.deepEqual(loadSize('99999x99999'), { width: max.width, height: max.height });
+  assert.deepEqual(loadSize('800x99999'), { width: 800, height: max.height });
+  // a window smaller than the minimum size: the window wins
+  assert.deepEqual(loadSize('800x600', 220, 160), { width: 220, height: 160 });
+});
+
+test('loadDialogSize returns null if the storage is blocked', () => {
+  const blocked = { getItem: () => { throw new Error('SecurityError'); } };
+  assert.equal(loadHelpers(1400, 900, blocked).loadDialogSize('test', 360, 300), null);
+  // no localStorage at all
+  assert.equal(loadHelpers(1400, 900).loadDialogSize('test', 360, 300), null);
+});
+
+// ---------------------------------------------------------------------------
+// HMScriptExecutor: height of the output, set by the divider
+// ---------------------------------------------------------------------------
+
+// The constants of the dialog, its functions for the browser storage and
+// m_getOutputHeight() as a method of a dialog with the given editor height.
+function loadScriptExecutor(editorHeight, storage) {
+  const functions = read('functions.js');
+  const text = read('hmscriptexecutor.js', DIALOG_JS_DIR);
+  const code =
+    slice(functions, 'DIALOG_VIEWPORT_MARGIN ', 'GROUPASSIGNMENT') +
+    'HMScriptExecutor = function() {};\n' +
+    slice(text, '\nHMScriptExecutor.WIDTH_RATIO', '/**\n * Size of the content area') +
+    'HMScriptExecutor.prototype = {\n' +
+    slice(text, 'm_getOutputHeight: function(wanted)', '/* sizes the editors') +
+    '};\n';
+  const context = {};
+  if (storage) { context.localStorage = storage; }
+  vm.runInNewContext(code, context);
+  const dialog = new context.HMScriptExecutor();
+  dialog.m_editorHeight = editorHeight;
+  return { c: context, H: context.HMScriptExecutor, dialog };
+}
+
+test('the output takes a part of the editor height by default', () => {
+  const { H, dialog } = loadScriptExecutor(400);
+  assert.equal(dialog.m_getOutputHeight(null), 400 * H.OUTPUT_HEIGHT_RATIO);
+  dialog.m_editorHeight = 205;
+  assert.equal(dialog.m_getOutputHeight(null), Math.round(205 * H.OUTPUT_HEIGHT_RATIO));
+});
+
+test('the default height of the output has an upper limit', () => {
+  const { H, dialog } = loadScriptExecutor(1000);
+  assert.equal(dialog.m_getOutputHeight(null), H.OUTPUT_MAX_HEIGHT);
+});
+
+test('the output keeps a wanted height within its limits', () => {
+  const { H, dialog } = loadScriptExecutor(650);
+  assert.equal(dialog.m_getOutputHeight(282), 282);
+  // larger than the default limit: that one is for the default height only
+  assert.ok(282 > H.OUTPUT_MAX_HEIGHT);
+  assert.equal(dialog.m_getOutputHeight(100.4), 100);
+});
+
+test('the output gets at most a part of the editor height', () => {
+  const { H, dialog } = loadScriptExecutor(650);
+  assert.equal(dialog.m_getOutputHeight(600), 650 * H.OUTPUT_MAX_RATIO);
+  assert.equal(dialog.m_getOutputHeight(650), 650 * H.OUTPUT_MAX_RATIO);
+  // a small dialog: the wanted height is used again when it gets larger
+  dialog.m_editorHeight = 204;
+  assert.equal(dialog.m_getOutputHeight(282), 204 * H.OUTPUT_MAX_RATIO);
+});
+
+test('the output keeps its minimum height', () => {
+  const { H, dialog } = loadScriptExecutor(650);
+  assert.equal(dialog.m_getOutputHeight(0), H.EDITOR_MIN_HEIGHT);
+  assert.equal(dialog.m_getOutputHeight(10), H.EDITOR_MIN_HEIGHT);
+  // the limits the divider gets leave both editors their minimum height
+  const inputMin = 650 - dialog.m_getOutputHeight(650);
+  const inputMax = 650 - dialog.m_getOutputHeight(0);
+  assert.ok(inputMin >= H.EDITOR_MIN_HEIGHT);
+  assert.equal(inputMax, 650 - H.EDITOR_MIN_HEIGHT);
+});
+
+test('loadOutputHeight returns the height that is kept', () => {
+  const keys = [];
+  const { c, H } = loadScriptExecutor(650, {
+    getItem: (key) => { keys.push(key); return '282'; }
+  });
+  assert.equal(H.loadOutputHeight(), 282);
+  assert.deepEqual(keys, [c.DIALOG_SIZE_STORAGE_PREFIX + H.OUTPUT_STORAGE_KEY]);
+});
+
+test('loadOutputHeight returns null without a valid height', () => {
+  [null, '', ' 50', '50 ', '-50', '12.5', '1e2', '50px', '123456', '800x600',
+   '[object Object]'].forEach((value) => {
+    const { H } = loadScriptExecutor(650, { getItem: () => value });
+    assert.equal(H.loadOutputHeight(), null, `"${value}"`);
+  });
+});
+
+test('loadOutputHeight returns null if the storage is blocked', () => {
+  const blocked = { getItem: () => { throw new Error('SecurityError'); } };
+  assert.equal(loadScriptExecutor(650, blocked).H.loadOutputHeight(), null);
+  // no localStorage at all
+  assert.equal(loadScriptExecutor(650).H.loadOutputHeight(), null);
+});
+
+test('saveOutputHeight keeps the height as a whole number', () => {
+  const items = {};
+  const { c, H } = loadScriptExecutor(650, {
+    getItem: (key) => (key in items ? items[key] : null),
+    setItem: (key, value) => { items[key] = value; }
+  });
+  H.saveOutputHeight(281.6);
+  assert.deepEqual(items, { [c.DIALOG_SIZE_STORAGE_PREFIX + H.OUTPUT_STORAGE_KEY]: '282' });
+  assert.equal(H.loadOutputHeight(), 282);
+});
+
+test('saveOutputHeight ignores a blocked storage', () => {
+  const blocked = { setItem: () => { throw new Error('QuotaExceededError'); } };
+  loadScriptExecutor(650, blocked).H.saveOutputHeight(282);
+  loadScriptExecutor(650).H.saveOutputHeight(282);
 });
 
 // ---------------------------------------------------------------------------
