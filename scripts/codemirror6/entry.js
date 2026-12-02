@@ -386,7 +386,14 @@ function toggleReGaComment(view) {
     changes = targets.map((entry) => ({from: entry.line.from + indent, insert: REGA_COMMENT}));
   }
 
-  view.dispatch(state.update({changes, scrollIntoView: true, userEvent: "input.comment"}));
+  // Keep a cursor at the place of an inserted "! " behind it.
+  const changeSet = state.changes(changes);
+  view.dispatch(state.update({
+    changes: changeSet,
+    selection: state.selection.map(changeSet, 1),
+    scrollIntoView: true,
+    userEvent: "input.comment"
+  }));
   return true;
 }
 
@@ -494,12 +501,7 @@ function fromTextArea(textarea, options = {}) {
     extensions.push(EditorState.readOnly.of(true), EditorView.editable.of(false));
   }
   if (options.mode === "text/x-rega") {
-    extensions.push(
-      REGA_LANGUAGE,
-      foldService.of(foldReGaBraces),
-      regaIndentGuides,
-      Prec.high(keymap.of([{key: "Mod-/", run: toggleReGaComment}]))
-    );
+    extensions.push(REGA_LANGUAGE, foldService.of(foldReGaBraces), regaIndentGuides);
   }
 
   let adapter = null;
@@ -508,6 +510,10 @@ function fromTextArea(textarea, options = {}) {
     // The bindings of the caller take precedence over the default keymaps
     // (e.g. Tab and Shift-Tab over indentWithTab).
     extensions.push(Prec.high(keymap.of(extraKeymap)));
+  }
+  if (options.mode === "text/x-rega") {
+    // After the bindings of the caller, but before the default keymaps.
+    extensions.push(Prec.high(keymap.of([{key: "Mod-/", run: toggleReGaComment}])));
   }
 
   const state = EditorState.create({
