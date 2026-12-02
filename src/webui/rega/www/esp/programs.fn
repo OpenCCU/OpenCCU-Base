@@ -1496,37 +1496,59 @@ function ::DnDEnumToCsv()
   return;
 }
 
-! Reads (sDnDOp "enum"), removes ("remove") or adds ("add") the entry sDnDId of a list.
+! Returns the IDs of the entries of a list as comma separated list in sDnDOut.
 ! sDnDKind selects the list of the object iDnDOwner: "groups" = condition groups of a rule,
 ! "conds" = single conditions of a group, "acts" = activities of a destination.
-! "enum" returns the IDs as comma separated list in sDnDOut. Only the list membership
-! changes, the objects stay intact.
-! Caller declares: string sDnDKind, integer iDnDOwner, string sDnDOp, string sDnDId, string sDnDOut,
-! string sDnDEnumIn, string sDnDEnumOut.
-function ::DnDListOp()
+! Caller declares: string sDnDKind, integer iDnDOwner, string sDnDOut, string sDnDEnumIn,
+! string sDnDEnumOut.
+function ::DnDListIds()
 {
-  if( sDnDKind == "groups" )
+  sDnDEnumIn = "";
+  if( sDnDKind == "groups" ) { sDnDEnumIn = dom.GetObject(iDnDOwner).RuleConditions().EnumIDs(); }
+  if( sDnDKind == "conds" ) { sDnDEnumIn = dom.GetObject(iDnDOwner).CndSingleConditions().EnumIDs(); }
+  if( sDnDKind == "acts" ) { sDnDEnumIn = dom.GetObject(iDnDOwner).DestSingleDestinations().EnumIDs(); }
+  Call("/esp/programs.fn::DnDEnumToCsv()");
+  sDnDOut = sDnDEnumOut;
+  return;
+}
+
+! Brings the entries of a list (sDnDKind, iDnDOwner as for DnDListIds()) into the order of the comma
+! separated list sDnDOrder, which names every entry of the list. The entries are moved one after the
+! other with MoveObject() to the place they get; the list holds all its entries at any time.
+! Caller declares: string sDnDKind, integer iDnDOwner, string sDnDOrder.
+function ::DnDApplyOrder()
+{
+  object oDnDAList;
+  object oDnDAEntry;
+  string sDnDATok;
+  integer iDnDAPos = 0;
+  integer iDnDACur = 0;
+  integer iDnDAIdx = 0;
+  integer iDnDACount = 0;
+  integer iDnDARes = 0;
+  if( sDnDKind == "groups" ) { oDnDAList = dom.GetObject(iDnDOwner).RuleConditions(); }
+  if( sDnDKind == "conds" ) { oDnDAList = dom.GetObject(iDnDOwner).CndSingleConditions(); }
+  if( sDnDKind == "acts" ) { oDnDAList = dom.GetObject(iDnDOwner).DestSingleDestinations(); }
+  if( oDnDAList )
   {
-    if( sDnDOp == "enum" ) { sDnDEnumIn = dom.GetObject(iDnDOwner).RuleConditions().EnumIDs(); }
-    if( sDnDOp == "remove" ) { dom.GetObject(iDnDOwner).RuleConditions().Remove(sDnDId); }
-    if( sDnDOp == "add" ) { dom.GetObject(iDnDOwner).RuleConditions().Add(sDnDId); }
-  }
-  if( sDnDKind == "conds" )
-  {
-    if( sDnDOp == "enum" ) { sDnDEnumIn = dom.GetObject(iDnDOwner).CndSingleConditions().EnumIDs(); }
-    if( sDnDOp == "remove" ) { dom.GetObject(iDnDOwner).CndSingleConditions().Remove(sDnDId); }
-    if( sDnDOp == "add" ) { dom.GetObject(iDnDOwner).CndSingleConditions().Add(sDnDId); }
-  }
-  if( sDnDKind == "acts" )
-  {
-    if( sDnDOp == "enum" ) { sDnDEnumIn = dom.GetObject(iDnDOwner).DestSingleDestinations().EnumIDs(); }
-    if( sDnDOp == "remove" ) { dom.GetObject(iDnDOwner).DestSingleDestinations().Remove(sDnDId); }
-    if( sDnDOp == "add" ) { dom.GetObject(iDnDOwner).DestSingleDestinations().Add(sDnDId); }
-  }
-  if( sDnDOp == "enum" )
-  {
-    Call("/esp/programs.fn::DnDEnumToCsv()");
-    sDnDOut = sDnDEnumOut;
+    iDnDACount = oDnDAList.Count();
+    foreach( sDnDATok, sDnDOrder.Split(",") )
+    {
+      ! the place of the entry now; MoveObject() moves by a number of places (negative: to the front)
+      iDnDACur = -1;
+      iDnDAIdx = iDnDAPos;
+      while( (iDnDACur < 0) && (iDnDAIdx < iDnDACount) )
+      {
+        oDnDAEntry = oDnDAList.GetAt( iDnDAIdx );
+        if( oDnDAEntry )
+        {
+          if( oDnDAEntry.ID().ToString() == sDnDATok ) { iDnDACur = iDnDAIdx; }
+        }
+        iDnDAIdx = iDnDAIdx + 1;
+      }
+      if( iDnDACur > iDnDAPos ) { iDnDARes = oDnDAList.MoveObject( sDnDATok.ToInteger(), iDnDAPos - iDnDACur ); }
+      iDnDAPos = iDnDAPos + 1;
+    }
   }
   return;
 }
@@ -1615,21 +1637,6 @@ function ::DnDCheckPerm()
   return;
 }
 
-! Fingerprint of rule number iDnDIdx (0-based) of the chain starting at oDnDChainStart in sDnDFp,
-! "NONE" when the chain has no such rule.
-! Caller declares: object oDnDChainStart, integer iDnDIdx, object oDnDNth, object oDnDFpRule, string sDnDFp.
-function ::DnDFpOf()
-{
-  Call("/esp/programs.fn::DnDNthRule()");
-  oDnDFpRule = oDnDNth;
-  sDnDFp = "NONE";
-  if( oDnDFpRule )
-  {
-    Call("/esp/programs.fn::DnDFingerprint()");
-  }
-  return;
-}
-
 ! Moves the condition groups and activities of one branch record into the rule oDnDLRule (sDnDLMode
 ! "move"), where they are appended at the end. A record is "x" followed by comma separated IDs (sDnDLG
 ! groups, sDnDLA activities). Mode "bor" only sets the restart flag sDnDLB ("1" or "0"). bDnDLOk turns
@@ -1673,61 +1680,37 @@ function ::DnDRuleLists()
   return;
 }
 
-! Fingerprint of a complete branch (conditions, time modules, activities) without object IDs.
-! Caller declares: object oDnDFpRule (the branch), string sDnDFp (result).
-function ::DnDFingerprint()
+! Record of rule number iDnDIdx (0-based) of the chain starting at oDnDChainStart in sDnDRec: the IDs
+! of its condition groups with the IDs of their conditions and the IDs of its activities, each in
+! their order, its restart flag and whether it is a conditional branch. "NONE" when the chain has no
+! such rule. The entries of a branch keep their IDs when they move, so two equal records stand for
+! the same branch contents.
+! Caller declares: object oDnDChainStart, integer iDnDIdx, object oDnDNth, string sDnDRec,
+! string sDnDEnumIn, string sDnDEnumOut.
+function ::DnDBranchRecord()
 {
-  string sDnDFg;
-  string sDnDFs;
-  string sDnDFa;
-  string sDnDDelay;
-  object oDnDFc;
-  object oDnDFsc;
-  object oDnDFtm;
-  object oDnDFad;
-  sDnDFp = oDnDFpRule.ElseIfFlag().ToString() # oDnDFpRule.RuleDestination().BreakOnRestart().ToString();
-  sDnDFp = sDnDFp # oDnDFpRule.RuleConditions().Count().ToString() # ":";
-  foreach( sDnDFg, oDnDFpRule.RuleConditions().EnumIDs() )
+  string sDnDRTok;
+  object oDnDRGroup;
+  Call("/esp/programs.fn::DnDNthRule()");
+  sDnDRec = "NONE";
+  if( oDnDNth )
   {
-    oDnDFc = dom.GetObject( sDnDFg );
-    sDnDFp = sDnDFp # oDnDFc.CndOperatorType().ToString() # oDnDFc.CndSingleCount().ToString() # ":";
-    foreach( sDnDFs, oDnDFc.CndSingleConditions().EnumIDs() )
+    sDnDRec = "G";
+    foreach( sDnDRTok, oDnDNth.RuleConditions().EnumIDs() )
     {
-      oDnDFsc = dom.GetObject( sDnDFs );
-      sDnDFp = sDnDFp # oDnDFsc.ConditionChannel().ToString().Length() # ":" # oDnDFsc.ConditionChannel().ToString() # oDnDFsc.LeftValType().ToString().Length() # ":" # oDnDFsc.LeftValType().ToString() # oDnDFsc.ConditionType().ToString().Length() # ":" # oDnDFsc.ConditionType().ToString() # oDnDFsc.ConditionType2().ToString().Length() # ":" # oDnDFsc.ConditionType2().ToString() # oDnDFsc.RightVal1ValType().ToString().Length() # ":" # oDnDFsc.RightVal1ValType().ToString() # oDnDFsc.RightVal2ValType().ToString().Length() # ":" # oDnDFsc.RightVal2ValType().ToString() # oDnDFsc.RightVal2().ToString().Length() # ":" # oDnDFsc.RightVal2().ToString() # oDnDFsc.OperatorType().ToString().Length() # ":" # oDnDFsc.OperatorType().ToString() # oDnDFsc.NegateCondition().ToString().Length() # ":" # oDnDFsc.NegateCondition().ToString();
-      if( (oDnDFsc.LeftValType() == ivtCurrentDate) && (oDnDFsc.RightVal1ValType() == ivtObjectId) )
+      sDnDRec = sDnDRec # " " # sDnDRTok # "(";
+      oDnDRGroup = dom.GetObject( sDnDRTok );
+      if( oDnDRGroup )
       {
-        oDnDFtm = dom.GetObject( oDnDFsc.RightVal1() );
-        if( oDnDFtm )
-        {
-          sDnDFp = sDnDFp # oDnDFtm.TimerType().ToString().Length() # ":" # oDnDFtm.TimerType().ToString() # oDnDFtm.Time().ToString().Length() # ":" # oDnDFtm.Time().ToString() # oDnDFtm.CalDuration().ToString().Length() # ":" # oDnDFtm.CalDuration().ToString() # oDnDFtm.CalRepeatTime().ToString().Length() # ":" # oDnDFtm.CalRepeatTime().ToString() # oDnDFtm.Weekdays().ToString().Length() # ":" # oDnDFtm.Weekdays().ToString() # oDnDFtm.Period().ToString().Length() # ":" # oDnDFtm.Period().ToString() # oDnDFtm.CalRepetitionValue().ToString().Length() # ":" # oDnDFtm.CalRepetitionValue().ToString() # oDnDFtm.Begin().ToString().Length() # ":" # oDnDFtm.Begin().ToString() # oDnDFtm.End().ToString().Length() # ":" # oDnDFtm.End().ToString() # oDnDFtm.CalRepetitionCount().ToString().Length() # ":" # oDnDFtm.CalRepetitionCount().ToString() # oDnDFtm.SunOffsetType().ToString().Length() # ":" # oDnDFtm.SunOffsetType().ToString() # oDnDFtm.CalRandomOffset().ToString().Length() # ":" # oDnDFtm.CalRandomOffset().ToString();
-        }
-        else
-        {
-          sDnDFp = sDnDFp # "MISSING_TIMER";
-        }
+        sDnDEnumIn = oDnDRGroup.CndSingleConditions().EnumIDs();
+        Call("/esp/programs.fn::DnDEnumToCsv()");
+        sDnDRec = sDnDRec # sDnDEnumOut;
       }
-      else
-      {
-        sDnDFp = sDnDFp # oDnDFsc.LeftVal().ToString().Length() # ":" # oDnDFsc.LeftVal().ToString() # oDnDFsc.RightVal1().ToString().Length() # ":" # oDnDFsc.RightVal1().ToString();
-      }
+      sDnDRec = sDnDRec # ")";
     }
-  }
-  sDnDFp = sDnDFp # oDnDFpRule.RuleDestination().DestSingleCount().ToString() # ":";
-  foreach( sDnDFa, oDnDFpRule.RuleDestination().DestSingleDestinations().EnumIDs() )
-  {
-    oDnDFad = dom.GetObject( sDnDFa );
-    sDnDFp = sDnDFp # oDnDFad.DestinationChannel().ToString().Length() # ":" # oDnDFad.DestinationChannel().ToString() # oDnDFad.DestinationDP().ToString().Length() # ":" # oDnDFad.DestinationDP().ToString() # oDnDFad.DestinationParam().ToString().Length() # ":" # oDnDFad.DestinationParam().ToString() # oDnDFad.DestinationValueType().ToString().Length() # ":" # oDnDFad.DestinationValueType().ToString() # oDnDFad.DestinationValue().ToString().Length() # ":" # oDnDFad.DestinationValue().ToString() # oDnDFad.DestinationValueParamType().ToString().Length() # ":" # oDnDFad.DestinationValueParamType().ToString();
-    if( oDnDFad.DestinationValueParamType() == ivtDelay )
-    {
-      ! Only the time of day belongs to a delay; the date may change when the program is copied.
-      sDnDDelay = oDnDFad.DestinationValueParam().ToString().Substr(11,8);
-      sDnDFp = sDnDFp # sDnDDelay.Length() # ":" # sDnDDelay;
-    }
-    else
-    {
-      sDnDFp = sDnDFp # oDnDFad.DestinationValueParam().ToString().Length() # ":" # oDnDFad.DestinationValueParam().ToString();
-    }
+    sDnDEnumIn = oDnDNth.RuleDestination().DestSingleDestinations().EnumIDs();
+    Call("/esp/programs.fn::DnDEnumToCsv()");
+    sDnDRec = sDnDRec # " A" # sDnDEnumOut # " B" # oDnDNth.RuleDestination().BreakOnRestart().ToString() # " E" # oDnDNth.ElseIfFlag().ToString();
   }
   return;
 }
@@ -1765,9 +1748,8 @@ function ::DnDReorder()
     string sExpected = system.GetVar("expected");
     string sPerm = system.GetVar("perm");
     integer iDnDOwner = 0;
-    string sDnDOp = "";
-    string sDnDId = "";
     string sDnDOut = "";
+    string sDnDOrder = "";
     string sDnDEnumIn = "";
     string sDnDEnumOut = "";
     string sDnDList = "";
@@ -1840,8 +1822,7 @@ function ::DnDReorder()
     ! The browser must show the order the CCU holds.
     if( bValid )
     {
-      sDnDOp = "enum";
-      Call("/esp/programs.fn::DnDListOp()");
+      Call("/esp/programs.fn::DnDListIds()");
       if( sDnDOut != sExpected )
       {
         bValid = false;
@@ -1873,20 +1854,9 @@ function ::DnDReorder()
         if( sOrder != "" ) { sOrder = sOrder # ","; }
         sOrder = sOrder # sDnDItem;
       }
-      foreach( sTok, sExpected.Split(",") )
-      {
-        sDnDOp = "remove";
-        sDnDId = sTok;
-        Call("/esp/programs.fn::DnDListOp()");
-      }
-      foreach( sTok, sOrder.Split(",") )
-      {
-        sDnDOp = "add";
-        sDnDId = sTok;
-        Call("/esp/programs.fn::DnDListOp()");
-      }
-      sDnDOp = "enum";
-      Call("/esp/programs.fn::DnDListOp()");
+      sDnDOrder = sOrder;
+      Call("/esp/programs.fn::DnDApplyOrder()");
+      Call("/esp/programs.fn::DnDListIds()");
       ! No rollback: a change that cannot be confirmed leaves the editor copy unclear, the user discards it.
       if( sDnDOut == sOrder ) { sResult = "OK"; }
       else { sResult = "POSTFAIL|unconfirmed"; }
@@ -1917,13 +1887,15 @@ function ::DnDReorderBranches()
 ! Reorders whole IF / ELSE IF branches: sRids lists the IDs of all conditional branches in their current
 ! order, sPerm the old positions in the new order. The rules keep their place in the chain, their
 ! condition groups and activities move to the branch at their new position. The terminal ELSE branch
-! stays where it is. Every branch is compared with the branch it stands for before the sorting.
+! stays where it is. Every branch is compared with the branch it stands for before the sorting
+! (DnDBranchRecord()).
 ! Sets sResult to "OK", "ERR|code" (nothing changed) or "POSTFAIL|code".
-! Caller declares: string sRids, string sPerm, string sResult (and none of the names declared here).
+! Caller declares: string sRids, string sPerm, string sResult. All other names are declared here; a
+! caller that uses one of them (ElseIfToElse(): oWork, bDnDScope) must not rely on its value afterwards.
 ! Note for changes: only the condition groups and activities move. Properties of the rule or of its
 ! destination stay at the position in the chain, so each of them must be carried over explicitly, as
-! BreakOnRestart is (records sRecB, mode "bor"), and be part of DnDFpOf() to be checked. A property that
-! ReGaHss adds to rules or destinations later is not moved and not checked until it is added here.
+! BreakOnRestart is (records sRecB, mode "bor"), and be part of DnDBranchRecord() to be checked. A property
+! that ReGaHss adds to rules or destinations later is not moved and not checked until it is added here.
 function ::DnDBranchPermute()
 {
   string sDnDIds = "";
@@ -1938,8 +1910,7 @@ function ::DnDBranchPermute()
   string sDnDEnumOut = "";
   object oDnDChainStart;
   object oDnDNth;
-  object oDnDFpRule;
-  string sDnDFp = "";
+  string sDnDRec = "";
   object oDnDLRule;
   string sDnDLG = "";
   string sDnDLA = "";
@@ -1951,8 +1922,8 @@ function ::DnDBranchPermute()
   integer iN = 0;
   integer iI = 0;
   integer iSrc = 0;
-  string sFpWant = "";
-  string sFpNow = "";
+  string sWant = "";
+  string sNow = "";
   string sRecG = "";
   string sRecA = "";
   string sRecB = "";
@@ -2017,8 +1988,8 @@ function ::DnDBranchPermute()
 
   if( bValid )
   {
-    ! Fingerprints of all branches, the ELSE branch included, as they must be after the sorting:
-    ! branch k then stands for old branch perm[k]. Each one is stored with its length.
+    ! Records of all branches, the ELSE branch included, as they must be after the sorting:
+    ! branch k then stands for old branch perm[k].
     iI = 0;
     while( iI <= iN )
     {
@@ -2030,11 +2001,11 @@ function ::DnDBranchPermute()
       }
       oDnDChainStart = oWork.Rule();
       iDnDIdx = iSrc;
-      Call("/esp/programs.fn::DnDFpOf()");
-      sFpWant = sFpWant # sDnDFp.Length() # ":" # sDnDFp;
+      Call("/esp/programs.fn::DnDBranchRecord()");
+      sWant = sWant # sDnDRec # ";";
       iI = iI + 1;
     }
-    ! Records of the branches: "x" followed by the IDs, one record per branch.
+    ! Lists of the branches for the moves: "x" followed by the IDs, one list per branch.
     iI = 0;
     while( iI < iN )
     {
@@ -2092,12 +2063,12 @@ function ::DnDBranchPermute()
     {
       oDnDChainStart = oWork.Rule();
       iDnDIdx = iI;
-      Call("/esp/programs.fn::DnDFpOf()");
-      sFpNow = sFpNow # sDnDFp.Length() # ":" # sDnDFp;
+      Call("/esp/programs.fn::DnDBranchRecord()");
+      sNow = sNow # sDnDRec # ";";
       iI = iI + 1;
     }
     ! No rollback: a change that cannot be confirmed leaves the editor copy unclear, the user discards it.
-    if( bDnDLOk && (sFpNow == sFpWant) ) { sResult = "OK"; }
+    if( bDnDLOk && (sNow == sWant) ) { sResult = "OK"; }
     else { sResult = "POSTFAIL|unconfirmed"; }
   }
   return;
@@ -2132,9 +2103,8 @@ function ::DnDMove()
     string sExpected = system.GetVar("expected");
     string sTExpected = system.GetVar("texpected");
     integer iDnDOwner = 0;
-    string sDnDOp = "";
-    string sDnDId = "";
     string sDnDOut = "";
+    string sDnDOrder = "";
     string sDnDEnumIn = "";
     string sDnDEnumOut = "";
     string sDnDIds = "";
@@ -2262,20 +2232,20 @@ function ::DnDMove()
     ! The browser must show the orders the CCU holds.
     if( bValid )
     {
-      sDnDOp = "enum";
       iDnDOwner = sOwner.ToInteger();
-      Call("/esp/programs.fn::DnDListOp()");
+      Call("/esp/programs.fn::DnDListIds()");
       if( sDnDOut != sExpected ) { bValid = false; }
       if( !bCreate )
       {
         iDnDOwner = sTOwner.ToInteger();
-        Call("/esp/programs.fn::DnDListOp()");
+        Call("/esp/programs.fn::DnDListIds()");
         if( sDnDOut != sTExpected ) { bValid = false; }
       }
       if( !bValid ) { sResult = "ERR|stale"; }
     }
 
-    ! Taking a condition out of a group with different AND/OR operators would change the meaning of the rest.
+    ! Taking a condition out of a group with different AND/OR operators would change the meaning of the
+    ! rest, and in such a target group the operator the condition takes would not be clear.
     if( bValid )
     {
       if( sDnDKind == "conds" )
@@ -2284,6 +2254,13 @@ function ::DnDMove()
         Call("/esp/programs.fn::DnDSameOp()");
         if( bDnDMissing ) { bValid = false; }
         if( !bDnDSame ) { bValid = false; sResult = "ERR|mixed"; }
+        if( sTExpected != "" )
+        {
+          sDnDIds = sTExpected;
+          Call("/esp/programs.fn::DnDSameOp()");
+          if( bDnDMissing ) { bValid = false; }
+          if( !bDnDSame ) { bValid = false; sResult = "ERR|mixed"; }
+        }
       }
     }
 
@@ -2379,30 +2356,19 @@ function ::DnDMove()
       if( bMoved && (iPos < iTCount) )
       {
         iDnDOwner = sTOwner.ToInteger();
-        foreach( sTok, sOrder.Split(",") )
-        {
-          sDnDOp = "remove";
-          sDnDId = sTok;
-          Call("/esp/programs.fn::DnDListOp()");
-        }
-        foreach( sTok, sOrder.Split(",") )
-        {
-          sDnDOp = "add";
-          sDnDId = sTok;
-          Call("/esp/programs.fn::DnDListOp()");
-        }
+        sDnDOrder = sOrder;
+        Call("/esp/programs.fn::DnDApplyOrder()");
       }
 
       ! Read both lists and the parent of the entry back.
       if( bMoved )
       {
         bDone = true;
-        sDnDOp = "enum";
         iDnDOwner = sOwner.ToInteger();
-        Call("/esp/programs.fn::DnDListOp()");
+        Call("/esp/programs.fn::DnDListIds()");
         if( sDnDOut != sSrcRest ) { bDone = false; }
         iDnDOwner = sTOwner.ToInteger();
-        Call("/esp/programs.fn::DnDListOp()");
+        Call("/esp/programs.fn::DnDListIds()");
         if( sDnDOut != sOrder ) { bDone = false; }
         if( sDnDKind == "conds" )
         {
