@@ -9,6 +9,17 @@ is published.
 
 ## Unreleased
 
+* the script editor of programs and the "Execute script" dialog show
+  indent guides: one guide per block of braces that spans several
+  lines, in the column of the line that opens the block. The guides run
+  through blank lines and lines indented further, never through text, and
+  ignore braces in comments and strings. Lines indented outside of a block
+  get no guide. `//` and `/* */` are no longer highlighted as comments, as
+  ReGa scripts only know comments with `!`. Accordingly, Ctrl-/ comments
+  lines with `! ` instead of `// `.
+  ([#444](https://github.com/OpenCCU/OpenCCU-Base/pull/444),
+  replaces [#390](https://github.com/OpenCCU/OpenCCU-Base/pull/390),
+  @MichaelN0815, @unbox-digital-print)
 * the file selection of the add-on, firmware update, certificate and backup
   dialogs no longer scrolls the whole page away: since its file input was
   made reachable by keyboard, it was placed relative to the dialog box,
