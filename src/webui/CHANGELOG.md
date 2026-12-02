@@ -21,23 +21,27 @@ is published.
   Turning an ELSE IF branch into the ELSE branch no longer deletes the
   branch with its activities and all following branches: the branch moves
   behind the last ELSE IF branch, takes over the activities of the former
-  ELSE branch and loses its conditions. The editor warns when an IF or
+  ELSE branch and loses its conditions, which the editor asks about
+  before. The editor warns when an IF or
   ELSE IF branch without condition is followed by other branches, ReGaHss
   then never runs them. A field still being edited is saved before a
   sorting. The terminal ELSE branch keeps its position and condition
   groups stay in their branch. Conditions and condition groups can only be
   sorted in a list whose operators are all the same (all AND or all OR),
-  and a condition can only be taken out of such a group. The CCU changes
-  the editor copy of the program (`DnDReorder`, `DnDReorderBranches`,
-  `DnDMove` and `ElseIfToElse` in `esp/programs.fn`) with the methods
-  `RuleMoveCondition()`, `CndMoveSingle()` and `DestMoveSingle()` of
-  ReGaHss, which the WebUI therefore requires, reads the result back and
-  compares it before it reports success. Based on the sorting of the
-  EnhancedWebUI add-on
+  and a condition can only be taken out of or put into such a group. The
+  CCU changes the editor copy of the program (`DnDReorder`,
+  `DnDReorderBranches`, `DnDMove` and `ElseIfToElse` in `esp/programs.fn`)
+  with the methods `RuleMoveCondition()`, `CndMoveSingle()` and
+  `DestMoveSingle()` of ReGaHss, which the WebUI therefore requires, and
+  with `MoveObject()` for the order within a list, reads the result back
+  and compares it before it reports success. "OK" and "Save settings as
+  new program" do not save while a sorting is running or after one that
+  could not be confirmed, until the editing is discarded with "Back".
+  Based on the sorting of the EnhancedWebUI add-on
   ([#397](https://github.com/OpenCCU/OpenCCU-Base/pull/397), replaces
   [#326](https://github.com/OpenCCU/OpenCCU-Base/pull/326), see
   [#1081](https://github.com/OpenCCU/OpenCCU/issues/1081),
-  @unbox-digital-printing, @MichaelN0815)
+  @unbox-digital-printing, @MichaelN0815, @jens-maus)
 * turning the ELSE branch of a program into an ELSE IF branch no longer
   logs a `ScriptRuntimeError` of ReGaHss (`AddNewElseRule()` in
   `esp/programs.fn` wrote the destination of an undeclared rule).
