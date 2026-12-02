@@ -16,7 +16,7 @@ is published.
   the page longer and clicking "Choose file..." scrolled the page and showed
   the blue background behind the dialog. The input is now kept inside the
   dialog.
-  ([#PRNUM](https://github.com/OpenCCU/OpenCCU-Base/pull/PRNUM), fixes
+  ([#449](https://github.com/OpenCCU/OpenCCU-Base/pull/449), fixes
   [OpenCCU/OpenCCU#4755](https://github.com/OpenCCU/OpenCCU/issues/4755),
   @jens-maus)
 * the "Execute script" dialog opens at 65% instead of 80% of the window
