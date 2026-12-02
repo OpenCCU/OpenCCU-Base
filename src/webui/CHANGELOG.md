@@ -166,6 +166,11 @@ is published.
   ([#464](https://github.com/OpenCCU/OpenCCU-Base/pull/464), cf.
   [OpenCCU/OpenCCU#4828](https://github.com/OpenCCU/OpenCCU/issues/4828),
   @jens-maus)
+* the program list ("Programme") shows when each program was last saved in
+  the program editor, also after saving it as a new program. The time is
+  kept in the metadata of the program; programs not saved since show "-"
+  ([#373](https://github.com/OpenCCU/OpenCCU-Base/pull/373),
+  @unbox-digital-print, @MichaelN0815).
 * the program list keeps the setting "Systeminterne Programme einblenden"
   after showing the programs of a system variable, a device or a channel
   ("Programme"). Before, these lists switched it off, so the system
