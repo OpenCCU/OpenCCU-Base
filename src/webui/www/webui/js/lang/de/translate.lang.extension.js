@@ -1165,6 +1165,8 @@ jQuery.extend(true,langJSON, {
     "lblRowSortHandle" : "Zum Sortieren ziehen",
     "lblRowSortFailed" : "Die Reihenfolge konnte nicht gespeichert werden. Die Liste wird neu geladen.",
 
+    "thProgramLastSaved" : "Zuletzt gespeichert",
+
     "theEnd" : ""
   }
 });

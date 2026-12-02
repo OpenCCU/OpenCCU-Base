@@ -62,6 +62,7 @@
     <col />
     <col />
     <col />
+    <col style="width:165px;" />
     <col style="width:250px;" />
   </colgroup>
     <tr>
@@ -70,6 +71,7 @@
       <td class="thCell CLASS04900" >${thDescription}</td>
       <td class="thCell CLASS04900" >${thCondition}</td>
       <td class="thCell CLASS04900" >${thActivity}</td>
+      <td class="thCell CLASS04900" >${thProgramLastSaved}</td>
       <td class="thCell CLASS04900" >${thAction}</td>
     </tr>
   <tbody>
@@ -90,6 +92,7 @@
           <div id="ftCancelDescBtn" class='FilterSetButton' onclick="$('btnFilterDescSub').hide();">${filterClose}</div>
         </div>
       </td>
+      <td class="CLASS03304"></td>
       <td class="CLASS03304"></td>
       <td class="CLASS03304"></td>
       <td class="CLASS03304"></td>
@@ -143,6 +146,9 @@
               string sRet = "";
               Call( "/esp/programs.fn::WriteDestinationText()" );
               Write(sRet);
+              WriteLine( '</td>' );
+              Write( '<td id="'#trId#'_saved" class="tBodyCell'#sInactive#'">' );
+              Call( "/esp/programs.fn::WriteProgramSavedTime()" );
               WriteLine( '</td>' );
               WriteLine( '<td class="tBodyCell CLASS04902" >' );
                 WriteLine( '<table cellpadding="0" cellspacing="0" border="0">' );
@@ -244,6 +250,9 @@
                 string sRet = "";
                 Call( "/esp/programs.fn::WriteDestinationText()" );
                 Write(sRet);
+                WriteLine( '</td>' );
+                Write( '<td id="'#trId#'_saved" class="tBodyCell'#sInactive#'">' );
+                Call( "/esp/programs.fn::WriteProgramSavedTime()" );
                 WriteLine( '</td>' );
                 WriteLine( '<td class="tBodyCell CLASS04902" >' );
                   WriteLine( '<table cellpadding="0" cellspacing="0" border="0">' );
@@ -478,6 +487,7 @@
     jQuery("#program" + id + "_info").attr("class", "tBodyCell" + state);
     jQuery("#program" + id + "_cond").attr("class", "tBodyCell" + state);
     jQuery("#program" + id + "_dest").attr("class", "tBodyCell" + state);
+    jQuery("#program" + id + "_saved").attr("class", "tBodyCell" + state);
   };
   translatePage("#ProgramListTable");
   jQuery("#ProgramListTable").removeClass("hidden");
