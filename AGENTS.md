@@ -33,6 +33,7 @@ node --test tests/webui/test-extended-description.js   # WebUI getExtendedDescri
 node --test tests/webui/test-lgw-serial.js             # WebUI LAN gateway serial number check tests
 node --test tests/webui/test-syslog-server.js          # WebUI syslog server address check tests (JS and Tcl)
 node --test tests/webui/test-file-button.js            # WebUI file upload button markup tests (Tcl)
+node --test tests/webui/test-error-pages.js            # WebUI "please wait" error pages: hint without translation, readiness check
 python3 tests/test-hm-scripts.py                       # bin/hm_* equal src/webui/rega/bin/hm_*
 python3 tests/test-devicetypes.py                      # device XMLs parse, devdescr images exist
 python3 tests/test-changelog-links.py                  # changelog link check tests

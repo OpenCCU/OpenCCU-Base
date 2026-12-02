@@ -80,6 +80,27 @@
       };
 
       /**
+       * Zeigt den Hinweis ohne Übersetzung an, falls die Sprachdateien nicht
+       * geladen werden konnten (z. B. weil eine Anfrage während des Starts der
+       * CCU fehlschlug), statt des Platzhalters (OpenCCU/OpenCCU#4373).
+       */
+      showHintFallback = function()
+      {
+        var hint = document.getElementById("hint");
+        if (!hint || hint.innerHTML.indexOf("${") == -1) { return; }
+
+        var lang = (navigator.language || navigator.userLanguage || "").toLowerCase();
+        if (lang.indexOf("de") == 0)
+        {
+          hint.innerHTML = "Bitte warten. Sie werden automatisch auf die Startseite weitergeleitet.";
+        }
+        else
+        {
+          hint.innerHTML = "Please wait. You will automatically be redirected to the home page.";
+        }
+      };
+
+      /**
        * Wird beim Laden der Seite aufgerufen.
        **/
       startup = function()
@@ -97,12 +118,15 @@
     <div id="content" class="Invisible" style="width:100%;height:100%;">
       <div style="width:100%;height:100%;display:flex;justify-content:center;align-items:center;flex-direction:column;">
         <img id="imgLogo" src="/ise/img/occu-logo.png" alt=""/>
-        <div style="font-family:Verdana,Tahoma,Arial,Helvetica,sans-serif; font-size:12px;">${ccuNotReadyHint}</div>
+        <div id="hint" style="font-family:Verdana,Tahoma,Arial,Helvetica,sans-serif; font-size:12px;">${ccuNotReadyHint}</div>
       </div>
     </div>
 
     <script type="text/javascript">
-        translatePage();
+        // the readiness check has to start even if the scripts of the
+        // translation could not be loaded
+        try { translatePage(); } catch (ex) {}
+        showHintFallback();
         // start right away instead of on load, which waits for the logo
         startup();
     </script>
