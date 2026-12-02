@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* the "please wait" page shown while ReGaHss starts or is busy shows its
+  hint also if the language files could not be loaded (e.g. because a
+  request failed while the CCU was starting) instead of the placeholder
+  `${ccuNotReadyHint}`, in German or English depending on the browser
+  language. If the scripts of the translation could not be loaded at all,
+  the page now still checks whether ReGaHss is ready and redirects to the
+  start page; before, it stayed empty.
+  ([#450](https://github.com/OpenCCU/OpenCCU-Base/pull/450), fixes
+  [OpenCCU/OpenCCU#4373](https://github.com/OpenCCU/OpenCCU/issues/4373),
+  @jens-maus)
 * the script editor of programs and the "Execute script" dialog show
   indent guides: one guide per block of braces that spans several
   lines, in the column of the line that opens the block. The guides run
