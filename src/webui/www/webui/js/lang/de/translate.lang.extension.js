@@ -374,6 +374,7 @@ jQuery.extend(true,langJSON, {
     "transferConfigData" : "Ger%E4te-/Kanaleinstellungen werden an Komponenten %FCbertragen...",
     "setLoggingSuccess" : "Setzen der Logging-Einstellungen erfolgreich!\n\nBitte beachten: Ver%E4nderte Einstellungen des Homematic IP-Dienstes werden erst nach einem Neustart der Zentrale aktiv.",
     "setLoggingFailure" : "Setzen der Logging-Einstellungen fehlgeschlagen:\n",
+    "dialogSettingsCMHintLogSysLogServerInvalid" : "Die Syslog-Server Adresse ist ung%FCltig.\n\nErlaubt sind eine IPv4-Adresse, eine IPv6-Adresse oder ein Hostname, jeweils optional mit Port (z.B. 192.168.1.10, 192.168.1.10:514, [fd00::10]:514 oder syslog.local). Ein leeres Feld schaltet das Senden an einen Syslog-Server ab.",
     "maxEntriesReachedTitle" : "Achtung!",
     "maxEntriesReached_a" : "Die maximale Anzahl von ",
     "maxEntriesReached_b" : " Eintr&auml;gen wurde erreicht.<br/><br/>F&uuml;r Verkn&uuml;pfungen mit gleichen Ger&auml;ten f&uuml;r Sender und Empf&auml;nger wird jeweils ein Speicherplatz ben&ouml;tigt.",

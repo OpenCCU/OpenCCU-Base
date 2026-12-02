@@ -20,6 +20,39 @@ is published.
   ([#444](https://github.com/OpenCCU/OpenCCU-Base/pull/444),
   replaces [#390](https://github.com/OpenCCU/OpenCCU-Base/pull/390),
   @MichaelN0815, @unbox-digital-print)
+* the "Execute script" dialog opens at 65% instead of 80% of the window
+  width and can be resized by the grip in its lower right corner. It stays
+  within the browser window. The lower edge of the input editor is a divider
+  that sets the height of the output; by default the output takes 30% of the
+  height, at most 180px, and when the dialog gets larger, the input gets the
+  additional height. The browser keeps the size set by the grip and the height
+  of the output for the next time the dialog opens. The close button moved
+  left of the grip
+  ([#431](https://github.com/OpenCCU/OpenCCU-Base/pull/431), fixes
+  [#2439](https://github.com/OpenCCU/OpenCCU/issues/2439), @MichaelN0815).
+* the user account configuration dialog adapts to the browser window: it
+  opens at 65% of the window width (at least its former width), 80% of the
+  window height and 10% below the top edge, stays within the window and can
+  be resized by the grip in its lower right corner, with the list of system
+  variables taking the free height. Dragging in the system variable
+  selection opened from it, from "Wert eingeben" or from the OU-LED16 and
+  OUCFM dialogs no longer moves the dialog and selects the row under the
+  mouse, and the dialog keeps its position after the selection
+  ([#428](https://github.com/OpenCCU/OpenCCU-Base/pull/428),
+  [#376](https://github.com/OpenCCU/OpenCCU-Base/pull/376),
+  [#382](https://github.com/OpenCCU/OpenCCU-Base/pull/382),
+  @unbox-digital-print, @MichaelN0815).
+* the syslog server address of the logging settings ("Fehlerprotokoll") is
+  checked before it is saved: only an IPv4 address, an IPv6 address (in
+  brackets if a port follows) or a host name, each optionally with a port,
+  or an empty field are accepted; anything else, e.g. "192.168.1234", is
+  rejected with a hint. Before, any text was written unquoted to
+  `/etc/config/syslog`, which the init scripts read as shell script, so a
+  wrong value broke the remote logging and a value with shell code was run
+  as root at the next start. The log levels are checked as well.
+  ([#448](https://github.com/OpenCCU/OpenCCU-Base/pull/448), fixes
+  [OpenCCU/OpenCCU#907](https://github.com/OpenCCU/OpenCCU/issues/907),
+  @jens-maus)
 * favorites and the system variables of the home page can be sorted by
   dragging: a handle next to the position of each favorite (favorite lists
   and the entries of a favorite list while it is edited) and next to the
