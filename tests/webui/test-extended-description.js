@@ -5,7 +5,10 @@
 // The channel type named by the caller wins, but the channel object is looked
 // up as well: its visibility decides whether a virtual receiver of the
 // HmIP-PS family is reported as unsupported, its mode whether a blind channel
-// is described as blind or shutter (OpenCCU/OpenCCU#4797).
+// is described as blind or shutter (OpenCCU/OpenCCU#4797). The user number of
+// the HmIP-WKP and HmIP-FWI channels follows from the channel number, also
+// when a page describes the same channel several times, as the list of direct
+// links does (OpenCCU/OpenCCU#2375).
 // The function is run in a small stub of the page functions.
 // Run with: node --test tests/webui/test-extended-description.js
 'use strict';
@@ -35,6 +38,25 @@ function describe(descr, channels, metadata) {
   vm.createContext(context);
   vm.runInContext(CODE, context);
   return context.getExtendedDescription(descr);
+}
+
+// Returns a function that calls getExtendedDescription(descr) repeatedly on
+// the same page, as the device list or the list of direct links do. Timers
+// do not run during the calls.
+function page() {
+  const context = {
+    DeviceList: { getChannelByAddress: () => undefined },
+    translateKey: (key) => '{' + key + '}',
+    jQuery: { each: () => {} },
+  };
+  context.window = context;
+  context.setTimeout = () => 0;
+  vm.createContext(context);
+  vm.runInContext(CODE, context);
+  return (deviceType, channelIndex) => context.getExtendedDescription({
+    deviceType, channelType: 'ACCESS_TRANSCEIVER', channelIndex: String(channelIndex),
+    channelAddress: '002A1F2B3C4D5E:' + channelIndex,
+  });
 }
 
 function channel(props) {
@@ -133,4 +155,48 @@ test('the device settings and the channel selection pass the visible flag', () =
     assert.equal(calls.length, 1, file);
     assert.ok(calls[0].includes('\\"isVisible\\" : [expr {($' + array + '(FLAGS) & 1) ? "true" : "false"}]'), file);
   }
+});
+
+// HmIP-WKP: 16 ACCESS_TRANSCEIVER channels, user n locks with channel 2n-1
+// and unlocks with channel 2n (device_wkp.xml of HMIPServer.jar, as in
+// function.fn and multichannelchooser.js)
+function wkp(channelIndex) {
+  const user = Math.floor((channelIndex + 1) / 2);
+  const action = channelIndex % 2 ? '{chType_ACCESS_TRANSCEIVER_LOCk}' : '{chType_ACCESS_TRANSCEIVER_UNLOCk}';
+  return '{lblUser} ' + user + ' ' + action;
+}
+
+// HmIP-FWI: 8 ACCESS_TRANSCEIVER channels, one per user (device_fwi.xml)
+function fwi(channelIndex) {
+  return '{lblUser} ' + channelIndex + ' ';
+}
+
+const ORDERED = Array.from({ length: 16 }, (_, i) => i + 1);
+
+test('HmIP-WKP: the channels of the device list name their user', () => {
+  const describeChannel = page();
+  for (const chn of ORDERED) {
+    assert.equal(describeChannel('HmIP-WKP', chn), wkp(chn), 'channel ' + chn);
+  }
+});
+
+test('HmIP-WKP: the list of direct links names the same user for every link', () => {
+  // several links from "user 1 unlock" (channel 2), and links of other users
+  const describeChannel = page();
+  for (const chn of [2, 2, 2, 1, 4, 2, 16, 3, 2, 15]) {
+    assert.equal(describeChannel('HmIP-WKP', chn), wkp(chn), 'channel ' + chn);
+  }
+});
+
+test('HmIP-FWI: the channels name their user, in any order and repeatedly', () => {
+  const describeChannel = page();
+  for (const chn of [1, 2, 3, 4, 5, 6, 7, 8, 1, 1, 8, 3, 3]) {
+    assert.equal(describeChannel('HmIP-FWI', chn), fwi(chn), 'channel ' + chn);
+  }
+});
+
+test('HmIP-WKP and HmIP-FWI: no counter is left on the page', () => {
+  const start = CODE.indexOf('if (chType == "ACCESS_TRANSCEIVER") {');
+  const block = CODE.slice(start, CODE.indexOf('\n  }\n', start));
+  assert.doesNotMatch(block, /Counter|Timer|setTimeout/);
 });
