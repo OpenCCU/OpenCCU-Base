@@ -46,6 +46,50 @@ is published.
   logs a `ScriptRuntimeError` of ReGaHss (`AddNewElseRule()` in
   `esp/programs.fn` wrote the destination of an undeclared rule).
   ([#397](https://github.com/OpenCCU/OpenCCU-Base/pull/397), @MichaelN0815)
+* the beginning of a script shown in the activity of a program, from which
+  the script editor is opened, shows character references such as `&deg;`
+  as they were written, and `<` or `>` in it are no longer taken as markup
+  of the page.
+  ([#460](https://github.com/OpenCCU/OpenCCU-Base/pull/460), cf.
+  [OpenCCU/OpenCCU#528](https://github.com/OpenCCU/OpenCCU/issues/528),
+  @jens-maus)
+* the device list (Settings > Devices) keeps an expanded tree, and the
+  devices expanded with "+", when it is shown again, e.g. after the
+  settings of a device. Before, all devices were collapsed while the
+  footer still offered "Close tree". The footer now offers "Close tree"
+  whenever all devices shown are expanded, also when they were expanded
+  one by one, and "Open tree" otherwise.
+  ([#457](https://github.com/OpenCCU/OpenCCU-Base/pull/457), fixes
+  [OpenCCU/OpenCCU#673](https://github.com/OpenCCU/OpenCCU/issues/673),
+  @jens-maus)
+* the JSON API has the methods `ValueChange.subscribe`, `ValueChange.poll`,
+  `ValueChange.getValues` and `ValueChange.unsubscribe`, which deliver the
+  changes of system variables (or other objects) to integrations of other
+  systems as soon as they happen (long polling), instead of polling all
+  system variables in intervals. A poll waits up to 60 s for a change and
+  returns all changes since the last poll as JSON, with their time and
+  typed values; a client can only be used by the session which registered
+  it. The methods use the client interface of ReGaHss and are described in
+  `api/ValueChange.md`. Requires ReGaHss R1.00.0388.0278.
+  ([#456](https://github.com/OpenCCU/OpenCCU-Base/pull/456), cf.
+  [OpenCCU/OpenCCU#258](https://github.com/OpenCCU/OpenCCU/issues/258),
+  @jens-maus)
+* the list of direct links sorted by sender or receiver no longer shifts
+  its rows: the merged sender and receiver cells spanned also the hidden
+  internal links of a device (e.g. the keys of an HM-LC-Sw1PBU-FM) but not
+  broken links, so the following receivers were shown outside of their
+  column. Channels with the same name get a block each, and the buttons for
+  adding a sender or receiver depend on the channel of the block.
+  ([#455](https://github.com/OpenCCU/OpenCCU-Base/pull/455), fixes
+  [OpenCCU/OpenCCU#698](https://github.com/OpenCCU/OpenCCU/issues/698),
+  @jens-maus)
+* the script editor of programs shows character references such as
+  `&deg;`, `&amp;` or `&lt;` of a script as they were written. The browser
+  decoded them when the editor opened, so "OK" stored e.g. `°` instead of
+  `&deg;`, and a script containing `</textarea>` was cut off there.
+  ([#454](https://github.com/OpenCCU/OpenCCU-Base/pull/454), fixes
+  [OpenCCU/OpenCCU#528](https://github.com/OpenCCU/OpenCCU/issues/528),
+  @jens-maus)
 * "Ausführen" in the script editor of a program replaces the placeholders
   `$val$`, `$this$` and `$src$` by the values entered below the script, like
   the program does when it executes the script, so that a script using

@@ -110,17 +110,56 @@ if (PLATFORM == "Central") {
    **/
   updateDeviceData: function(device)
   {
+    // An expanded device (or all devices, when the tree is expanded) stays
+    // expanded when the list is built again, e.g. after the settings of a
+    // device (OpenCCU/OpenCCU#673).
+    var expanded = this.isExpanded || (device._expanded === true);
+
     device.groups.each(function(group) {
       if (typeof(group._expanded) == "undefined") { group._expanded = false; }
     });
     
-    // if (typeof(device._expanded) == "undefined") { device._expanded = false; }
     device._expanded = false;
     
     device.channels.each(function(channel) {
       channel._isVisible = true;
       channel.highlightChannel = ( ! userIsNoExpert && (channel.channelType.indexOf("_VIRTUAL_RECEIVER") != -1)) ? true : false;
     });
+
+    if (expanded) { this.expandDeviceData(device); }
+  },
+
+  /**
+   * Klappt ein Gerät in den Daten auf (die Anzeige folgt mit updateView):
+   * seine Kanalgruppen und die Kanäle, die angezeigt werden sollen.
+   **/
+  expandDeviceData: function(device)
+  {
+    device._expanded = true;
+
+    device.channels.each(function(channel) {
+      channel._isVisible = false;
+      if(this.showVirtualChannel(channel)) {
+        channel._isVisible = true;
+       }
+    }, this);
+
+    device.groups.each(function(group) {
+      group._expanded = true;
+    });
+  },
+
+  /**
+   * "Baumstruktur schließen" wird angeboten, wenn alle angezeigten Geräte
+   * aufgeklappt sind, sonst "Baumstruktur öffnen".
+   **/
+  updateTreeFooter: function()
+  {
+    var devices = this.filterDevices(this.devices).filter(function(device) { return !device.inInbox; });
+
+    this.isExpanded = (devices.length > 0) && devices.every(function(device) { return device._expanded === true; });
+    if (this.isExpanded) { setFooter(this.TREE_EXPANDED_FOOTER_HTML); }
+    else                 { setFooter(this.TREE_COLLAPSED_FOOTER_HTML); }
   },
 
   /**
@@ -394,20 +433,7 @@ if (PLATFORM == "Central") {
   {
     this.mode = this.MODE.TREE;
     
-    this.devices.each(function(device) {
-      device._expanded = true;
-   
-      device.channels.each(function(channel) {
-        channel._isVisible = false;
-        if(this.showVirtualChannel(channel)) {
-          channel._isVisible = true;
-         }
-      }, this);
-      
-      device.groups.each(function(group) {
-        group._expanded = true;
-      });
-    }, this);
+    this.devices.each(this.expandDeviceData, this);
     
     this.isExpanded = true;
     this.beginUpdateView();
@@ -453,6 +479,8 @@ if (PLATFORM == "Central") {
         $(this.PREFIX + channel.id + "Thumbnail").show();
       }
     }, this);
+
+    this.updateTreeFooter();
   },
 
 
@@ -478,6 +506,8 @@ if (PLATFORM == "Central") {
           $(this.PREFIX + channel.id + "Thumbnail").hide();
         } catch (e) {}
     }, this);
+
+    this.updateTreeFooter();
   },
   
   expandGroup: function(event, id)
@@ -665,8 +695,7 @@ if (PLATFORM == "Central") {
         roomFilter       : this.RoomFilter,
         devices          : this.filterDevices(this.devices)
       });
-      if (this.isExpanded) { setFooter(this.TREE_EXPANDED_FOOTER_HTML); }
-      else                 { setFooter(this.TREE_COLLAPSED_FOOTER_HTML); }
+      this.updateTreeFooter();
     }
     else
     {

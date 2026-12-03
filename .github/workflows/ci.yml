@@ -251,7 +251,11 @@ jobs:
           tests/webui/test-file-button.js
           tests/webui/test-error-pages.js
           tests/webui/test-multimode-input.js
+          tests/webui/test-edit-script.js
           tests/webui/test-editscript-placeholders.js
+          tests/webui/test-valuechange-api.js
+          tests/webui/test-linkpeerlist.js
+          tests/webui/test-devicelist-tree.js
 
       - name: Check ReGa scripts in bin/
         run: python3 tests/test-hm-scripts.py -v
