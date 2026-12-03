@@ -9,6 +9,13 @@ is published.
 
 ## Unreleased
 
+* the list of direct links names the users of the HmIP-WKP and HmIP-FWI
+  channels correctly, e.g. "User 1 Unlock" for channel 2 of an HmIP-WKP.
+  The user number was counted up with every description shown, so several
+  links of the same channel showed different users.
+  ([#452](https://github.com/OpenCCU/OpenCCU-Base/pull/452), fixes
+  [OpenCCU/OpenCCU#2375](https://github.com/OpenCCU/OpenCCU/issues/2375),
+  @jens-maus)
 * the device parameters of devices with several multi mode input channels
   (e.g. HmIP-FCI6, HmIP-FDC, HmIP-FLC, HmIPW-DRI16/32, HmIP-DRBLI4,
   HmIPW-FIO6) show for every channel only the parameters of its operation
