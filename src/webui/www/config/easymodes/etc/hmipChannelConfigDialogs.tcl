@@ -1164,7 +1164,7 @@ proc getMultiModeInputTransmitter {chn p descr address} {
 
     append html "showHideKeyParams = function(mode, ch) {"
       append html "var elmEventDelay = jQuery(\"\[name='multiModeInputTransceiverEventDelay_\"+ch+\"'\]\"),"
-      append html " elmEventDelayTimeBaseVal = jQuery('\#timeDelay_'+ch+'_$eventDelayPrn').val(),"
+      append html " elmEventDelayTimeBaseVal = jQuery('\#timeDelayA_'+ch+'_$eventDelayPrn').val(),"
       append html " elmEventDelayTimeBase = jQuery('\#timeBase_'+ch+'_$eventDelayPrn'),"
       append html " elmEventDelayTimeFactor = jQuery('\#timeFactor_'+ch+'_[expr $eventDelayPrn + 1]'),"
       append html " elmEventDelaySpace = jQuery('\#space_'+ch+'_[expr $eventDelayPrn + 1]'),"
@@ -1185,19 +1185,26 @@ proc getMultiModeInputTransmitter {chn p descr address} {
         append html "case 1:"
         append html "case 4:"
           append html "elmEventDelay.hide();"
+          append html "elmEventDelayTimeBase.hide();"
+          append html "elmEventDelayTimeFactor.hide();"
+          append html "elmEventDelaySpace.hide();"
           append html "elmKey.show();"
           append html "elmBinary.hide();"
           append html "break;"
 
         append html "case 2:"
           append html "elmEventDelay.hide();"
+          append html "elmEventDelayTimeBase.hide();"
+          append html "elmEventDelayTimeFactor.hide();"
+          append html "elmEventDelaySpace.hide();"
           append html "elmKey.hide();"
           append html "elmBinary.hide();"
           append html "break;"
 
         append html "case 3:"
           append html "elmEventDelay.show();"
-          append html "if (elmEventDelayTimeBaseVal == 12) {"
+          # 13: a custom event delay ("enter value")
+          append html "if (elmEventDelayTimeBaseVal == 13) {"
             append html "elmEventDelayTimeBase.show();"
             append html "elmEventDelayTimeFactor.show();"
             append html "elmEventDelaySpace.show();"
@@ -1229,11 +1236,18 @@ proc getMultiModeInputTransmitter {chn p descr address} {
     # parameters show all channels of the device on one page, so the
     # operation mode has to be taken from the element of this channel, not
     # from the first one on the page (OpenCCU/OpenCCU#2378).
+    # It runs again once setCurrentDelayShortOptionPanelB (after 100 ms) and
+    # the change of the event delay select it triggers (10 ms later) have
+    # shown the rows of a custom event delay, whatever the operation mode.
     if {$operationModePrn > 0} {
-      append html "window.setTimeout(function() {"
-        append html "var elmOperationMode = jQuery('#separate_CHANNEL_${chn}_${operationModePrn}');"
-        append html "if (elmOperationMode.length) {showHideKeyParams(elmOperationMode.val(), '$chn');}"
-      append html "},25);"
+      append html "(function() {"
+        append html "var init = function() {"
+          append html "var elmOperationMode = jQuery('#separate_CHANNEL_${chn}_${operationModePrn}');"
+          append html "if (elmOperationMode.length) {showHideKeyParams(elmOperationMode.val(), '$chn');}"
+        append html "};"
+        append html "window.setTimeout(init, 25);"
+        append html "window.setTimeout(function() {window.setTimeout(init, 20);}, 100);"
+      append html "})();"
     }
 
   append html "</script>"
