@@ -101,3 +101,28 @@ test('a missing rule element does not stop the reload of the parent', () => {
   assert.deepEqual(env.removed, []);
   assert.deepEqual(env.reloaded, ['1009']);
 });
+
+// The AND/OR selection of a condition group with a single condition
+// (esp/rule.inc). Its handler read an undefined rid: the ReferenceError in
+// onComplete kept Prototype from counting the request as ended.
+test('iseSingleCondition.OperatorType reloads the rule it is given', () => {
+  const env = load();
+  env.context.conInfo = () => {};
+  env.context.iseSingleCondition.OperatorType('2001', '2002', 2, '1010');
+  assert.equal(env.requests.length, 1);
+  const { opts } = env.requests[0];
+  assert.match(opts.postBody, /string action = "SetOperatorType";/);
+  assert.match(opts.postBody, /string cid = "2001";/);
+  assert.match(opts.postBody, /string id = "2002";/);
+  assert.match(opts.postBody, /string value = "2";/);
+  opts.onComplete({ responseText: 'true' });
+  assert.deepEqual(env.reloaded, ['1010']);
+});
+
+test('iseSingleCondition.OperatorType without a rule does not throw', () => {
+  const env = load();
+  env.context.conInfo = () => {};
+  env.context.iseSingleCondition.OperatorType('2001', '2002', 2);
+  assert.doesNotThrow(() => env.requests[0].opts.onComplete({ responseText: 'true' }));
+  assert.deepEqual(env.reloaded, []);
+});

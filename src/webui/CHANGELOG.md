@@ -46,6 +46,12 @@ is published.
   logs a `ScriptRuntimeError` of ReGaHss (`AddNewElseRule()` in
   `esp/programs.fn` wrote the destination of an undeclared rule).
   ([#397](https://github.com/OpenCCU/OpenCCU-Base/pull/397), @MichaelN0815)
+* switching AND/OR of a condition group with a single condition in the
+  program editor reloads the rule again: `iseSingleCondition.OperatorType()`
+  read an undefined rule ID, and the error in its response handler kept
+  Prototype from counting the request as ended (`Ajax.activeRequestCount`).
+  ([#397](https://github.com/OpenCCU/OpenCCU-Base/pull/397), @MichaelN0815,
+  @jens-maus)
 * the beginning of a script shown in the activity of a program, from which
   the script editor is opened, shows character references such as `&deg;`
   as they were written, and `<` or `>` in it are no longer taken as markup

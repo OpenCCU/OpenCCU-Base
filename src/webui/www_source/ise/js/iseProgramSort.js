@@ -29,6 +29,8 @@
   // longest wait and poll interval for the open requests of the editor.
   var IDLE_WAIT_MS = 5000;
   var IDLE_POLL_MS = 50;
+  // A request of the WebUI that has not ended after this time no longer holds a sorting back.
+  var OPEN_REQUEST_MAX_MS = 30000;
   // Longest wait for the answer to a sort request. The request is not sent again: ReGa may have done it.
   var REQUEST_TIMEOUT_MS = 30000;
   var scanPending = false;
@@ -743,6 +745,26 @@
     return true;
   };
 
+  // The open requests of the WebUI. Ajax.activeRequestCount is not used for this: it is not counted down
+  // when the onComplete handler of a request throws, and would then report an open request for good.
+  // Here such a request ends with its exception, and a request without any end is given up after a while.
+  var openRequests = [];
+  function requestEnded(request) {
+    openRequests = openRequests.filter(function (entry) { return entry.request !== request; });
+  }
+  function hasOpenRequests() {
+    var now = new Date().getTime();
+    openRequests = openRequests.filter(function (entry) { return now - entry.since < OPEN_REQUEST_MAX_MS; });
+    return openRequests.length > 0;
+  }
+  if (win.Ajax && win.Ajax.Responders) {
+    win.Ajax.Responders.register({
+      onCreate: function (request) { openRequests.push({ request: request, since: new Date().getTime() }); },
+      onComplete: requestEnded,
+      onException: requestEnded
+    });
+  }
+
   // Calls fn when the open requests of the editor are done. Sorting stays locked meanwhile. When they are
   // still open after IDLE_WAIT_MS (e.g. the saving of a field), nothing is sent: onCancel runs and the user
   // is asked to try again. Both are dropped when another program was opened.
@@ -751,7 +773,7 @@
     S.busy = true;
     (function poll() {
       if (generation !== S.generation) { return; }
-      var open = win.Ajax && win.Ajax.activeRequestCount > 0;
+      var open = hasOpenRequests();
       if (open && waited < IDLE_WAIT_MS) { waited += IDLE_POLL_MS; win.setTimeout(poll, IDLE_POLL_MS); return; }
       S.busy = false;
       if (open) {

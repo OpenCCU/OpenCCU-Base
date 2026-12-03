@@ -30,6 +30,7 @@ function load() {
   const alerts = [];
   const dialogs = [];
   const removed = [];
+  const responders = [];
   let pageReloads = 0;
   const elements = {
     prgrulecontent: { children: [] },
@@ -66,7 +67,12 @@ function load() {
     alert: (text) => alerts.push(text),
     reloadPage: () => { pageReloads++; },
     ReGa: { encode: (pb) => pb },
-    Ajax: { Request: function (url, opts) { requests.push({ url, opts }); } },
+    Ajax: {
+      Request: function (url, opts) { requests.push({ url, opts }); },
+      // Prototype counts a request as ended only when its onComplete handler does not throw
+      activeRequestCount: 0,
+      Responders: { register: (responder) => { responders.push(responder); } },
+    },
     ReloadRule: (rid, onReloaded) => reloads.push({ rid: String(rid), onReloaded }),
     setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
     clearTimeout: (id) => { if (timers[id - 1]) { timers[id - 1].fn = null; } },
@@ -78,6 +84,8 @@ function load() {
   return {
     window, sort, state: sort.state, requests, reloads, alerts, dialogs, removed, elements,
     pageReloads: () => pageReloads,
+    // a request of the WebUI starts and ends, as Prototype reports it to its responders
+    webuiRequest: (event, request) => responders.forEach((responder) => responder[event] && responder[event](request)),
     status: () => elements.RuleSortStatus.textContent,
     // runs the pending timers up to the given delay (the scans of the editor)
     runTimers(maxMs = 100) {
@@ -456,6 +464,29 @@ test('"Else..." asks before the conditions of the branch are lost', () => {
   assert.equal(sent(env.requests[1], 'rid'), '14');
 });
 
+test('a request waits until the open requests of the WebUI have ended', () => {
+  const env = opened();
+  const fieldSave = {};
+  env.webuiRequest('onCreate', fieldSave);
+  env.sort.elseIfToElse(11, { selectedIndex: 0 });
+  assert.equal(env.requests.length, 0, 'not sent while the field is saved');
+  env.webuiRequest('onComplete', fieldSave);
+  env.runTimers();
+  assert.equal(sent(env.requests[0], 'action'), 'ElseIfToElse');
+});
+
+test('a request whose handler threw does not hold the sorting back for good', () => {
+  const env = opened();
+  // Prototype does not count such a request down and reports the exception instead
+  env.window.Ajax.activeRequestCount = 1;
+  const broken = {};
+  env.webuiRequest('onCreate', broken);
+  env.webuiRequest('onException', broken);
+  env.sort.elseIfToElse(11, { selectedIndex: 0 });
+  env.runTimers();
+  assert.equal(sent(env.requests[0], 'action'), 'ElseIfToElse');
+});
+
 test('the editor page calls the sorting where it loads, saves and discards the program', () => {
   assert.match(EDITOR_PAGE, /iseProgramSort\.open\(<% Write\(oPrg\.ID\(\)\); %>\);/);
   const body = (name) => {
@@ -482,6 +513,7 @@ test('the rules are rendered with the markup the sorting reads', () => {
     'onclick="isePrograms.AddCondition(\'#oR.ID()#\');"',
     'onclick="AddSingleCondition(\'#oR.ID()#\',\'#oC.ID()#\');"',
     '<span id="sico\'#oSC.ID()#\'">',
+    'onchange="iseSingleCondition.OperatorType(\'#oC.ID()#\',\'#oSC.ID()#\',this.selectedIndex+1,\'#oR.ID()#\');"',
     'onclick="isePrograms.AddSingleDestination(\'#oR.ID()#\',\'#oD.ID()#\');"',
     '<span id="side\'#oSD.ID()#\'">',
     'onclick="isePrograms.AddSubRuleDest(\'#oR.ID()#\');"',
