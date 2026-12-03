@@ -4053,37 +4053,24 @@ getExtendedDescription = function(oChannelDescr)  {
     }
   }
 
+  // The user number follows from the channel number, as the list of direct
+  // links describes the same channel several times and in any order
+  // (OpenCCU/OpenCCU#2375).
   if (chType == "ACCESS_TRANSCEIVER") {
     if (deviceType.toLowerCase() == "hmip-fwi") {
-      tmpfCounter = (typeof tmpfCounter == "undefined") ? 1 : tmpfCounter;
-      result = translateKey("lblUser") + " " + tmpfCounter + " ";
-      tmpfCounter++;
-      if (typeof tmpfTimer == "undefined") {
-        tmpfTimer = window.setTimeout(function () {
-          delete tmpfCounter;
-          delete tmpfTimer;
-        }, 1000);
-      }
+      // channel 1 = user 1, channel 2 = user 2, ...
+      result = translateKey("lblUser") + " " + channelIndex + " ";
     }
 
     if (deviceType.toLowerCase() == "hmip-wkp") {
-      tmpCounter = (typeof tmpCounter == "undefined") ? 1 : tmpCounter;
-      result = translateKey("lblUser") + " " + tmpCounter + " ";
+      // channels 1 (lock) and 2 (unlock) = user 1, channels 3 and 4 = user 2, ...
+      result = translateKey("lblUser") + " " + Math.ceil(channelIndex / 2) + " ";
 
       if (channelIndex % 2 != 0) {
         result += translateKey("chType_ACCESS_TRANSCEIVER_LOCk");
       } else {
         result += translateKey("chType_ACCESS_TRANSCEIVER_UNLOCk");
-        tmpCounter++;
       }
-
-      if (typeof tmpTimer == "undefined") {
-        tmpTimer = window.setTimeout(function () {
-          delete tmpCounter;
-          delete tmpTimer;
-        }, 1000);
-      }
-      //result += (channelIndex % 2 == 0) ? translateKey("chType_ACCESS_TRANSCEIVER_UNLOCk") : translateKey("chType_ACCESS_TRANSCEIVER_LOCk");
     }
   }
 
