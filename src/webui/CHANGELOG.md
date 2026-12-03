@@ -9,6 +9,15 @@ is published.
 
 ## Unreleased
 
+* the device list (Settings > Devices) keeps an expanded tree, and the
+  devices expanded with "+", when it is shown again, e.g. after the
+  settings of a device. Before, all devices were collapsed while the
+  footer still offered "Close tree". The footer now offers "Close tree"
+  whenever all devices shown are expanded, also when they were expanded
+  one by one, and "Open tree" otherwise.
+  ([#457](https://github.com/OpenCCU/OpenCCU-Base/pull/457), fixes
+  [OpenCCU/OpenCCU#673](https://github.com/OpenCCU/OpenCCU/issues/673),
+  @jens-maus)
 * the list of direct links sorted by sender or receiver no longer shifts
   its rows: the merged sender and receiver cells spanned also the hidden
   internal links of a device (e.g. the keys of an HM-LC-Sw1PBU-FM) but not
