@@ -11,6 +11,66 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0278 (2026-12-03)
+
+* add the setting `ProgramWorkerThreads` of `rega.conf`: the number of
+  threads executing the activities of the programs (1 to 16). With the
+  default 1 all activities of all programs are executed one after another
+  by one thread as before, so that an activity which takes long (e.g. a
+  script waiting for `system.Exec()` or for a device, or a device whose
+  interface process answers late) delays the activities of all other
+  programs, also their delayed ones. With more threads the activities of
+  a program are still executed one after another in their order, but an
+  activity taking long only delays the following activities of its own
+  program: the other programs go on setting their devices and system
+  variables meanwhile. The scripts of the programs are still executed one
+  at a time, as they share one script engine (and their variables with
+  `ScriptVariableScope=global`), so a script taking long still delays the
+  scripts of the other programs. Activities of different programs setting
+  the same device or system variable are executed one after another as
+  well, but no longer necessarily in the order they became due if one of
+  the programs is delayed.
+* log a warning when an activity of a program takes 3 seconds or longer
+  (`... took 5012 ms and delayed ...`), naming the program, to find the
+  programs which delay the others.
+* fix requests to an interface process (e.g. setting a device) waiting
+  forever if the process accepted the connection but did not answer (any
+  more), which blocked the calling thread, e.g. the one executing the
+  activities of all programs. They now give up when no (further) data of
+  the answer arrived for 120 seconds; the new setting
+  `XmlRpcClientTimeout` of `rega.conf` changes this time (in seconds, 0:
+  wait without limit as before).
+* improve the long polling of value changes by clients, e.g. integrations
+  of other systems getting the changes of system variables as soon as they
+  happen instead of polling all of them: a client registers with
+  `dom.ClientRegisterPolling()`, subscribes objects with
+  `dom.ClientAddObjectIDs()` and waits for their changes with
+  `dom.ClientPollData()`, which buffers the changes between two polls.
+  - up to 16 instead of 3 clients
+  - the ID of a client is random instead of 1 to 3, so that another script
+    cannot guess it, e.g. to poll or unregister the client
+  - the values are escaped for XML (a string with `<` or `&` made the
+    answer invalid), and each change has its local time (`<ts>`)
+  - an unknown client, e.g. unregistered after not polling for twice the
+    maximum response time or after a restart of ReGaHss, gets the answer
+    `<error>unknown client</error>` (before, an empty answer or one
+    without changes), so that it can register again; a poll waiting while
+    its client is unregistered gets this answer at once
+  - changes lost because the buffer of a client was full are reported by
+    `<lost>n</lost>` with the next poll, so that the client can read all
+    values again
+  - `"sysvars"` subscribes all system variables, also the ones created
+    later, and the IDs can be separated by tabs (e.g. the result of
+    `EnumIDs()`) or spaces besides commas
+  - `ClientPollData()` in the script of a program, alarm or mapping answers
+    at once with `<error>not allowed in programs</error>` instead of
+    blocking the execution of the programs for up to the maximum response
+    time of the client
+  - the values buffered for a removed client are not delivered to the next
+    client of its slot any more, and the registrations and subscriptions
+    are protected against concurrent changes by the event thread
+  (cf. [OpenCCU/OpenCCU#258](https://github.com/OpenCCU/OpenCCU/issues/258))
+
 ## R1.00.0388.0277 (2026-11-30)
 
 * add the condition "any value" of programs (`ConditionType(16)`), met by
