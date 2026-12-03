@@ -297,6 +297,71 @@ test('a failed reload of a rule keeps saving blocked and offers to read again', 
   assert.equal(env.sort.beforeSave(), true);
 });
 
+test('a late failure of an earlier read does not block after a successful retry', () => {
+  const env = opened();
+  env.sort.request(activities(11, 12, 21, 22), [1, 0]);
+  env.answer('OK');
+  const first = env.reloads.splice(0);
+  // the read takes too long, the user reads again
+  env.runTimers(15000);
+  assert.equal(env.status(), 'ruleSortReloadFailed');
+  env.state.retry();
+  // the first read fails late, the retry succeeds
+  first.forEach((reload) => reload.onReloaded({ status: 500 }));
+  env.finishReloads();
+  env.runTimers();
+  assert.equal(env.sort.beforeSave(), true);
+});
+
+test('a sorting still open when the editor page is loaded again keeps saving blocked', () => {
+  // unconfirmed
+  let env = opened(100);
+  env.sort.request(activities(11, 12, 21, 22), [1, 0]);
+  openPage(env, 100);
+  assert.equal(env.sort.beforeSave(), false);
+  assert.equal(env.status(), 'ruleSortSaveBlockedBusy');
+  env.sort.request(activities(11, 12, 21, 22), [1, 0]);
+  assert.equal(env.requests.length, 1, 'no further sorting meanwhile');
+  env.answer('POSTFAIL|unconfirmed', 200, 0);
+  assert.equal(env.state.poisoned, true);
+  assert.equal(env.sort.beforeSave(), false);
+  assert.equal(env.status(), 'ruleSortSaveBlockedUnconfirmed');
+
+  // confirmed: the page may show the old order and is loaded once more
+  env = opened(100);
+  env.sort.request(activities(11, 12, 21, 22), [1, 0]);
+  openPage(env, 100);
+  env.answer('OK', 200, 0);
+  assert.equal(env.pageReloads(), 1);
+  assert.equal(env.state.sortChanged, true);
+  openPage(env, 100);
+  assert.equal(env.sort.beforeSave(), true);
+
+  // refused: nothing changed
+  env = opened(100);
+  env.sort.request(activities(11, 12, 21, 22), [1, 0]);
+  openPage(env, 100);
+  env.answer('ERR|stale', 200, 0);
+  assert.equal(env.pageReloads(), 0);
+  assert.equal(env.sort.beforeSave(), true);
+
+  // no answer at all
+  env = opened(100);
+  env.sort.request(activities(11, 12, 21, 22), [1, 0]);
+  openPage(env, 100);
+  env.runTimers(60000);
+  assert.equal(env.state.poisoned, true);
+
+  // the answer for a discarded copy is dropped
+  env = opened(100);
+  env.sort.request(activities(11, 12, 21, 22), [1, 0]);
+  env.sort.close();
+  openPage(env, 100);
+  env.answer('POSTFAIL|unconfirmed', 200, 0);
+  assert.equal(env.state.poisoned, false);
+  assert.equal(env.sort.beforeSave(), true);
+});
+
 test('moving an entry sends DnDMove with both lists', () => {
   const env = opened();
   env.sort.requestMove(conditions(11, 13, 31, 32), 1, conditions(14, 16, 61), 1);
@@ -332,6 +397,9 @@ test('a new ELSE branch reloads the editor page', () => {
   assert.equal(sent(env.requests[0], 'texpected'), '');
   env.answer('OK|reload');
   assert.equal(env.pageReloads(), 1);
+  // the notice about the unsaved sorting is shown after the reload
+  openPage(env, 100);
+  assert.equal(env.status(), 'ruleSortNotice');
 });
 
 test('an unknown OK answer of DnDMove leaves the copy unconfirmed', () => {
@@ -365,6 +433,8 @@ test('a refused "Else..." puts the selection back', () => {
 
 test('"Else..." asks before the conditions of the branch are lost', () => {
   const env = opened();
+  // (the stub container has no rules to read, so the model stands for them)
+  env.elements.prgrulecontent.children = null;
   env.state.model = { rules: [{ rid: '11', groups: [{}] }, { rid: '14', groups: [{}] }, { rid: '17', groups: [] }], containers: [] };
   const select = { selectedIndex: 0 };
   env.sort.elseIfToElse(11, select);

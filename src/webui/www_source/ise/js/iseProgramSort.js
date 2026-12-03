@@ -72,6 +72,9 @@
     noCondWarn: false,
     result: null,
     reloadFailedFlag: false,
+    reloadAttempt: 0,
+    inflight: 0,
+    epoch: 0,
     model: null
   };
 
@@ -97,8 +100,9 @@
     S.generation++;
     S.copyId = copyId;
     S.copyEnded = false;
-    if (!same) { S.sortChanged = false; S.poisoned = false; }
-    S.busy = false;
+    // A request still open for the same copy keeps saving blocked until its answer is there (lateAnswer()).
+    if (!same) { S.sortChanged = false; S.poisoned = false; S.inflight = 0; S.epoch++; }
+    S.busy = S.inflight > 0;
     S.reloads = null;
     S.awaitingReload = false;
     S.model = null;
@@ -124,6 +128,35 @@
     resetState('');
     S.copyEnded = true;
   };
+
+  // A request changes the editor copy on the CCU. While its answer is open the copy counts as busy, also
+  // when the editor page was loaded again meanwhile: begin() returns the function that takes the answer.
+  // It calls onAnswer(kind, text) when the page is still the one that sent the request, and handles the
+  // answer itself otherwise (lateAnswer()). Answers for a copy that is no longer edited are dropped.
+  function begin(onAnswer) {
+    var generation = S.generation, epoch = S.epoch;
+    S.inflight++;
+    return function (kind, text) {
+      if (epoch !== S.epoch) { return; }
+      S.inflight = Math.max(0, S.inflight - 1);
+      if (generation === S.generation) { onAnswer(kind, text); return; }
+      lateAnswer(kind);
+    };
+  }
+  // The answer of a request that was sent before the editor page was loaded again. The page may show
+  // the copy as it was before the change, so it is loaded once more after a change; an unconfirmed
+  // change blocks saving as usual.
+  function lateAnswer(kind) {
+    if (!S.inflight) { S.busy = false; }
+    if (kind === 'ERR') { setStatus(''); return; }
+    if (kind === 'OK') {
+      S.sortChanged = true;
+      if (typeof win.reloadPage === 'function') { win.reloadPage(); }
+      return;
+    }
+    S.poisoned = true;
+    setStatus('');
+  }
 
   // Reads the program structure rendered by the original editor.
   function readModel(container) {
@@ -289,6 +322,7 @@
     if (!st) { return; }
     // An unconfirmed sorting stays shown until the editing is discarded.
     if (!msg && S.poisoned) { msg = tr('ruleSortPostfailStatus'); bad = true; }
+    if (!msg && S.inflight) { msg = tr('ruleSortSaving'); }
     msg = msg || (S.sortChanged ? sortNotice() : '');
     // The warning about a branch without condition replaces the notice, not an error or progress text.
     if (S.noCondWarn && (!msg || msg === sortNotice())) { msg = tr('ruleSortWarnNoCondition'); bad = true; }
@@ -306,7 +340,7 @@
     }
     if (S.container !== container) { watch(container); }
     ensureToolbar(container);
-    if((S.sortChanged || S.poisoned) && !S.busy && !doc.getElementById('RuleSortStatus').textContent){setStatus('');}
+    if((S.sortChanged || S.poisoned || S.inflight) && (!S.busy || S.inflight) && !doc.getElementById('RuleSortStatus').textContent){setStatus('');}
     var m = S.model = readModel(container);
     var warn = blockingBranch(m);
     if (warn !== S.noCondWarn) {
@@ -326,8 +360,12 @@
 
     var sortableBranches = m.rules.filter(function (r) { return r.conditional; }).length > 1;
     branchList(m).forEach(function (r) {
-      if (!r.el.querySelector(':scope > .RuleSortBranchBar')) { buildBranchBar(r, sortableBranches); }
       var bar=r.el.querySelector(':scope > .RuleSortBranchBar'),tailHeight=0;
+      // A bar built while the branch was the only one has no handle: build it again when that changed.
+      if (bar && r.conditional && (!!bar.querySelector(':scope > .RuleSortHandle')) !== sortableBranches) {
+        bar.parentNode.removeChild(bar); bar = null;
+      }
+      if (!bar) { bar = buildBranchBar(r, sortableBranches); }
       if(r.emptyElse){
         r.emptyElse.classList.add('RuleSortEmptyElse');
         tailHeight=Math.max(0,r.el.getBoundingClientRect().bottom-r.emptyElse.getBoundingClientRect().top);
@@ -393,6 +431,8 @@
   function reloadRules(rids) {
     if(!rids.length){return;}
     var generation = S.generation;
+    // A failed read only counts for the attempt it belongs to, not for a retry started after it.
+    var attempt = ++S.reloadAttempt;
     if (!S.awaitingReload || !S.reloads) { S.reloads = {}; }
     S.busy=true;S.awaitingReload=true;S.reloadFailedFlag=false;
     rids.forEach(function(rid){S.reloads[rid]=(S.reloads[rid]||0)+1;});
@@ -406,7 +446,10 @@
           S.reloads[rid]--;
           if (!S.reloads[rid]) { delete S.reloads[rid]; }
         }
-        if (!t || t.status !== 200) { reloadFailed(); return; }
+        if (!t || t.status !== 200) {
+          if (attempt === S.reloadAttempt) { reloadFailed(); } else { schedule(); }
+          return;
+        }
         schedule();
       });
     });
@@ -450,7 +493,6 @@
   // Lets the CCU apply the new order to the editor copy.
   function request(cont, perm) {
     if (S.busy || S.poisoned || S.saveLocked) { return; }
-    var generation = S.generation;
     var permText = perm.join(',');
     var expected = itemIds(cont);
     var affected, action, vars;
@@ -467,15 +509,14 @@
 
     S.busy = true;
     setStatus(tr('ruleSortSaving'));
-    api(action, vars, function (kind, text) {
-      if (generation !== S.generation) { return; }
+    api(action, vars, begin(function (kind, text) {
       S.busy = false;
       if (kind === 'OK' && cont.type !== 'branches') {
         var previousItems = cont.items;
         cont.items = perm.map(function (index) { return previousItems[index]; });
       }
       finishRequest(kind, text, affected);
-    });
+    }));
   }
   ruleSort.request = request;
 
@@ -505,18 +546,17 @@
   // Lets the CCU move a condition or an activity of cont to position ins of the container target.
   function requestMove(cont, from, target, ins) {
     if (S.busy || S.poisoned || S.saveLocked) { return; }
-    var generation = S.generation;
     var vars = { kind: cont.type, rid: cont.rid, owner: ownerOf(cont), trid: target.rid, towner: ownerOf(target),
       item: cont.items[from].id, pos: String(ins), expected: itemIds(cont), texpected: itemIds(target) };
     var affected = cont.rid === target.rid ? [cont.rid] : [cont.rid, target.rid];
     S.busy = true;
     setStatus(tr('ruleSortSaving'));
-    api('DnDMove', vars, function (kind, text) {
-      if (generation !== S.generation) { return; }
+    api('DnDMove', vars, begin(function (kind, text) {
       S.busy = false;
       var fields = text.split('|');
       if (kind === 'OK' && text === 'OK|reload') {
         // A new ELSE branch was created: reload the program like the editor does after AddSubRuleDest().
+        S.sortChanged = true;
         win.reloadPage();
         return;
       }
@@ -533,7 +573,7 @@
         }
       }
       finishRequest(kind, text, affected);
-    });
+    }));
   }
   ruleSort.requestMove = requestMove;
 
@@ -735,7 +775,7 @@
   // Called by the editor page before it saves the program (OK, Save as new program). Answers false while a
   // sorting is running or unconfirmed: the page then does not save.
   ruleSort.beforeSave = function () {
-    if (S.busy || S.poisoned) {
+    if (S.busy || S.poisoned || S.inflight) {
       setStatus(S.poisoned ? tr('ruleSortSaveBlockedUnconfirmed') : tr('ruleSortSaveBlockedBusy'), true);
       return false;
     }
@@ -765,20 +805,21 @@
       whenIdle(function () {
         S.busy = true;
         setStatus(tr('ruleSortSaving'));
-        api('ElseIfToElse', { rid: String(parentRid) }, function (kind, text) {
-          if (generation !== S.generation) { return; }
+        api('ElseIfToElse', { rid: String(parentRid) }, begin(function (kind, text) {
           S.busy = false;
           // The chain of branches changed: reload the program like the editor does after AddNewElseRule().
           if (kind === 'OK') { S.sortChanged = true; win.reloadPage(); return; }
           back();
           finishRequest(kind, text, []);
-        });
+        }));
       }, back);
     }
+    // The branch is read now: the model of the last scan may be older than the conditions shown.
     var branch = null;
-    if (S.model) {
-      S.model.rules.forEach(function (r, i) {
-        if (i > 0 && S.model.rules[i - 1].rid === String(parentRid)) { branch = r; }
+    var model = (S.container && S.container.children) ? (S.model = readModel(S.container)) : S.model;
+    if (model) {
+      model.rules.forEach(function (r, i) {
+        if (i > 0 && model.rules[i - 1].rid === String(parentRid)) { branch = r; }
       });
     }
     if (branch && branch.groups.length && typeof win.YesNoDialog === 'function') {
