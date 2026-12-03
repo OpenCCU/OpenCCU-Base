@@ -20,6 +20,7 @@ is published.
   `api/ValueChange.md`. Requires ReGaHss R1.00.0388.0278.
   ([#456](https://github.com/OpenCCU/OpenCCU-Base/pull/456), cf.
   [OpenCCU/OpenCCU#258](https://github.com/OpenCCU/OpenCCU/issues/258),
+  @jens-maus)
 * the list of direct links sorted by sender or receiver no longer shifts
   its rows: the merged sender and receiver cells spanned also the hidden
   internal links of a device (e.g. the keys of an HM-LC-Sw1PBU-FM) but not
