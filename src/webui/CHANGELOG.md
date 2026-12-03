@@ -9,6 +9,15 @@ is published.
 
 ## Unreleased
 
+* the device parameters of devices with several multi mode input channels
+  (e.g. HmIP-FCI6, HmIP-FDC, HmIP-FLC, HmIPW-DRI16/32, HmIP-DRBLI4,
+  HmIPW-FIO6) show for every channel only the parameters of its operation
+  mode, e.g. only the messages for open and closed of a contact. Only the
+  first channel was set up when the page opened; the others showed all
+  parameters until their operation mode was changed.
+  ([#451](https://github.com/OpenCCU/OpenCCU-Base/pull/451), fixes
+  [OpenCCU/OpenCCU#2378](https://github.com/OpenCCU/OpenCCU/issues/2378),
+  @jens-maus)
 * the "please wait" page shown while ReGaHss starts or is busy shows its
   hint also if the language files could not be loaded (e.g. because a
   request failed while the CCU was starting) instead of the placeholder

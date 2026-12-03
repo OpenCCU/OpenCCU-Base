@@ -984,6 +984,7 @@ proc getMultiModeInputTransmitter {chn p descr address} {
   set hlpBoxWidth 450
   set hlpBoxHeight 80
   set eventDelayPrn 0
+  set operationModePrn 0
 
   set specialID "[getSpecialID $special_input_id]"
   set CHANNEL $special_input_id
@@ -1011,6 +1012,7 @@ proc getMultiModeInputTransmitter {chn p descr address} {
     set valueListIndex [expr [lsearch $psDescr($param) VALUE_LIST] +1]
     set valueList "[lindex $psDescr($param) $valueListIndex]"
     incr prn
+    set operationModePrn $prn
     append html "<tr>"
       append html "<td>\${stringTableKeyTransceiverChannelOperationMode}</td>"
       array_clear options
@@ -1223,12 +1225,16 @@ proc getMultiModeInputTransmitter {chn p descr address} {
       append html "setMetaChannelMode(mode, address);"
     append html "};"
 
-    append html "window.setTimeout(function() {"
-      append html "var elmOperationMode = jQuery(\"\[name='CHANNEL_OPERATION_MODE'\]\"),"
-      append html "mode = elmOperationMode.val(),"
-      append html "chn = elmOperationMode.prop(\"id\").split(\"_\")\[2\];"
-      append html "showHideKeyParams(mode, chn);"
-    append html "},25);"
+    # Show the parameters of the operation mode of this channel. The device
+    # parameters show all channels of the device on one page, so the
+    # operation mode has to be taken from the element of this channel, not
+    # from the first one on the page (OpenCCU/OpenCCU#2378).
+    if {$operationModePrn > 0} {
+      append html "window.setTimeout(function() {"
+        append html "var elmOperationMode = jQuery('#separate_CHANNEL_${chn}_${operationModePrn}');"
+        append html "if (elmOperationMode.length) {showHideKeyParams(elmOperationMode.val(), '$chn');}"
+      append html "},25);"
+    }
 
   append html "</script>"
 
