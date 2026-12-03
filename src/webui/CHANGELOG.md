@@ -17,7 +17,7 @@ is published.
   `ReGa.runScript` has the optional parameters `val`, `this` and `src` for
   this, and the fields show what they stand for. A value with a quote or a
   backslash does not break the syntax check any more.
-  ([#452](https://github.com/OpenCCU/OpenCCU-Base/pull/452),
+  ([#453](https://github.com/OpenCCU/OpenCCU-Base/pull/453),
   fixes [#764](https://github.com/OpenCCU/OpenCCU/issues/764), @jens-maus)
 * the device parameters of devices with several multi mode input channels
   (e.g. HmIP-FCI6, HmIP-FDC, HmIP-FLC, HmIPW-DRI16/32, HmIP-DRBLI4,
