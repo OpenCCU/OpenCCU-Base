@@ -1010,6 +1010,13 @@ function ::CopyToNewProgram()
       oCopy.Name( sUniqueName );
       Write( oCopy.ProgramUpdate() );
       oCopy.Active(true);
+      ! The editing ends here as with RestoreProgram(): the session must no longer take the program,
+      ! which is a saved one now, for its editor copy (DnDScopeOk()).
+      if( system.GetSessionVar("sessionPRGID").ToString() == oCopy.ID().ToString() )
+      {
+        system.SetSessionVar("sessionPRGID", "");
+        system.SetSessionVar("sessionORIGPRGID", "");
+      }
     }
   }
   return;
@@ -1603,6 +1610,8 @@ function ::DnDSameOp()
     {
       if( sDnDKind == "groups" ) { sDnDOCur = oDnDOEntry.CndOperatorType().ToString(); }
       else { sDnDOCur = oDnDOEntry.OperatorType().ToString(); }
+      ! 0 and 2 both stand for OR, as the editor shows them (rule.inc)
+      if( sDnDOCur == "0" ) { sDnDOCur = "2"; }
       if( sDnDOLast != "" )
       {
         if( sDnDOLast != sDnDOCur ) { bDnDSame = false; }
@@ -1732,12 +1741,18 @@ function ::DnDBranchRecord()
 ! Caller declares: object oWork, boolean bDnDScope.
 function ::DnDScopeOk()
 {
-  bDnDScope = true;
-  if( !oWork.IsTypeOf( OT_PROGRAM ) ) { bDnDScope = false; }
-  if( oWork.ID().ToString() != system.GetSessionVar("sessionPRGID").ToString() ) { bDnDScope = false; }
-  if( oWork.ProgramCopyID() == ID_ERROR )
+  ! A runtime error ends the block it happens in: the answer stays "no" unless all checks were passed.
+  boolean bDnDScopeBad = false;
+  bDnDScope = false;
+  if( oWork )
   {
-    if( oWork.ID().ToString() != system.GetSessionVar("sessionORIGPRGID").ToString() ) { bDnDScope = false; }
+    if( !oWork.IsTypeOf( OT_PROGRAM ) ) { bDnDScopeBad = true; }
+    if( oWork.ID().ToString() != system.GetSessionVar("sessionPRGID").ToString() ) { bDnDScopeBad = true; }
+    if( oWork.ProgramCopyID() == ID_ERROR )
+    {
+      if( oWork.ID().ToString() != system.GetSessionVar("sessionORIGPRGID").ToString() ) { bDnDScopeBad = true; }
+    }
+    if( !bDnDScopeBad ) { bDnDScope = true; }
   }
   return;
 }
@@ -1865,6 +1880,8 @@ function ::DnDReorder()
         if( sOrder != "" ) { sOrder = sOrder # ","; }
         sOrder = sOrder # sDnDItem;
       }
+      ! From here on the list changes: the result is unconfirmed until it was read back.
+      sResult = "POSTFAIL|unconfirmed";
       sDnDOrder = sOrder;
       Call("/esp/programs.fn::DnDApplyOrder()");
       Call("/esp/programs.fn::DnDListIds()");
@@ -2033,6 +2050,8 @@ function ::DnDBranchPermute()
       if( oDnDNth.RuleDestination().BreakOnRestart() ) { sRecB = sRecB # "1"; } else { sRecB = sRecB # "0"; }
       iI = iI + 1;
     }
+    ! From here on the branches change: the result is unconfirmed until it was read back.
+    sResult = "POSTFAIL|unconfirmed";
     ! Branch k receives the entries of old branch perm[k], appended at its end. Entries that belong to
     ! another branch leave branch k when that branch receives them. A branch keeping its entries is skipped.
     iI = 0;
@@ -2321,7 +2340,8 @@ function ::DnDMove()
       }
 
       ! A target that does not exist yet is created as by the editor (AddCondition(), AddSubRuleDest()).
-      ! The checks are done, so a failure here leaves an unconfirmed change.
+      ! The checks are done: from here on the result is unconfirmed until it was read back.
+      sResult = "POSTFAIL|unconfirmed";
       if( bCreate )
       {
         if( sDnDKind == "conds" )
@@ -2579,6 +2599,7 @@ function ::ElseIfToElse()
     ! The last conditional branch now holds the branch: it becomes the ELSE branch.
     if( bCvValid )
     {
+      sResult = "POSTFAIL|unconfirmed";
       oCvLast = dom.GetObject( sCvLastId.ToInteger() );
       if( oCvElse )
       {

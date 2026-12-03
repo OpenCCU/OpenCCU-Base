@@ -115,6 +115,8 @@
     disarmReloadTimer();
     removeRetry();
     watch(null);
+    // A drag in progress belongs to the rules shown before.
+    if (ruleSort.drag && (ruleSort.drag.active || ruleSort.drag.pending)) { ruleSort.drag.cancel(); }
   }
 
   // The editor page was loaded for the editor copy copyId (also after a reload of the page).
@@ -450,6 +452,10 @@
           if (attempt === S.reloadAttempt) { reloadFailed(); } else { schedule(); }
           return;
         }
+        // All reads of this attempt ended well, also when the wait for them had run out meanwhile.
+        if (attempt === S.reloadAttempt && S.reloadFailedFlag && !Object.keys(S.reloads || {}).length) {
+          S.reloadFailedFlag = false;
+        }
         schedule();
       });
     });
@@ -624,6 +630,7 @@
 
   D.move = function (x, y) {
     if (!D.pending && !D.active) { return; }
+    if (!S.model) { D.cancel(); return; }
     if (!D.active) {
       if (Math.abs(x - D.pending.x) + Math.abs(y - D.pending.y) < 6) { return; }   
       D.active = true;
