@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* "Ausführen" in the script editor of a program replaces the placeholders
+  `$val$`, `$this$` and `$src$` by the values entered below the script, like
+  the program does when it executes the script, so that a script using
+  them can be tested (before, only "Fehlerprüfung" used the values and the
+  script was executed with the placeholders). The JSON-RPC method
+  `ReGa.runScript` has the optional parameters `val`, `this` and `src` for
+  this, and the fields show what they stand for. A value with a quote or a
+  backslash does not break the syntax check any more.
+  ([#452](https://github.com/OpenCCU/OpenCCU-Base/pull/452),
+  fixes [#764](https://github.com/OpenCCU/OpenCCU/issues/764), @jens-maus)
 * the device parameters of devices with several multi mode input channels
   (e.g. HmIP-FCI6, HmIP-FDC, HmIP-FLC, HmIPW-DRI16/32, HmIP-DRBLI4,
   HmIPW-FIO6) show for every channel only the parameters of its operation
