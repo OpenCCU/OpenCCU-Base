@@ -20,6 +20,14 @@ is published.
   `api/ValueChange.md`. Requires ReGaHss R1.00.0388.0278.
   ([#456](https://github.com/OpenCCU/OpenCCU-Base/pull/456), cf.
   [OpenCCU/OpenCCU#258](https://github.com/OpenCCU/OpenCCU/issues/258),
+* the list of direct links sorted by sender or receiver no longer shifts
+  its rows: the merged sender and receiver cells spanned also the hidden
+  internal links of a device (e.g. the keys of an HM-LC-Sw1PBU-FM) but not
+  broken links, so the following receivers were shown outside of their
+  column. Channels with the same name get a block each, and the buttons for
+  adding a sender or receiver depend on the channel of the block.
+  ([#455](https://github.com/OpenCCU/OpenCCU-Base/pull/455), fixes
+  [OpenCCU/OpenCCU#698](https://github.com/OpenCCU/OpenCCU/issues/698),
   @jens-maus)
 * the script editor of programs shows character references such as
   `&deg;`, `&amp;` or `&lt;` of a script as they were written. The browser
