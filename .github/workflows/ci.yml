@@ -250,6 +250,7 @@ jobs:
           tests/webui/test-file-button.js
           tests/webui/test-error-pages.js
           tests/webui/test-multimode-input.js
+          tests/webui/test-edit-script.js
 
       - name: Check ReGa scripts in bin/
         run: python3 tests/test-hm-scripts.py -v

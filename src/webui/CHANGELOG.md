@@ -9,6 +9,13 @@ is published.
 
 ## Unreleased
 
+* the script editor of programs shows character references such as
+  `&deg;`, `&amp;` or `&lt;` of a script as they were written. The browser
+  decoded them when the editor opened, so "OK" stored e.g. `°` instead of
+  `&deg;`, and a script containing `</textarea>` was cut off there.
+  ([#454](https://github.com/OpenCCU/OpenCCU-Base/pull/454), fixes
+  [OpenCCU/OpenCCU#528](https://github.com/OpenCCU/OpenCCU/issues/528),
+  @jens-maus)
 * the list of direct links names the users of the HmIP-WKP and HmIP-FWI
   channels correctly, e.g. "User 1 Unlock" for channel 2 of an HmIP-WKP.
   The user number was counted up with every description shown, so several
