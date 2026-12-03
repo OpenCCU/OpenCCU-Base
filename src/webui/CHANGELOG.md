@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* "Ausführen" in the script editor of a program replaces the placeholders
+  `$val$`, `$this$` and `$src$` by the values entered below the script, like
+  the program does when it executes the script, so that a script using
+  them can be tested (before, only "Fehlerprüfung" used the values and the
+  script was executed with the placeholders). The JSON-RPC method
+  `ReGa.runScript` has the optional parameters `val`, `this` and `src` for
+  this, and the fields show what they stand for. A value with a quote or a
+  backslash does not break the syntax check any more.
+  ([#453](https://github.com/OpenCCU/OpenCCU-Base/pull/453),
+  fixes [#764](https://github.com/OpenCCU/OpenCCU/issues/764), @jens-maus)
 * the list of direct links names the users of the HmIP-WKP and HmIP-FWI
   channels correctly, e.g. "User 1 Unlock" for channel 2 of an HmIP-WKP.
   The user number was counted up with every description shown, so several
