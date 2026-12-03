@@ -158,9 +158,12 @@
   {
     if( (iVT == ivtString) || (iVT == "string") )
     {
+      ! the beginning of the script, HTML encoded after shortening it (else the
+      ! browser shows e.g. &deg; as the degree sign and takes < as markup,
+      ! OpenCCU/OpenCCU#528)
       string sScript = iV.Substr(0,60);
       sScript = sScript#"...";
-      Write( ' <b class="CLASS02400" onclick="EditScript('#oSD.ID()#');">'#sScript#'</b> ' );
+      Write( ' <b class="CLASS02400" onclick="EditScript('#oSD.ID()#');">'#sScript.HtmlEncode()#'</b> ' );
     }
     else
     {
