@@ -46,6 +46,48 @@ is published.
   logs a `ScriptRuntimeError` of ReGaHss (`AddNewElseRule()` in
   `esp/programs.fn` wrote the destination of an undeclared rule).
   ([#397](https://github.com/OpenCCU/OpenCCU-Base/pull/397), @MichaelN0815)
+* the device parameters of devices with several multi mode input channels
+  (e.g. HmIP-FCI6, HmIP-FDC, HmIP-FLC, HmIPW-DRI16/32, HmIP-DRBLI4,
+  HmIPW-FIO6) show for every channel only the parameters of its operation
+  mode, e.g. only the messages for open and closed of a contact. Only the
+  first channel was set up when the page opened; the others showed all
+  parameters until their operation mode was changed. The fields for a custom
+  event delay ("Enter value") are now shown only for the operation mode
+  "contact", also after changing the operation mode.
+  ([#451](https://github.com/OpenCCU/OpenCCU-Base/pull/451), fixes
+  [OpenCCU/OpenCCU#2378](https://github.com/OpenCCU/OpenCCU/issues/2378),
+  @jens-maus)
+* the "please wait" page shown while ReGaHss starts or is busy shows its
+  hint also if the language files could not be loaded (e.g. because a
+  request failed while the CCU was starting) instead of the placeholder
+  `${ccuNotReadyHint}`, in German or English depending on the browser
+  language. If the scripts of the translation could not be loaded at all,
+  the page now still checks whether ReGaHss is ready and redirects to the
+  start page; before, it stayed empty.
+  ([#450](https://github.com/OpenCCU/OpenCCU-Base/pull/450), fixes
+  [OpenCCU/OpenCCU#4373](https://github.com/OpenCCU/OpenCCU/issues/4373),
+  @jens-maus)
+* the script editor of programs and the "Execute script" dialog show
+  indent guides: one guide per block of braces that spans several
+  lines, in the column of the line that opens the block. The guides run
+  through blank lines and lines indented further, never through text, and
+  ignore braces in comments and strings. Lines indented outside of a block
+  get no guide. `//` and `/* */` are no longer highlighted as comments, as
+  ReGa scripts only know comments with `!`. Accordingly, Ctrl-/ comments
+  lines with `! ` instead of `// `.
+  ([#444](https://github.com/OpenCCU/OpenCCU-Base/pull/444),
+  replaces [#390](https://github.com/OpenCCU/OpenCCU-Base/pull/390),
+  @MichaelN0815, @unbox-digital-print)
+* the file selection of the add-on, firmware update, certificate and backup
+  dialogs no longer scrolls the whole page away: since its file input was
+  made reachable by keyboard, it was placed relative to the dialog box,
+  outside the scrolling part of the dialog, so with many add-ons it made
+  the page longer and clicking "Choose file..." scrolled the page and showed
+  the blue background behind the dialog. The input is now kept inside the
+  dialog.
+  ([#449](https://github.com/OpenCCU/OpenCCU-Base/pull/449), fixes
+  [OpenCCU/OpenCCU#4755](https://github.com/OpenCCU/OpenCCU/issues/4755),
+  @jens-maus)
 * the "Execute script" dialog opens at 65% instead of 80% of the window
   width and can be resized by the grip in its lower right corner. It stays
   within the browser window. The lower edge of the input editor is a divider

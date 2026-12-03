@@ -1842,7 +1842,11 @@ proc cgi_file_button {name args} {
     cgi_put "const file = document.querySelector('#file'), fileName = document.querySelector('.file-name');"
     cgi_put "file.addEventListener('change', update);"
     cgi_put "</script>"
-    cgi_put "<label class='file-label' for='file'><div class='file-button'>\${lblChooseFile}&hellip;</div></label><p class='file-name'>\${lblNoFileSelected}</p><input type=file id='file' name=\"$name\"[_cgi_list_to_string $args]/>"
+    # The file input is only hidden visually, so that it can still get the
+    # keyboard focus. The positioned wrapper keeps it inside the dialog: else
+    # it is placed relative to the dialog box, outside a scrolling part of the
+    # dialog, makes the page longer and focusing it scrolls the whole page.
+    cgi_put "<span class='file-upload' style='position:relative;display:block'><label class='file-label' for='file'><div class='file-button'>\${lblChooseFile}&hellip;</div></label><p class='file-name'>\${lblNoFileSelected}</p><input type=file id='file' name=\"$name\"[_cgi_list_to_string $args]/></span>"
 }
 
 # establish a per-file limit for uploads
