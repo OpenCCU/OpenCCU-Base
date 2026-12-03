@@ -9,6 +9,13 @@ is published.
 
 ## Unreleased
 
+* the script editor of programs shows character references such as
+  `&deg;`, `&amp;` or `&lt;` of a script as they were written. The browser
+  decoded them when the editor opened, so "OK" stored e.g. `°` instead of
+  `&deg;`, and a script containing `</textarea>` was cut off there.
+  ([#454](https://github.com/OpenCCU/OpenCCU-Base/pull/454), fixes
+  [OpenCCU/OpenCCU#528](https://github.com/OpenCCU/OpenCCU/issues/528),
+  @jens-maus)
 * "Ausführen" in the script editor of a program replaces the placeholders
   `$val$`, `$this$` and `$src$` by the values entered below the script, like
   the program does when it executes the script, so that a script using
