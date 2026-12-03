@@ -9,6 +9,18 @@ is published.
 
 ## Unreleased
 
+* the JSON API has the methods `ValueChange.subscribe`, `ValueChange.poll`,
+  `ValueChange.getValues` and `ValueChange.unsubscribe`, which deliver the
+  changes of system variables (or other objects) to integrations of other
+  systems as soon as they happen (long polling), instead of polling all
+  system variables in intervals. A poll waits up to 60 s for a change and
+  returns all changes since the last poll as JSON, with their time and
+  typed values; a client can only be used by the session which registered
+  it. The methods use the client interface of ReGaHss and are described in
+  `api/ValueChange.md`. Requires ReGaHss R1.00.0388.0278.
+  ([#456](https://github.com/OpenCCU/OpenCCU-Base/pull/456), cf.
+  [OpenCCU/OpenCCU#258](https://github.com/OpenCCU/OpenCCU/issues/258),
+  @jens-maus)
 * the script editor of programs shows character references such as
   `&deg;`, `&amp;` or `&lt;` of a script as they were written. The browser
   decoded them when the editor opened, so "OK" stored e.g. `°` instead of
