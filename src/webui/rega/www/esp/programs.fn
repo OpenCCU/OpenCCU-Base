@@ -978,6 +978,17 @@ function ::RestoreProgram()
         oOrig.ProgramCopyID( ID_ERROR );        
         Write( oOrig.Name() );
       }
+      else
+      {
+        ! A new program is edited in place and is its own editor copy (NewProgram()). With its first
+        ! save the editing ends: the session must no longer take the saved program for an editor copy
+        ! (DnDScopeOk()).
+        if( system.GetSessionVar("sessionPRGID").ToString() == oOrig.ID().ToString() )
+        {
+          system.SetSessionVar("sessionPRGID", "");
+          system.SetSessionVar("sessionORIGPRGID", "");
+        }
+      }
       oOrig.ProgramUpdate();
       oOrig.Active(isActive);
     }
