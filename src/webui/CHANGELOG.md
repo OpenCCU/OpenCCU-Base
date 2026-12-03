@@ -9,6 +9,13 @@ is published.
 
 ## Unreleased
 
+* the beginning of a script shown in the activity of a program, from which
+  the script editor is opened, shows character references such as `&deg;`
+  as they were written, and `<` or `>` in it are no longer taken as markup
+  of the page.
+  ([#460](https://github.com/OpenCCU/OpenCCU-Base/pull/460), cf.
+  [OpenCCU/OpenCCU#528](https://github.com/OpenCCU/OpenCCU/issues/528),
+  @jens-maus)
 * the device list (Settings > Devices) keeps an expanded tree, and the
   devices expanded with "+", when it is shown again, e.g. after the
   settings of a device. Before, all devices were collapsed while the

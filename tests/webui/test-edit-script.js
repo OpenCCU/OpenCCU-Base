@@ -7,7 +7,9 @@
 // saving stored the decoded script (OpenCCU/OpenCCU#528), and a script with
 // "</textarea>" ended the textarea early. The script has to be written with
 // HtmlEncode(), which encodes & < > " ' (and not with
-// HtmlEncodeKeepEntities(), which keeps &deg; as it is).
+// HtmlEncodeKeepEntities(), which keeps &deg; as it is). The same holds for
+// the beginning of the script shown in the activity of a program, from which
+// the editor is opened (src/webui/rega/www/esp/side.inc).
 // Run with: node --test tests/webui/test-edit-script.js
 'use strict';
 
@@ -18,6 +20,7 @@ const test = require('node:test');
 
 const FILE = path.join(__dirname, '..', '..', 'src', 'webui', 'rega', 'www', 'pages', 'msg', 'editScript.htm');
 const SOURCE = fs.readFileSync(FILE, 'latin1');
+const SIDE = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'webui', 'rega', 'www', 'esp', 'side.inc'), 'latin1');
 
 // the content of the script textarea
 function textareaContent() {
@@ -37,4 +40,13 @@ test('nothing else is written into the textarea', () => {
   const content = textareaContent();
   assert.match(content, /^<%[\s\S]*%>$/);
   assert.equal(content.split('<%').length, 2);
+});
+
+test('the beginning of the script in the activity of a program is HTML encoded', () => {
+  const writes = SIDE.split('\n').filter((line) => line.includes('onclick="EditScript(') && line.includes('<b '));
+  assert.equal(writes.length, 1);
+  // (shortened before it is encoded, so that no character reference is cut)
+  assert.match(writes[0], /'#sScript\.HtmlEncode\(\)#'<\/b>/);
+  const block = SIDE.slice(SIDE.lastIndexOf('string sScript', SIDE.indexOf(writes[0])), SIDE.indexOf(writes[0]));
+  assert.match(block, /string sScript = iV\.Substr\(0,60\);/);
 });
