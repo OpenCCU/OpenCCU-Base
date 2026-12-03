@@ -9,6 +9,15 @@ is published.
 
 ## Unreleased
 
+* the device list (Settings > Devices) keeps an expanded tree, and the
+  devices expanded with "+", when it is shown again, e.g. after the
+  settings of a device. Before, all devices were collapsed while the
+  footer still offered "Close tree". The footer now offers "Close tree"
+  whenever all devices shown are expanded, also when they were expanded
+  one by one, and "Open tree" otherwise.
+  ([#457](https://github.com/OpenCCU/OpenCCU-Base/pull/457), fixes
+  [OpenCCU/OpenCCU#673](https://github.com/OpenCCU/OpenCCU/issues/673),
+  @jens-maus)
 * the JSON API has the methods `ValueChange.subscribe`, `ValueChange.poll`,
   `ValueChange.getValues` and `ValueChange.unsubscribe`, which deliver the
   changes of system variables (or other objects) to integrations of other
