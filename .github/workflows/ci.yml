@@ -252,6 +252,7 @@ jobs:
           tests/webui/test-multimode-input.js
           tests/webui/test-edit-script.js
           tests/webui/test-editscript-placeholders.js
+          tests/webui/test-valuechange-api.js
           tests/webui/test-linkpeerlist.js
           tests/webui/test-devicelist-tree.js
 

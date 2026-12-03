@@ -18,6 +18,18 @@ is published.
   ([#457](https://github.com/OpenCCU/OpenCCU-Base/pull/457), fixes
   [OpenCCU/OpenCCU#673](https://github.com/OpenCCU/OpenCCU/issues/673),
   @jens-maus)
+* the JSON API has the methods `ValueChange.subscribe`, `ValueChange.poll`,
+  `ValueChange.getValues` and `ValueChange.unsubscribe`, which deliver the
+  changes of system variables (or other objects) to integrations of other
+  systems as soon as they happen (long polling), instead of polling all
+  system variables in intervals. A poll waits up to 60 s for a change and
+  returns all changes since the last poll as JSON, with their time and
+  typed values; a client can only be used by the session which registered
+  it. The methods use the client interface of ReGaHss and are described in
+  `api/ValueChange.md`. Requires ReGaHss R1.00.0388.0278.
+  ([#456](https://github.com/OpenCCU/OpenCCU-Base/pull/456), cf.
+  [OpenCCU/OpenCCU#258](https://github.com/OpenCCU/OpenCCU/issues/258),
+  @jens-maus)
 * the list of direct links sorted by sender or receiver no longer shifts
   its rows: the merged sender and receiver cells spanned also the hidden
   internal links of a device (e.g. the keys of an HM-LC-Sw1PBU-FM) but not
