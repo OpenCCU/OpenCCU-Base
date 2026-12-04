@@ -11,6 +11,37 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0280 (2026-12-04)
+
+* the time ranges of the time modules from sunrise or sunset can be limited
+  by times of the day: their begin and their end are not before
+  (`tm.CalStartEarliest(seconds)`, `tm.CalEndEarliest(seconds)`) or not
+  after (`tm.CalStartLatest(seconds)`, `tm.CalEndLatest(seconds)`) a time of
+  the day (0 to 86399 seconds, -1: none), e.g. "from 15 minutes before
+  sunrise, but not before 06:30, until sunset, but not after 22:00". The same
+  earliest and latest limit gives a fixed begin or end, e.g. "from sunset
+  until 23:00". `tm.CalEndAtSunrise(true)` lets a time range from sunrise end
+  at sunrise of the same day instead of sunset, e.g. "from 06:00 until 15
+  minutes after sunrise". The limits are times of the day of the sunrise or
+  sunset the time range starts from; the limits of the end of a time range
+  from sunset before 12:00 are on the next morning, the limits of its begin
+  before 12:00 are not used. A latest limit wins over an earliest one after
+  it, with a duration the limits of the end are not used. If the begin is
+  after the end due to the limits, there is no time range on that day, only
+  a point of time at the end. The limits are saved with the time module
+  (`calstartmin`, `calstartmax`, `calendmin`, `calendmax`, `calendsunrise`,
+  ignored by an earlier version).
+  (cf. [OpenCCU/OpenCCU#4828](https://github.com/OpenCCU/OpenCCU/issues/4828))
+* `DPEnumUsagePrograms()` of a system variable or data point and
+  `ChnEnumDPUsagePrograms()` of a channel also list the programs marked as
+  system internal. The WebUI shows the programs using a system variable, a
+  device or a channel with them ("Programme" in the system variables and
+  the device list, rooms and functions), so programs marked as system
+  internal were missing there. The usage counts (`DPUsageCount()`,
+  `ChnDPUsageCount()`) and the usage reported to the interface processes
+  still leave them out.
+  (cf. [OpenCCU/OpenCCU#657](https://github.com/OpenCCU/OpenCCU/issues/657))
+
 ## R1.00.0388.0279 (2026-12-03)
 
 * execute the scripts of different programs at the same time with
