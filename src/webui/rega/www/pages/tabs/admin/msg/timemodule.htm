@@ -241,6 +241,20 @@
     return ($(id) != null) && $(id).checked;
   };
 
+  // weekdays of the serial pattern "weekly": input, key of the short name,
+  // end of the key of the name (timeModuleLblSelSerialPattern...)
+  TM_WEEKDAYS = [["ptwMo", "Mon", "Monday"], ["ptwTu", "Tue", "Tuesday"], ["ptwWe", "Wed", "Wednesday"],
+    ["ptwTh", "Thu", "Thursday"], ["ptwFr", "Fri", "Friday"], ["ptwSa", "Sat", "Saturday"], ["ptwSu", "Sun", "Sunday"]];
+
+  // number of the selected weekdays of the serial pattern "weekly"
+  tmWeekdaysChecked = function() {
+    var iCount = 0;
+    for (var i = 0; i < TM_WEEKDAYS.length; i++) {
+      if (tmIsChecked(TM_WEEKDAYS[i][0])) { iCount++; }
+    }
+    return iCount;
+  };
+
   // enables only the inputs of the selected options
   tmUpdateControls = function() {
     var bRange = tmIsChecked("tmRange");
@@ -288,20 +302,15 @@
     }
     
     if (id == "ptWeekly") {
+      // (the weekdays in one row, preselected as each week on each day)
       s += "<table class='popupTable CLASS05110' border='0' >";
-      s += "<tr>";
-        s += "<td><input id='ptwE' type='radio' name='weeklyPattern' onclick='tmUpdateControls();' /> "+translateKey("timeModuleLblSerialPatternEveryWeek")+" </td>";
-        s += "<td><input id='ptwMo' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternMonday")+"</td>";
-        s += "<td><input id='ptwSa' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternSaturday")+"</td>";
-      s += "</tr>";
-      s += "<tr>";
-        s += "<td><input id='ptwN' type='radio' name='weeklyPattern' onclick='tmUpdateControls();' /> "+translateKey("timeModuleLblSerialPatternEveryXWeeksA")+" <input id='txtptwN' type='text' size='3' /> "+translateKey("timeModuleLblSerialPatternEveryXWeeksB")+"</td>";
-        s += "<td><input id='ptwTu' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternTuesday")+"</td>";
-        s += "<td><input id='ptwSu' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternSunday")+"</td>";
-      s += "</tr>";
-      s += "<tr><td></td><td><input id='ptwWe' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternWednesday")+"</td><td></td></tr>";
-      s += "<tr><td></td><td><input id='ptwTh' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternThursday")+"</td><td></td></tr>";
-      s += "<tr><td></td><td><input id='ptwFr' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternFriday")+"</td><td></td></tr>";
+      s += "<tr><td><input id='ptwE' type='radio' name='weeklyPattern' onclick='tmUpdateControls();' checked='checked' /> "+translateKey("timeModuleLblSerialPatternEveryWeek")+"</td></tr>";
+      s += "<tr><td><input id='ptwN' type='radio' name='weeklyPattern' onclick='tmUpdateControls();' /> "+translateKey("timeModuleLblSerialPatternEveryXWeeksA")+" <input id='txtptwN' type='text' size='3' /> "+translateKey("timeModuleLblSerialPatternEveryXWeeksB")+"</td></tr>";
+      s += "<tr><td style='white-space:nowrap;'>";
+      for (var i = 0; i < TM_WEEKDAYS.length; i++) {
+        s += "<label title='"+translateKey("timeModuleLblSelSerialPattern"+TM_WEEKDAYS[i][2])+"' style='margin-right:10px;'><input id='"+TM_WEEKDAYS[i][0]+"' type='checkbox' checked='checked' />"+translateKey(TM_WEEKDAYS[i][1])+"</label>";
+      }
+      s += "</td></tr>";
       s += "</table>";
     }
     
@@ -511,6 +520,12 @@
         alert(translateKey("timeModuleAlertWeekly"));
         return false;
       }
+    }
+    // (a time module without weekday would be due each day)
+    if( $("ptWeekly").checked && ( tmWeekdaysChecked() == 0 ) )
+    {
+      alert(translateKey("timeModuleAlertWeeklyDays"));
+      return false;
     }
     if( $("ptMonthly").checked )
     {
@@ -1239,13 +1254,16 @@
         else {
           Write("$('ptwE').checked = true;");
         }
-        if ( (iWdays & 1) != 0) { Write("$('ptwMo').checked = true;"); }
-        if ( (iWdays & 2) != 0) { Write("$('ptwTu').checked = true;"); }
-        if ( (iWdays & 4) != 0) { Write("$('ptwWe').checked = true;"); }
-        if ( (iWdays & 8) != 0) { Write("$('ptwTh').checked = true;"); }
-        if ( (iWdays & 16) != 0) { Write("$('ptwFr').checked = true;"); }
-        if ( (iWdays & 32) != 0) { Write("$('ptwSa').checked = true;"); }
-        if ( (iWdays & 64) != 0) { Write("$('ptwSu').checked = true;"); }
+        ! (all weekdays are preselected: a time module without weekday is due each day)
+        if ( (iWdays & 127) != 0) {
+          if ( (iWdays & 1) == 0) { Write("$('ptwMo').checked = false;"); }
+          if ( (iWdays & 2) == 0) { Write("$('ptwTu').checked = false;"); }
+          if ( (iWdays & 4) == 0) { Write("$('ptwWe').checked = false;"); }
+          if ( (iWdays & 8) == 0) { Write("$('ptwTh').checked = false;"); }
+          if ( (iWdays & 16) == 0) { Write("$('ptwFr').checked = false;"); }
+          if ( (iWdays & 32) == 0) { Write("$('ptwSa').checked = false;"); }
+          if ( (iWdays & 64) == 0) { Write("$('ptwSu').checked = false;"); }
+        }
       }
       if (iType == ttCalMonthly) {
         WriteLine("$('ptMonthly').checked = true;");
