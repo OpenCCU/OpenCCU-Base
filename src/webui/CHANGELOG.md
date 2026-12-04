@@ -9,6 +9,15 @@ is published.
 
 ## Unreleased
 
+* the program list keeps the setting "Systeminterne Programme einblenden"
+  after showing the programs of a system variable, a device or a channel
+  ("Programme"). Before, these lists switched it off, so the system
+  internal programs were hidden in the program list again. (The lists
+  themselves show the system internal programs with ReGaHss
+  R1.00.0388.0280 or newer.)
+  ([#462](https://github.com/OpenCCU/OpenCCU-Base/pull/462), cf.
+  [OpenCCU/OpenCCU#657](https://github.com/OpenCCU/OpenCCU/issues/657),
+  @jens-maus)
 * the beginning of a script shown in the activity of a program, from which
   the script editor is opened, shows character references such as `&deg;`
   as they were written, and `<` or `>` in it are no longer taken as markup
