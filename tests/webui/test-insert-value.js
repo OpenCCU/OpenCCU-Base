@@ -131,6 +131,19 @@ test('a percent value that is not in the list is added to it', () => {
   const editor = openDialog({ unit: '100%', value: '0.350000' });
   assert.equal(editor.value, '35');
   assert.deepEqual(editor.options, ['0', '10', '20', '30', '35', '40', '50', '60', '70', '80', '90', '100', '100.5', '101']);
+  // also one above 100 % (if the maximum of the data point allows it)
+  const above = openDialog({ unit: '100%', value: '1.002000' });
+  assert.equal(above.value, '100.2');
+  assert.deepEqual(above.options.slice(-4), ['100', '100.2', '100.5', '101']);
+});
+
+test('an unchanged percent value is saved as it was', () => {
+  // (ReGaHss writes floats with 6 decimals; saving divides the value by 100)
+  for (const stored of ['0.356700', '0.012345', '0.999999', '1.002000']) {
+    const editor = openDialog({ unit: '100%', value: stored });
+    assert.equal((parseFloat(editor.value) / 100).toFixed(6), stored);
+    assert.ok(editor.options.includes(editor.value));
+  }
 });
 
 test('without a value of the activity the minimum of the data point is preset', () => {

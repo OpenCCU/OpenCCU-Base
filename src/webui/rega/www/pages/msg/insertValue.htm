@@ -117,8 +117,9 @@
     var number = parseFloat(oldVal);
     if (isNaN(number)) { number = parseFloat("<% Write( oDP.ValueMin().ToString().JsEncode() ); %>") || 0; }
     // (percent values are stored as 0..1, "last value" as 1.005 and
-    // "no change" as 1.01)
-    oldVal = (valueUnit == "100%") ? Math.round(number * 1000) / 10 : number;
+    // "no change" as 1.01; ReGaHss keeps 6 decimals, which are kept, so
+    // that an unchanged value is saved as it was)
+    oldVal = (valueUnit == "100%") ? Math.round(number * 1000000) / 10000 : number;
   }
 
 convertValue = function(value, unit) {
@@ -238,8 +239,9 @@ channelChooser = function()
       {
         var values = [];
         for (var i = 0; i <= 100; i += 10) { values.push(i); }
-        // (a value set before which is not in the list is kept)
-        if ((oldVal >= 0) && (oldVal <= 100) && (jQuery.inArray(oldVal, values) == -1))
+        // (a value set before which is not in the list is kept, also one
+        // outside 0..100, except "last value" and "no change")
+        if ((oldVal != 100.5) && (oldVal != 101) && (jQuery.inArray(oldVal, values) == -1))
         {
           values.push(oldVal);
           values.sort(function(a, b) { return a - b; });
