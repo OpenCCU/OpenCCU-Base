@@ -40,6 +40,7 @@ node --test tests/webui/test-linkpeerlist.js           # WebUI list of direct li
 node --test tests/webui/test-devicelist-tree.js        # WebUI device list: tree state and its footer button
 node --test tests/webui/test-programlist.js            # WebUI program list: setting to show system internal programs
 node --test tests/webui/test-insert-value.js           # WebUI dialog for the value of a program activity: editor preset with the value
+node --test tests/webui/test-logging-levels.js         # WebUI logging settings: log levels of rfd/hs485d while not running (Tcl)
 python3 tests/test-hm-scripts.py                       # bin/hm_* equal src/webui/rega/bin/hm_*
 python3 tests/test-devicetypes.py                      # device XMLs parse, devdescr images exist
 python3 tests/test-changelog-links.py                  # changelog link check tests
