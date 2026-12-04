@@ -255,6 +255,7 @@ jobs:
           tests/webui/test-valuechange-api.js
           tests/webui/test-linkpeerlist.js
           tests/webui/test-devicelist-tree.js
+          tests/webui/test-programlist.js
 
       - name: Check ReGa scripts in bin/
         run: python3 tests/test-hm-scripts.py -v
