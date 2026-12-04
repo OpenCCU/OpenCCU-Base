@@ -680,6 +680,20 @@
     }
     D.ghost.className = 'RuleSortGhost';
     D.ghost.textContent = cont.label;
+    // A condition group stays in its branch. The condition area of every other IF / ELSE IF branch says
+    // so, also the one of a branch with a single group or without any, which has no groups to sort.
+    if (cont.type === 'groups') {
+      var foreign = S.model.rules.filter(function (rule) { return rule.conditional && rule.condEl && rule.rid !== cont.rid; });
+      for (i = 0; i < foreign.length; i++) {
+        r = foreign[i].condEl.getBoundingClientRect();
+        if (y >= r.top && y <= r.bottom && x >= r.left && x <= r.right) {
+          foreign[i].condEl.classList.add('RuleSortDropInvalid');
+          D.ghost.className = 'RuleSortGhost RuleSortGhostBad';
+          D.ghost.textContent = tr('ruleSortStayGroup');
+          return;
+        }
+      }
+    }
     var sameKind = S.model.containers.filter(function (c) { return c.type === cont.type && c.key !== cont.key; });
     for (i = 0; i < sameKind.length; i++) {
       var span = spanOf(sameKind[i]);
