@@ -201,6 +201,37 @@ test('a time module of an earlier version is loaded with its offsets', () => {
   assert.equal(night.duration, 60);
 });
 
+test('a begin limited to one time is loaded as time only if the time range stays the same', () => {
+  const { context } = load();
+  const module = (m) => ({ sun: 'sunrise', offset: 0, duration: 0, endOffset: 0, startMin: -1, startMax: -1, endMin: -1, endMax: -1, endAtSunrise: false, ...m });
+  const reopened = (m) => ({ ...context.tmRangeToModule(context.tmModuleToRange(m)) });
+  // (from sunrise, only at 07:00 until 06:00 of the same day: no time range, not a
+  // fixed time range of 23 hours)
+  const r = context.tmModuleToRange(module({ offset: 600, startMin: hm(7), startMax: hm(7), endMin: hm(6), endMax: hm(6) }));
+  assert.equal(r.beginType, 'sunrise');
+  assert.equal(r.beginOffset, 10);
+  assert.equal(r.beginLimit, 'between');
+  assert.equal(r.beginLimitA, hm(7));
+  assert.equal(r.beginLimitB, hm(7));
+  assert.equal(r.endType, 'time');
+  assert.equal(r.endTime, hm(6));
+  assert.deepEqual(reopened(module({ offset: 600, startMin: hm(7), startMax: hm(7), endMin: hm(6), endMax: hm(6) })),
+    timeModule({ sot: 'sotAfterSunrise', time: 600, startmin: hm(7), startmax: hm(7), endmin: hm(6), endmax: hm(6) }));
+  // (only at 13:00 until sunrise of the same morning: not until the next morning)
+  assert.deepEqual(reopened(module({ startMin: hm(13), startMax: hm(13), endAtSunrise: true })),
+    timeModule({ sot: 'sotAfterSunrise', startmin: hm(13), startmax: hm(13), endsunrise: true }));
+  // (from sunset: a begin limit before 12:00 is ignored)
+  assert.deepEqual(reopened(module({ sun: 'sunset', startMin: hm(3), startMax: hm(3) })),
+    timeModule({ sot: 'sotAfterSunset', startmin: hm(3), startmax: hm(3) }));
+  // (a time range of times is still shown with times)
+  const day = context.tmModuleToRange(module({ startMin: hm(7), startMax: hm(7), endMin: hm(9), endMax: hm(9) }));
+  assert.equal(day.beginType, 'time');
+  assert.equal(day.endType, 'time');
+  const night = context.tmModuleToRange(module({ sun: 'sunset', startMin: hm(22), startMax: hm(22), endMin: hm(6), endMax: hm(6) }));
+  assert.equal(night.beginType, 'time');
+  assert.equal(night.endType, 'time');
+});
+
 // the times of a time range on a day of the preview as "HH:MM-HH:MM" or "none"
 function times(context, r, day) {
   const sun = SUN[day];
@@ -254,6 +285,19 @@ test('the preview shows the time range as sentence and its times with the reason
   assert.equal(inputs.tmRangeTable.visible, false);
 });
 
+test('the preview shows the day of times on different days of no time range', () => {
+  const { context, inputs } = load();
+  inputs.tmRange.checked = true;
+  // (from 12 hours after sunset 15:54 (03:54 of the next day) until 23:00)
+  context.tmWriteRange(range({ beginType: 'sunset', beginOffset: 720, endType: 'time', endTime: hm(23) }));
+  context.tmUpdateControls();
+  assert.match(inputs.tmPreview.html, /Ende 23:00 liegt nicht nach Beginn 03:54 \(Folgetag\)/);
+  // (times on the same day)
+  context.tmWriteRange(CASES.morning[0]);
+  context.tmUpdateControls();
+  assert.match(inputs.tmPreview.html, /Ende \d\d:\d\d liegt nicht nach Beginn 06:00(?! \()/);
+});
+
 test('the sentence of a time range', () => {
   const { context } = load();
   assert.equal(context.tmRangeSummary(CASES.night[0]), 'Ab Sonnenuntergang, aber nicht vor 18:00 Uhr bis 30 min nach Sonnenaufgang, aber nicht nach 07:00 Uhr.');
@@ -290,6 +334,10 @@ test('invalid inputs of a time range are rejected', () => {
   assert.equal(check({ beginTime: hm(7), endTime: hm(8) }), '');
   assert.equal(check({ beginTime: null, endTime: hm(8) }), 'timeModuleAlertRangeStart');
   assert.equal(check({ beginTime: hm(7), endTime: null }), 'timeModuleAlertRangeEnd');
+  // (equal times would be a point of time, but a duration of 24 hours is a time range)
+  assert.equal(check({ beginTime: hm(7), endTime: hm(7) }), 'timeModuleAlertRangeEqual');
+  assert.equal(check({ beginTime: hm(7), endType: 'duration', duration: 1440 }), '');
+  assert.equal(check({ beginType: 'sunrise', endType: 'time', endTime: hm(7) }), '');
   assert.equal(check({ beginType: 'sunrise', beginOffset: 721, endType: 'sunset' }), 'timeModuleAlertAstroOffset');
   assert.equal(check({ beginType: 'sunrise', beginOffset: NaN, endType: 'sunset' }), 'timeModuleAlertAstroOffset');
   assert.equal(check({ beginType: 'sunrise', endType: 'sunset', endOffset: -721 }), 'timeModuleAlertAstroOffset');

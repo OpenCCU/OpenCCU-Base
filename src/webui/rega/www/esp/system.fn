@@ -1121,7 +1121,7 @@ function ::saveTimeModule()
       tmObj.CalEndEarliest( system.GetVar("tmEndEarliest") );
       tmObj.CalEndLatest( system.GetVar("tmEndLatest") );
       tmObj.CalEndAtSunrise( system.GetVar("tmEndAtSunrise") != 0 );
-      if( (tmObj.CalStartEarliest() == system.GetVar("tmStartEarliest")) && (tmObj.CalStartLatest() == system.GetVar("tmStartLatest")) && (tmObj.CalEndEarliest() == system.GetVar("tmEndEarliest")) && (tmObj.CalEndLatest() == system.GetVar("tmEndLatest")) ) { sCI=sCI#"OK, "; } else { sCI=sCI#"FAILED, "; }
+      if( (tmObj.CalStartEarliest() == system.GetVar("tmStartEarliest")) && (tmObj.CalStartLatest() == system.GetVar("tmStartLatest")) && (tmObj.CalEndEarliest() == system.GetVar("tmEndEarliest")) && (tmObj.CalEndLatest() == system.GetVar("tmEndLatest")) && (tmObj.CalEndAtSunrise() == (system.GetVar("tmEndAtSunrise") != 0)) ) { sCI=sCI#"OK, "; } else { sCI=sCI#"FAILED, "; }
     }
 
     if( system.IsVar("tmRandom") )

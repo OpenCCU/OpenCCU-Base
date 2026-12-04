@@ -94,8 +94,8 @@
               </select>
             </td>
             <td>
-              <span id="tmBeginTimeBox"><input type="text" size="8" maxlength="8" id="rangestart" onkeyup="tmUpdatePreview();" />&nbsp;<input id="btnRangeStart" type="button" value="v" onclick="showHMOverlay(id, 'rangestart');"/></span>
-              <span id="tmBeginOffsetBox">${timeModuleLblShiftedBy}&nbsp;<input type="text" size="4" id="tmBeginOffset" onkeyup="tmUpdatePreview();" />&nbsp;min</span>
+              <span id="tmBeginTimeBox"><input type="text" size="8" maxlength="8" id="rangestart" oninput="tmUpdatePreview();" />&nbsp;<input id="btnRangeStart" type="button" value="v" onclick="showHMOverlay(id, 'rangestart');"/></span>
+              <span id="tmBeginOffsetBox">${timeModuleLblShiftedBy}&nbsp;<input type="text" size="4" id="tmBeginOffset" oninput="tmUpdatePreview();" />&nbsp;min</span>
             </td>
           </tr>
           <tr id="tmBeginLimitRow">
@@ -107,8 +107,8 @@
                 <option value="notAfter">${timeModuleOptNotAfter}</option>
                 <option value="between">${timeModuleOptBetween}</option>
               </select>
-              <span id="tmBeginLimitABox"><input type="text" size="8" maxlength="8" id="tmBeginLimitA" onkeyup="tmUpdatePreview();" />&nbsp;<input id="btnBeginLimitA" type="button" value="v" onclick="showHMOverlay(id, 'tmBeginLimitA');"/></span>
-              <span id="tmBeginLimitBBox">${timeModuleLblAnd}&nbsp;<input type="text" size="8" maxlength="8" id="tmBeginLimitB" onkeyup="tmUpdatePreview();" />&nbsp;<input id="btnBeginLimitB" type="button" value="v" onclick="showHMOverlay(id, 'tmBeginLimitB');"/></span>
+              <span id="tmBeginLimitABox"><input type="text" size="8" maxlength="8" id="tmBeginLimitA" oninput="tmUpdatePreview();" />&nbsp;<input id="btnBeginLimitA" type="button" value="v" onclick="showHMOverlay(id, 'tmBeginLimitA');"/></span>
+              <span id="tmBeginLimitBBox">${timeModuleLblAnd}&nbsp;<input type="text" size="8" maxlength="8" id="tmBeginLimitB" oninput="tmUpdatePreview();" />&nbsp;<input id="btnBeginLimitB" type="button" value="v" onclick="showHMOverlay(id, 'tmBeginLimitB');"/></span>
             </td>
           </tr>
           <tr>
@@ -122,9 +122,9 @@
               </select>
             </td>
             <td>
-              <span id="tmEndTimeBox"><input type="text" size="8" maxlength="8" id="rangeend" onkeyup="tmUpdatePreview();" />&nbsp;<input id="btnRangeEnd" type="button" value="v" onclick="showHMOverlay(id, 'rangeend');"/></span>
-              <span id="tmEndOffsetBox">${timeModuleLblShiftedBy}&nbsp;<input type="text" size="4" id="tmEndOffset" onkeyup="tmUpdatePreview();" />&nbsp;min</span>
-              <span id="tmDurationBox">${timeModuleLblDurationOf}&nbsp;<input type="text" size="4" id="tmDuration" onkeyup="tmUpdatePreview();" />&nbsp;min</span>
+              <span id="tmEndTimeBox"><input type="text" size="8" maxlength="8" id="rangeend" oninput="tmUpdatePreview();" />&nbsp;<input id="btnRangeEnd" type="button" value="v" onclick="showHMOverlay(id, 'rangeend');"/></span>
+              <span id="tmEndOffsetBox">${timeModuleLblShiftedBy}&nbsp;<input type="text" size="4" id="tmEndOffset" oninput="tmUpdatePreview();" />&nbsp;min</span>
+              <span id="tmDurationBox">${timeModuleLblDurationOf}&nbsp;<input type="text" size="4" id="tmDuration" oninput="tmUpdatePreview();" />&nbsp;min</span>
             </td>
           </tr>
           <tr id="tmEndLimitRow">
@@ -136,8 +136,8 @@
                 <option value="notAfter">${timeModuleOptNotAfter}</option>
                 <option value="between">${timeModuleOptBetween}</option>
               </select>
-              <span id="tmEndLimitABox"><input type="text" size="8" maxlength="8" id="tmEndLimitA" onkeyup="tmUpdatePreview();" />&nbsp;<input id="btnEndLimitA" type="button" value="v" onclick="showHMOverlay(id, 'tmEndLimitA');"/></span>
-              <span id="tmEndLimitBBox">${timeModuleLblAnd}&nbsp;<input type="text" size="8" maxlength="8" id="tmEndLimitB" onkeyup="tmUpdatePreview();" />&nbsp;<input id="btnEndLimitB" type="button" value="v" onclick="showHMOverlay(id, 'tmEndLimitB');"/></span>
+              <span id="tmEndLimitABox"><input type="text" size="8" maxlength="8" id="tmEndLimitA" oninput="tmUpdatePreview();" />&nbsp;<input id="btnEndLimitA" type="button" value="v" onclick="showHMOverlay(id, 'tmEndLimitA');"/></span>
+              <span id="tmEndLimitBBox">${timeModuleLblAnd}&nbsp;<input type="text" size="8" maxlength="8" id="tmEndLimitB" oninput="tmUpdatePreview();" />&nbsp;<input id="btnEndLimitB" type="button" value="v" onclick="showHMOverlay(id, 'tmEndLimitB');"/></span>
             </td>
           </tr>
         </table>
@@ -430,13 +430,19 @@
     var r = {beginType: m.sun, beginTime: null, beginOffset: Math.round(m.offset / 60), beginLimit: "none", beginLimitA: null, beginLimitB: null,
       endType: (m.sun == "sunrise" && !m.endAtSunrise) ? "sunset" : "sunrise", endTime: null, endOffset: Math.round(m.endOffset / 60), duration: 0,
       endLimit: "none", endLimitA: null, endLimitB: null};
-    if (m.startMin >= 0 && m.startMin == m.startMax) {
+    var sKind = (m.sun == "sunrise") ? "day" : "night";
+    var beginLimits = function() {
+      var limit = tmLimitFromValues(m.startMin, m.startMax);
+      r.beginLimit = limit.limit; r.beginLimitA = limit.a; r.beginLimitB = limit.b;
+    };
+    // (a begin limited to one time is this time, but the begin limits of a time range
+    // from sunset before 12:00 are ignored)
+    if (m.startMin >= 0 && m.startMin == m.startMax && (sKind == "day" || m.startMin >= TM_NOON)) {
       r.beginType = "time";
       r.beginTime = m.startMin;
       r.beginOffset = 0;
     } else {
-      var limit = tmLimitFromValues(m.startMin, m.startMax);
-      r.beginLimit = limit.limit; r.beginLimitA = limit.a; r.beginLimitB = limit.b;
+      beginLimits();
     }
     if (m.duration > 0) {
       r.endType = "duration";
@@ -449,6 +455,23 @@
     } else {
       var limitEnd = tmLimitFromValues(m.endMin, m.endMax);
       r.endLimit = limitEnd.limit; r.endLimitA = limitEnd.a; r.endLimitB = limitEnd.b;
+    }
+    // (the begin stays from sunrise or sunset with its limits if a time as begin would
+    // change the time range, e.g. a time range ending before its begin as a fixed time
+    // range ending on the next day)
+    if (r.beginType == "time") {
+      var sNewKind = tmRangeKind(r);
+      var bSame = (sNewKind == sKind);
+      if (sNewKind == "fixed") {
+        var iEnd = (sKind == "night" && r.endTime < TM_NOON) ? r.endTime + TM_SECONDS_PER_DAY : r.endTime;
+        bSame = (r.endType == "duration") || (iEnd > r.beginTime);
+      }
+      if (!bSame) {
+        r.beginType = m.sun;
+        r.beginTime = null;
+        r.beginOffset = Math.round(m.offset / 60);
+        beginLimits();
+      }
     }
     return r;
   };
@@ -501,6 +524,8 @@
     }
     if (r.endType == "time") {
       if (r.endTime === null) { return "timeModuleAlertRangeEnd"; }
+      // (a time range of equal times would be a point of time)
+      if (r.beginType == "time" && r.endTime == r.beginTime) { return "timeModuleAlertRangeEqual"; }
     } else if (r.endType == "duration") {
       if (isNaN(r.duration) || r.duration < 1 || r.duration > 1440) { return "timeModuleAlertDuration"; }
     } else {
@@ -595,7 +620,12 @@
       h += "<tr><td>" + tmText(arDays[i][0], d.date) + ":</td><td><b>";
       if (t.none) {
         h += translateKey("timeModulePreviewNone") + "</b></td></tr>";
-        t.why.push(tmText("timeModulePreviewNoneWhy", tmFormatSeconds(t.end), tmFormatSeconds(t.begin)));
+        // (with the day of the times on different days)
+        var dayTime = function(i) {
+          return (Math.floor(t.begin / TM_SECONDS_PER_DAY) == Math.floor(t.end / TM_SECONDS_PER_DAY) || i < TM_SECONDS_PER_DAY)
+            ? tmFormatSeconds(i) : tmText("timeModulePreviewNextDay", tmFormatSeconds(i));
+        };
+        t.why.push(tmText("timeModulePreviewNoneWhy", dayTime(t.end), dayTime(t.begin)));
       } else {
         h += tmText("timeModulePreviewRange", tmFormatSeconds(t.begin), tmFormatSeconds(t.end)) + "</b></td></tr>";
       }
