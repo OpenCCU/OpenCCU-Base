@@ -22,6 +22,7 @@ is published.
   ReGaHss R1.00.0388.0280 or newer.
   ([#468](https://github.com/OpenCCU/OpenCCU-Base/pull/468), cf.
   [OpenCCU/OpenCCU#4828](https://github.com/OpenCCU/OpenCCU/issues/4828),
+  @jens-maus)
 * "Status und Bedienung > Programme" lists the programs set "sichtbar"
   (visible), and shows those not set "bedienbar" (operable) with their
   state only, without the buttons to start them, as the favorites do.
