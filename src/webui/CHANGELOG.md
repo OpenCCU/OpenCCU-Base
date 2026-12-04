@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* the logging settings ("Fehlerprotokoll" in "Zentralenwartung") show the
+  level stored for "Homematic Funk" and "Homematic Wired" while their
+  service does not run, e.g. without a radio module or a wired gateway
+  (else "Nur Fehler"). Before, they showed "Alles loggen", so the level
+  chosen seemed not to be taken, and saving the settings again stored
+  "Alles loggen", also for "Homematic Wired", whose selection is disabled
+  without a wired gateway.
+  ([#466](https://github.com/OpenCCU/OpenCCU-Base/pull/466), fixes
+  [OpenCCU/OpenCCU#1133](https://github.com/OpenCCU/OpenCCU/issues/1133),
+  @jens-maus)
 * the dialog for the value of an activity of a program shows the value set
   before: a number (e.g. the on time of a switch in seconds) in a text
   field with its unit, a percent value (e.g. the level of a dimmer or a
