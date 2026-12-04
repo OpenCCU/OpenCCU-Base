@@ -961,6 +961,50 @@ function ::DeleteProgram()
   return;
 }
 
+! The time of the last save of a program in the program editor is kept as
+! the Unix time in the metadata "webuiLastSaved" of the program, so it is
+! part of the ReGa database and its backups. Only these two functions use
+! the metadata key.
+
+! [oPrgSavedID]: ID of the program that was saved
+function ::MarkProgramSaved()
+{
+  object oPrgSaved = dom.GetObject( system.GetVar("oPrgSavedID") );
+  if( oPrgSaved )
+  {
+    string sPrgSavedTime = system.Date("%s");
+    if( oPrgSaved.MetaData("webuiLastSaved") == null )
+    {
+      oPrgSaved.AddMetaData("webuiLastSaved", sPrgSavedTime);
+    }
+    else
+    {
+      oPrgSaved.MetaData("webuiLastSaved", sPrgSavedTime);
+    }
+  }
+  return;
+}
+
+! [oPrgID]: ID of the program; writes its last save time or "-"
+function ::WriteProgramSavedTime()
+{
+  string sPrgSavedTime = "-";
+  object oPrgSaved = dom.GetObject( system.GetVar("oPrgID") );
+  if( oPrgSaved )
+  {
+    if( oPrgSaved.MetaData("webuiLastSaved") != null )
+    {
+      integer iPrgSavedTime = oPrgSaved.MetaData("webuiLastSaved").ToInteger();
+      if( iPrgSavedTime > 0 )
+      {
+        sPrgSavedTime = iPrgSavedTime.ToTime().Format("%d.%m.%Y %H:%M:%S");
+      }
+    }
+  }
+  Write( sPrgSavedTime );
+  return;
+}
+
 function ::RestoreProgram()
 {
   if( system.IsVar("orig") && system.IsVar("copy") )
@@ -980,6 +1024,8 @@ function ::RestoreProgram()
       }
       oOrig.ProgramUpdate();
       oOrig.Active(isActive);
+      object oPrgSavedID = oOrig.ID();
+      Call( "/esp/programs.fn::MarkProgramSaved()" );
     }
   }
   return;
@@ -999,6 +1045,8 @@ function ::CopyToNewProgram()
       oCopy.Name( sUniqueName );
       Write( oCopy.ProgramUpdate() );
       oCopy.Active(true);
+      object oPrgSavedID = oCopy.ID();
+      Call( "/esp/programs.fn::MarkProgramSaved()" );
     }
   }
   return;
