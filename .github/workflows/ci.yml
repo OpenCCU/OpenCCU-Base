@@ -254,6 +254,7 @@ jobs:
           tests/webui/test-editscript-placeholders.js
           tests/webui/test-valuechange-api.js
           tests/webui/test-timemodule-weekly.js
+          tests/webui/test-timemodule-range.js
           tests/webui/test-linkpeerlist.js
           tests/webui/test-devicelist-tree.js
           tests/webui/test-programlist.js
