@@ -1041,6 +1041,7 @@ jQuery.extend(true,langJSON, {
     "timeModuleAlertPeriodic" : "Geben Sie eine g%FCltige Zahl ein: Serienmuster Zeitintervall",
     "timeModuleAlertDaily" : "Geben Sie eine g%FCltige Zahl ein: Serienmuster T%E4glich",
     "timeModuleAlertWeekly" : "Geben Sie eine g%FCltige Zahl ein: Serienmuster W%F6chentlich",
+    "timeModuleAlertWeeklyDays" : "W%E4hlen Sie mindestens einen Wochentag aus: Serienmuster W%F6chentlich",
     "timeModuleAlertMonthly" : "Geben Sie eine g%FCltige Zahl ein: Serienmuster Monatlich",
     "timeModuleAlertYearly" : "Geben Sie eine g%FCltige Zahl ein: Serienmuster J%E4hrlich",
     "timeModuleAlertBegin" : "Geben Sie eine g%FCltiges Datum ein: G%FCltigkeitsdauer Beginn",

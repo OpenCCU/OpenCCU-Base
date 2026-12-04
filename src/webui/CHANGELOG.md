@@ -9,6 +9,14 @@ is published.
 
 ## Unreleased
 
+* the serial pattern "Wöchentlich" of the time module shows the weekdays in
+  one row (Mo to So, as the week programs of HmIP devices) and is
+  preselected as "Jede Woche am" on each day. A weekly time module is only
+  saved with at least one weekday: one without weekday is due each day,
+  which its dialog showed with no weekday selected and now shows with all.
+  ([#464](https://github.com/OpenCCU/OpenCCU-Base/pull/464), cf.
+  [OpenCCU/OpenCCU#4828](https://github.com/OpenCCU/OpenCCU/issues/4828),
+  @jens-maus)
 * the program list keeps the setting "Systeminterne Programme einblenden"
   after showing the programs of a system variable, a device or a channel
   ("Programme"). Before, these lists switched it off, so the system
