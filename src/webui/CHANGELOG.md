@@ -9,6 +9,18 @@ is published.
 
 ## Unreleased
 
+* the dialog for the value of an activity of a program shows the value set
+  before: a number (e.g. the on time of a switch in seconds) in a text
+  field with its unit, a percent value (e.g. the level of a dimmer or a
+  blind) in the list of 0 to 100 %, "Letzter Wert" and "Keine Änderung",
+  to which a value not in it is added, and a text in a text area. Before,
+  every number was shown in the list of percent values with 0 selected,
+  after choosing the value again in a text field with the minimum of the
+  data point, so confirming the dialog set the value to 0. The dialog no
+  longer fails for a text containing quotes or `</script>`.
+  ([#465](https://github.com/OpenCCU/OpenCCU-Base/pull/465), fixes
+  [OpenCCU/OpenCCU#2287](https://github.com/OpenCCU/OpenCCU/issues/2287),
+  @jens-maus)
 * the serial pattern "Wöchentlich" of the time module shows the weekdays in
   one row (Mo to So, as the week programs of HmIP devices) and is
   preselected as "Jede Woche am" on each day. A weekly time module is only
