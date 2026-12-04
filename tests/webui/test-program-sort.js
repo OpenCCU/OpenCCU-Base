@@ -197,6 +197,18 @@ test('sorting branches sends DnDReorderBranches and reloads the moved branches o
   assert.deepEqual(env.reloads.map((reload) => reload.rid), ['1', '2']);
 });
 
+test('a branch sorting refused as outdated reads all shown branches again', () => {
+  const env = opened();
+  // only the first two branches would move; the third one may be the one that differs
+  env.sort.request({ type: 'branches', key: 'branches', rids: ['1', '2', '3'], items: items(1, 2, 3) }, [1, 0, 2]);
+  env.answer('ERR|stale');
+  assert.deepEqual(env.reloads.map((reload) => reload.rid), ['1', '2', '3']);
+  env.finishReloads();
+  env.runTimers();
+  assert.equal(env.state.poisoned, false);
+  assert.equal(env.sort.beforeSave(), true);
+});
+
 test('a refused sorting (ERR) changes nothing and does not block saving', () => {
   const env = opened();
   env.sort.request(activities(11, 12, 21, 22), [1, 0]);

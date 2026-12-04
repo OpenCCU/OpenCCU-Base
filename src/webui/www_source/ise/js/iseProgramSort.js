@@ -526,7 +526,10 @@
         var previousItems = cont.items;
         cont.items = perm.map(function (index) { return previousItems[index]; });
       }
-      finishRequest(kind, text, affected);
+      // The CCU refuses a branch sorting when any shown branch differs from what it holds, also one
+      // that keeps its place: all shown branches are read again then.
+      var stale = cont.type === 'branches' && kind === 'ERR' && text === 'ERR|stale';
+      finishRequest(kind, text, stale ? cont.rids : affected);
     }));
   }
   ruleSort.request = request;
