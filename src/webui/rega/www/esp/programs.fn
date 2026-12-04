@@ -1735,6 +1735,27 @@ function ::DnDBranchRecord()
   return;
 }
 
+! Appends the contents of rule number iDnDIdx (0-based) of the chain starting at oDnDChainStart to
+! sDnDSnap, in the form the browser sends what it shows (branchSnapshot() in iseProgramSort.js): "g",
+! the IDs of its condition groups, "a", the IDs of its activities, "b". The rules keep their IDs when
+! their contents move, so only this tells whether the browser shows the branches the CCU holds.
+! Caller declares: object oDnDChainStart, integer iDnDIdx, object oDnDNth, string sDnDSnap,
+! string sDnDEnumIn, string sDnDEnumOut.
+function ::DnDBranchSnapshot()
+{
+  Call("/esp/programs.fn::DnDNthRule()");
+  if( oDnDNth )
+  {
+    sDnDEnumIn = oDnDNth.RuleConditions().EnumIDs();
+    Call("/esp/programs.fn::DnDEnumToCsv()");
+    sDnDSnap = sDnDSnap # "g" # sDnDEnumOut;
+    sDnDEnumIn = oDnDNth.RuleDestination().DestSingleDestinations().EnumIDs();
+    Call("/esp/programs.fn::DnDEnumToCsv()");
+    sDnDSnap = sDnDSnap # "a" # sDnDEnumOut # "b";
+  }
+  return;
+}
+
 ! Answers in bDnDScope whether oWork is the program the editor of this session works on: the editor
 ! copy of a saved program, or a new program that is not saved yet. A new program is edited in place,
 ! so the session knows it as original and as copy at once and it has no editor copy.
@@ -1895,17 +1916,21 @@ function ::DnDReorder()
 }
 
 ! Reorders whole IF / ELSE IF branches. rids lists the IDs of all conditional branches in their current
-! order, perm the old positions in the new order (DnDBranchPermute()).
+! order, perm the old positions in the new order (DnDBranchPermute()), shown the contents of these
+! branches as the browser shows them (DnDBranchSnapshot()); the call is refused when the CCU holds
+! other contents.
 ! Answers "OK" or "ERR|code" (nothing changed) or "POSTFAIL|code" (the result could not be
 ! confirmed, the editor copy must be discarded).
 function ::DnDReorderBranches()
 {
   object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
   string sResult = "ERR|invalid";
-  if( (oUser.UserLevel() == iulAdmin) && (system.IsVar("rids")) && (system.IsVar("perm")) )
+  if( (oUser.UserLevel() == iulAdmin) && (system.IsVar("rids")) && (system.IsVar("perm")) && (system.IsVar("shown")) )
   {
     string sRids = system.GetVar("rids");
     string sPerm = system.GetVar("perm");
+    string sShown = system.GetVar("shown");
+    boolean bCheckShown = true;
     Call("/esp/programs.fn::DnDBranchPermute()");
   }
   Write( sResult );
@@ -1918,7 +1943,9 @@ function ::DnDReorderBranches()
 ! stays where it is. Every branch is compared with the branch it stands for before the sorting
 ! (DnDBranchRecord()).
 ! Sets sResult to "OK", "ERR|code" (nothing changed) or "POSTFAIL|code".
-! Caller declares: string sRids, string sPerm, string sResult. All other names are declared here; a
+! With bCheckShown the contents of the branches must equal sShown (DnDBranchSnapshot()), otherwise the
+! call is refused with "ERR|stale".
+! Caller declares: string sRids, string sPerm, string sShown, boolean bCheckShown, string sResult. All other names are declared here; a
 ! caller that uses one of them (ElseIfToElse(): oWork, bDnDScope) must not rely on its value afterwards.
 ! Note for changes: only the condition groups and activities move. Properties of the rule or of its
 ! destination stay at the position in the chain, so each of them must be carried over explicitly, as
@@ -1939,6 +1966,7 @@ function ::DnDBranchPermute()
   object oDnDChainStart;
   object oDnDNth;
   string sDnDRec = "";
+  string sDnDSnap = "";
   object oDnDLRule;
   string sDnDLG = "";
   string sDnDLA = "";
@@ -2012,6 +2040,23 @@ function ::DnDBranchPermute()
       if( oDnDNth.ElseIfFlag() ) { bValid = false; }
     }
     if( !bValid ) { sResult = "ERR|stale"; }
+  }
+  ! The browser must show the contents the branches hold.
+  if( bValid )
+  {
+    if( bCheckShown )
+    {
+      sDnDSnap = "";
+      oDnDChainStart = oWork.Rule();
+      iI = 0;
+      while( iI < iN )
+      {
+        iDnDIdx = iI;
+        Call("/esp/programs.fn::DnDBranchSnapshot()");
+        iI = iI + 1;
+      }
+      if( sDnDSnap != sShown ) { bValid = false; sResult = "ERR|stale"; }
+    }
   }
 
   if( bValid )
@@ -2458,6 +2503,8 @@ function ::DnDMove()
 }
 
 ! Turns the ELSE IF branch behind the rule rid into the ELSE branch (selection "Else..." in the editor).
+! shown holds the contents of that branch as the browser shows them (DnDBranchSnapshot()): the call is
+! refused with "ERR|stale" when the CCU holds another branch there, e.g. after a sorting in a second view.
 ! Unlike DeleteSubRule() the following branches are kept: the branch first moves behind the last ELSE IF
 ! branch (DnDBranchPermute()), then it takes over the activities of the former ELSE branch at its end,
 ! loses its conditions and becomes the ELSE branch, with its restart flag. An ELSE branch without
@@ -2468,9 +2515,18 @@ function ::ElseIfToElse()
 {
   object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
   string sResult = "ERR|invalid";
-  if( (oUser.UserLevel() == iulAdmin) && (system.IsVar("rid")) )
+  if( (oUser.UserLevel() == iulAdmin) && (system.IsVar("rid")) && (system.IsVar("shown")) )
   {
     string sCvRid = system.GetVar("rid");
+    string sCvShown = system.GetVar("shown");
+    string sShown = "";
+    boolean bCheckShown = false;
+    object oDnDChainStart;
+    object oDnDNth;
+    integer iDnDIdx = 0;
+    string sDnDSnap = "";
+    string sDnDEnumIn = "";
+    string sDnDEnumOut = "";
     string sRids = "";
     string sPerm = "";
     object oWork;
@@ -2519,6 +2575,15 @@ function ::ElseIfToElse()
     {
       Call("/esp/programs.fn::DnDScopeOk()");
       if( !bDnDScope ) { bCvValid = false; sResult = "ERR|scope"; }
+    }
+    ! The browser must show the branch that is converted.
+    if( bCvValid )
+    {
+      sDnDSnap = "";
+      oDnDChainStart = oCvRule;
+      iDnDIdx = 0;
+      Call("/esp/programs.fn::DnDBranchSnapshot()");
+      if( sDnDSnap != sCvShown ) { bCvValid = false; sResult = "ERR|stale"; }
     }
 
     ! The conditional branches of the chain, the position of the branch and the ELSE branch behind them.

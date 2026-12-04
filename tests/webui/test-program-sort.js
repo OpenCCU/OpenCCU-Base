@@ -182,10 +182,17 @@ test('sorting conditions and condition groups names their list owner', () => {
 
 test('sorting branches sends DnDReorderBranches and reloads the moved branches only', () => {
   const env = opened();
+  env.state.model = { rules: [
+    { rid: '1', groups: [{ cid: '11' }, { cid: '12' }], acts: [{ id: '15' }] },
+    { rid: '2', groups: [{ cid: '21' }], acts: [{ id: '25' }, { id: '26' }] },
+    { rid: '3', groups: [], acts: [] },
+    { rid: '4', groups: [], acts: [{ id: '45' }] }], containers: [] };
   env.sort.request({ type: 'branches', key: 'branches', rids: ['1', '2', '3'], items: items(1, 2, 3) }, [1, 0, 2]);
   assert.equal(sent(env.requests[0], 'action'), 'DnDReorderBranches');
   assert.equal(sent(env.requests[0], 'rids'), '1,2,3');
   assert.equal(sent(env.requests[0], 'perm'), '1,0,2');
+  // the contents of the branches as shown: the CCU refuses the request when it holds others
+  assert.equal(sent(env.requests[0], 'shown'), 'g11,12a15bg21a25,26bgab');
   env.answer('OK');
   assert.deepEqual(env.reloads.map((reload) => reload.rid), ['1', '2']);
 });
@@ -370,6 +377,46 @@ test('a sorting still open when the editor page is loaded again keeps saving blo
   assert.equal(env.sort.beforeSave(), true);
 });
 
+test('a failed read of one rule is not lifted by the success of another rule', () => {
+  for (const order of [[500, 200], [200, 500]]) {
+    const env = opened();
+    env.sort.requestMove(activities(11, 12, 21, 22), 0, activities(14, 15, 41), 0);
+    env.answer('OK');
+    const reads = env.reloads.splice(0);
+    assert.deepEqual(reads.map((reload) => reload.rid), ['11', '14']);
+    reads.forEach((reload, index) => reload.onReloaded({ status: order[index] }));
+    env.runTimers();
+    assert.equal(env.status(), 'ruleSortReloadFailed', String(order));
+    assert.equal(env.sort.beforeSave(), false, String(order));
+  }
+});
+
+test('a read that never ends does not hold back a successful retry', () => {
+  const env = opened();
+  env.sort.request(activities(11, 12, 21, 22), [1, 0]);
+  env.answer('OK');
+  env.reloads.splice(0);
+  env.runTimers(15000);
+  assert.equal(env.status(), 'ruleSortReloadFailed');
+  env.state.retry();
+  env.finishReloads();
+  env.runTimers();
+  assert.equal(env.requests.length, 1, 'the sorting is not sent again');
+  assert.equal(env.sort.beforeSave(), true);
+});
+
+test('reads that end well after the wait ran out lift the failure', () => {
+  const env = opened();
+  env.sort.request(activities(11, 12, 21, 22), [1, 0]);
+  env.answer('OK');
+  env.runTimers(15000);
+  assert.equal(env.status(), 'ruleSortReloadFailed');
+  assert.equal(env.sort.beforeSave(), false);
+  env.finishReloads();
+  env.runTimers();
+  assert.equal(env.sort.beforeSave(), true);
+});
+
 test('moving an entry sends DnDMove with both lists', () => {
   const env = opened();
   env.sort.requestMove(conditions(11, 13, 31, 32), 1, conditions(14, 16, 61), 1);
@@ -439,11 +486,15 @@ test('a refused "Else..." puts the selection back', () => {
   assert.equal(env.status(), 'ruleSortNotMoved<ruleSortErr_invalid>');
 });
 
+// The stub container has no rules to read, so the model stands for what the page shows.
+function showRules(env, rules) {
+  env.elements.prgrulecontent.children = null;
+  env.state.model = { rules, containers: [] };
+}
+
 test('"Else..." asks before the conditions of the branch are lost', () => {
   const env = opened();
-  // (the stub container has no rules to read, so the model stands for them)
-  env.elements.prgrulecontent.children = null;
-  env.state.model = { rules: [{ rid: '11', groups: [{}] }, { rid: '14', groups: [{}] }, { rid: '17', groups: [] }], containers: [] };
+  showRules(env, [{ rid: '11', groups: [{ cid: '12' }], acts: [] }, { rid: '14', groups: [{ cid: '15' }, { cid: '16' }], acts: [{ id: '18' }] }]);
   const select = { selectedIndex: 0 };
   env.sort.elseIfToElse(11, select);
   assert.equal(env.requests.length, 0);
@@ -452,16 +503,39 @@ test('"Else..." asks before the conditions of the branch are lost', () => {
   env.dialogs[0].callback(0);
   assert.equal(env.requests.length, 0);
   assert.equal(select.selectedIndex, 1);
-  // answered with "Yes"
+  // answered with "Yes": the request names the branch that was asked about
   select.selectedIndex = 0;
   env.sort.elseIfToElse(11, select);
   env.dialogs[1].callback(1);
+  assert.equal(env.dialogs.length, 2, 'not asked twice');
   assert.equal(sent(env.requests[0], 'action'), 'ElseIfToElse');
-  // a branch without conditions is not asked about
-  env.answer('ERR|invalid');
-  env.sort.elseIfToElse(14, { selectedIndex: 0 });
-  assert.equal(env.dialogs.length, 2);
-  assert.equal(sent(env.requests[1], 'rid'), '14');
+  assert.equal(sent(env.requests[0], 'rid'), '11');
+  assert.equal(sent(env.requests[0], 'shown'), 'g15,16a18b');
+});
+
+test('"Else..." of a branch without conditions is not asked about', () => {
+  const env = opened();
+  showRules(env, [{ rid: '11', groups: [{ cid: '12' }], acts: [] }, { rid: '14', groups: [], acts: [{ id: '18' }] }]);
+  env.sort.elseIfToElse(11, { selectedIndex: 0 });
+  assert.equal(env.dialogs.length, 0);
+  assert.equal(sent(env.requests[0], 'shown'), 'ga18b');
+});
+
+test('"Else..." reads the branch when the editor is idle, not when it is selected', () => {
+  const env = opened();
+  // a condition is being added to the branch: its request is open and the page does not show it yet
+  showRules(env, [{ rid: '11', groups: [{ cid: '12' }], acts: [] }, { rid: '14', groups: [], acts: [] }]);
+  const adding = {};
+  env.webuiRequest('onCreate', adding);
+  env.sort.elseIfToElse(11, { selectedIndex: 0 });
+  assert.equal(env.dialogs.length, 0);
+  assert.equal(env.requests.length, 0);
+  showRules(env, [{ rid: '11', groups: [{ cid: '12' }], acts: [] }, { rid: '14', groups: [{ cid: '19' }], acts: [] }]);
+  env.webuiRequest('onComplete', adding);
+  // the pending poll of the idle check runs now
+  env.runTimers();
+  assert.equal(env.requests.length, 0, 'nothing sent without the confirmation');
+  assert.equal(env.dialogs.length, 1);
 });
 
 test('a request waits until the open requests of the WebUI have ended', () => {

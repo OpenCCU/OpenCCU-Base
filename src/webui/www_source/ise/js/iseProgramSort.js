@@ -74,6 +74,7 @@
     noCondWarn: false,
     result: null,
     reloadFailedFlag: false,
+    reloadReadFailed: false,
     reloadAttempt: 0,
     inflight: 0,
     epoch: 0,
@@ -111,6 +112,7 @@
     S.noCondWarn = false;
     S.result = null;
     S.reloadFailedFlag = false;
+    S.reloadReadFailed = false;
     S.saveLocked = false;
     S.retry = null;
     if (S.saveTimer) { win.clearTimeout(S.saveTimer); S.saveTimer = null; }
@@ -430,14 +432,17 @@
   }
 
   // Reloads the affected branches with ReloadRule() of the editor page, which reports the end of each read.
-  // S.reloads counts the open reads per rule: a retry while an older read is still open adds one, every
-  // response (also a failed one) takes one away.
+  // Every call is an attempt of its own: S.reloads counts its open reads per rule and S.reloadReadFailed
+  // tells that one of them failed. Reads of an earlier attempt no longer count, so a read that never ends
+  // or fails late does not hold back a retry. The attempt is done when all its reads ended well; that also
+  // lifts a failure that was only the end of the wait (armReloadTimer()). A read that failed keeps the
+  // attempt failed, whatever the other reads answer.
   function reloadRules(rids) {
     if(!rids.length){return;}
     var generation = S.generation;
-    // A failed read only counts for the attempt it belongs to, not for a retry started after it.
     var attempt = ++S.reloadAttempt;
-    if (!S.awaitingReload || !S.reloads) { S.reloads = {}; }
+    S.reloads = {};
+    S.reloadReadFailed = false;
     S.busy=true;S.awaitingReload=true;S.reloadFailedFlag=false;
     rids.forEach(function(rid){S.reloads[rid]=(S.reloads[rid]||0)+1;});
     S.retry = function () { reloadRules(rids); };
@@ -445,19 +450,17 @@
     rids.forEach(function (rid) {
       if (typeof win.ReloadRule !== 'function') { return; }
       win.ReloadRule(rid, function (t) {
-        if (generation !== S.generation || !S.awaitingReload) { return; }
-        if (S.reloads && S.reloads[rid]) {
+        if (generation !== S.generation || !S.awaitingReload || attempt !== S.reloadAttempt) { return; }
+        if (S.reloads[rid]) {
           S.reloads[rid]--;
           if (!S.reloads[rid]) { delete S.reloads[rid]; }
         }
         if (!t || t.status !== 200) {
-          if (attempt === S.reloadAttempt) { reloadFailed(); } else { schedule(); }
+          S.reloadReadFailed = true;
+          reloadFailed();
           return;
         }
-        // All reads of this attempt ended well, also when the wait for them had run out meanwhile.
-        if (attempt === S.reloadAttempt && S.reloadFailedFlag && !Object.keys(S.reloads || {}).length) {
-          S.reloadFailedFlag = false;
-        }
+        if (!S.reloadReadFailed && !Object.keys(S.reloads).length) { S.reloadFailedFlag = false; }
         schedule();
       });
     });
@@ -506,7 +509,7 @@
     var affected, action, vars;
     if (cont.type === 'branches') {
       action = 'DnDReorderBranches';
-      vars = { rids: cont.rids.join(','), perm: permText };
+      vars = { rids: cont.rids.join(','), perm: permText, shown: branchSnapshot(cont.rids) };
       affected = cont.rids.filter(function (r, i) { return perm[i] !== i; });
     } else {
       action = 'DnDReorder';
@@ -544,6 +547,21 @@
     reloadRules(affected);
     if (kind === 'POSTFAIL') { win.alert(tr('ruleSortPostfailAlert')); }
     setStatus(S.result.msg, S.result.bad);
+  }
+
+  // The contents of the conditional branches rids as the page shows them: per branch "g", the IDs of its
+  // condition groups, "a", the IDs of its activities and "b". The rules of the branches keep their IDs
+  // when their contents move, so the CCU compares this with what it holds (DnDBranchSnapshot() in
+  // esp/programs.fn) and refuses a request made for another state, e.g. of a second view of the editor.
+  function branchSnapshot(rids) {
+    var rules = (S.model && S.model.rules) || [];
+    return rids.map(function (rid) {
+      var rule = null;
+      rules.forEach(function (r) { if (r.rid === String(rid)) { rule = r; } });
+      if (!rule) { return 'gab'; }
+      return 'g' + (rule.groups || []).map(function (g) { return g.cid; }).join(',') +
+        'a' + (rule.acts || []).map(function (a) { return a.id; }).join(',') + 'b';
+    }).join('');
   }
 
   // Returns the IDs of the entries of a container as comma separated list.
@@ -829,35 +847,41 @@
       return;
     }
     var generation = S.generation;
-    function convert() {
+    // The branch is read when the editor is idle: a condition added just before is shown by then.
+    function branchOf() {
+      var model = (S.container && S.container.children) ? (S.model = readModel(S.container)) : S.model;
+      var branch = null;
+      if (model) {
+        model.rules.forEach(function (r, i) {
+          if (i > 0 && model.rules[i - 1].rid === String(parentRid)) { branch = r; }
+        });
+      }
+      return branch;
+    }
+    function convert(confirmed) {
       if (generation !== S.generation || S.busy || S.poisoned || S.saveLocked) { back(); return; }
       whenIdle(function () {
+        var branch = branchOf();
+        if (!confirmed && branch && branch.groups.length && typeof win.YesNoDialog === 'function') {
+          new win.YesNoDialog(tr('dialogSafetyCheck'), tr('ruleSortConfirmElse'), function (result) {
+            if (result == win.YesNoDialog.RESULT_YES) { convert(true); } else { back(); }
+          });
+          return;
+        }
         S.busy = true;
         setStatus(tr('ruleSortSaving'));
-        api('ElseIfToElse', { rid: String(parentRid) }, begin(function (kind, text) {
+        // The CCU converts the branch only when it holds what is shown (and was asked about) here.
+        var vars = { rid: String(parentRid), shown: branch ? branchSnapshot([branch.rid]) : 'gab' };
+        api('ElseIfToElse', vars, begin(function (kind, text) {
           S.busy = false;
           // The chain of branches changed: reload the program like the editor does after AddNewElseRule().
           if (kind === 'OK') { S.sortChanged = true; win.reloadPage(); return; }
           back();
-          finishRequest(kind, text, []);
+          finishRequest(kind, text, kind === 'ERR' && branch ? [String(parentRid), branch.rid] : []);
         }));
       }, back);
     }
-    // The branch is read now: the model of the last scan may be older than the conditions shown.
-    var branch = null;
-    var model = (S.container && S.container.children) ? (S.model = readModel(S.container)) : S.model;
-    if (model) {
-      model.rules.forEach(function (r, i) {
-        if (i > 0 && model.rules[i - 1].rid === String(parentRid)) { branch = r; }
-      });
-    }
-    if (branch && branch.groups.length && typeof win.YesNoDialog === 'function') {
-      new win.YesNoDialog(tr('dialogSafetyCheck'), tr('ruleSortConfirmElse'), function (result) {
-        if (result == win.YesNoDialog.RESULT_YES) { convert(); } else { back(); }
-      });
-      return;
-    }
-    convert();
+    convert(false);
   };
 
 })(window);
