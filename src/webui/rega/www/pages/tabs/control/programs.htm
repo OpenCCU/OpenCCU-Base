@@ -89,7 +89,10 @@ setPath("<span onclick='WebUI.enter(ControlPage);'>"+translateKey('menuControlPa
               object o = dom.GetObject( sPID );
               if( o )
               {
-                if( (o.IsTypeOf( OT_PROGRAM )) && (o.ProgramCopyID()==ID_ERROR) && o.UserAccessRights(iulOtherThanAdmin)==iarFullAccess)
+                ! the programs set "visible" are listed; those not set
+                ! "operable" only with their state, without the buttons to
+                ! start them (OpenCCU/OpenCCU#821)
+                if( (o.IsTypeOf( OT_PROGRAM )) && (o.ProgramCopyID()==ID_ERROR) && o.Visible())
                 {
                   string trId = "pr"#o.ID();
                   WriteLine( '<tr id="'#trId#'" class="CLASS03702">' );
@@ -124,6 +127,10 @@ setPath("<span onclick='WebUI.enter(ControlPage);'>"+translateKey('menuControlPa
                   
                   integer cId = o.ID();
                   integer iStatusOnly = 0;
+                  if( o.UserAccessRights(iulOtherThanAdmin) != iarFullAccess )
+                  {
+                    iStatusOnly = 1;
+                  }
                   Call("/esp/datapointconfigurator.fn::dcCreate()");
 
                   Write( '</div>' );
