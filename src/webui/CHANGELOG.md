@@ -9,6 +9,14 @@ is published.
 
 ## Unreleased
 
+* the text string of a new activity of a program for the E-paper status
+  display HM-Dis-EP-WM55 is preset with a valid string with all values not
+  used, the one the dialog creates. The preset lacked the value of the
+  flash and merged the time lag with it, so the dialog showed no time lag
+  and no flash, and confirming it saved an invalid string.
+  ([#467](https://github.com/OpenCCU/OpenCCU-Base/pull/467), fixes
+  [OpenCCU/OpenCCU#916](https://github.com/OpenCCU/OpenCCU/issues/916),
+  @jens-maus)
 * the logging settings ("Fehlerprotokoll" in "Zentralenwartung") show the
   level stored for "Homematic Funk" and "Homematic Wired" while their
   service does not run, e.g. without a radio module or a wired gateway
