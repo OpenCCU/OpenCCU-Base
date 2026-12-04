@@ -52,6 +52,35 @@ is published.
   Prototype from counting the request as ended (`Ajax.activeRequestCount`).
   ([#397](https://github.com/OpenCCU/OpenCCU-Base/pull/397), @MichaelN0815,
   @jens-maus)
+* the dialog for the value of an activity of a program shows the value set
+  before: a number (e.g. the on time of a switch in seconds) in a text
+  field with its unit, a percent value (e.g. the level of a dimmer or a
+  blind) in the list of 0 to 100 %, "Letzter Wert" and "Keine Änderung",
+  to which a value not in it is added, and a text in a text area. Before,
+  every number was shown in the list of percent values with 0 selected,
+  after choosing the value again in a text field with the minimum of the
+  data point, so confirming the dialog set the value to 0. The dialog no
+  longer fails for a text containing quotes or `</script>`.
+  ([#465](https://github.com/OpenCCU/OpenCCU-Base/pull/465), fixes
+  [OpenCCU/OpenCCU#2287](https://github.com/OpenCCU/OpenCCU/issues/2287),
+  @jens-maus)
+* the serial pattern "Wöchentlich" of the time module shows the weekdays in
+  one row (Mo to So, as the week programs of HmIP devices) and is
+  preselected as "Jede Woche am" on each day. A weekly time module is only
+  saved with at least one weekday: one without weekday is due each day,
+  which its dialog showed with no weekday selected and now shows with all.
+  ([#464](https://github.com/OpenCCU/OpenCCU-Base/pull/464), cf.
+  [OpenCCU/OpenCCU#4828](https://github.com/OpenCCU/OpenCCU/issues/4828),
+  @jens-maus)
+* the program list keeps the setting "Systeminterne Programme einblenden"
+  after showing the programs of a system variable, a device or a channel
+  ("Programme"). Before, these lists switched it off, so the system
+  internal programs were hidden in the program list again. (The lists
+  themselves show the system internal programs with ReGaHss
+  R1.00.0388.0280 or newer.)
+  ([#462](https://github.com/OpenCCU/OpenCCU-Base/pull/462), cf.
+  [OpenCCU/OpenCCU#657](https://github.com/OpenCCU/OpenCCU/issues/657),
+  @jens-maus)
 * the beginning of a script shown in the activity of a program, from which
   the script editor is opened, shows character references such as `&deg;`
   as they were written, and `<` or `>` in it are no longer taken as markup

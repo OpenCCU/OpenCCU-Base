@@ -1130,6 +1130,7 @@ jQuery.extend(true,langJSON, {
     "timeModuleAlertPeriodic" : "Please enter a valid number:  Serial pattern - time interval",
     "timeModuleAlertDaily" : "Please enter a valid number: Serial pattern - daily",
     "timeModuleAlertWeekly" : "Please enter a valid number: Serial pattern - weekly",
+    "timeModuleAlertWeeklyDays" : "Please select at least one weekday: Serial pattern - weekly",
     "timeModuleAlertMonthly" : "Please enter a valid number: Serial pattern - monthly",
     "timeModuleAlertYearly" : "Please enter a valid number: Serial pattern - yearly",
     "timeModuleAlertBegin" : "Please enter a valid date: Validity period - start",
