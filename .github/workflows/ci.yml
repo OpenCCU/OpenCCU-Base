@@ -259,6 +259,8 @@ jobs:
           tests/webui/test-devicelist-tree.js
           tests/webui/test-programlist.js
           tests/webui/test-insert-value.js
+          tests/webui/test-logging-levels.js
+          tests/webui/test-statusdisplay-defaults.js
 
       - name: Check ReGa scripts in bin/
         run: python3 tests/test-hm-scripts.py -v

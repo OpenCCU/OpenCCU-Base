@@ -52,6 +52,24 @@ is published.
   Prototype from counting the request as ended (`Ajax.activeRequestCount`).
   ([#397](https://github.com/OpenCCU/OpenCCU-Base/pull/397), @MichaelN0815,
   @jens-maus)
+* the text string of a new activity of a program for the E-paper status
+  display HM-Dis-EP-WM55 is preset with a valid string with all values not
+  used, the one the dialog creates. The preset lacked the value of the
+  flash and merged the time lag with it, so the dialog showed no time lag
+  and no flash, and confirming it saved an invalid string.
+  ([#467](https://github.com/OpenCCU/OpenCCU-Base/pull/467), fixes
+  [OpenCCU/OpenCCU#916](https://github.com/OpenCCU/OpenCCU/issues/916),
+  @jens-maus)
+* the logging settings ("Fehlerprotokoll" in "Zentralenwartung") show the
+  level stored for "Homematic Funk" and "Homematic Wired" while their
+  service does not run, e.g. without a radio module or a wired gateway
+  (else "Nur Fehler"). Before, they showed "Alles loggen", so the level
+  chosen seemed not to be taken, and saving the settings again stored
+  "Alles loggen", also for "Homematic Wired", whose selection is disabled
+  without a wired gateway.
+  ([#466](https://github.com/OpenCCU/OpenCCU-Base/pull/466), fixes
+  [OpenCCU/OpenCCU#1133](https://github.com/OpenCCU/OpenCCU/issues/1133),
+  @jens-maus)
 * the dialog for the value of an activity of a program shows the value set
   before: a number (e.g. the on time of a switch in seconds) in a text
   field with its unit, a percent value (e.g. the level of a dimmer or a
