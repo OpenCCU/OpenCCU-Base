@@ -32,7 +32,13 @@ function load() {
   const inputs = {};
   const alerts = [];
   const input = (id) => {
-    if (!inputs[id]) { inputs[id] = { id, value: '', checked: false, disabled: false }; }
+    if (!inputs[id]) {
+      const el = { id, value: '', checked: false, disabled: false, options: [] };
+      el.show = () => el;
+      el.hide = () => el;
+      el.update = () => el;
+      inputs[id] = el;
+    }
     return inputs[id];
   };
   const context = {
@@ -51,6 +57,7 @@ function load() {
       }
       return input(id);
     },
+    $F: (id) => input(id).value,
     alert: (text) => alerts.push(text),
     translateKey: (key) => key,
     getCurrentDate: () => '04.12.2026',

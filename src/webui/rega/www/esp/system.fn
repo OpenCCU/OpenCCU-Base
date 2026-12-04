@@ -1112,6 +1112,18 @@ function ::saveTimeModule()
       if( tmObj.CalEndOffset() == system.GetVar("tmEndOffset") ) { sCI=sCI#"OK, "; } else { sCI=sCI#"FAILED, "; }
     }
 
+    ! (the limits of a time range from sunrise or sunset, -1: none)
+    if( system.IsVar("tmStartEarliest") )
+    {
+      sCI=sCI#"Try to set the limits to ["#system.GetVar("tmStartEarliest")#", "#system.GetVar("tmStartLatest")#", "#system.GetVar("tmEndEarliest")#", "#system.GetVar("tmEndLatest")#", "#system.GetVar("tmEndAtSunrise")#"] ";
+      tmObj.CalStartEarliest( system.GetVar("tmStartEarliest") );
+      tmObj.CalStartLatest( system.GetVar("tmStartLatest") );
+      tmObj.CalEndEarliest( system.GetVar("tmEndEarliest") );
+      tmObj.CalEndLatest( system.GetVar("tmEndLatest") );
+      tmObj.CalEndAtSunrise( system.GetVar("tmEndAtSunrise") != 0 );
+      if( (tmObj.CalStartEarliest() == system.GetVar("tmStartEarliest")) && (tmObj.CalStartLatest() == system.GetVar("tmStartLatest")) && (tmObj.CalEndEarliest() == system.GetVar("tmEndEarliest")) && (tmObj.CalEndLatest() == system.GetVar("tmEndLatest")) && (tmObj.CalEndAtSunrise() == (system.GetVar("tmEndAtSunrise") != 0)) ) { sCI=sCI#"OK, "; } else { sCI=sCI#"FAILED, "; }
+    }
+
     if( system.IsVar("tmRandom") )
     {
       sCI=sCI#"Try to set CalRandomOffset to ["#system.GetVar("tmRandom")#"] ";
@@ -1198,21 +1210,53 @@ function ::TmToString() {
       sAstroBegin = "${ruleConditionLblTimeSunset}";
       sAstroEnd = "${ruleConditionLblTimeSunrise}";
     }
-    if ((tm.SunOffsetType() != sotNone) && ((tm.CalStartOffset() != 0) || (tm.CalEndOffset() != 0) || (tm.CalDuration() != 0))) {
-      ! (the offsets of a time range from sunrise or sunset or its duration in minutes, e.g.
-      ! "(sunset -30 min to sunrise +30 min)")
+    ! (the limits of a time range from sunrise or sunset, -1: none, a fixed begin or end
+    ! is its earliest and latest limit; a time range from sunrise can end at sunrise)
+    integer iStartMin = -1;
+    integer iStartMax = -1;
+    integer iEndMin = -1;
+    integer iEndMax = -1;
+    boolean bEndAtSunrise = false;
+    if (tm.SunOffsetType() != sotNone) {
+      iStartMin = tm.CalStartEarliest();
+      iStartMax = tm.CalStartLatest();
+      iEndMin = tm.CalEndEarliest();
+      iEndMax = tm.CalEndLatest();
+      bEndAtSunrise = tm.CalEndAtSunrise() && (sAstroEnd == "${ruleConditionLblTimeSunset}");
+      if (bEndAtSunrise) { sAstroEnd = "${ruleConditionLblTimeSunrise}"; }
+    }
+    if ((tm.SunOffsetType() != sotNone) && ((tm.CalStartOffset() != 0) || (tm.CalEndOffset() != 0) || (tm.CalDuration() != 0) ||
+        (iStartMin >= 0) || (iStartMax >= 0) || (iEndMin >= 0) || (iEndMax >= 0) || bEndAtSunrise)) {
+      ! (the offsets of a time range from sunrise or sunset in minutes, its limits and its duration,
+      ! e.g. "(sunset -30 min, not before 18:00 to sunrise +30 min)" or "(06:00 to sunrise +15 min)")
+      integer iMidnight = ("2007-01-01 00:00:00").ToTime().ToInteger();
+      string sLimitFormat = "%H:%M";
+      if (((iStartMin % 60) > 0) || ((iStartMax % 60) > 0) || ((iEndMin % 60) > 0) || ((iEndMax % 60) > 0)) { sLimitFormat = "%H:%M:%S"; }
       integer iAstroOffset = tm.CalStartOffset() / 60;
-      sTm = sTm # "(" # sAstroBegin;
-      if (iAstroOffset > 0) { sTm = sTm # " +" # iAstroOffset # " min"; }
-      if (iAstroOffset < 0) { sTm = sTm # " " # iAstroOffset # " min"; }
+      sTm = sTm # "(";
+      if ((iStartMin >= 0) && (iStartMin == iStartMax)) {
+        sTm = sTm # (iMidnight + iStartMin).ToTime().Format(sLimitFormat);
+      }
+      else {
+        sTm = sTm # sAstroBegin;
+        if (iAstroOffset > 0) { sTm = sTm # " +" # iAstroOffset # " min"; }
+        if (iAstroOffset < 0) { sTm = sTm # " " # iAstroOffset # " min"; }
+        if (iStartMin >= 0) { sTm = sTm # ", ${ruleConditionLblTimeNotBefore} " # (iMidnight + iStartMin).ToTime().Format(sLimitFormat); }
+        if (iStartMax >= 0) { sTm = sTm # ", ${ruleConditionLblTimeNotAfter} " # (iMidnight + iStartMax).ToTime().Format(sLimitFormat); }
+      }
       if (tm.CalDuration() != 0) {
         sTm = sTm # " ${ruleConditionLblTimeFor} " # (tm.CalDuration() / 60) # " min";
+      }
+      elseif ((iEndMin >= 0) && (iEndMin == iEndMax)) {
+        sTm = sTm # " ${lblTo} " # (iMidnight + iEndMin).ToTime().Format(sLimitFormat);
       }
       else {
         iAstroOffset = tm.CalEndOffset() / 60;
         sTm = sTm # " ${lblTo} " # sAstroEnd;
         if (iAstroOffset > 0) { sTm = sTm # " +" # iAstroOffset # " min"; }
         if (iAstroOffset < 0) { sTm = sTm # " " # iAstroOffset # " min"; }
+        if (iEndMin >= 0) { sTm = sTm # ", ${ruleConditionLblTimeNotBefore} " # (iMidnight + iEndMin).ToTime().Format(sLimitFormat); }
+        if (iEndMax >= 0) { sTm = sTm # ", ${ruleConditionLblTimeNotAfter} " # (iMidnight + iEndMax).ToTime().Format(sLimitFormat); }
       }
       sTm = sTm # ") ";
     }

@@ -9,6 +9,20 @@ is published.
 
 ## Unreleased
 
+* the time range of the time module is set up as begin and end, each a
+  time, sunrise or sunset (the end also a duration), with an offset and
+  time limits for sunrise and sunset: "aber nicht vor", "aber nicht nach" or
+  "aber nur zwischen", e.g. from 15 minutes before sunrise, but not before
+  06:30, until sunset, but not after 22:00. Begin and end can also be mixed,
+  e.g. from 06:00 until 15 minutes after sunrise or from 30 minutes before
+  sunset until 23:00. Below, the dialog shows the time range as sentence and
+  its times today, on the longest and on the shortest day, with the reasons
+  (e.g. sunrise moved to the limit, or no time range on that day). The
+  description of the time module in the programs shows the limits. Needs
+  ReGaHss R1.00.0388.0280 or newer.
+  ([#468](https://github.com/OpenCCU/OpenCCU-Base/pull/468), cf.
+  [OpenCCU/OpenCCU#4828](https://github.com/OpenCCU/OpenCCU/issues/4828),
+  @jens-maus)
 * "Status und Bedienung > Programme" lists the programs set "sichtbar"
   (visible), and shows those not set "bedienbar" (operable) with their
   state only, without the buttons to start them, as the favorites do.
