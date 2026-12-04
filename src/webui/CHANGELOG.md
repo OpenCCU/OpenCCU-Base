@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* "Status und Bedienung > Programme" lists the programs set "sichtbar"
+  (visible), and shows those not set "bedienbar" (operable) with their
+  state only, without the buttons to start them, as the favorites do.
+  Before, it listed the operable programs, so a visible program not set
+  operable was missing and a program not set visible was shown. The
+  favorites (also those of the start page) leave out the programs not set
+  visible as well.
+  ([#469](https://github.com/OpenCCU/OpenCCU-Base/pull/469), fixes
+  [OpenCCU/OpenCCU#821](https://github.com/OpenCCU/OpenCCU/issues/821),
+  @jens-maus)
 * the text string of a new activity of a program for the E-paper status
   display HM-Dis-EP-WM55 is preset with a valid string with all values not
   used, the one the dialog creates. The preset lacked the value of the
