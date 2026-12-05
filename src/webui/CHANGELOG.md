@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* the script dialogs ("Skript testen" and the script editor of a program)
+  mark the error that the syntax check reports: the line gets a marker left
+  of its number and is underlined at the reported position, the cursor moves
+  there and the tooltip of the marker shows the error message. Before, the
+  error was only shown in the output. The script editor of a program sends
+  the script to the syntax check encoded like "Skript testen" does, so that
+  the reported position of an error also fits in lines with umlauts.
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), replaces
+  [#378](https://github.com/OpenCCU/OpenCCU-Base/pull/378),
+  @MichaelN0815, @unbox-digital-print)
 * the time range of the time module is set up as begin and end, each a
   time, sunrise or sunset (the end also a duration), with an offset and
   time limits for sunrise and sunset: "aber nicht vor", "aber nicht nach" or

@@ -25,6 +25,7 @@ npm install --silent --no-package-lock \
   @codemirror/commands@latest \
   @codemirror/language@latest \
   @codemirror/legacy-modes@latest \
+  @codemirror/lint@latest \
   @codemirror/search@latest \
   @codemirror/state@latest \
   @codemirror/view@latest \

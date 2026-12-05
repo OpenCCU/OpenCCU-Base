@@ -12,6 +12,7 @@ import {
 import {bracketMatching, foldCode, foldGutter, foldKeymap, foldService, indentUnit, syntaxHighlighting, defaultHighlightStyle, HighlightStyle} from "@codemirror/language";
 import {closeBrackets, closeBracketsKeymap, autocompletion, startCompletion, completeAnyWord} from "@codemirror/autocomplete";
 import {search, searchKeymap, openSearchPanel} from "@codemirror/search";
+import {forEachDiagnostic, lintGutter, setDiagnostics, setDiagnosticsEffect} from "@codemirror/lint";
 import {lineNumbers, highlightActiveLineGutter} from "@codemirror/view";
 import {StreamLanguage} from "@codemirror/language";
 import {clike} from "@codemirror/legacy-modes/mode/clike";
@@ -397,6 +398,47 @@ function toggleReGaComment(view) {
   return true;
 }
 
+// Range of the error a script check reports at offset (see showError): from
+// there to the end of the word, at least one character. A position at the end
+// of a line marks the last character of that line, as ReGa often reports an
+// error only behind the token that caused it. On an empty line the range is
+// empty, which @codemirror/lint shows as a point.
+const ERROR_WORD_CHAR = /\w/;
+
+function errorRange(doc, offset) {
+  const line = doc.lineAt(offset);
+  let from = offset;
+  if (from >= line.to && line.length > 0) {
+    from = line.to - 1;
+  }
+  let to = from;
+  while (to < line.to && ERROR_WORD_CHAR.test(doc.sliceString(to, to + 1))) {
+    ++to;
+  }
+  if (to === from && from < line.to) {
+    ++to;
+  }
+  return {from, to};
+}
+
+// The gutter marker of @codemirror/lint keeps its own position, the start of
+// its line, while the marked range follows the text. A line break typed in
+// front of the error would move the underline to the next line and leave the
+// marker behind. So every change sets the error again at its mapped range,
+// which places the marker on the line the range is on now.
+const followErrorMarker = EditorState.transactionExtender.of((tr) => {
+  if (!tr.docChanged) {
+    return null;
+  }
+  const moved = [];
+  forEachDiagnostic(tr.startState, (diagnostic, from, to) => {
+    const newFrom = tr.changes.mapPos(from, 1);
+    const newTo = Math.max(newFrom, tr.changes.mapPos(to, -1));
+    moved.push(Object.assign({}, diagnostic, {from: newFrom, to: newTo}));
+  });
+  return moved.length ? {effects: setDiagnosticsEffect.of(moved)} : null;
+});
+
 // CodeMirror 5 key names that CodeMirror 6 spells differently.
 const KEY_NAMES = {Esc: "Escape"};
 
@@ -466,7 +508,14 @@ function fromTextArea(textarea, options = {}) {
   textarea.style.display = "none";
   textarea.parentNode.insertBefore(host, textarea.nextSibling);
 
+  // changes of the text so far, see changeGeneration()
+  let generation = 0;
   const extensions = [
+    EditorView.updateListener.of((update) => {
+      if (update.docChanged) {
+        ++generation;
+      }
+    }),
     // Keep the textarea in sync for code that still reads its value.
     EditorView.updateListener.of((update) => {
       if (update.docChanged) {
@@ -492,7 +541,8 @@ function fromTextArea(textarea, options = {}) {
   ];
 
   if (options.lineNumbers !== false) {
-    extensions.push(lineNumbers(), highlightActiveLineGutter());
+    // markers of showError, left of the line numbers
+    extensions.push(lintGutter(), followErrorMarker, lineNumbers(), highlightActiveLineGutter());
   }
   if (options.foldGutter) {
     extensions.push(foldGutter());
@@ -554,6 +604,13 @@ function fromTextArea(textarea, options = {}) {
     getSelection() {
       return view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to);
     },
+    lineCount() {
+      return view.state.doc.lines;
+    },
+    // like CodeMirror 5: a number that changes with every change of the text
+    changeGeneration() {
+      return generation;
+    },
     getLine(lineNumber) {
       return view.state.doc.line(lineNumber + 1).text;
     },
@@ -598,6 +655,23 @@ function fromTextArea(textarea, options = {}) {
       if (name === "fullScreen") {
         host.classList.toggle(FULLSCREEN_CLASS, !!value);
       }
+    },
+    // Marks the error of a script check at pos ({line, ch} like getCursor),
+    // with message as its tooltip, and moves the cursor there. The mark
+    // follows edits and stays until the next showError or clearError.
+    showError(pos, message) {
+      const range = errorRange(view.state.doc, asOffset(view.state.doc, pos));
+      const diagnostic = {from: range.from, to: range.to, severity: "error", message: String(message)};
+      view.dispatch(Object.assign(setDiagnostics(view.state, [diagnostic]), {
+        selection: {anchor: range.from},
+        scrollIntoView: true
+      }));
+    },
+    clearError() {
+      view.dispatch(setDiagnostics(view.state, []));
+    },
+    focus() {
+      view.focus();
     },
     getOption(name) {
       if (name === "fullScreen") {

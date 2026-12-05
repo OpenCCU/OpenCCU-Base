@@ -23,6 +23,7 @@ const ROOT = path.join(__dirname, '..', '..', 'src', 'webui');
 const RUNSCRIPT = path.join(ROOT, 'www', 'api', 'methods', 'rega', 'runscript.tcl');
 const EDITSCRIPT = path.join(ROOT, 'rega', 'www', 'pages', 'msg', 'editScript.htm');
 const REGA = path.join(ROOT, 'www_source', 'ise', 'js', 'rega.js');
+const SCRIPTCHECK = path.join(ROOT, 'www_source', 'ise', 'js', 'iseScriptCheck.js');
 
 function findTclsh() {
   for (const name of ['tclsh', 'tclsh8.6', 'tclsh9.0']) {
@@ -92,14 +93,23 @@ function extractFunction(source, name) {
   return source.slice(start, end + 4);
 }
 
-// Runs RunScript() of the editor with the given field values and returns the
-// body of the syntax check and the parameters of ReGa.runScript.
+// The ReGa script of a request body made by ReGa.encode(), decoded like ReGaHss
+// does: %XX of two hex digits back to its byte.
+function decodeBody(body) {
+  const match = /^<prototypejs><!\[CDATA\[([\s\S]*)\]\]><\/prototypejs>$/.exec(body);
+  assert.ok(match, body);
+  return match[1].replace(/%([0-9A-Fa-f]{2})/g, (all, hex) => String.fromCharCode(parseInt(hex, 16)));
+}
+
+// Runs RunScript() of the editor (which checks and executes by iseScriptCheck)
+// with the given field values and returns the decoded body of the syntax check
+// and the parameters of ReGa.runScript.
 function execute(fields) {
   const source = fs.readFileSync(EDITSCRIPT, 'latin1').replace(/\r\n/g, '\n');
   const calls = { body: null, method: null, params: null };
   const context = {
     SessionId: '@test@',
-    editor_code: { getValue: () => 'WriteLine("$src$");' },
+    editor_code: { getValue: () => 'WriteLine("$src$");', clearError: () => undefined, changeGeneration: () => 0 },
     editor_output: { setValue: () => undefined },
     $F: (id) => fields[id],
     conInfo: () => undefined,
@@ -107,7 +117,7 @@ function execute(fields) {
     translateKey: (key) => key,
     Ajax: {
       Request: function (url, opt) {
-        calls.body = opt.postBody;
+        calls.body = decodeBody(opt.postBody);
         opt.onComplete({ status: 200, responseText: '' });
       },
     },
@@ -116,7 +126,8 @@ function execute(fields) {
       calls.params = params;
     },
   };
-  vm.runInNewContext(fs.readFileSync(REGA, 'latin1') + '\n' + extractFunction(source, 'RunScript') + '\nRunScript();', context);
+  vm.runInNewContext(fs.readFileSync(REGA, 'latin1') + '\n' + fs.readFileSync(SCRIPTCHECK, 'latin1') + '\n' +
+    extractFunction(source, 'RunScript') + '\nRunScript();', context);
   return calls;
 }
 
