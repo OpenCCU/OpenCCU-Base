@@ -31,6 +31,12 @@ is published.
   a marked placeholder, and highlights the other occurrences of a selected
   word. ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459),
   @MichaelN0815)
+* the script editor warns while typing (underlined in yellow, with the
+  hint as tooltip) about characters the CCU cannot store, like the euro sign
+  or an emoji, which saving replaces by `?` (since
+  [#474](https://github.com/OpenCCU/OpenCCU-Base/pull/474)), and about `//`
+  and `/*`, which are no comment in ReGa (only `! ` is).
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815)
 * the HmIP-ESI-IND (inductive sensor for gas and water meters) is shown with
   its picture and its gas/water controls and settings again: since the
   HMIPServer of 3.89.14 the device reports its type as `HmIP-ESI-I` (renamed by
