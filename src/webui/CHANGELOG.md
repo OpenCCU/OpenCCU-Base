@@ -52,6 +52,30 @@ is published.
   Prototype from counting the request as ended (`Ajax.activeRequestCount`).
   ([#397](https://github.com/OpenCCU/OpenCCU-Base/pull/397), @MichaelN0815,
   @jens-maus)
+* the time range of the time module is set up as begin and end, each a
+  time, sunrise or sunset (the end also a duration), with an offset and
+  time limits for sunrise and sunset: "aber nicht vor", "aber nicht nach" or
+  "aber nur zwischen", e.g. from 15 minutes before sunrise, but not before
+  06:30, until sunset, but not after 22:00. Begin and end can also be mixed,
+  e.g. from 06:00 until 15 minutes after sunrise or from 30 minutes before
+  sunset until 23:00. Below, the dialog shows the time range as sentence and
+  its times today, on the longest and on the shortest day, with the reasons
+  (e.g. sunrise moved to the limit, or no time range on that day). The
+  description of the time module in the programs shows the limits. Needs
+  ReGaHss R1.00.0388.0280 or newer.
+  ([#468](https://github.com/OpenCCU/OpenCCU-Base/pull/468), cf.
+  [OpenCCU/OpenCCU#4828](https://github.com/OpenCCU/OpenCCU/issues/4828),
+  @jens-maus)
+* "Status und Bedienung > Programme" lists the programs set "sichtbar"
+  (visible), and shows those not set "bedienbar" (operable) with their
+  state only, without the buttons to start them, as the favorites do.
+  Before, it listed the operable programs, so a visible program not set
+  operable was missing and a program not set visible was shown. The
+  favorites (also those of the start page) leave out the programs not set
+  visible as well.
+  ([#469](https://github.com/OpenCCU/OpenCCU-Base/pull/469), fixes
+  [OpenCCU/OpenCCU#821](https://github.com/OpenCCU/OpenCCU/issues/821),
+  @jens-maus)
 * the text string of a new activity of a program for the E-paper status
   display HM-Dis-EP-WM55 is preset with a valid string with all values not
   used, the one the dialog creates. The preset lacked the value of the
