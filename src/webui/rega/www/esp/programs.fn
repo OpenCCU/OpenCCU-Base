@@ -1737,21 +1737,38 @@ function ::DnDBranchRecord()
 
 ! Appends the contents of rule number iDnDIdx (0-based) of the chain starting at oDnDChainStart to
 ! sDnDSnap, in the form the browser sends what it shows (branchSnapshot() in iseProgramSort.js): "g",
-! the IDs of its condition groups, "a", the IDs of its activities, "b". The rules keep their IDs when
-! their contents move, so only this tells whether the browser shows the branches the CCU holds.
+! its condition groups separated by commas, each the ID of the group followed by "c" and the ID for
+! each of its conditions, "a", the IDs of its activities, "b" and its restart flag (1 or 0), e.g.
+! "g2311c2312c2313,2314c2315a2320,2321b1". The rules keep their IDs when their contents move, so only
+! this tells whether the browser shows the branches the CCU holds.
 ! Caller declares: object oDnDChainStart, integer iDnDIdx, object oDnDNth, string sDnDSnap,
 ! string sDnDEnumIn, string sDnDEnumOut.
 function ::DnDBranchSnapshot()
 {
+  string sDnDSGroup;
+  string sDnDSCond;
+  string sDnDSGroups = "";
+  object oDnDSGroup;
   Call("/esp/programs.fn::DnDNthRule()");
   if( oDnDNth )
   {
-    sDnDEnumIn = oDnDNth.RuleConditions().EnumIDs();
-    Call("/esp/programs.fn::DnDEnumToCsv()");
-    sDnDSnap = sDnDSnap # "g" # sDnDEnumOut;
+    foreach( sDnDSGroup, oDnDNth.RuleConditions().EnumIDs() )
+    {
+      if( sDnDSGroups != "" ) { sDnDSGroups = sDnDSGroups # ","; }
+      sDnDSGroups = sDnDSGroups # sDnDSGroup;
+      oDnDSGroup = dom.GetObject( sDnDSGroup );
+      if( oDnDSGroup )
+      {
+        foreach( sDnDSCond, oDnDSGroup.CndSingleConditions().EnumIDs() )
+        {
+          sDnDSGroups = sDnDSGroups # "c" # sDnDSCond;
+        }
+      }
+    }
     sDnDEnumIn = oDnDNth.RuleDestination().DestSingleDestinations().EnumIDs();
     Call("/esp/programs.fn::DnDEnumToCsv()");
-    sDnDSnap = sDnDSnap # "a" # sDnDEnumOut # "b";
+    sDnDSnap = sDnDSnap # "g" # sDnDSGroups # "a" # sDnDEnumOut # "b";
+    if( oDnDNth.RuleDestination().BreakOnRestart() ) { sDnDSnap = sDnDSnap # "1"; } else { sDnDSnap = sDnDSnap # "0"; }
   }
   return;
 }
@@ -2152,7 +2169,8 @@ function ::DnDBranchPermute()
 ! Moves a condition (kind "conds") to another condition group or an activity ("acts") to another
 ! THEN / ELSE area of the editor copy, also to another branch. item is the entry, owner its condition
 ! group or destination in the rule rid, towner the target group or destination in the rule trid, pos
-! its position there (0-based). towner "0" creates the target first, as the editor does when an entry
+! its position there (0-based). shown and tshown hold the contents of the two rules as the browser shows
+! them (DnDBranchSnapshot()). towner "0" creates the target first, as the editor does when an entry
 ! is added there: a condition group in an IF / ELSE IF branch without conditions, or the ELSE branch
 ! of the last branch trid when there is none. expected and texpected are the orders the browser shows;
 ! the call is refused when the CCU holds a different order. A moved condition takes the AND/OR
@@ -2166,7 +2184,7 @@ function ::DnDMove()
 {
   object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
   string sResult = "ERR|invalid";
-  if( (oUser.UserLevel() == iulAdmin) && (system.IsVar("kind")) && (system.IsVar("rid")) && (system.IsVar("owner")) && (system.IsVar("trid")) && (system.IsVar("towner")) && (system.IsVar("item")) && (system.IsVar("pos")) && (system.IsVar("expected")) && (system.IsVar("texpected")) )
+  if( (oUser.UserLevel() == iulAdmin) && (system.IsVar("kind")) && (system.IsVar("rid")) && (system.IsVar("owner")) && (system.IsVar("trid")) && (system.IsVar("towner")) && (system.IsVar("item")) && (system.IsVar("pos")) && (system.IsVar("expected")) && (system.IsVar("texpected")) && (system.IsVar("shown")) && (system.IsVar("tshown")) )
   {
     string sDnDKind = system.GetVar("kind");
     string sRid = system.GetVar("rid");
@@ -2177,6 +2195,13 @@ function ::DnDMove()
     string sPos = system.GetVar("pos");
     string sExpected = system.GetVar("expected");
     string sTExpected = system.GetVar("texpected");
+    string sShown = system.GetVar("shown");
+    string sTShown = system.GetVar("tshown");
+    object oDnDChainStart;
+    object oDnDNth;
+    integer iDnDIdx = 0;
+    string sDnDSnap = "";
+    integer iSCount = 0;
     integer iDnDOwner = 0;
     string sDnDOut = "";
     string sDnDOrder = "";
@@ -2223,6 +2248,7 @@ function ::DnDMove()
     sDnDIds = sExpected;
     Call("/esp/programs.fn::DnDCheckIds()");
     if( (!bDnDOk) || (iDnDCount < 1) ) { bValid = false; }
+    iSCount = iDnDCount;
     sDnDIds = sTExpected;
     Call("/esp/programs.fn::DnDCheckIds()");
     if( !bDnDOk ) { bValid = false; }
@@ -2318,9 +2344,26 @@ function ::DnDMove()
       }
       if( !bValid ) { sResult = "ERR|stale"; }
     }
+    ! ... and the branches the entry leaves and enters as the CCU holds them: the lists alone do not
+    ! tell, e.g. an empty THEN area looks the same whatever conditions its branch has.
+    if( bValid )
+    {
+      sDnDSnap = "";
+      oDnDChainStart = oRule;
+      iDnDIdx = 0;
+      Call("/esp/programs.fn::DnDBranchSnapshot()");
+      if( sDnDSnap != sShown ) { bValid = false; }
+      sDnDSnap = "";
+      oDnDChainStart = oTRule;
+      iDnDIdx = 0;
+      Call("/esp/programs.fn::DnDBranchSnapshot()");
+      if( sDnDSnap != sTShown ) { bValid = false; }
+      if( !bValid ) { sResult = "ERR|stale"; }
+    }
 
     ! Taking a condition out of a group with different AND/OR operators would change the meaning of the
-    ! rest, and in such a target group the operator the condition takes would not be clear.
+    ! rest, unless at most one condition is left, and in such a target group the operator the condition
+    ! takes would not be clear.
     if( bValid )
     {
       if( sDnDKind == "conds" )
@@ -2328,7 +2371,10 @@ function ::DnDMove()
         sDnDIds = sExpected;
         Call("/esp/programs.fn::DnDSameOp()");
         if( bDnDMissing ) { bValid = false; }
-        if( !bDnDSame ) { bValid = false; sResult = "ERR|mixed"; }
+        if( iSCount > 2 )
+        {
+          if( !bDnDSame ) { bValid = false; sResult = "ERR|mixed"; }
+        }
         if( sTExpected != "" )
         {
           sDnDIds = sTExpected;

@@ -1215,7 +1215,10 @@
     TranslatePrgRulePage();
   };
   // onReloaded (optional): called with the response when the read has ended,
-  // also when it failed
+  // also when it failed.
+  // Only the answer of the last read started for a rule is shown: an older
+  // one that arrives later would put the rule back to what it was before.
+  var reloadRuleLast = {};
   ReloadRule = function(rid, onReloaded)
   {
     iseRefr(false);
@@ -1223,11 +1226,16 @@
     var pb = '';
     pb += 'string action = "ReloadRule";';
     pb += 'string rid = "'+rid+'";';
+    var read = reloadRuleLast[rid] = (reloadRuleLast[rid] || 0) + 1;
     var opt = { postBody: pb, onComplete: function(t) {
+      var ruleElem = $("rule"+rid);
+      if (read === reloadRuleLast[rid] && ruleElem && t.request.success()) {
+        ruleElem.update(t.responseText.stripScripts());
+      }
       ReloadRuleCallback(t);
       if (typeof onReloaded == "function") { onReloaded(t); }
     } };
-    new Ajax.Updater("rule"+rid,url,opt);
+    new Ajax.Request(url,opt);
   };
   LoadRule = function(pid,rid)
   {

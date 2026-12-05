@@ -73,6 +73,7 @@
     generation: 0,
     noCondWarn: false,
     result: null,
+    notice: null,
     reloadFailedFlag: false,
     reloadReadFailed: false,
     reloadAttempt: 0,
@@ -104,7 +105,7 @@
     S.copyId = copyId;
     S.copyEnded = false;
     // A request still open for the same copy keeps saving blocked until its answer is there (lateAnswer()).
-    if (!same) { S.sortChanged = false; S.poisoned = false; S.inflight = 0; S.epoch++; }
+    if (!same) { S.sortChanged = false; S.poisoned = false; S.inflight = 0; S.epoch++; S.notice = null; }
     S.busy = S.inflight > 0;
     S.reloads = null;
     S.awaitingReload = false;
@@ -203,6 +204,9 @@
         acts.push({ id: sp.id.replace('side', ''), el: sp.parentNode });
       });
       rule.acts = acts;
+      // The restart flag of the rule ("stop all running delays"), as its checkbox shows it.
+      var borBox = $('input[type="checkbox"][onclick*="SetBreakOnRestart(' + rid + ',"]', re);
+      rule.bor = borBox ? !!borBox.checked : null;
       // An empty ELSE part may sit inside the last conditional branch. It is not part of the sortable area.
       var emptyMarker=$('img[onclick*="AddSubRuleDest("]',re);
       rule.emptyElse=emptyMarker&&emptyMarker.closest('.Rule');
@@ -346,6 +350,8 @@
     }
     if (S.container !== container) { watch(container); }
     ensureToolbar(container);
+    // What a request answered before the page was loaded again is shown once on the new page.
+    if (S.notice && !S.busy) { setStatus(S.notice.msg, S.notice.bad); S.notice = null; }
     if((S.sortChanged || S.poisoned || S.inflight) && (!S.busy || S.inflight) && !doc.getElementById('RuleSortStatus').textContent){setStatus('');}
     var m = S.model = readModel(container);
     var warn = blockingBranch(m);
@@ -526,10 +532,7 @@
         var previousItems = cont.items;
         cont.items = perm.map(function (index) { return previousItems[index]; });
       }
-      // The CCU refuses a branch sorting when any shown branch differs from what it holds, also one
-      // that keeps its place: all shown branches are read again then.
-      var stale = cont.type === 'branches' && kind === 'ERR' && text === 'ERR|stale';
-      finishRequest(kind, text, stale ? cont.rids : affected);
+      finishRequest(kind, text, affected);
     }));
   }
   ruleSort.request = request;
@@ -547,23 +550,36 @@
       if (kind === 'UNKNOWN') { S.poisoned = true; }
       S.result = { msg: kind === 'ERR' ? tr('ruleSortNotMoved') + errText(text) : tr('ruleSortErr_unknown'), bad: true };
     }
+    // The CCU holds something else than the page shows, maybe other branches or entries than the ones
+    // named in the request (e.g. after a change in a second view of the editor copy). Nothing was
+    // changed; the whole page is loaded again for the same copy and says why on its status line.
+    if (kind === 'ERR' && text === 'ERR|stale' && typeof win.reloadPage === 'function') {
+      S.notice = S.result;
+      win.reloadPage();
+      return;
+    }
     reloadRules(affected);
     if (kind === 'POSTFAIL') { win.alert(tr('ruleSortPostfailAlert')); }
     setStatus(S.result.msg, S.result.bad);
   }
 
-  // The contents of the conditional branches rids as the page shows them: per branch "g", the IDs of its
-  // condition groups, "a", the IDs of its activities and "b". The rules of the branches keep their IDs
+  // The contents of the rules rids as the page shows them, per rule: "g", its condition groups separated
+  // by commas, each the ID of the group followed by "c" and the ID for each of its conditions, "a", the
+  // IDs of its activities, "b" and its restart flag (1 or 0). The rules of the branches keep their IDs
   // when their contents move, so the CCU compares this with what it holds (DnDBranchSnapshot() in
   // esp/programs.fn) and refuses a request made for another state, e.g. of a second view of the editor.
+  // A rule the page does not show gives a text the CCU never builds, so such a request is refused.
   function branchSnapshot(rids) {
     var rules = (S.model && S.model.rules) || [];
     return rids.map(function (rid) {
       var rule = null;
       rules.forEach(function (r) { if (r.rid === String(rid)) { rule = r; } });
       if (!rule) { return 'gab'; }
-      return 'g' + (rule.groups || []).map(function (g) { return g.cid; }).join(',') +
-        'a' + (rule.acts || []).map(function (a) { return a.id; }).join(',') + 'b';
+      return 'g' + (rule.groups || []).map(function (g) {
+        return g.cid + (g.singles || []).map(function (single) { return 'c' + single.id; }).join('');
+      }).join(',') +
+        'a' + (rule.acts || []).map(function (a) { return a.id; }).join(',') +
+        'b' + (rule.bor === true ? '1' : (rule.bor === false ? '0' : ''));
     }).join('');
   }
 
@@ -576,7 +592,8 @@
   function requestMove(cont, from, target, ins) {
     if (S.busy || S.poisoned || S.saveLocked) { return; }
     var vars = { kind: cont.type, rid: cont.rid, owner: ownerOf(cont), trid: target.rid, towner: ownerOf(target),
-      item: cont.items[from].id, pos: String(ins), expected: itemIds(cont), texpected: itemIds(target) };
+      item: cont.items[from].id, pos: String(ins), expected: itemIds(cont), texpected: itemIds(target),
+      shown: branchSnapshot([cont.rid]), tshown: branchSnapshot([target.rid]) };
     var affected = cont.rid === target.rid ? [cont.rid] : [cont.rid, target.rid];
     S.busy = true;
     setStatus(tr('ruleSortSaving'));
@@ -646,8 +663,10 @@
     D.pending = { cont: cont, from: from, x: x, y: y, handle: handle };
     // The handle keeps the focus where it is (preventDefault). An edited field must lose it, so that the
     // editor saves its value (onchange) before the sorting reloads the branch.
+    // That also holds for the name and the description of the program above the rules.
     var active = doc.activeElement;
-    if (active && active !== doc.body && S.container.contains(active) && typeof active.blur === 'function') { active.blur(); }
+    if (active && active !== doc.body && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName || '') &&
+        typeof active.blur === 'function') { active.blur(); }
     return true;
   };
 
@@ -894,7 +913,7 @@
           // The chain of branches changed: reload the program like the editor does after AddNewElseRule().
           if (kind === 'OK') { S.sortChanged = true; win.reloadPage(); return; }
           back();
-          finishRequest(kind, text, kind === 'ERR' && branch ? [String(parentRid), branch.rid] : []);
+          finishRequest(kind, text, []);
         }));
       }, back);
     }

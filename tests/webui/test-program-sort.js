@@ -63,7 +63,7 @@ function load() {
     ResizeObserver: Observer,
     YesNoDialog,
     // (an unknown key is returned as it is, like translateKey() does)
-    translateKey: (key) => (/^ruleSortErr_(stale|invalid)$/.test(key) ? '<' + key + '>' : key),
+    translateKey: (key) => (/^ruleSortErr_(stale|invalid|mixed)$/.test(key) ? '<' + key + '>' : key),
     alert: (text) => alerts.push(text),
     reloadPage: () => { pageReloads++; },
     ReGa: { encode: (pb) => pb },
@@ -183,41 +183,48 @@ test('sorting conditions and condition groups names their list owner', () => {
 test('sorting branches sends DnDReorderBranches and reloads the moved branches only', () => {
   const env = opened();
   env.state.model = { rules: [
-    { rid: '1', groups: [{ cid: '11' }, { cid: '12' }], acts: [{ id: '15' }] },
-    { rid: '2', groups: [{ cid: '21' }], acts: [{ id: '25' }, { id: '26' }] },
-    { rid: '3', groups: [], acts: [] },
-    { rid: '4', groups: [], acts: [{ id: '45' }] }], containers: [] };
+    { rid: '1', bor: true, groups: [{ cid: '11', singles: [{ id: '111' }, { id: '112' }] }, { cid: '12', singles: [{ id: '121' }] }], acts: [{ id: '15' }] },
+    { rid: '2', bor: false, groups: [{ cid: '21', singles: [] }], acts: [{ id: '25' }, { id: '26' }] },
+    { rid: '3', bor: false, groups: [], acts: [] },
+    { rid: '4', bor: true, groups: [], acts: [{ id: '45' }] }], containers: [] };
   env.sort.request({ type: 'branches', key: 'branches', rids: ['1', '2', '3'], items: items(1, 2, 3) }, [1, 0, 2]);
   assert.equal(sent(env.requests[0], 'action'), 'DnDReorderBranches');
   assert.equal(sent(env.requests[0], 'rids'), '1,2,3');
   assert.equal(sent(env.requests[0], 'perm'), '1,0,2');
-  // the contents of the branches as shown: the CCU refuses the request when it holds others
-  assert.equal(sent(env.requests[0], 'shown'), 'g11,12a15bg21a25,26bgab');
+  // the contents of the branches as shown (groups with their conditions, activities, restart flag):
+  // the CCU refuses the request when it holds others
+  assert.equal(sent(env.requests[0], 'shown'), 'g11c111c112,12c121a15b1g21a25,26b0gab0');
   env.answer('OK');
   assert.deepEqual(env.reloads.map((reload) => reload.rid), ['1', '2']);
 });
 
-test('a branch sorting refused as outdated reads all shown branches again', () => {
-  const env = opened();
-  // only the first two branches would move; the third one may be the one that differs
+test('a request refused as outdated loads the editor page again and says why', () => {
+  const env = opened(100);
+  // any shown branch may differ from what the CCU holds, also one the request does not name
   env.sort.request({ type: 'branches', key: 'branches', rids: ['1', '2', '3'], items: items(1, 2, 3) }, [1, 0, 2]);
   env.answer('ERR|stale');
-  assert.deepEqual(env.reloads.map((reload) => reload.rid), ['1', '2', '3']);
-  env.finishReloads();
-  env.runTimers();
+  assert.equal(env.pageReloads(), 1);
+  assert.deepEqual(env.reloads, [], 'no single rules are read');
   assert.equal(env.state.poisoned, false);
+  openPage(env, 100);
+  assert.equal(env.status(), 'ruleSortNotMoved<ruleSortErr_stale>');
   assert.equal(env.sort.beforeSave(), true);
+  // the notice is shown once
+  openPage(env, 100);
+  assert.equal(env.status(), '');
 });
 
 test('a refused sorting (ERR) changes nothing and does not block saving', () => {
   const env = opened();
-  env.sort.request(activities(11, 12, 21, 22), [1, 0]);
-  env.answer('ERR|stale');
+  env.sort.request(conditions(11, 13, 31, 32), [1, 0]);
+  env.answer('ERR|mixed');
+  assert.deepEqual(env.reloads.map((reload) => reload.rid), ['11']);
   env.finishReloads();
   env.runTimers();
+  assert.equal(env.pageReloads(), 0);
   assert.equal(env.state.sortChanged, false);
   assert.equal(env.state.poisoned, false);
-  assert.equal(env.status(), 'ruleSortNotMoved<ruleSortErr_stale>');
+  assert.equal(env.status(), 'ruleSortNotMoved<ruleSortErr_mixed>');
   assert.equal(env.sort.beforeSave(), true);
 });
 
@@ -443,8 +450,23 @@ test('moving an entry sends DnDMove with both lists', () => {
   assert.equal(sent(request, 'pos'), '1');
   assert.equal(sent(request, 'expected'), '31,32');
   assert.equal(sent(request, 'texpected'), '61');
+  // the two rules as shown; a rule the page does not show gives a text the CCU never builds
+  assert.equal(sent(request, 'shown'), 'gab');
+  assert.equal(sent(request, 'tshown'), 'gab');
   env.answer('OK');
   assert.deepEqual(env.reloads.map((reload) => reload.rid), ['11', '14']);
+});
+
+test('moving an entry sends the contents of the rule it leaves and of the rule it enters', () => {
+  const env = opened();
+  showRules(env, [
+    { rid: '11', bor: true, groups: [{ cid: '13', singles: [{ id: '31' }] }], acts: [{ id: '21' }, { id: '22' }] },
+    { rid: '14', bor: false, groups: [{ cid: '16', singles: [{ id: '61' }, { id: '62' }] }], acts: [] }]);
+  env.sort.requestMove(activities(11, 12, 21, 22), 0, activities(14, 15), 0);
+  assert.equal(sent(env.requests[0], 'texpected'), '');
+  assert.equal(sent(env.requests[0], 'shown'), 'g13c31a21,22b1');
+  // an empty THEN area looks the same whatever conditions its branch has: they are part of the request
+  assert.equal(sent(env.requests[0], 'tshown'), 'g16c61c62ab0');
 });
 
 test('a removed ELSE branch is dropped from the page and its parent rule reloaded', () => {
@@ -506,7 +528,8 @@ function showRules(env, rules) {
 
 test('"Else..." asks before the conditions of the branch are lost', () => {
   const env = opened();
-  showRules(env, [{ rid: '11', groups: [{ cid: '12' }], acts: [] }, { rid: '14', groups: [{ cid: '15' }, { cid: '16' }], acts: [{ id: '18' }] }]);
+  showRules(env, [{ rid: '11', bor: true, groups: [{ cid: '12', singles: [] }], acts: [] },
+    { rid: '14', bor: true, groups: [{ cid: '15', singles: [{ id: '151' }] }, { cid: '16', singles: [] }], acts: [{ id: '18' }] }]);
   const select = { selectedIndex: 0 };
   env.sort.elseIfToElse(11, select);
   assert.equal(env.requests.length, 0);
@@ -522,15 +545,15 @@ test('"Else..." asks before the conditions of the branch are lost', () => {
   assert.equal(env.dialogs.length, 2, 'not asked twice');
   assert.equal(sent(env.requests[0], 'action'), 'ElseIfToElse');
   assert.equal(sent(env.requests[0], 'rid'), '11');
-  assert.equal(sent(env.requests[0], 'shown'), 'g15,16a18b');
+  assert.equal(sent(env.requests[0], 'shown'), 'g15c151,16a18b1');
 });
 
 test('"Else..." of a branch without conditions is not asked about', () => {
   const env = opened();
-  showRules(env, [{ rid: '11', groups: [{ cid: '12' }], acts: [] }, { rid: '14', groups: [], acts: [{ id: '18' }] }]);
+  showRules(env, [{ rid: '11', bor: true, groups: [{ cid: '12', singles: [] }], acts: [] }, { rid: '14', bor: false, groups: [], acts: [{ id: '18' }] }]);
   env.sort.elseIfToElse(11, { selectedIndex: 0 });
   assert.equal(env.dialogs.length, 0);
-  assert.equal(sent(env.requests[0], 'shown'), 'ga18b');
+  assert.equal(sent(env.requests[0], 'shown'), 'ga18b0');
 });
 
 test('"Else..." reads the branch when the editor is idle, not when it is selected', () => {
@@ -590,7 +613,11 @@ test('the editor page calls the sorting where it loads, saves and discards the p
   const change = body('DeleteSubRuleSelectChange');
   assert.match(change, /iseProgramSort\.elseIfToElse\(rid, select\);/);
   assert.doesNotMatch(change, /^\s*isePrograms\.DeleteSubRule/m);
-  assert.match(body('ReloadRule'), /onReloaded\(t\)/);
+  const reload = body('ReloadRule');
+  assert.match(reload, /onReloaded\(t\)/);
+  // only the answer of the last read of a rule is shown (no Ajax.Updater, which would show every answer)
+  assert.match(reload, /read === reloadRuleLast\[rid\]/);
+  assert.doesNotMatch(reload, /Ajax\.Updater/);
 });
 
 test('the rules are rendered with the markup the sorting reads', () => {
@@ -603,6 +630,7 @@ test('the rules are rendered with the markup the sorting reads', () => {
     'onclick="isePrograms.AddSingleDestination(\'#oR.ID()#\',\'#oD.ID()#\');"',
     '<span id="side\'#oSD.ID()#\'">',
     'onclick="isePrograms.AddSubRuleDest(\'#oR.ID()#\');"',
+    '<input type="checkbox" \'#sChecked#\' onclick="isePrograms.SetBreakOnRestart(\'#oR.ID()#\',\'#oD.ID()#\',this.checked);"',
     'onchange="DeleteSubRuleSelectChange(this.selectedIndex,\'#oR.RuleParentID()#\',this);"',
   ]) {
     assert.ok(RULE_INC.includes(markup), markup);
