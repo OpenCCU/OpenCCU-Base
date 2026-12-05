@@ -133,6 +133,12 @@ function opened(copyId = 100) {
   return env;
 }
 
+// The stub container has no rules to read, so the model stands for what the page shows.
+function showRules(env, rules) {
+  env.elements.prgrulecontent.children = null;
+  env.state.model = { rules, containers: [] };
+}
+
 test('movePerm() returns the old positions in the new order', () => {
   const { sort } = load();
   assert.deepEqual(Array.from(sort.movePerm(3, 0, 3)), [1, 2, 0]);
@@ -208,10 +214,20 @@ test('a request refused as outdated loads the editor page again and says why', (
   assert.equal(env.state.poisoned, false);
   openPage(env, 100);
   assert.equal(env.status(), 'ruleSortNotMoved<ruleSortErr_stale>');
-  assert.equal(env.sort.beforeSave(), true);
-  // the notice is shown once
-  openPage(env, 100);
-  assert.equal(env.status(), '');
+  // the rules are loaded one after the other: the warning about a branch without condition that comes
+  // up meanwhile does not take the place of the reason
+  showRules(env, [{ rid: '1', kind: 'if', conditional: true, groups: [] }, { rid: '2', kind: 'elseif', conditional: true, groups: [] }]);
+  env.elements.prgrulecontent.children = [];
+  env.state.noCondWarn = true;
+  env.sort.scan();
+  assert.equal(env.status(), 'ruleSortNotMoved<ruleSortErr_stale>');
+  // it stays until the next request
+  env.sort.request(activities(11, 12, 21, 22), [1, 0]);
+  assert.equal(env.status(), 'ruleSortSaving');
+  env.answer('OK');
+  env.finishReloads();
+  env.runTimers();
+  assert.equal(env.status(), 'ruleSortNotice');
 });
 
 test('a refused sorting (ERR) changes nothing and does not block saving', () => {
@@ -519,12 +535,6 @@ test('a refused "Else..." puts the selection back', () => {
   assert.equal(env.pageReloads(), 0);
   assert.equal(env.status(), 'ruleSortNotMoved<ruleSortErr_invalid>');
 });
-
-// The stub container has no rules to read, so the model stands for what the page shows.
-function showRules(env, rules) {
-  env.elements.prgrulecontent.children = null;
-  env.state.model = { rules, containers: [] };
-}
 
 test('"Else..." asks before the conditions of the branch are lost', () => {
   const env = opened();

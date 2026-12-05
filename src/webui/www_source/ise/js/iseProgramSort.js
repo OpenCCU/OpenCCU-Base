@@ -350,14 +350,18 @@
     }
     if (S.container !== container) { watch(container); }
     ensureToolbar(container);
-    // What a request answered before the page was loaded again is shown once on the new page.
-    if (S.notice && !S.busy) { setStatus(S.notice.msg, S.notice.bad); S.notice = null; }
     if((S.sortChanged || S.poisoned || S.inflight) && (!S.busy || S.inflight) && !doc.getElementById('RuleSortStatus').textContent){setStatus('');}
     var m = S.model = readModel(container);
     var warn = blockingBranch(m);
     if (warn !== S.noCondWarn) {
       S.noCondWarn = warn;
       if (!S.busy) { setStatus(''); }
+    }
+    // What a request answered before the page was loaded again is shown on the new page and stays until
+    // the next request: the rules are loaded one after the other and the warning about a branch without
+    // condition may come and go meanwhile, it must not take the place of the reason of a refusal.
+    if (S.notice && !S.busy && doc.getElementById('RuleSortStatus').textContent !== S.notice.msg) {
+      setStatus(S.notice.msg, S.notice.bad);
     }
     if (S.awaitingReload) {
       // Native ReloadRule calls replace the DOM asynchronously. Wait until all responses finish; after a
@@ -510,6 +514,7 @@
   // Lets the CCU apply the new order to the editor copy.
   function request(cont, perm) {
     if (S.busy || S.poisoned || S.saveLocked) { return; }
+    S.notice = null;
     var permText = perm.join(',');
     var expected = itemIds(cont);
     var affected, action, vars;
@@ -591,6 +596,7 @@
   // Lets the CCU move a condition or an activity of cont to position ins of the container target.
   function requestMove(cont, from, target, ins) {
     if (S.busy || S.poisoned || S.saveLocked) { return; }
+    S.notice = null;
     var vars = { kind: cont.type, rid: cont.rid, owner: ownerOf(cont), trid: target.rid, towner: ownerOf(target),
       item: cont.items[from].id, pos: String(ins), expected: itemIds(cont), texpected: itemIds(target),
       shown: branchSnapshot([cont.rid]), tshown: branchSnapshot([target.rid]) };
@@ -824,6 +830,8 @@
   // is asked to try again. Both are dropped when another program was opened.
   function whenIdle(fn, onCancel) {
     var generation = S.generation, waited = 0;
+    // A new request: what the last one answered is no longer the current result.
+    S.notice = null;
     S.busy = true;
     (function poll() {
       if (generation !== S.generation) { return; }
