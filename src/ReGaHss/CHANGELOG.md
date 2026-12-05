@@ -11,6 +11,31 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0281 (2026-12-04)
+
+* fix a crash (use after free) of `system.Exec()` waiting for its command:
+  the timer of its time limit calls its handler in a thread of its own,
+  first after 3 seconds and then every second, which could still use the
+  data of the command after `system.Exec()` had deleted it when the command
+  ended at the same time (e.g. `sleep 3`). Several scripts executing
+  `system.Exec()` at the same time (`ScriptVariableScope=local` with
+  `ProgramWorkerThreads` > 1) made it more likely. The handler now only
+  uses the data of the commands still running.
+  ([#76](https://github.com/OpenCCU/ReGaHss/pull/76))
+* fix `dom.ClientRemoveObjectIDs()` ending the script with an error: the
+  method was known, but not executed. It now removes the object IDs (also
+  `"sysvars"`) from a client of the long polling of value changes and
+  returns the number of object IDs removed. `dom.ClientAddObjectIDs()` now
+  returns the number of object IDs added, without the ones added already
+  (also `"sysvars"`, or an object ID given twice), it returned the number of
+  object IDs given. For an invalid client ID (e.g. after
+  `dom.ClientUnregisterPolling()`), `dom.ClientRegisteredIDArray()` returns
+  an empty ID array, `dom.ClientMaxResponseTime()`,
+  `dom.ClientMinResponseTime()` and `dom.ClientResponseDelayTime()` return
+  0 (get) or false (set); they returned the object `dom`. The client ID 0 is
+  no valid client any more for these methods.
+  (cf. [OpenCCU/OpenCCU#4856](https://github.com/OpenCCU/OpenCCU/issues/4856))
+
 ## R1.00.0388.0280 (2026-12-04)
 
 * the time ranges of the time modules from sunrise or sunset can be limited
