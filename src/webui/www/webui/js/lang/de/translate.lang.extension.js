@@ -319,6 +319,8 @@ jQuery.extend(true,langJSON, {
     "dialogScriptEditHintVal" : "Wert des Ausl%F6sers",
     "dialogScriptEditHintThis" : "ID des Programms",
     "dialogScriptEditHintSrc" : "ID des Ausl%F6sers",
+    "dialogScriptLintNonLatin1" : "Dieses Zeichen kann die CCU nicht speichern: beim Speichern wird es zu einem Text wie %25u20AC.",
+    "dialogScriptLintCComment" : "ReGa kennt nur \"! \" als Kommentar: \"//\" und \"/*\" sind hier kein Kommentar.",
     "dialogScriptExecuterBtnClose" : "Schlie%DFen",
     "dialogScriptExecuterHelloWorld" : "Hallo Welt!",
     "deviceAndChannelParamsBtnOpenParamList" : "Parameterliste<br/>%F6ffnen",

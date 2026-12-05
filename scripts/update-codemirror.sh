@@ -12,6 +12,7 @@ DEST_DIR="${REPO_ROOT}/src/webui/www/webui/js/extern/codemirror6"
 VERSION_FILE="${DEST_DIR}/VERSION"
 ENTRY_FILE="${REPO_ROOT}/scripts/codemirror6/entry.js"
 CSS_FILE="${REPO_ROOT}/scripts/codemirror6/codemirror6.css"
+LINT_FILE="${REPO_ROOT}/scripts/codemirror6/rega-lint.mjs" # imported by entry.js
 FORCE="${FORCE:-0}"
 
 TMP_DIR=$(mktemp -d)
@@ -25,6 +26,7 @@ npm install --silent --no-package-lock \
   @codemirror/commands@latest \
   @codemirror/language@latest \
   @codemirror/legacy-modes@latest \
+  @codemirror/lint@latest \
   @codemirror/search@latest \
   @codemirror/state@latest \
   @codemirror/view@latest \
@@ -66,6 +68,7 @@ if [[ "${FORCE}" != "1" && "${CURRENT_PACKAGES}" == "$(cat "${TMP_DIR}/packages.
 fi
 
 cp -f "${ENTRY_FILE}" "${TMP_DIR}/entry.js"
+cp -f "${LINT_FILE}" "${TMP_DIR}/rega-lint.mjs"
 npx esbuild "${TMP_DIR}/entry.js" \
   --bundle \
   --format=iife \

@@ -176,6 +176,27 @@ jQuery.extend(true, langJSON, {
       "Bestimmen Sie hier die %D6ffnungsdauer des Bew%E4sserungsaktors. Sie k%F6nnen zwischen der Zeitdauer und der Durchflussmenge w%E4hlen.<br/><br/>" +
       "Wenn die Zeitdauer und die Durchflussmenge angegeben sind, wird gestoppt, sobald das Erste von beiden erreicht ist.",
 
+    "dialogScriptHelpKeys" :
+      "<b>Tastenk%FCrzel</b><br/><br/>" +
+      "<table>" +
+      "<tr><td>Strg+F, Alt+F</td><td>Suchen und Ersetzen</td></tr>" +
+      "<tr><td>Strg+Alt+G</td><td>Gehe zu Zeile</td></tr>" +
+      "<tr><td>Strg+/</td><td>Zeile mit ! auskommentieren bzw. Kommentar entfernen</td></tr>" +
+      "<tr><td>Strg+Leertaste</td><td>W%F6rter aus dem Skript vorschlagen</td></tr>" +
+      "<tr><td>Strg+Q</td><td>Block einklappen</td></tr>" +
+      "<tr><td>Tab, Shift+Tab</td><td>Einr%FCcken, Ausr%FCcken</td></tr>" +
+      "<tr><td>Alt+Pfeil hoch/runter</td><td>Zeile verschieben</td></tr>" +
+      "<tr><td>Shift+Alt+Pfeil runter</td><td>Zeile duplizieren</td></tr>" +
+      "<tr><td>Strg+Z, Strg+Y</td><td>R%FCckg%E4ngig, Wiederholen</td></tr>" +
+      "<tr><td>F11, Esc</td><td>Vollbild ein, aus</td></tr>" +
+      "</table>",
+    "dialogScriptHelpPlaceholders" :
+      "<br/><b>Platzhalter</b><br/><br/>" +
+      "L%E4uft das Skript in einem Programm, ersetzt die CCU $val$ durch den Wert des Ausl%F6sers, " +
+      "$this$ durch die ID des Programms und $src$ durch die ID des Ausl%F6sers. " +
+      "F%FCr \"Fehlerpr%FCfung\" und \"Ausf%FChren\" k%F6nnen hier Testwerte eingetragen werden. " +
+      "Leere Felder werden nicht ersetzt.",
+
     "END" : ""
   }
 });

@@ -1,0 +1,225 @@
+#!/usr/bin/env node
+// Tests for the syntax check of the script dialogs ("Skript testen" and the
+// script editor of a program), src/webui/www_source/ise/js/iseScriptCheck.js:
+// the request of system.SyntaxCheck(), the execution after a passed check and
+// the marker of the error that ReGaHss reports ("Error <n> at row <row> col
+// <col> near ...", followed by "Parse following code failed:" and the script).
+// The editor is a stand-in for the CodeMirror 6 adapter.
+// Run with: node --test tests/webui/test-script-check.js
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const ROOT = path.join(__dirname, '..', '..', 'src', 'webui');
+const REGA = path.join(ROOT, 'www_source', 'ise', 'js', 'rega.js');
+const SCRIPTCHECK = path.join(ROOT, 'www_source', 'ise', 'js', 'iseScriptCheck.js');
+const EXECUTOR = path.join(ROOT, 'www_source', 'webui', 'js', 'dialog', 'hmscriptexecutor.js');
+
+// The ReGa script of a request body made by ReGa.encode(), decoded like ReGaHss
+// does: %XX of two hex digits back to its byte.
+function decodeBody(body) {
+  const match = /^<prototypejs><!\[CDATA\[([\s\S]*)\]\]><\/prototypejs>$/.exec(body);
+  assert.ok(match, body);
+  return match[1].replace(/%([0-9A-Fa-f]{2})/g, (all, hex) => String.fromCharCode(parseInt(hex, 16)));
+}
+
+// A stand-in for the CodeMirror 6 adapter that records the marker.
+function makeEditor(code) {
+  const editor = {
+    code,
+    generation: 0,
+    error: null,
+    focused: false,
+    getValue: () => editor.code,
+    setValue: (value) => { editor.code = value; ++editor.generation; },
+    changeGeneration: () => editor.generation,
+    lineCount: () => editor.code.split('\n').length,
+    showError: (pos, message) => { editor.error = { pos, message }; },
+    clearError: () => { editor.error = null; },
+    focus: () => { editor.focused = true; },
+  };
+  return editor;
+}
+
+// Loads rega.js and iseScriptCheck.js with stand-ins for the WebUI; the reply
+// of the syntax check is given per call of check(). With deferred, a request
+// is kept in pending until the test answers it.
+function load(deferred) {
+  const calls = { body: null, method: null, params: null, pending: [] };
+  const context = {
+    SessionId: '@test@',
+    conInfo: () => undefined,
+    iseStripAll: (s) => s.replace(/\s/g, ''),
+    translateKey: (key) => key,
+    Object: { toJSON: JSON.stringify },
+    reply: { status: 200, responseText: '' },
+    Ajax: {
+      Request: function (url, opt) {
+        calls.body = decodeBody(opt.postBody);
+        if (deferred) {
+          calls.pending.push(opt);
+        } else {
+          opt.onComplete(context.reply);
+        }
+      },
+    },
+    homematic: (method, params, callback) => {
+      calls.method = method;
+      calls.params = { ...params };
+      callback('output', null);
+    },
+  };
+  vm.runInNewContext(fs.readFileSync(REGA, 'latin1') + '\n' + fs.readFileSync(SCRIPTCHECK, 'latin1') +
+    '\nthis.iseScriptCheck = iseScriptCheck;', context);
+  return { context, calls };
+}
+
+const VARS = { val: '', ths: '2459', src: '' };
+
+test('the script and the values are sent escaped for ReGa', () => {
+  const { context, calls } = load();
+  const code = 'string a = "x^y"; ! %5E \\ &deg; </textarea> \xe4';
+  context.iseScriptCheck.check(makeEditor(code), makeEditor(''), { val: 'a"b\\c', ths: '1', src: '' }, false);
+  assert.ok(calls.body.includes('string code = ^' + code.replace(/\^/g, "^#'^'#^") + '^;'), calls.body);
+  assert.ok(calls.body.includes('string val = "a\\"b\\\\c";'), calls.body);
+  assert.ok(calls.body.includes('string ths = "1";'), calls.body);
+});
+
+test('a passed check shows lblNoError or runs the script', () => {
+  const { context, calls } = load();
+  const output = makeEditor('');
+  context.iseScriptCheck.check(makeEditor('WriteLine(1);'), output, VARS, false);
+  assert.equal(output.code, 'lblNoError');
+  assert.equal(calls.method, null);
+  context.iseScriptCheck.check(makeEditor('WriteLine(1);'), output, VARS, true);
+  assert.deepEqual(calls.params, { script: 'WriteLine(1);' });
+  assert.equal(output.code, 'output');
+});
+
+test('withVars passes the values of the placeholders to ReGa.runScript', () => {
+  const { context, calls } = load();
+  context.iseScriptCheck.check(makeEditor('WriteLine("$src$");'), makeEditor(''), { val: '1', ths: '2', src: '3' }, true, true);
+  assert.deepEqual(calls.params, { script: 'WriteLine("$src$");', val: '1', this: '2', src: '3' });
+});
+
+test('"Skript testen" runs without the values of the placeholders', () => {
+  const { context, calls } = load();
+  const source = fs.readFileSync(EXECUTOR, 'latin1');
+  assert.match(source, /iseScriptCheck\.check\(this\.m_input, this\.m_output, \{val: "", ths: "2459", src: ""\}, true\);/);
+  const input = makeEditor('WriteLine("$this$");');
+  const output = makeEditor('');
+  vm.runInNewContext('iseScriptCheck.check(input, output, {val: "", ths: "2459", src: ""}, true);',
+    Object.assign(context, { input, output }));
+  assert.deepEqual(calls.params, { script: 'WriteLine("$this$");' });
+});
+
+test('an error is shown, marked and its tooltip ends before the repeated script', () => {
+  const { context, calls } = load();
+  const code = 'var a = 1;\nWriteLine(a);\nstring s = ;\nWriteLine(s);';
+  const reply = 'Error 1 at row 3 col 12 near ^;\nWriteLine(s);^\nParse following code failed:\n' + code + '\n';
+  context.reply = { status: 200, responseText: reply };
+  const editor = makeEditor(code);
+  const output = makeEditor('');
+  context.iseScriptCheck.check(editor, output, VARS, true);
+  assert.equal(calls.method, null);
+  assert.equal(output.code, reply);
+  assert.deepEqual({ ...editor.error.pos }, { line: 2, ch: 11 });
+  assert.equal(editor.error.message, 'Error 1 at row 3 col 12 near ^;\nWriteLine(s);^');
+  assert.ok(editor.focused);
+});
+
+test('the next check removes the marker', () => {
+  const { context } = load();
+  const editor = makeEditor('string s = ;');
+  context.reply = { status: 200, responseText: 'Error 1 at row 1 col 12 near ^;^' };
+  context.iseScriptCheck.check(editor, makeEditor(''), VARS, false);
+  assert.ok(editor.error);
+  editor.setValue('string s = "";');
+  context.reply = { status: 200, responseText: '' };
+  context.iseScriptCheck.check(editor, makeEditor(''), VARS, false);
+  assert.equal(editor.error, null);
+});
+
+test('no marker for a reply without position or a row behind the script', () => {
+  const { context } = load();
+  const mark = (code, reply) => {
+    const editor = makeEditor(code);
+    context.iseScriptCheck.markError(editor, editor.changeGeneration(), reply);
+    return editor.error;
+  };
+  assert.equal(mark('x;', 'some other error'), null);
+  assert.equal(mark('x;', 'Error 1 at row 2 col 1 near ^^'), null);
+  assert.ok(mark('x;', 'Error 1 at row 1 col 1 near ^x^'));
+});
+
+test('no marker if the script was edited while the check ran, even back to the same text', () => {
+  const { context, calls } = load(true);
+  const editor = makeEditor('x;');
+  context.iseScriptCheck.check(editor, makeEditor(''), VARS, false);
+  editor.setValue('y;');
+  editor.setValue('x;');
+  calls.pending[0].onComplete({ status: 200, responseText: 'Error 1 at row 1 col 1 near ^x^' });
+  assert.equal(editor.error, null);
+});
+
+test('only the reply of the last check of an editor is shown', () => {
+  const { context, calls } = load(true);
+  const editor = makeEditor('integer n = $val$;');
+  const output = makeEditor('');
+  context.iseScriptCheck.check(editor, output, { val: ';', ths: '', src: '' }, false);
+  context.iseScriptCheck.check(editor, output, { val: '1', ths: '', src: '' }, false);
+  calls.pending[1].onComplete({ status: 200, responseText: '' });
+  calls.pending[0].onComplete({ status: 200, responseText: 'Error 1 at row 1 col 13 near ^;^' });
+  assert.equal(editor.error, null);
+  assert.equal(output.code, 'lblNoError');
+});
+
+test('the tooltip is shortened without the repeated script', () => {
+  const { context } = load();
+  const max = context.iseScriptCheck.TOOLTIP_MAX_LENGTH;
+  const text = context.iseScriptCheck.tooltipText('Error 1 at row 1 col 1 near ^' + 'x'.repeat(max * 2) + '^');
+  assert.equal(text.length, max + 3);
+  assert.ok(text.endsWith('...'));
+});
+
+test('an HTTP error is shown without marker', () => {
+  const { context } = load();
+  context.reply = { status: 500, responseText: 'Error 1 at row 1 col 1' };
+  const editor = makeEditor('x;');
+  const output = makeEditor('');
+  context.iseScriptCheck.check(editor, output, VARS, true);
+  assert.equal(output.code, 'lblError: HTTP 500');
+  assert.equal(editor.error, null);
+});
+
+test('the help shows the keys and, in the script editor of a program, the placeholders', () => {
+  const { context } = load();
+  const shown = [];
+  context.MessageBox = { show: (title, text, action, width, height) => shown.push({ title, text, width, height }) };
+  context.iseScriptCheck.showHelp(false);
+  context.iseScriptCheck.showHelp(true);
+  assert.deepEqual(shown.map((s) => s.text), ['dialogScriptHelpKeys', 'dialogScriptHelpKeysdialogScriptHelpPlaceholders']);
+  assert.equal(shown[0].title, 'HelpTitle');
+  assert.ok(shown[1].height > shown[0].height);
+  for (const lang of ['de', 'en']) {
+    const file = fs.readFileSync(path.join(ROOT, 'www', 'webui', 'js', 'lang', lang, 'translate.lang.help.js'), 'latin1');
+    for (const key of ['dialogScriptHelpKeys', 'dialogScriptHelpPlaceholders']) {
+      assert.ok(file.includes(`"${key}" :`), `${lang}: ${key}`);
+    }
+  }
+});
+
+test('both script dialogs have a help image and the fields of the test values show their placeholder', () => {
+  const executor = fs.readFileSync(EXECUTOR, 'latin1');
+  assert.match(executor, /iseScriptCheck\.showHelp\(false\)/);
+  const editor = fs.readFileSync(path.join(ROOT, 'rega', 'www', 'pages', 'msg', 'editScript.htm'), 'latin1');
+  assert.match(editor, /onclick="iseScriptCheck\.showHelp\(true\);"/);
+  for (const [field, placeholder, hint] of [['Text1', '$val$', 'Val'], ['Text2', '$this$', 'This'], ['Text3', '$src$', 'Src']]) {
+    assert.ok(editor.includes(`$('${field}').placeholder = "${placeholder}";`), field);
+    assert.ok(editor.includes(`jQuery('#${field}').data('powertip', translateKey("dialogScriptEditHint${hint}"))`), field);
+  }
+});

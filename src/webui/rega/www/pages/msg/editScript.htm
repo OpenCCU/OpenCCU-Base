@@ -29,7 +29,8 @@
       %>
       <input id="Text2" type="text" class="CLASS00008" value="<% Write(iThis); %>" />
       $src$ =
-      <input id="Text3" type="text" class="CLASS00010"/></div>
+      <input id="Text3" type="text" class="CLASS00010"/>
+      <img src="/ise/img/help.png" style="cursor: pointer; width: 18px; height:18px; vertical-align: middle; margin-left: 30px;" alt="" onclick="iseScriptCheck.showHelp(true);"></div>
       
     </td>
     
@@ -119,57 +120,19 @@
   });                                          
   editor_output.setSize("100%", parseInt((frameHeight - 120) - codeHeight));
 
-  // hints of the test values of the placeholders (an attribute is not translated by translatePage())
-  $('Text1').placeholder = translateKey("dialogScriptEditHintVal");
-  $('Text2').placeholder = translateKey("dialogScriptEditHintThis");
-  $('Text3').placeholder = translateKey("dialogScriptEditHintSrc");
+  // the fields of the test values show their placeholder, the hint is a
+  // tooltip (not translated by translatePage(), so set by translateKey())
+  $('Text1').placeholder = "$val$";
+  $('Text2').placeholder = "$this$";
+  $('Text3').placeholder = "$src$";
+  jQuery('#Text1').data('powertip', translateKey("dialogScriptEditHintVal")).powerTip({placement: 'se', followMouse: true});
+  jQuery('#Text2').data('powertip', translateKey("dialogScriptEditHintThis")).powerTip({placement: 'se', followMouse: true});
+  jQuery('#Text3').data('powertip', translateKey("dialogScriptEditHintSrc")).powerTip({placement: 'se', followMouse: true});
 
   RunScript = function()
   {
-    var code = editor_code.getValue();
-    var val = $F('Text1');
-    var ths = $F('Text2');
-    var src = $F('Text3');
-    var url = '/esp/system.htm?sid='+SessionId;
-    var pb = "";
-    pb += 'string action = "SyntaxCheck";';
-    pb += 'string code = ^'+code.replace(/\^/g, '^#\'^\'#^')+'^;';
-    pb += 'string val = "'+ReGa.escapeString(val)+'";';
-    pb += 'string ths = "'+ReGa.escapeString(ths)+'";';
-    pb += 'string src = "'+ReGa.escapeString(src)+'";';
-    var opt = 
-    {
-      postBody: pb,
-      onComplete: function(t)
-      {
-        conInfo( "EditScript: CheckSyntax returned: ["+iseStripAll(t.responseText)+"]" );
-        // only run the script that passed a completed syntax check
-        if( t.status < 200 || t.status >= 300 )
-        {
-          editor_output.setValue(translateKey("lblError") + ": HTTP " + t.status);
-        }
-        else if( iseStripAll(t.responseText).length == 0 )
-        {
-          // (with the values of $val$, $this$ and $src$, replaced like the program does)
-          homematic("ReGa.runScript", {"script": code, "val": val, "this": ths, "src": src}, function(response, error)
-          {
-            if (error === null)
-            {
-              editor_output.setValue(response);
-            }
-            else
-            {
-              editor_output.setValue(translateKey("lblError") + ": " + Object.toJSON(error));
-            }
-          });
-        }
-        else
-        {
-          editor_output.setValue(t.responseText);
-        }
-      }
-    };
-    new Ajax.Request(url,opt);
+    // (with the values of $val$, $this$ and $src$, replaced like the program does)
+    iseScriptCheck.check(editor_code, editor_output, {val: $F('Text1'), ths: $F('Text2'), src: $F('Text3')}, true, true);
   }
   SaveScript = function()
   {
@@ -177,37 +140,6 @@
   }
   CheckSyntax = function()
   {
-    var code = editor_code.getValue();
-    var val = $F('Text1');
-    var ths = $F('Text2');
-    var src = $F('Text3');
-    var url = '/esp/system.htm?sid='+SessionId;
-    var pb = "";
-    pb += 'string action = "SyntaxCheck";';
-    pb += 'string code = ^'+code.replace(/\^/g, '^#\'^\'#^')+'^;';
-    pb += 'string val = "'+ReGa.escapeString(val)+'";';
-    pb += 'string ths = "'+ReGa.escapeString(ths)+'";';
-    pb += 'string src = "'+ReGa.escapeString(src)+'";';
-    var opt = 
-    {
-      postBody: pb,
-      onComplete: function(t)
-      {
-        conInfo( "EditScript: CheckSyntax returned: ["+iseStripAll(t.responseText)+"]" );
-        if( t.status < 200 || t.status >= 300 )
-        {
-          editor_output.setValue(translateKey("lblError") + ": HTTP " + t.status);
-        }
-        else if( iseStripAll(t.responseText).length == 0 )
-        {
-          editor_output.setValue(translateKey("lblNoError"));
-        }
-        else
-        {
-          editor_output.setValue(t.responseText);
-        }
-      }
-    }
-    new Ajax.Request(url,opt);
+    iseScriptCheck.check(editor_code, editor_output, {val: $F('Text1'), ths: $F('Text2'), src: $F('Text3')}, false);
   }
 </script>

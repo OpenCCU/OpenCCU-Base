@@ -9,6 +9,33 @@ is published.
 
 ## Unreleased
 
+* the script dialogs ("Skript testen" and the script editor of a program)
+  mark the error that the syntax check reports: the line gets a marker left
+  of its number and is underlined at the reported position, the cursor moves
+  there and the tooltip of the marker shows the error message. Before, the
+  error was only shown in the output. The script editor of a program sends
+  the script to the syntax check encoded like "Skript testen" does, so that
+  the reported position of an error also fits in lines with umlauts.
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), replaces
+  [#378](https://github.com/OpenCCU/OpenCCU-Base/pull/378),
+  @MichaelN0815, @unbox-digital-print)
+* the script dialogs have a help image next to their buttons, which shows
+  the keys of the editor and, in the script editor of a program, what the
+  placeholders `$val$`, `$this$` and `$src$` and their test values do. The
+  fields of the test values show their placeholder again instead of the hint
+  of [#453](https://github.com/OpenCCU/OpenCCU-Base/pull/453), which is too
+  long for them; the hint is now their tooltip.
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815)
+* the script editor shows invisible characters like control characters and
+  the non-breaking space, which looks like a space but is none for ReGa, as
+  a marked placeholder, and highlights the other occurrences of a selected
+  word. ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459),
+  @MichaelN0815)
+* the script editor warns while typing (underlined in yellow, with the
+  hint as tooltip) about characters the CCU cannot store, like the euro sign
+  or an emoji, which saving turns into a text like `%u20AC`, and about `//`
+  and `/*`, which are no comment in ReGa (only `! ` is).
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815)
 * the time range of the time module is set up as begin and end, each a
   time, sunrise or sunset (the end also a duration), with an offset and
   time limits for sunrise and sunset: "aber nicht vor", "aber nicht nach" or
