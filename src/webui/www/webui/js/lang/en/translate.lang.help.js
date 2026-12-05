@@ -171,6 +171,27 @@ jQuery.extend(true, langJSON, {
       "Set the duration of the watering actuator here. You can choose between the duration and the flow rate. <br/><br/>" +
       "If both the duration and the flow rate are specified, the system will stop as soon as the first of the two is reached.",
 
+    "dialogScriptHelpKeys" :
+      "<b>Keyboard shortcuts</b><br/><br/>" +
+      "<table>" +
+      "<tr><td>Ctrl+F, Alt+F</td><td>Find and replace</td></tr>" +
+      "<tr><td>Ctrl+Alt+G</td><td>Go to line</td></tr>" +
+      "<tr><td>Ctrl+/</td><td>Comment line with ! or remove the comment</td></tr>" +
+      "<tr><td>Ctrl+Space</td><td>Suggest words from the script</td></tr>" +
+      "<tr><td>Ctrl+Q</td><td>Fold block</td></tr>" +
+      "<tr><td>Tab, Shift+Tab</td><td>Indent, unindent</td></tr>" +
+      "<tr><td>Alt+Arrow up/down</td><td>Move line</td></tr>" +
+      "<tr><td>Shift+Alt+Arrow down</td><td>Duplicate line</td></tr>" +
+      "<tr><td>Ctrl+Z, Ctrl+Y</td><td>Undo, redo</td></tr>" +
+      "<tr><td>F11, Esc</td><td>Full screen on, off</td></tr>" +
+      "</table>",
+    "dialogScriptHelpPlaceholders" :
+      "<br/><b>Placeholders</b><br/><br/>" +
+      "When the script runs in a program, the CCU replaces $val$ by the value of the trigger, " +
+      "$this$ by the ID of the program and $src$ by the ID of the trigger. " +
+      "Test values for \"Error check\" and \"Execute\" can be entered here. " +
+      "Empty fields are not replaced.",
+
     "END" : ""
   }
 });
