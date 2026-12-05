@@ -227,49 +227,7 @@ HMScriptExecutor = Class.create({
   run: function()
   {
     this.m_output.setValue("");
-    var _this_ = this;
-    var code = this.m_input.getValue();
-    var val = "";
-    var ths = "2459";
-    var src = "";
-    var url = '/esp/system.htm?sid='+SessionId;
-    var pb = "";
-    pb += 'string action = "SyntaxCheck";';
-    pb += 'string code = ^'+code.replace(/\^/g, '^#\'^\'#^')+'^;';
-    pb += 'string val = "'+val+'";';
-    pb += 'string ths = "'+ths+'";';
-    pb += 'string src = "'+src+'";';
-    var opt =
-    {
-      postBody: ReGa.encode(pb),
-      onComplete: function(t)
-      {
-        // only run the script that passed a completed syntax check
-        if( t.status < 200 || t.status >= 300 )
-        {
-          _this_.m_output.setValue(translateKey("lblError") + ": HTTP " + t.status);
-        }
-        else if( iseStripAll(t.responseText).length == 0 )
-        {
-          homematic("ReGa.runScript", {script: code}, function(response, error)
-          {
-            if (error === null)
-            {
-              _this_.m_output.setValue(response);
-            }
-            else
-            {
-              _this_.m_output.setValue(translateKey("lblError") + ": " + Object.toJSON(error));
-            }
-          });
-        }
-        else
-        {
-          _this_.m_output.setValue(t.responseText);
-        }
-      }
-    };
-    new Ajax.Request(url,opt);
+    iseScriptCheck.check(this.m_input, this.m_output, {val: "", ths: "2459", src: ""}, true);
   },
   
   close: function()
