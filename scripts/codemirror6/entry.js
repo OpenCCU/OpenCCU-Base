@@ -1,4 +1,4 @@
-import {EditorState, Prec} from "@codemirror/state";
+import {EditorState, Prec, StateEffect, StateField} from "@codemirror/state";
 import {Decoration, EditorView, ViewPlugin, highlightSpecialChars, keymap} from "@codemirror/view";
 import {
   defaultKeymap,
@@ -12,7 +12,8 @@ import {
 import {bracketMatching, foldCode, foldGutter, foldKeymap, foldService, indentUnit, syntaxHighlighting, defaultHighlightStyle, HighlightStyle} from "@codemirror/language";
 import {closeBrackets, closeBracketsKeymap, autocompletion, startCompletion, completeAnyWord} from "@codemirror/autocomplete";
 import {highlightSelectionMatches, search, searchKeymap, openSearchPanel} from "@codemirror/search";
-import {forEachDiagnostic, lintGutter, setDiagnostics, setDiagnosticsEffect} from "@codemirror/lint";
+import {forEachDiagnostic, linter, lintGutter, setDiagnostics, setDiagnosticsEffect} from "@codemirror/lint";
+import {findReGaWarnings} from "./rega-lint.mjs";
 import {lineNumbers, highlightActiveLineGutter} from "@codemirror/view";
 import {StreamLanguage} from "@codemirror/language";
 import {clike} from "@codemirror/legacy-modes/mode/clike";
@@ -444,6 +445,58 @@ const followErrorMarker = EditorState.transactionExtender.of((tr) => {
   return moved.length ? {effects: setDiagnosticsEffect.of(moved)} : null;
 });
 
+// The error of the last syntax check (showError), kept apart from the
+// diagnostics: the linter of a ReGa script sets the diagnostics anew after
+// each change and adds it to its warnings. It follows the text like the
+// diagnostics in followErrorMarker.
+const setScriptError = StateEffect.define();
+const scriptErrorField = StateField.define({
+  create() {
+    return null;
+  },
+  update(error, tr) {
+    for (const effect of tr.effects) {
+      if (effect.is(setScriptError)) {
+        return effect.value;
+      }
+    }
+    if (!error || !tr.docChanged) {
+      return error;
+    }
+    const from = tr.changes.mapPos(error.from, 1);
+    return Object.assign({}, error, {from, to: Math.max(from, tr.changes.mapPos(error.to, -1))});
+  }
+});
+
+// Text of a warning of findReGaWarnings() in the language of the WebUI (its
+// translateKey(), see translate.lang.extension.js), else in English.
+const REGA_WARNING_TEXTS = {
+  nonLatin1: {key: "dialogScriptLintNonLatin1",
+              text: "The CCU cannot store this character: saving replaces it by ?."},
+  cComment: {key: "dialogScriptLintCComment",
+             text: "ReGa only knows \"! \" as comment: \"//\" and \"/*\" are no comment here."}
+};
+
+function regaWarningText(kind) {
+  const entry = REGA_WARNING_TEXTS[kind];
+  if (typeof window.translateKey === "function") {
+    const text = window.translateKey(entry.key);
+    if (text && text !== entry.key) {
+      return text;
+    }
+  }
+  return entry.text;
+}
+
+function regaWarnings(state) {
+  return findReGaWarnings(state.doc.toString()).map((warning) => ({
+    from: warning.from,
+    to: warning.to,
+    severity: "warning",
+    message: regaWarningText(warning.kind)
+  }));
+}
+
 // CodeMirror 5 key names that CodeMirror 6 spells differently.
 const KEY_NAMES = {Esc: "Escape"};
 
@@ -555,7 +608,16 @@ function fromTextArea(textarea, options = {}) {
   if (options.readOnly) {
     extensions.push(EditorState.readOnly.of(true), EditorView.editable.of(false));
   }
+  // the warnings of a ReGa script, found while typing (see regaWarnings)
+  const localWarnings = options.mode === "text/x-rega" ? regaWarnings : () => [];
+  const diagnostics = (state) => {
+    const error = state.field(scriptErrorField);
+    return error ? localWarnings(state).concat([error]) : localWarnings(state);
+  };
+  extensions.push(scriptErrorField);
+
   if (options.mode === "text/x-rega") {
+    extensions.push(linter((view) => diagnostics(view.state)));
     // other occurrences of a selected word only as whole words (not the "a" in "var")
     extensions.push(REGA_LANGUAGE, foldService.of(foldReGaBraces), regaIndentGuides,
       highlightSpecialChars({addSpecialChars: REGA_SPECIAL_CHARS}), highlightSelectionMatches({wholeWords: true}));
@@ -668,14 +730,16 @@ function fromTextArea(textarea, options = {}) {
     // follows edits and stays until the next showError or clearError.
     showError(pos, message) {
       const range = errorRange(view.state.doc, asOffset(view.state.doc, pos));
-      const diagnostic = {from: range.from, to: range.to, severity: "error", message: String(message)};
-      view.dispatch(Object.assign(setDiagnostics(view.state, [diagnostic]), {
+      const error = {from: range.from, to: range.to, severity: "error", message: String(message)};
+      view.dispatch({effects: setScriptError.of(error)});
+      view.dispatch(Object.assign(setDiagnostics(view.state, diagnostics(view.state)), {
         selection: {anchor: range.from},
         scrollIntoView: true
       }));
     },
     clearError() {
-      view.dispatch(setDiagnostics(view.state, []));
+      view.dispatch({effects: setScriptError.of(null)});
+      view.dispatch(setDiagnostics(view.state, diagnostics(view.state)));
     },
     focus() {
       view.focus();
