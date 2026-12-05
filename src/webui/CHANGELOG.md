@@ -26,6 +26,11 @@ is published.
   of [#453](https://github.com/OpenCCU/OpenCCU-Base/pull/453), which is too
   long for them; the hint is now their tooltip.
   ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815)
+* the script editor shows invisible characters like control characters and
+  the non-breaking space, which looks like a space but is none for ReGa, as
+  a marked placeholder, and highlights the other occurrences of a selected
+  word. ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459),
+  @MichaelN0815)
 * the time range of the time module is set up as begin and end, each a
   time, sunrise or sunset (the end also a duration), with an offset and
   time limits for sunrise and sunset: "aber nicht vor", "aber nicht nach" or
