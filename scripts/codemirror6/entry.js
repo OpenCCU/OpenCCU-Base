@@ -1,5 +1,5 @@
 import {EditorState, Prec} from "@codemirror/state";
-import {Decoration, EditorView, ViewPlugin, keymap} from "@codemirror/view";
+import {Decoration, EditorView, ViewPlugin, highlightSpecialChars, keymap} from "@codemirror/view";
 import {
   defaultKeymap,
   history,
@@ -11,7 +11,7 @@ import {
 } from "@codemirror/commands";
 import {bracketMatching, foldCode, foldGutter, foldKeymap, foldService, indentUnit, syntaxHighlighting, defaultHighlightStyle, HighlightStyle} from "@codemirror/language";
 import {closeBrackets, closeBracketsKeymap, autocompletion, startCompletion, completeAnyWord} from "@codemirror/autocomplete";
-import {search, searchKeymap, openSearchPanel} from "@codemirror/search";
+import {highlightSelectionMatches, search, searchKeymap, openSearchPanel} from "@codemirror/search";
 import {forEachDiagnostic, lintGutter, setDiagnostics, setDiagnosticsEffect} from "@codemirror/lint";
 import {lineNumbers, highlightActiveLineGutter} from "@codemirror/view";
 import {StreamLanguage} from "@codemirror/language";
@@ -160,6 +160,11 @@ const REGA_LANGUAGE = StreamLanguage.define({
   ...REGA_MODE,
   languageData: {...REGA_MODE.languageData, commentTokens: {line: "!"}}
 });
+
+// Characters that a ReGa script shows as a placeholder besides the invisible
+// ones of highlightSpecialChars(): the non-breaking space, which looks like a
+// space but is none (e.g. in a script copied from a web page).
+const REGA_SPECIAL_CHARS = /\u00a0/;
 
 const FULLSCREEN_CLASS = "cm6-fullscreen";
 const REGA_HIGHLIGHT_STYLE = HighlightStyle.define([
@@ -551,7 +556,9 @@ function fromTextArea(textarea, options = {}) {
     extensions.push(EditorState.readOnly.of(true), EditorView.editable.of(false));
   }
   if (options.mode === "text/x-rega") {
-    extensions.push(REGA_LANGUAGE, foldService.of(foldReGaBraces), regaIndentGuides);
+    // other occurrences of a selected word only as whole words (not the "a" in "var")
+    extensions.push(REGA_LANGUAGE, foldService.of(foldReGaBraces), regaIndentGuides,
+      highlightSpecialChars({addSpecialChars: REGA_SPECIAL_CHARS}), highlightSelectionMatches({wholeWords: true}));
   }
 
   let adapter = null;
