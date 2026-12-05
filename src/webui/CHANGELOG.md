@@ -19,6 +19,13 @@ is published.
   ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), replaces
   [#378](https://github.com/OpenCCU/OpenCCU-Base/pull/378),
   @MichaelN0815, @unbox-digital-print)
+* the script dialogs have a help image next to their buttons, which shows
+  the keys of the editor and, in the script editor of a program, what the
+  placeholders `$val$`, `$this$` and `$src$` and their test values do. The
+  fields of the test values show their placeholder again instead of the hint
+  of [#453](https://github.com/OpenCCU/OpenCCU-Base/pull/453), which is too
+  long for them; the hint is now their tooltip.
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815)
 * the HmIP-ESI-IND (inductive sensor for gas and water meters) is shown with
   its picture and its gas/water controls and settings again: since the
   HMIPServer of 3.89.14 the device reports its type as `HmIP-ESI-I` (renamed by

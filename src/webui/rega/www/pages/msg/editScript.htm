@@ -29,7 +29,8 @@
       %>
       <input id="Text2" type="text" class="CLASS00008" value="<% Write(iThis); %>" />
       $src$ =
-      <input id="Text3" type="text" class="CLASS00010"/></div>
+      <input id="Text3" type="text" class="CLASS00010"/>
+      <img src="/ise/img/help.png" style="cursor: pointer; width: 18px; height:18px; vertical-align: middle; margin-left: 30px;" alt="" onclick="iseScriptCheck.showHelp(true);"></div>
       
     </td>
     
@@ -119,10 +120,14 @@
   });                                          
   editor_output.setSize("100%", parseInt((frameHeight - 120) - codeHeight));
 
-  // hints of the test values of the placeholders (an attribute is not translated by translatePage())
-  $('Text1').placeholder = translateKey("dialogScriptEditHintVal");
-  $('Text2').placeholder = translateKey("dialogScriptEditHintThis");
-  $('Text3').placeholder = translateKey("dialogScriptEditHintSrc");
+  // the fields of the test values show their placeholder, the hint is a
+  // tooltip (not translated by translatePage(), so set by translateKey())
+  $('Text1').placeholder = "$val$";
+  $('Text2').placeholder = "$this$";
+  $('Text3').placeholder = "$src$";
+  jQuery('#Text1').data('powertip', translateKey("dialogScriptEditHintVal")).powerTip({placement: 'se', followMouse: true});
+  jQuery('#Text2').data('powertip', translateKey("dialogScriptEditHintThis")).powerTip({placement: 'se', followMouse: true});
+  jQuery('#Text3').data('powertip', translateKey("dialogScriptEditHintSrc")).powerTip({placement: 'se', followMouse: true});
 
   RunScript = function()
   {
