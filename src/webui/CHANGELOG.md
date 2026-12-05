@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* the script dialogs ("Skript testen" and the script editor of a program)
+  mark the error that the syntax check reports: the line gets a marker left
+  of its number and is underlined at the reported position, the cursor moves
+  there and the tooltip of the marker shows the error message. Before, the
+  error was only shown in the output. The script editor of a program sends
+  the script to the syntax check encoded like "Skript testen" does, so that
+  the reported position of an error also fits in lines with umlauts.
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), replaces
+  [#378](https://github.com/OpenCCU/OpenCCU-Base/pull/378),
+  @MichaelN0815, @unbox-digital-print)
 * characters that ReGa cannot store (it stores ISO-8859-1), e.g. "€" or
   emoji in the name, description or unit of a system variable, a program
   or a script, are saved as "?", as the JSON API does. Before, they were

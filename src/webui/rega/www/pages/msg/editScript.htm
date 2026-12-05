@@ -126,50 +126,8 @@
 
   RunScript = function()
   {
-    var code = editor_code.getValue();
-    var val = $F('Text1');
-    var ths = $F('Text2');
-    var src = $F('Text3');
-    var url = '/esp/system.htm?sid='+SessionId;
-    var pb = "";
-    pb += 'string action = "SyntaxCheck";';
-    pb += 'string code = ^'+code.replace(/\^/g, '^#\'^\'#^')+'^;';
-    pb += 'string val = "'+ReGa.escapeString(val)+'";';
-    pb += 'string ths = "'+ReGa.escapeString(ths)+'";';
-    pb += 'string src = "'+ReGa.escapeString(src)+'";';
-    var opt = 
-    {
-      postBody: pb,
-      onComplete: function(t)
-      {
-        conInfo( "EditScript: CheckSyntax returned: ["+iseStripAll(t.responseText)+"]" );
-        // only run the script that passed a completed syntax check
-        if( t.status < 200 || t.status >= 300 )
-        {
-          editor_output.setValue(translateKey("lblError") + ": HTTP " + t.status);
-        }
-        else if( iseStripAll(t.responseText).length == 0 )
-        {
-          // (with the values of $val$, $this$ and $src$, replaced like the program does)
-          homematic("ReGa.runScript", {"script": code, "val": val, "this": ths, "src": src}, function(response, error)
-          {
-            if (error === null)
-            {
-              editor_output.setValue(response);
-            }
-            else
-            {
-              editor_output.setValue(translateKey("lblError") + ": " + Object.toJSON(error));
-            }
-          });
-        }
-        else
-        {
-          editor_output.setValue(t.responseText);
-        }
-      }
-    };
-    new Ajax.Request(url,opt);
+    // (with the values of $val$, $this$ and $src$, replaced like the program does)
+    iseScriptCheck.check(editor_code, editor_output, {val: $F('Text1'), ths: $F('Text2'), src: $F('Text3')}, true, true);
   }
   SaveScript = function()
   {
@@ -177,37 +135,6 @@
   }
   CheckSyntax = function()
   {
-    var code = editor_code.getValue();
-    var val = $F('Text1');
-    var ths = $F('Text2');
-    var src = $F('Text3');
-    var url = '/esp/system.htm?sid='+SessionId;
-    var pb = "";
-    pb += 'string action = "SyntaxCheck";';
-    pb += 'string code = ^'+code.replace(/\^/g, '^#\'^\'#^')+'^;';
-    pb += 'string val = "'+ReGa.escapeString(val)+'";';
-    pb += 'string ths = "'+ReGa.escapeString(ths)+'";';
-    pb += 'string src = "'+ReGa.escapeString(src)+'";';
-    var opt = 
-    {
-      postBody: pb,
-      onComplete: function(t)
-      {
-        conInfo( "EditScript: CheckSyntax returned: ["+iseStripAll(t.responseText)+"]" );
-        if( t.status < 200 || t.status >= 300 )
-        {
-          editor_output.setValue(translateKey("lblError") + ": HTTP " + t.status);
-        }
-        else if( iseStripAll(t.responseText).length == 0 )
-        {
-          editor_output.setValue(translateKey("lblNoError"));
-        }
-        else
-        {
-          editor_output.setValue(t.responseText);
-        }
-      }
-    }
-    new Ajax.Request(url,opt);
+    iseScriptCheck.check(editor_code, editor_output, {val: $F('Text1'), ths: $F('Text2'), src: $F('Text3')}, false);
   }
 </script>
