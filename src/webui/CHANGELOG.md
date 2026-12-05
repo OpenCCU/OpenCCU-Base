@@ -31,6 +31,11 @@ is published.
   a marked placeholder, and highlights the other occurrences of a selected
   word. ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459),
   @MichaelN0815)
+* the script editor warns while typing (underlined in yellow, with the
+  hint as tooltip) about characters the CCU cannot store, like the euro sign
+  or an emoji, which saving turns into a text like `%u20AC`, and about `//`
+  and `/*`, which are no comment in ReGa (only `! ` is).
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815)
 * the time range of the time module is set up as begin and end, each a
   time, sunrise or sunset (the end also a duration), with an offset and
   time limits for sunrise and sunset: "aber nicht vor", "aber nicht nach" or
