@@ -1085,14 +1085,19 @@
   };
   CancelProgramEdit = function(copy)
   {
+    iseProgramSort.close();
     isePrograms.Delete(copy, '<% Write(prevPage); %>');
   };
+  // iseProgramSort.beforeSave() answers false while a sorting of the program
+  // logic is running or could not be confirmed.
   SaveProgramEdit = function(orig,copy)
   {
+    if( !iseProgramSort.beforeSave() ) { return; }
     setTimeout( "isePrograms.Restore("+orig+","+copy+", '<% Write(prevPage); %>')", 500 );
   };
   CopyToNewProgram = function(copy)
   {
+    if( !iseProgramSort.beforeSave() ) { return; }
     setTimeout( "isePrograms.CopyToNewProgram("+copy+", '<% Write(prevPage); %>')", 500 );
   };
   AddSubRuleSelectChange = function(idx,rid)
@@ -1103,11 +1108,14 @@
       if(dbg){alert(rid);}
     }
   };
-  DeleteSubRuleSelectChange = function(idx,rid)
+  // select: the selection box of the ELSE IF branch behind the rule rid.
+  // The branch becomes the ELSE branch, the following branches are kept
+  // (isePrograms.DeleteSubRule() would delete them with the branch).
+  DeleteSubRuleSelectChange = function(idx,rid,select)
   {
     if( idx == 0 )
     {
-      isePrograms.DeleteSubRule(rid);
+      iseProgramSort.elseIfToElse(rid, select);
     }
   };
 
@@ -1206,15 +1214,28 @@
     iseRefr(true);
     TranslatePrgRulePage();
   };
-  ReloadRule = function(rid)
+  // onReloaded (optional): called with the response when the read has ended,
+  // also when it failed.
+  // Only the answer of the last read started for a rule is shown: an older
+  // one that arrives later would put the rule back to what it was before.
+  var reloadRuleLast = {};
+  ReloadRule = function(rid, onReloaded)
   {
     iseRefr(false);
     var url = "/esp/programs.htm?sid="+SessionId;
     var pb = '';
     pb += 'string action = "ReloadRule";';
     pb += 'string rid = "'+rid+'";';
-    var opt = { postBody: pb, onComplete: ReloadRuleCallback };
-    new Ajax.Updater("rule"+rid,url,opt);
+    var read = reloadRuleLast[rid] = (reloadRuleLast[rid] || 0) + 1;
+    var opt = { postBody: pb, onComplete: function(t) {
+      var ruleElem = $("rule"+rid);
+      if (read === reloadRuleLast[rid] && ruleElem && t.request.success()) {
+        ruleElem.update(t.responseText.stripScripts());
+      }
+      ReloadRuleCallback(t);
+      if (typeof onReloaded == "function") { onReloaded(t); }
+    } };
+    new Ajax.Request(url,opt);
   };
   LoadRule = function(pid,rid)
   {
@@ -1228,6 +1249,7 @@
     var opt = { postBody: pb, onComplete: LoadRuleCallback }
     new Ajax.Request(url,opt);
   };
+  iseProgramSort.open(<% Write(oPrg.ID()); %>);
   LoadRule(<% Write(oPrg.ID()); %>, <% Write(sFirstRule); %>);
 
   var s = "";

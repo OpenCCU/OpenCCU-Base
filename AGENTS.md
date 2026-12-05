@@ -29,6 +29,7 @@ node --test tests/webui/test-proofandsetvalue.js       # WebUI ProofAndSetValue(
 node --test tests/webui/test-rega-escapestring.js      # WebUI ReGa.escapeString() tests
 node --test tests/webui/test-translate.js               # WebUI translateString() tests
 node --test tests/webui/test-programs-else-rule.js     # WebUI program editor ELSE rule tests
+node --test tests/webui/test-program-sort.js           # WebUI program editor drag and drop sorting tests
 node --test tests/webui/test-extended-description.js   # WebUI getExtendedDescription() tests
 node --test tests/webui/test-lgw-serial.js             # WebUI LAN gateway serial number check tests
 node --test tests/webui/test-syslog-server.js          # WebUI syslog server address check tests (JS and Tcl)

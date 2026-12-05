@@ -16,7 +16,7 @@
         else
         {
           !Write( '<select onchange="DeleteSubRuleSelectChange(this.selectedIndex,'#oR.RuleParentID()#');" class="SelectBox BigFont"><option>Sonst...</option><option selected>Sonst Wenn...</option></select>' );
-          Write( '<select onchange="DeleteSubRuleSelectChange(this.selectedIndex,'#oR.RuleParentID()#');" class="SelectBox BigFont"><option>${ruleSelectElse}</option><option selected>${ruleSelectElseIf}</option></select>' );
+          Write( '<select onchange="DeleteSubRuleSelectChange(this.selectedIndex,'#oR.RuleParentID()#',this);" class="SelectBox BigFont"><option>${ruleSelectElse}</option><option selected>${ruleSelectElseIf}</option></select>' );
         }
         Write( '</div>' );
         integer iRuleCondCount = oR.RuleConditions().Count();
@@ -62,7 +62,7 @@
                 Write( '<span><img src="/ise/img/add.png" onclick="AddSingleCondition('#oR.ID()#','#oC.ID()#');" /></span>' );
                 if( iSingleCount == 1 )
                 {
-                  Write( '<span><select onchange="iseSingleCondition.OperatorType('#oC.ID()#','#oSC.ID()#',this.selectedIndex+1);" class="SelectBox">' );
+                  Write( '<span><select onchange="iseSingleCondition.OperatorType('#oC.ID()#','#oSC.ID()#',this.selectedIndex+1,'#oR.ID()#');" class="SelectBox">' );
                   string sSelected = "";
                   if( oSC.OperatorType() == 1 ) { sSelected = " selected"; } else { sSelected = ""; }
                   Write( '<option'#sSelected#'>${ruleSelectAND}</option>' );

@@ -1456,7 +1456,8 @@ ise.SingleCondition.prototype =
   {
   }, 
   
-  OperatorType: function(cid,id,value)
+  // rid: the rule of the condition, reloaded when the operator is set
+  OperatorType: function(cid,id,value,rid)
   {
     var url = "/esp/sico.htm?sid="+SessionId;
     var pb = '';
@@ -1470,7 +1471,7 @@ ise.SingleCondition.prototype =
       onComplete:function(t)
       {
         conInfo( t.responseText );
-        ReloadRule(rid);
+        if (typeof rid != "undefined") { ReloadRule(rid); }
       }
     };
     new Ajax.Request(url,opts);
