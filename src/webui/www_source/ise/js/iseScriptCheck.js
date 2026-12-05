@@ -36,6 +36,14 @@ iseScriptCheck = {
   LOW_SURROGATE_MAX: 0xDFFF,
 
   /**
+   * Size of the help window of the script dialogs (px), without and with the
+   * section about the placeholders.
+   **/
+  HELP_WIDTH: 480,
+  HELP_HEIGHT: 330,
+  HELP_HEIGHT_PLACEHOLDERS: 450,
+
+  /**
    * Checks the script of editor by system.SyntaxCheck() of ReGaHss and shows
    * the result in output. With run, a script that passed the check is executed
    * then and output shows what it wrote; otherwise output shows lblNoError.
@@ -131,6 +139,23 @@ iseScriptCheck = {
     var ch = iseScriptCheck.editorColumn(editor.getLine(row - 1), col);
     editor.showError({line: row - 1, ch: ch}, iseScriptCheck.tooltipText(responseText));
     editor.focus();
+  },
+
+  /**
+   * Shows the help of the script dialogs: the keys of the editor and, with
+   * placeholders (the script editor of a program), the placeholders $val$,
+   * $this$ and $src$ with their test values.
+   **/
+  showHelp: function(placeholders)
+  {
+    var text = translateKey("dialogScriptHelpKeys");
+    var height = iseScriptCheck.HELP_HEIGHT;
+    if( placeholders )
+    {
+      text += translateKey("dialogScriptHelpPlaceholders");
+      height = iseScriptCheck.HELP_HEIGHT_PLACEHOLDERS;
+    }
+    MessageBox.show(translateKey("HelpTitle"), text, "", iseScriptCheck.HELP_WIDTH, height);
   },
 
   /**

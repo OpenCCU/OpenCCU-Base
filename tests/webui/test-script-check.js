@@ -227,3 +227,31 @@ test('an HTTP error is shown without marker', () => {
   assert.equal(output.code, 'lblError: HTTP 500');
   assert.equal(editor.error, null);
 });
+
+test('the help shows the keys and, in the script editor of a program, the placeholders', () => {
+  const { context } = load();
+  const shown = [];
+  context.MessageBox = { show: (title, text, action, width, height) => shown.push({ title, text, width, height }) };
+  context.iseScriptCheck.showHelp(false);
+  context.iseScriptCheck.showHelp(true);
+  assert.deepEqual(shown.map((s) => s.text), ['dialogScriptHelpKeys', 'dialogScriptHelpKeysdialogScriptHelpPlaceholders']);
+  assert.equal(shown[0].title, 'HelpTitle');
+  assert.ok(shown[1].height > shown[0].height);
+  for (const lang of ['de', 'en']) {
+    const file = fs.readFileSync(path.join(ROOT, 'www', 'webui', 'js', 'lang', lang, 'translate.lang.help.js'), 'latin1');
+    for (const key of ['dialogScriptHelpKeys', 'dialogScriptHelpPlaceholders']) {
+      assert.ok(file.includes(`"${key}" :`), `${lang}: ${key}`);
+    }
+  }
+});
+
+test('both script dialogs have a help image and the fields of the test values show their placeholder', () => {
+  const executor = fs.readFileSync(EXECUTOR, 'latin1');
+  assert.match(executor, /iseScriptCheck\.showHelp\(false\)/);
+  const editor = fs.readFileSync(path.join(ROOT, 'rega', 'www', 'pages', 'msg', 'editScript.htm'), 'latin1');
+  assert.match(editor, /onclick="iseScriptCheck\.showHelp\(true\);"/);
+  for (const [field, placeholder, hint] of [['Text1', '$val$', 'Val'], ['Text2', '$this$', 'This'], ['Text3', '$src$', 'Src']]) {
+    assert.ok(editor.includes(`$('${field}').placeholder = "${placeholder}";`), field);
+    assert.ok(editor.includes(`jQuery('#${field}').data('powertip', translateKey("dialogScriptEditHint${hint}"))`), field);
+  }
+});
