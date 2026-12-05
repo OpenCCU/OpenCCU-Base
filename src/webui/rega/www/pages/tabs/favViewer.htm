@@ -93,13 +93,23 @@
     string sId;
     foreach(sId, obj.EnumIDs())
     {
-      if (iCol == 1) { aColumn_1 = aColumn_1 + sId + "\t"; }
-      if (iCol == 2) { aColumn_2 = aColumn_2 + sId + "\t"; }
-      if (iCol == 3) { aColumn_3 = aColumn_3 + sId + "\t"; }
-      if (iCol == 4) { aColumn_4 = aColumn_4 + sId + "\t"; }
-      
-      iCol = iCol + 1;
-      if (iCol > iFavColumnCount) { iCol = 1; }
+      ! programs not set "visible" are not shown (OpenCCU/OpenCCU#821)
+      boolean bShowEntry = true;
+      object oColEntry = dom.GetObject(sId);
+      if (oColEntry)
+      {
+        if (oColEntry.IsTypeOf(OT_PROGRAM)) { bShowEntry = oColEntry.Visible(); }
+      }
+      if (bShowEntry)
+      {
+        if (iCol == 1) { aColumn_1 = aColumn_1 + sId + "\t"; }
+        if (iCol == 2) { aColumn_2 = aColumn_2 + sId + "\t"; }
+        if (iCol == 3) { aColumn_3 = aColumn_3 + sId + "\t"; }
+        if (iCol == 4) { aColumn_4 = aColumn_4 + sId + "\t"; }
+
+        iCol = iCol + 1;
+        if (iCol > iFavColumnCount) { iCol = 1; }
+      }
     }
     
     ! entries shown as status only, internal ones included

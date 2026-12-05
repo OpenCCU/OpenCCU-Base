@@ -51,6 +51,76 @@ is published.
   read an undefined rule ID, and the error in its response handler kept
   Prototype from counting the request as ended (`Ajax.activeRequestCount`).
   ([#397](https://github.com/OpenCCU/OpenCCU-Base/pull/397), @MichaelN0815,
+* the time range of the time module is set up as begin and end, each a
+  time, sunrise or sunset (the end also a duration), with an offset and
+  time limits for sunrise and sunset: "aber nicht vor", "aber nicht nach" or
+  "aber nur zwischen", e.g. from 15 minutes before sunrise, but not before
+  06:30, until sunset, but not after 22:00. Begin and end can also be mixed,
+  e.g. from 06:00 until 15 minutes after sunrise or from 30 minutes before
+  sunset until 23:00. Below, the dialog shows the time range as sentence and
+  its times today, on the longest and on the shortest day, with the reasons
+  (e.g. sunrise moved to the limit, or no time range on that day). The
+  description of the time module in the programs shows the limits. Needs
+  ReGaHss R1.00.0388.0280 or newer.
+  ([#468](https://github.com/OpenCCU/OpenCCU-Base/pull/468), cf.
+  [OpenCCU/OpenCCU#4828](https://github.com/OpenCCU/OpenCCU/issues/4828),
+  @jens-maus)
+* "Status und Bedienung > Programme" lists the programs set "sichtbar"
+  (visible), and shows those not set "bedienbar" (operable) with their
+  state only, without the buttons to start them, as the favorites do.
+  Before, it listed the operable programs, so a visible program not set
+  operable was missing and a program not set visible was shown. The
+  favorites (also those of the start page) leave out the programs not set
+  visible as well.
+  ([#469](https://github.com/OpenCCU/OpenCCU-Base/pull/469), fixes
+  [OpenCCU/OpenCCU#821](https://github.com/OpenCCU/OpenCCU/issues/821),
+  @jens-maus)
+* the text string of a new activity of a program for the E-paper status
+  display HM-Dis-EP-WM55 is preset with a valid string with all values not
+  used, the one the dialog creates. The preset lacked the value of the
+  flash and merged the time lag with it, so the dialog showed no time lag
+  and no flash, and confirming it saved an invalid string.
+  ([#467](https://github.com/OpenCCU/OpenCCU-Base/pull/467), fixes
+  [OpenCCU/OpenCCU#916](https://github.com/OpenCCU/OpenCCU/issues/916),
+  @jens-maus)
+* the logging settings ("Fehlerprotokoll" in "Zentralenwartung") show the
+  level stored for "Homematic Funk" and "Homematic Wired" while their
+  service does not run, e.g. without a radio module or a wired gateway
+  (else "Nur Fehler"). Before, they showed "Alles loggen", so the level
+  chosen seemed not to be taken, and saving the settings again stored
+  "Alles loggen", also for "Homematic Wired", whose selection is disabled
+  without a wired gateway.
+  ([#466](https://github.com/OpenCCU/OpenCCU-Base/pull/466), fixes
+  [OpenCCU/OpenCCU#1133](https://github.com/OpenCCU/OpenCCU/issues/1133),
+  @jens-maus)
+* the dialog for the value of an activity of a program shows the value set
+  before: a number (e.g. the on time of a switch in seconds) in a text
+  field with its unit, a percent value (e.g. the level of a dimmer or a
+  blind) in the list of 0 to 100 %, "Letzter Wert" and "Keine Änderung",
+  to which a value not in it is added, and a text in a text area. Before,
+  every number was shown in the list of percent values with 0 selected,
+  after choosing the value again in a text field with the minimum of the
+  data point, so confirming the dialog set the value to 0. The dialog no
+  longer fails for a text containing quotes or `</script>`.
+  ([#465](https://github.com/OpenCCU/OpenCCU-Base/pull/465), fixes
+  [OpenCCU/OpenCCU#2287](https://github.com/OpenCCU/OpenCCU/issues/2287),
+  @jens-maus)
+* the serial pattern "Wöchentlich" of the time module shows the weekdays in
+  one row (Mo to So, as the week programs of HmIP devices) and is
+  preselected as "Jede Woche am" on each day. A weekly time module is only
+  saved with at least one weekday: one without weekday is due each day,
+  which its dialog showed with no weekday selected and now shows with all.
+  ([#464](https://github.com/OpenCCU/OpenCCU-Base/pull/464), cf.
+  [OpenCCU/OpenCCU#4828](https://github.com/OpenCCU/OpenCCU/issues/4828),
+  @jens-maus)
+* the program list keeps the setting "Systeminterne Programme einblenden"
+  after showing the programs of a system variable, a device or a channel
+  ("Programme"). Before, these lists switched it off, so the system
+  internal programs were hidden in the program list again. (The lists
+  themselves show the system internal programs with ReGaHss
+  R1.00.0388.0280 or newer.)
+  ([#462](https://github.com/OpenCCU/OpenCCU-Base/pull/462), cf.
+  [OpenCCU/OpenCCU#657](https://github.com/OpenCCU/OpenCCU/issues/657),
   @jens-maus)
 * the beginning of a script shown in the activity of a program, from which
   the script editor is opened, shows character references such as `&deg;`

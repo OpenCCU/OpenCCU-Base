@@ -710,7 +710,7 @@ proc action_put_page {} {
                       puts "\${dialogSettingsCMLblLogBidCosRF}"
                     }
                     table_data {align="right"} {
-                      if [catch { set cur_level [xmlrpc $RFD_URL logLevel]  } ] {set cur_level 0}
+                      set cur_level [get_log_level $RFD_URL LOGLEVEL_RFD]
                       cgi_select log_rfd= {id="select_log_rfd"} {
                         foreach level [lsort [array names LOGLEVELS]] {
                           set selected [expr { $level == $cur_level ? "selected":""}]
@@ -725,7 +725,7 @@ proc action_put_page {} {
                       puts "\${dialogSettingsCMLblLogBidCosWired}"
                     }
                     table_data {align="right"} {
-                    if [catch { set cur_level [xmlrpc $HS485D_URL logLevel]  } ] {set cur_level 0}
+                      set cur_level [get_log_level $HS485D_URL LOGLEVEL_HS485D]
                       cgi_select log_hs485d= {id="select_log_hs485d"} {disabled} {
                         foreach level [lsort [array names LOGLEVELS]] {
                           set selected [expr { $level == $cur_level ? "selected":""}]
@@ -1615,6 +1615,22 @@ proc is_valid_logserver {value} {
   }
   if {$port != "" && ([scan $port %d] < 1 || [scan $port %d] > 65535)} { return 0 }
   return 1
+}
+
+# The log level of rfd or hs485d shown in the logging settings: the level
+# of the running service, else (e.g. rfd without a radio module, hs485d
+# without a wired gateway) the level stored in /etc/config/syslog, with
+# which the init script starts it, else its default 5 (errors only).
+# Without it, the settings showed "log everything" for a service which is
+# not running and saved it (OpenCCU/OpenCCU#1133).
+proc get_log_level {url varname} {
+  if {![catch { set level [xmlrpc $url logLevel] }] && [string is integer -strict $level]} {
+    return $level
+  }
+  if {![catch { set level [read_var /etc/config/syslog $varname] }] && [string is integer -strict $level]} {
+    return $level
+  }
+  return 5
 }
 
 # proc set_log_config {loghost level_rfd level_hs485d level_pfmd level_rega}
