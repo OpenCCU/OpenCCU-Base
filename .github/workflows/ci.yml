@@ -263,6 +263,7 @@ jobs:
           tests/webui/test-logging-levels.js
           tests/webui/test-statusdisplay-defaults.js
           tests/webui/test-program-visibility.js
+          tests/webui/test-led-brightness.js
 
       - name: Check ReGa scripts in bin/
         run: python3 tests/test-hm-scripts.py -v

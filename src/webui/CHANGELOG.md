@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* the advanced settings ("Erweiterte Einstellungen") can dim the LED of the
+  radio module: a slider "Helligkeit" (1-100 %) below "LED-Nutzung
+  (Funkmodul)" sets the brightness of hss_led for all its status displays
+  (`hss_ledctl --led rpi-rf-mod brightness`, kept in
+  `/etc/config/hss_led_brightness`, full brightness removes the file). The
+  slider is greyed out while the LED is switched off, and with a hint where
+  the LED has no brightness levels (`dimmable=0`, e.g. HB-RF-USB/HB-RF-ETH);
+  dimming needs a RPI-RF-MOD on the GPIO header of a Raspberry Pi or
+  Tinkerboard 2.
+  (cf. [#350](https://github.com/OpenCCU/OpenCCU-Base/pull/350), @jens-maus)
 * the program editor can sort the program logic by drag and drop: whole IF
   and ELSE IF branches, condition groups, conditions and activities.
   Conditions can also be moved to another condition group and activities
