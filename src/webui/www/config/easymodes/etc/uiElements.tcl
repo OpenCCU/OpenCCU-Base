@@ -312,6 +312,7 @@ proc getTextField {param value chn prn {extraparam ""} {superExtra ""}} {
       set minValue "stringUTF8"
       set maxValue "stringUTF8"
       set maxLength "maxLength=16"
+      set sizeTextfield 16
     }
   }
 
@@ -416,7 +417,12 @@ set comment {
     } elseif {($param == "VOLTAGE_0") || ($param == "VOLTAGE_100")} {
         set s "<input id=$elemId type=\"text\" size=\"$sizeTextfield\" value=$value name=$param onblur=\"ProofAndSetValue(this.id, this.id, '$minValue', '$maxValue', 1);$extraparam\">"
     } elseif {$minValue == "stringUTF8"} {
-        set s "<input id=$elemId type=\"text\" size=\"$sizeTextfield\" value=\"$value\" $maxLength name=$param>"
+        set utf8Limit ""
+        if {$param == "MAIN_TEXT" || $param == "SUB_TEXT"} {
+          # (stored as UTF-8 of up to 16 bytes, see encode_param_value)
+          set utf8Limit " oninput=\"var c = Array.from(this.value); while (unescape(encodeURIComponent(c.join(''))).length > 16) { c.pop(); } if (c.join('') != this.value) { this.value = c.join(''); }\""
+        }
+        set s "<input id=$elemId type=\"text\" size=\"$sizeTextfield\" value=\"[cgi_quote_html $value]\" $maxLength name=$param$utf8Limit>"
     } else {
       set s "<input id=$elemId type=\"text\" size=\"$sizeTextfield\" value=$value name=$param onblur=\"ProofAndSetValue(this.id, this.id, '$minValue', '$maxValue', 1);\" $extraparam $superExtra>"
     }

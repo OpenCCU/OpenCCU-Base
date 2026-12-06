@@ -224,6 +224,44 @@ proc read_interfaces {} {
     return $retval
 }
 
+# The texts of the display tiles of HmIP devices (MAIN_TEXT and SUB_TEXT,
+# e.g. of the HmIPW-WGD-PL) are UTF-8 on the device, up to 16 bytes. The
+# HMIPServer (Legacy.Encoding=ISO-8859-1) passes each character U+00..U+FF
+# of these parameters to the device as one byte, so it expects the UTF-8
+# bytes of the text, as the WebUI of the CCU3 sends them. tclrpc sends
+# ISO-8859-1, so an umlaut reached the device as an invalid byte and the
+# configuration was not transferred (OpenCCU/OpenCCU#2674). These texts are
+# therefore sent as their UTF-8 bytes and decoded when read.
+proc is_hmip_utf8_text {iface param} {
+  return [expr {([lsearch -exact {HmIP-RF HmIP-Wired} $iface] != -1)
+                && ([lsearch -exact {MAIN_TEXT SUB_TEXT} $param] != -1)}]
+}
+
+# The value of a parameter to send to the interface: such a text as its
+# UTF-8 bytes, cut to whole characters of at most 16 bytes.
+proc encode_param_value {iface param value} {
+  if {![is_hmip_utf8_text $iface $param]} { return $value }
+  set bytes [encoding convertto utf-8 $value]
+  while {[string length $bytes] > 16} {
+    set value [string range $value 0 end-1]
+    set bytes [encoding convertto utf-8 $value]
+  }
+  return $bytes
+}
+
+# A paramset read from the interface, with such texts decoded.
+proc decode_paramset {iface paramset} {
+  if {[lsearch -exact {HmIP-RF HmIP-Wired} $iface] == -1} { return $paramset }
+  set result {}
+  foreach {name value} $paramset {
+    if {[is_hmip_utf8_text $iface $name]} {
+      set value [encoding convertfrom utf-8 $value]
+    }
+    lappend result $name $value
+  }
+  return $result
+}
+
 #return -1: Fehler
 #return  1: OK
 proc set_value {iface address id type value} {
@@ -316,7 +354,7 @@ proc set_profiles {iface address pprofile type peer} {
         ## ==> Parameter vom Typ "string" beginnen mit "string:"
         
         # lappend sentry [list $TYPE_MAP($paramtype) [string range $pval 0 end]]
-        lappend sentry [list $TYPE_MAP($paramtype) $pval] 
+        lappend sentry [list $TYPE_MAP($paramtype) [encode_param_value $iface $param_id $pval]]
       }
       
     # exec echo $param_id : $pval >> /var/tmp/out.txt
