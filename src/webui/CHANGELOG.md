@@ -9,11 +9,22 @@ is published.
 
 ## Unreleased
 
-* the HmIP weekly program editor now closes the astro selector correctly and
-  uses the correct entry limit for each channel type
+* HmIP weekly programs of switch, dimmer, blind, servo and light channels
+  can again hold 75 entries instead of 69 (regression since 3.89.9)
   ([#475](https://github.com/OpenCCU/OpenCCU-Base/pull/475),
   [OpenCCU/OpenCCU#4027](https://github.com/OpenCCU/OpenCCU/pull/4027),
   @MaGeHome)
+* the advanced settings ("Erweiterte Einstellungen") can dim the LED of the
+  radio module: a slider "Helligkeit" (1-100 %) below "LED-Nutzung
+  (Funkmodul)" sets the brightness of hss_led for all its status displays
+  (`hss_ledctl --led rpi-rf-mod brightness`, kept in
+  `/etc/config/hss_led_brightness`, full brightness removes the file). The
+  slider is greyed out while the LED is switched off, and with a hint where
+  the LED has no brightness levels (`dimmable=0`, e.g. HB-RF-USB/HB-RF-ETH);
+  dimming needs a RPI-RF-MOD on the GPIO header of a Raspberry Pi or
+  Tinkerboard 2.
+  ([#473](https://github.com/OpenCCU/OpenCCU-Base/pull/473), cf.
+  [#350](https://github.com/OpenCCU/OpenCCU-Base/pull/350), @jens-maus)
 * characters that ReGa cannot store (it stores ISO-8859-1), e.g. "€" or
   emoji in the name, description or unit of a system variable, a program
   or a script, are saved as "?", as the JSON API does. Before, they were
