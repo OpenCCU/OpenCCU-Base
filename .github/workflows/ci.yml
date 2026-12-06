@@ -265,6 +265,8 @@ jobs:
           tests/webui/test-program-visibility.js
           tests/webui/test-hmip-display-text.js
           tests/webui/test-rega-encode.js
+          tests/webui/test-script-check.js
+          tests/webui/test-script-lint.js
 
       - name: Check ReGa scripts in bin/
         run: python3 tests/test-hm-scripts.py -v

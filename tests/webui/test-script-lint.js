@@ -1,0 +1,82 @@
+#!/usr/bin/env node
+// Tests for the local warnings of the script editor,
+// scripts/codemirror6/rega-lint.mjs (built into the CodeMirror 6 bundle):
+// characters outside ISO-8859-1 and "//" or "/*", which are no comment in ReGa,
+// outside of strings and "! " comments.
+// Run with: node --test tests/webui/test-script-lint.js
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const ROOT = path.join(__dirname, '..', '..');
+const LINT = path.join(ROOT, 'scripts', 'codemirror6', 'rega-lint.mjs');
+
+let findReGaWarnings;
+test.before(async () => {
+  ({ findReGaWarnings } = await import(LINT));
+});
+
+// The warnings as "kind:text" for an easy comparison.
+function warnings(text) {
+  return findReGaWarnings(text).map((w) => `${w.kind}:${text.slice(w.from, w.to)}`);
+}
+
+test('a script without warnings', () => {
+  assert.deepEqual(warnings('var a = 1;\nWriteLine("\xe4\xf6\xfc\xdf \xb0C");\nif (!a) { a = a / 2; }'), []);
+});
+
+test('"//" and "/*" outside of strings and comments', () => {
+  assert.deepEqual(warnings('var a = 1; // comment\n/* block */ var b;'), ['cComment://', 'cComment:/*']);
+});
+
+test('no warning for "//" in strings and "! " comments', () => {
+  const script = [
+    'string u = "http://x/*";',
+    "string v = '//';",
+    'string w = ^//^;',
+    'string x = """a // b""";',
+    'string y = "\\" // still string";',
+    '! a comment // with slashes',
+  ].join('\n');
+  assert.deepEqual(warnings(script), []);
+});
+
+test('"!" without a space is the negation, not a comment', () => {
+  assert.deepEqual(warnings('if (!a) { b = 1; } // c'), ['cComment://']);
+});
+
+test('characters outside ISO-8859-1, everywhere and as one warning per run', () => {
+  assert.deepEqual(warnings('string s = "5 €";\n! “quoted”\nWriteLine("😀😀");'),
+    ['nonLatin1:€', 'nonLatin1:“', 'nonLatin1:”', 'nonLatin1:😀😀']);
+});
+
+test('an escaped character outside ISO-8859-1 is still found', () => {
+  assert.deepEqual(warnings('string s = "a\\\u20ac b"; // c'), ['nonLatin1:\u20ac', 'cComment://']);
+});
+
+test('a comment stays a comment after a character outside ISO-8859-1', () => {
+  const script = '! \u20ac see // here "\nWriteLine(1); // c';
+  assert.deepEqual(findReGaWarnings(script).map((w) => [w.kind, w.from]),
+    [['nonLatin1', 2], ['cComment', script.lastIndexOf('//')]]);
+});
+
+test('a string that is not closed does not hide later warnings of characters', () => {
+  assert.deepEqual(warnings('string s = "open // €'), ['nonLatin1:€']);
+});
+
+test('the texts of the warnings exist in both languages', () => {
+  for (const lang of ['de', 'en']) {
+    const file = fs.readFileSync(path.join(ROOT, 'src', 'webui', 'www', 'webui', 'js', 'lang', lang,
+      'translate.lang.extension.js'), 'latin1');
+    for (const key of ['dialogScriptLintNonLatin1', 'dialogScriptLintCComment']) {
+      assert.ok(file.includes(`"${key}" :`), `${lang}: ${key}`);
+    }
+  }
+  const entry = fs.readFileSync(path.join(ROOT, 'scripts', 'codemirror6', 'entry.js'), 'utf8');
+  assert.match(entry, /import \{findReGaWarnings\} from "\.\/rega-lint\.mjs";/);
+  assert.match(entry, /key: "dialogScriptLintNonLatin1"/);
+  assert.match(entry, /key: "dialogScriptLintCComment"/);
+});

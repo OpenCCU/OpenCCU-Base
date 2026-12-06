@@ -43,6 +43,12 @@ HMScriptExecutor = Class.create({
     this.m_closeButton = new UI.Button()
       .setText(HMScriptExecutor.TEXT_CLOSE)
       .setAction(this.close, this);
+    this.m_helpImage = new UI.Image()
+      .setPath(HMScriptExecutor.HELP_IMAGE)
+      .setWidth(HMScriptExecutor.HELP_IMAGE_SIZE)
+      .setHeight(HMScriptExecutor.HELP_IMAGE_SIZE);
+    this.m_helpImage.getElement().style.cursor = "pointer";
+    this.m_helpImage.getElement().onclick = function() { iseScriptCheck.showHelp(false); };
 
     this.m_frame = new UI.Frame(true)
       .setTitle(HMScriptExecutor.TITLE)
@@ -68,6 +74,7 @@ HMScriptExecutor = Class.create({
         .setName("output")
       )
       .add(this.m_runButton)
+      .add(this.m_helpImage)
       .add(this.m_closeButton);
       
     this.m_layer.appendChild(this.m_frame.getElement());
@@ -159,6 +166,8 @@ HMScriptExecutor = Class.create({
     this.m_editorHeight = contentHeight - HMScriptExecutor.EDITOR_RESERVED_HEIGHT;
     this.m_frame.setContentSize(contentWidth, contentHeight);
     this.m_runButton.setPosition(HMScriptExecutor.BUTTON_MARGIN, buttonY);
+    this.m_helpImage.setPosition(HMScriptExecutor.BUTTON_MARGIN + UI.Button.DEFAULT_WIDTH + HMScriptExecutor.HELP_IMAGE_GAP,
+                                 buttonY + (UI.Button.DEFAULT_HEIGHT - HMScriptExecutor.HELP_IMAGE_SIZE) / 2);
     this.m_closeButton.setPosition(contentWidth - UI.Button.DEFAULT_WIDTH - HMScriptExecutor.BUTTON_MARGIN
                                    - HMScriptExecutor.RESIZE_GRIP_SIZE, buttonY);
     this.m_layoutEditors(this.m_getOutputHeight(this.m_outputHeight));
@@ -227,49 +236,7 @@ HMScriptExecutor = Class.create({
   run: function()
   {
     this.m_output.setValue("");
-    var _this_ = this;
-    var code = this.m_input.getValue();
-    var val = "";
-    var ths = "2459";
-    var src = "";
-    var url = '/esp/system.htm?sid='+SessionId;
-    var pb = "";
-    pb += 'string action = "SyntaxCheck";';
-    pb += 'string code = ^'+code.replace(/\^/g, '^#\'^\'#^')+'^;';
-    pb += 'string val = "'+val+'";';
-    pb += 'string ths = "'+ths+'";';
-    pb += 'string src = "'+src+'";';
-    var opt =
-    {
-      postBody: ReGa.encode(pb),
-      onComplete: function(t)
-      {
-        // only run the script that passed a completed syntax check
-        if( t.status < 200 || t.status >= 300 )
-        {
-          _this_.m_output.setValue(translateKey("lblError") + ": HTTP " + t.status);
-        }
-        else if( iseStripAll(t.responseText).length == 0 )
-        {
-          homematic("ReGa.runScript", {script: code}, function(response, error)
-          {
-            if (error === null)
-            {
-              _this_.m_output.setValue(response);
-            }
-            else
-            {
-              _this_.m_output.setValue(translateKey("lblError") + ": " + Object.toJSON(error));
-            }
-          });
-        }
-        else
-        {
-          _this_.m_output.setValue(t.responseText);
-        }
-      }
-    };
-    new Ajax.Request(url,opt);
+    iseScriptCheck.check(this.m_input, this.m_output, {val: "", ths: "2459", src: ""}, true);
   },
   
   close: function()
@@ -294,6 +261,9 @@ HMScriptExecutor.EDITOR_MIN_HEIGHT      = 50;  // smallest height of each editor
                                                // (".cm-line" has a line height of 14px)
 HMScriptExecutor.BUTTON_MARGIN    = 5;  // gap of the buttons to the left and right edge
 HMScriptExecutor.BUTTON_BOTTOM    = 30; // top of the buttons above the bottom of the content area
+HMScriptExecutor.HELP_IMAGE       = "/ise/img/help.png"; // opens the help, right of the run button
+HMScriptExecutor.HELP_IMAGE_SIZE  = 18; // (px), like the help images of the other dialogs
+HMScriptExecutor.HELP_IMAGE_GAP   = 10; // gap to the run button (px)
 HMScriptExecutor.RESIZE_GRIP_SIZE = 16; // grip of enableDialogResize(), see
                                         // ".DialogResizable > .ui-resizable-se" in dialog.css
 HMScriptExecutor.STORAGE_KEY = "scriptExecutor"; // the size set by the grip, see loadDialogSize()
