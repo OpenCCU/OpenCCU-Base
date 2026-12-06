@@ -20,6 +20,13 @@ is published.
   Tinkerboard 2.
   ([#473](https://github.com/OpenCCU/OpenCCU-Base/pull/473), cf.
   [#350](https://github.com/OpenCCU/OpenCCU-Base/pull/350), @jens-maus)
+* characters that ReGa cannot store (it stores ISO-8859-1), e.g. "€" or
+  emoji in the name, description or unit of a system variable, a program
+  or a script, are saved as "?", as the JSON API does. Before, they were
+  saved as an escape sequence such as "%u20AC".
+  ([#474](https://github.com/OpenCCU/OpenCCU-Base/pull/474), fixes
+  [OpenCCU/OpenCCU#233](https://github.com/OpenCCU/OpenCCU/issues/233),
+  @jens-maus)
 * the texts of the display tiles of HmIP devices ("Text 1"/"Text 2",
   `MAIN_TEXT`/`SUB_TEXT`, e.g. of the HmIPW-WGD-PL) can contain umlauts and
   other characters outside ASCII. The device stores them as UTF-8, but the

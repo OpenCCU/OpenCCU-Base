@@ -45,6 +45,7 @@ node --test tests/webui/test-logging-levels.js         # WebUI logging settings:
 node --test tests/webui/test-statusdisplay-defaults.js  # WebUI status display presets of program activities match their dialog
 node --test tests/webui/test-program-visibility.js      # WebUI program list and favorites: programs set visible/operable
 node --test tests/webui/test-hmip-display-text.js       # WebUI HmIP display tile texts (MAIN_TEXT/SUB_TEXT) as UTF-8 (Tcl)
+node --test tests/webui/test-rega-encode.js            # WebUI ReGa.encode(): characters beyond ISO-8859-1 as "?"
 node --test tests/webui/test-led-brightness.js          # WebUI advanced settings: brightness of the radio LED (Tcl)
 python3 tests/test-hm-scripts.py                       # bin/hm_* equal src/webui/rega/bin/hm_*
 python3 tests/test-devicetypes.py                      # device XMLs parse, devdescr images exist
