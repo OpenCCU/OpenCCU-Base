@@ -18,7 +18,8 @@ is published.
   the LED has no brightness levels (`dimmable=0`, e.g. HB-RF-USB/HB-RF-ETH);
   dimming needs a RPI-RF-MOD on the GPIO header of a Raspberry Pi or
   Tinkerboard 2.
-  (cf. [#350](https://github.com/OpenCCU/OpenCCU-Base/pull/350), @jens-maus)
+  ([#473](https://github.com/OpenCCU/OpenCCU-Base/pull/473), cf.
+  [#350](https://github.com/OpenCCU/OpenCCU-Base/pull/350), @jens-maus)
 * the program editor can sort the program logic by drag and drop: whole IF
   and ELSE IF branches, condition groups, conditions and activities.
   Conditions can also be moved to another condition group and activities
