@@ -9,6 +9,11 @@ is published.
 
 ## Unreleased
 
+* HmIP weekly programs of switch, dimmer, blind, servo and light channels
+  can again hold 75 entries instead of 69 (regression since 3.89.9)
+  ([#475](https://github.com/OpenCCU/OpenCCU-Base/pull/475),
+  [OpenCCU/OpenCCU#4027](https://github.com/OpenCCU/OpenCCU/pull/4027),
+  @MaGeHome)
 * the advanced settings ("Erweiterte Einstellungen") can dim the LED of the
   radio module: a slider "Helligkeit" (1-100 %) below "LED-Nutzung
   (Funkmodul)" sets the brightness of hss_led for all its status displays
