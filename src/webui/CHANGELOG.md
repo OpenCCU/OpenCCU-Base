@@ -9,6 +9,17 @@ is published.
 
 ## Unreleased
 
+* the advanced settings ("Erweiterte Einstellungen") can dim the LED of the
+  radio module: a slider "Helligkeit" (1-100 %) below "LED-Nutzung
+  (Funkmodul)" sets the brightness of hss_led for all its status displays
+  (`hss_ledctl --led rpi-rf-mod brightness`, kept in
+  `/etc/config/hss_led_brightness`, full brightness removes the file). The
+  slider is greyed out while the LED is switched off, and with a hint where
+  the LED has no brightness levels (`dimmable=0`, e.g. HB-RF-USB/HB-RF-ETH);
+  dimming needs a RPI-RF-MOD on the GPIO header of a Raspberry Pi or
+  Tinkerboard 2.
+  ([#473](https://github.com/OpenCCU/OpenCCU-Base/pull/473), cf.
+  [#350](https://github.com/OpenCCU/OpenCCU-Base/pull/350), @jens-maus)
 * characters that ReGa cannot store (it stores ISO-8859-1), e.g. "€" or
   emoji in the name, description or unit of a system variable, a program
   or a script, are saved as "?", as the JSON API does. Before, they were
