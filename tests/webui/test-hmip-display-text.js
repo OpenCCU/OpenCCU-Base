@@ -45,7 +45,7 @@ const tclString = (s) => '"' + [...s].map((c) => (c.codePointAt(0) < 128
 // Runs a Tcl script with the procs of ic_common.tcl for the device
 // parameters and a stubbed xmlrpc, which logs the parameters of putParamset
 // as the byte values tclrpc sends (each character as ISO-8859-1).
-function runTcl(body) {
+function runTcl(body, env = {}, input = '') {
   const script = `
     encoding system iso8859-1
     set f [open ${JSON.stringify(COMMON)} r]; fconfigure $f -encoding iso8859-1
@@ -87,7 +87,8 @@ function runTcl(body) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hmip-text-'));
   const file = path.join(dir, 'run.tcl');
   fs.writeFileSync(file, script, 'latin1');
-  const result = childProcess.spawnSync(TCLSH, [file], { encoding: 'latin1' });
+  const result = childProcess.spawnSync(TCLSH, [file], { encoding: 'latin1', input,
+    env: Object.assign({}, process.env, env) });
   fs.rmSync(dir, { recursive: true, force: true });
   assert.equal(result.status, 0, result.stderr);
   return result.stdout.trim().split('\n');
@@ -120,6 +121,22 @@ test('HmIP-RF: a text longer than 16 UTF-8 bytes is cut to whole characters', { 
   assert.ok(sent.includes(`MAIN_TEXT string ${utf8('Gäste-WC ÄÖÜ')}`), sent.join('\n'));
   const ascii = saveProfile('HmIP-RF', 'Wohnzimmer Mitte');
   assert.ok(ascii.includes(`MAIN_TEXT string ${utf8('Wohnzimmer Mitte')}`), ascii.join('\n'));
+});
+
+test('the text posted by the browser is sent as its UTF-8 bytes', { skip: SKIP }, () => {
+  // The device parameters are saved with SendPOSTRequest (ic_common.js):
+  // the value is percent-encoded UTF-8, and the browser sends the request
+  // with "charset=UTF-8" (XMLHttpRequest replaces the charset prototype.js
+  // sets), so cgi.tcl decodes it to the text, which is then encoded once.
+  const body = 'MAIN_TEXT=' + encodeURIComponent('Küche') + '&_=';
+  const sent = runTcl(`
+    source ${JSON.stringify(path.join(CONFIG, '..', 'tcl', 'extern', 'cgi.tcl'))}
+    cgi_input
+    import MAIN_TEXT
+    array set PROFILE [list MAIN_TEXT $MAIN_TEXT SUB_TEXT Sub NAME_TEXT x COLOR 3]
+    set_profiles HmIP-RF ABC0000001:1 PROFILE MASTER MASTER
+  `, { REQUEST_METHOD: 'POST', CONTENT_TYPE: 'application/x-www-form-urlencoded; charset=UTF-8', CONTENT_LENGTH: String(body.length) }, body);
+  assert.ok(sent.includes(`MAIN_TEXT string ${utf8('Küche')}`), sent.join('\n'));
 });
 
 test('BidCos-RF: strings are sent unchanged', { skip: SKIP }, () => {
@@ -161,9 +178,10 @@ test('the device parameters decode the paramsets read', () => {
 
 test('the text field limits the text to 16 UTF-8 bytes', () => {
   const source = fs.readFileSync(UIELEMENTS, 'latin1');
-  const match = source.match(/set utf8Limit "([^"]*)"/);
+  // (only for MAIN_TEXT and SUB_TEXT, not for other stringUTF8 fields)
+  const match = source.match(/if \{\$param == "MAIN_TEXT" \|\| \$param == "SUB_TEXT"\} \{\s*#[^\n]*\n\s*set utf8Limit " oninput=\\"(.*)\\""\n/);
   assert.ok(match, 'utf8Limit not found');
-  assert.match(source, /oninput=\\"\$utf8Limit\\"/);
+  assert.match(source, /name=\$param\$utf8Limit>/);
   const limit = new vm.Script(`(function() { ${match[1]} })`);
   const run = (value) => {
     const element = { value };
