@@ -9,11 +9,10 @@ is published.
 
 ## Unreleased
 
-* the HmIP weekly program editor now closes the astro selector correctly and
-  uses the correct entry limit for each channel type
-  ([#475](https://github.com/OpenCCU/OpenCCU-Base/pull/475),
-  [OpenCCU/OpenCCU#4027](https://github.com/OpenCCU/OpenCCU/pull/4027),
-  @MaGeHome)
+* the weekly program of HmIP switch, dimmer, blind, servo and light channels
+  can again hold 75 entries. Since 3.89.9 every weekly program was limited to
+  the 69 entries meant only for water switches and some special devices
+  ([#475](https://github.com/OpenCCU/OpenCCU-Base/pull/475), @MaGeHome)
 * characters that ReGa cannot store (it stores ISO-8859-1), e.g. "€" or
   emoji in the name, description or unit of a system variable, a program
   or a script, are saved as "?", as the JSON API does. Before, they were

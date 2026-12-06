@@ -50,8 +50,9 @@ test('weekly entry limits depend on channel and special device types', () => {
   }
   assert.equal(maxEntries('WATER_SWITCH_WEEK_PROFILE'), 69);
   assert.equal(maxEntries('BLIND_WEEK_PROFILE', 'HmIP-MP3P'), 69);
-  assert.equal(maxEntries('BLIND_WEEK_PROFILE', 'HmIP-BSL', false, 2), 69);
-  assert.equal(maxEntries('BLIND_WEEK_PROFILE', 'HmIP-BSL', false, 1), 75);
+  // HmIP-BSL: Fw. 2.x keeps DIMMER_WEEK_PROFILE, older firmware is handled as a switch
+  assert.equal(maxEntries('DIMMER_WEEK_PROFILE', 'HmIP-BSL', false, 2), 69);
+  assert.equal(maxEntries('SWITCH_WEEK_PROFILE', 'HmIP-BSL', false, 1), 75);
   assert.equal(maxEntries('BLIND_WEEK_PROFILE', '', true), 69);
   assert.equal(maxEntries('UNKNOWN'), -1);
 });
