@@ -943,7 +943,7 @@ proc put_channel_parameters {} {
       set ch_PARAMIDS $paramids
       global ch_ps ch_ps_descr
       array_clear ch_ps
-      array set ch_ps [xmlrpc $iface_url($iface) getParamset [list string $ch_address] [list string MASTER]]
+      array set ch_ps [decode_paramset $iface [xmlrpc $iface_url($iface) getParamset [list string $ch_address] [list string MASTER]]]
       array_clear ch_ps_descr
       array set ch_ps_descr [xmlrpc $iface_url($iface) getParamsetDescription [list string $ch_address] [list string MASTER]]
     }
@@ -1572,7 +1572,7 @@ cgi_eval {
       set paramids [xmlrpc $iface_url($iface) getParamsetId $address MASTER]
       set dev_paramid [getExistingParamId $paramids]
       set dev_PARAMIDS $paramids
-      catch {array set dev_ps [xmlrpc $iface_url($iface) getParamset [list string $address] [list string MASTER]]}
+      catch {array set dev_ps [decode_paramset $iface [xmlrpc $iface_url($iface) getParamset [list string $address] [list string MASTER]]]}
       #==========
       
     } else {
@@ -1591,7 +1591,7 @@ cgi_eval {
       set paramids [xmlrpc $iface_url($iface) getParamsetId $address MASTER]
       set dev_paramid [getExistingParamId $paramids]
       set dev_PARAMIDS $paramids
-      array set dev_ps [xmlrpc $iface_url($iface) getParamset [list string $address] [list string MASTER]]
+      array set dev_ps [decode_paramset $iface [xmlrpc $iface_url($iface) getParamset [list string $address] [list string MASTER]]]
       #=====
 
       if {$with_group == 1} then {
