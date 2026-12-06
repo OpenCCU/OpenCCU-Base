@@ -264,6 +264,7 @@ jobs:
           tests/webui/test-statusdisplay-defaults.js
           tests/webui/test-program-visibility.js
           tests/webui/test-hmip-display-text.js
+          tests/webui/test-hmip-weekly-program.js
           tests/webui/test-rega-encode.js
 
       - name: Check ReGa scripts in bin/

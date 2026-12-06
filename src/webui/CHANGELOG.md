@@ -9,6 +9,10 @@ is published.
 
 ## Unreleased
 
+* the HmIP weekly program editor now closes the astro selector correctly and
+  uses the correct entry limit for each channel type
+  ([OpenCCU/OpenCCU#4027](https://github.com/OpenCCU/OpenCCU/pull/4027),
+  @MaGeHome)
 * characters that ReGa cannot store (it stores ISO-8859-1), e.g. "€" or
   emoji in the name, description or unit of a system variable, a program
   or a script, are saved as "?", as the JSON API does. Before, they were
