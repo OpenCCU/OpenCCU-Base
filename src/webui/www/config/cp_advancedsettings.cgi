@@ -626,9 +626,9 @@ proc action_save_settings {} {
   import disableLED
   import disableOnboardLED
   # sent by the dialog since the brightness setting of the radio LED, missing
-  # in a request of an older dialog: the setting is then kept as it is
-  set ledBrightness ""
-  catch { import ledBrightness }
+  # in a request of an older dialog: the setting is then kept as it is (an
+  # empty value that was sent is invalid)
+  set ledBrightnessSent [expr {![catch { import ledBrightness }]}]
   import noBadBlocksCheck
   import noPortforwardingCheck
   import allowExternalAccess
@@ -648,7 +648,7 @@ proc action_save_settings {} {
     puts -nonewline "error cronBackupMaxBackups: invalid number"
     return
   }
-  if {$ledBrightness != ""} {
+  if {$ledBrightnessSent} {
     set ledBrightness [parse_led_brightness $ledBrightness]
     if {$ledBrightness == ""} {
       puts -nonewline "error ledBrightness: invalid value (1-100)"
@@ -728,7 +728,7 @@ proc action_save_settings {} {
     append errMsg [deletefile $DISABLELEDFILENAME]
   }  
 
-  if {$ledBrightness != ""} {
+  if {$ledBrightnessSent} {
     append errMsg [set_led_brightness $LEDBRIGHTNESSFILENAME $ledBrightness]
   }
 

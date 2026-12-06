@@ -163,6 +163,31 @@ test('the saved brightness is validated before anything is changed', () => {
   assert.ok(save.indexOf('[set_led_brightness $LEDBRIGHTNESSFILENAME $ledBrightness]') > validate);
 });
 
+test('a missing brightness keeps the setting, an empty one is rejected', { skip: SKIP }, () => {
+  // the import and the checks of action_save_settings with a stubbed import
+  const save = tclProc(SOURCE, 'action_save_settings');
+  const sent = save.match(/^\s*set ledBrightnessSent \[expr \{!\[catch \{ import ledBrightness \}\]\}\]\n/m);
+  assert.ok(sent, 'no ledBrightnessSent');
+  const validate = save.match(/^\s*if \{\$ledBrightnessSent\} \{\n\s*set ledBrightness \[parse_led_brightness \$ledBrightness\]\n[\s\S]*?\n  \}\n/m);
+  assert.ok(validate, 'no validation of a sent brightness');
+  assert.match(save, /^\s*if \{\$ledBrightnessSent\} \{\n\s*append errMsg \[set_led_brightness \$LEDBRIGHTNESSFILENAME \$ledBrightness\]/m);
+  const check = (request) => run(`
+    proc import {name} { upvar 1 $name var; global REQUEST; if {![info exists REQUEST($name)]} { error "no $name" }; set var $REQUEST($name) }
+    array set REQUEST {${request}}
+    proc check {} {
+      ${sent[0]}${validate[0].replace(/return\n/, 'return "rejected"\n')}
+      if {$ledBrightnessSent} { return "save $ledBrightness" }
+      return "keep"
+    }
+    puts -nonewline [check]
+  `).output;
+  assert.equal(check(''), 'keep');
+  assert.equal(check('ledBrightness 30'), 'save 30');
+  assert.equal(check('ledBrightness 100'), 'save 100');
+  assert.equal(check('ledBrightness {}'), 'error ledBrightness: invalid value (1-100)rejected');
+  assert.equal(check('ledBrightness 0'), 'error ledBrightness: invalid value (1-100)rejected');
+});
+
 test('the texts of the brightness are translated', () => {
   for (const key of ['dialogSettingsAdvancedSettingsLEDBrightness', 'dialogSettingsAdvancedSettingsLEDBrightnessNotDimmable', 'dialogSettingsAdvancedSettingsHintSystem17']) {
     assert.ok(SOURCE.includes('${' + key + '}'), key + ' not used');
