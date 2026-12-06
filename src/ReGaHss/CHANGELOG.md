@@ -11,6 +11,39 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0282 (2026-12-06)
+
+* the HTTP server (port 8183) and the XML-RPC server (port 31999) of
+  ReGaHss can be bound to one IPv4 address with the new setting
+  `BindAddress` in `rega.conf`, e.g. `BindAddress=127.0.0.1` to make them
+  reachable only from the CCU itself (the WebUI, the remote script and
+  XML-RPC access via lighttpd on ports 8181/1999 and the interface
+  processes connect via 127.0.0.1). Without the setting (or with
+  `0.0.0.0`) they listen at all addresses as before. An invalid address is
+  reported as error and 127.0.0.1 is used instead of all addresses. With
+  another address than 127.0.0.1 the interface processes get this address
+  for their events. The log shows the address and port of both servers.
+  ([#79](https://github.com/OpenCCU/ReGaHss/pull/79), cf.
+  [OpenCCU/OpenCCU#598](https://github.com/OpenCCU/OpenCCU/issues/598))
+* fix a program not being triggered by a value change right after it was
+  created or changed (e.g. a system variable set right after saving the
+  program) while other value changes were processed, e.g. those of a new
+  device: the thread processing the value changes updated its list of the
+  programs triggered by an object only before a number of value changes,
+  not between them.
+  ([#78](https://github.com/OpenCCU/ReGaHss/pull/78))
+* fix value changes being lost under load, e.g. the change of a system
+  variable not triggering its program: checking an event without waiting
+  (e.g. the stop event of a thread for each value change) waited for the
+  timer slack of the thread (about 50 µs) when the time was not over after
+  locking the mutex, so that the thread processing the value changes took
+  about 80 µs per value change only for this check. Many value changes in a
+  short time (e.g. a script setting a variable in a loop) overflowed its
+  buffer of 500 value changes and the oldest were lost ("Too high events
+  load. Losing elements in ValueEventRingBuffer!"). Checking an event
+  without waiting does not wait anymore.
+  ([#78](https://github.com/OpenCCU/ReGaHss/pull/78))
+
 ## R1.00.0388.0281 (2026-12-04)
 
 * fix a crash (use after free) of `system.Exec()` waiting for its command:
