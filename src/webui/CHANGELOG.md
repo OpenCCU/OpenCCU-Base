@@ -37,7 +37,8 @@ is published.
   entry of the editor copy of the session), "OK" takes it over with
   `ProgramCopyTo()` and "Back" discards it.
   Based on the notes of the EnhancedWebUI add-on
-  (replaces [#386](https://github.com/OpenCCU/OpenCCU-Base/pull/386),
+  ([#480](https://github.com/OpenCCU/OpenCCU-Base/pull/480), replaces
+  [#386](https://github.com/OpenCCU/OpenCCU-Base/pull/386),
   @unbox-digital-print, @MichaelN0815)
 * HmIP weekly programs of switch, dimmer, blind, servo and light channels
   can again hold 75 entries instead of 69 (regression since 3.89.9)
