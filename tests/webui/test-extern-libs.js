@@ -71,14 +71,32 @@ test('Prototype keeps the changes of eQ-3', () => {
   assert.match(source, /if \("undefined" != typeof\(HideAjaxLoad\)\) \{ HideAjaxLoad\(\); \}/);
 });
 
-test('the parts of script.aculo.us have one version, which Prototype is new enough for', () => {
+test('the parts of script.aculo.us have one version', () => {
   const version = (file) => read(path.join(JS, file)).match(/^\/\/ script\.aculo\.us \S+ v([\d.]+),/)[1];
   const versions = ['scriptaculous.js', 'builder.js', 'effects.js', 'dragdrop.js', 'slider.js'].map(version);
   assert.deepEqual(versions, Array(5).fill('1.9.0'));
-  // scriptaculous.js throws if Prototype is older than REQUIRED_PROTOTYPE
-  const required = read(path.join(JS, 'scriptaculous.js')).match(/REQUIRED_PROTOTYPE: '([\d.]+)'/)[1];
-  const number = (v) => v.split('.').map((part) => part.padStart(3, '0')).join('').padEnd(12, '0');
-  assert.ok(number(vm.runInContext('Prototype.Version', loadPrototype())) >= number(required), required);
+});
+
+// runs scriptaculous.js after prototype.js, with Prototype.Version set to
+// version (null: the bundled one); its load() checks the version and loads
+// the parts named in the script tags, of which there are none here
+function loadScriptaculous(version) {
+  const context = loadPrototype();
+  if (version) { context.Prototype.Version = version; }
+  vm.runInContext('$$ = function() { return []; };', context);
+  vm.runInContext(read(path.join(JS, 'scriptaculous.js')), context);
+  return context;
+}
+
+test('script.aculo.us accepts the bundled Prototype', () => {
+  assert.equal(vm.runInContext('Scriptaculous.Version', loadScriptaculous(null)), '1.9.0');
+  assert.equal(vm.runInContext('Scriptaculous.REQUIRED_PROTOTYPE', loadScriptaculous(null)), '1.6.0.3');
+  loadScriptaculous('1.6.0.3');
+});
+
+test('script.aculo.us rejects an older Prototype', () => {
+  // (as with the Prototype 1.6.0.2 of eQ-3)
+  assert.throws(() => loadScriptaculous('1.6.0.2'), /requires the Prototype JavaScript framework >= 1\.6\.0\.3/);
 });
 
 test('spectrum.js and spectrum.css have the same version', () => {
