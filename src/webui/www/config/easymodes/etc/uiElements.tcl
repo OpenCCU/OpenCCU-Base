@@ -417,12 +417,12 @@ set comment {
     } elseif {($param == "VOLTAGE_0") || ($param == "VOLTAGE_100")} {
         set s "<input id=$elemId type=\"text\" size=\"$sizeTextfield\" value=$value name=$param onblur=\"ProofAndSetValue(this.id, this.id, '$minValue', '$maxValue', 1);$extraparam\">"
     } elseif {$minValue == "stringUTF8"} {
-        set utf8Limit ""
+        set textCheck ""
         if {$param == "MAIN_TEXT" || $param == "SUB_TEXT"} {
-          # (stored as UTF-8 of up to 16 bytes, see encode_param_value)
-          set utf8Limit " oninput=\"var c = Array.from(this.value); while (unescape(encodeURIComponent(c.join(''))).length > 16) { c.pop(); } if (c.join('') != this.value) { this.value = c.join(''); }\""
+          # (characters beyond ISO-8859-1 as "?", see encode_param_value)
+          set textCheck " oninput=\"var r = /\[\\uD800-\\uDBFF\]\[\\uDC00-\\uDFFF\]|\[^\\u0000-\\u00FF\]/g, v = this.value.replace(r, '?'); if (v != this.value) { var p = this.value.slice(0, this.selectionStart).replace(r, '?').length; this.value = v; this.setSelectionRange(p, p); }\""
         }
-        set s "<input id=$elemId type=\"text\" size=\"$sizeTextfield\" value=\"[cgi_quote_html $value]\" $maxLength name=$param$utf8Limit>"
+        set s "<input id=$elemId type=\"text\" size=\"$sizeTextfield\" value=\"[cgi_quote_html $value]\" $maxLength name=$param$textCheck>"
     } else {
       set s "<input id=$elemId type=\"text\" size=\"$sizeTextfield\" value=$value name=$param onblur=\"ProofAndSetValue(this.id, this.id, '$minValue', '$maxValue', 1);\" $extraparam $superExtra>"
     }
