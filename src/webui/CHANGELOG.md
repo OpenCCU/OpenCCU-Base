@@ -9,6 +9,15 @@ is published.
 
 ## Unreleased
 
+* the WebUI ships the newer JavaScript libraries that OpenCCU so far put
+  over it in its image: Prototype 1.6.1 instead of 1.6.0.2, script.aculo.us
+  1.9.0 instead of 1.8.1, spectrum 1.8.1 instead of 1.7.0 and the current
+  excanvas. With Prototype 1.6.0.2, which replaces `Array.prototype.reduce`,
+  the CodeMirror 6 script editor did not start and bootstrap reported an
+  error on each click when the WebUI was used without these replacements
+  ([#481](https://github.com/OpenCCU/OpenCCU-Base/pull/481),
+  [OpenCCU/OpenCCU#609](https://github.com/OpenCCU/OpenCCU/issues/609),
+  @jens-maus)
 * HmIP weekly programs of switch, dimmer, blind, servo and light channels
   can again hold 75 entries instead of 69 (regression since 3.89.9)
   ([#475](https://github.com/OpenCCU/OpenCCU-Base/pull/475),
