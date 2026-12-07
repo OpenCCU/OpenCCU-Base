@@ -139,6 +139,8 @@ DIALOG_LIST_MIN_HEIGHT              = 250; // by iseMessageBox.setResizable() or
 DIALOG_LIST_AREA_MIN_HEIGHT         = 80;  // smallest size and smallest height of the list
 DIALOG_EDIT_SCRIPT_MIN_WIDTH        = 500; // dialog of the script of a program activity:
 DIALOG_EDIT_SCRIPT_MIN_HEIGHT       = 350; // smallest size when resized
+DIALOG_CHANNEL_CHOOSER_MIN_WIDTH    = 700; // channel selections (ChannelChooser, MultiChannelChooser):
+DIALOG_CHANNEL_CHOOSER_MIN_HEIGHT   = 300; // smallest size when resized
 DIALOG_SHOW_WAIT_INTERVAL           = 50;  // cpMessageBox: a dialog shown after its translation is
 DIALOG_SHOW_WAIT_TRIES              = 40;  // made resizable then, checked every 50ms for at most 2s
 DIALOG_RESIZE_DATA_KEY              = "dialogResize"; // jQuery data of a resizable dialog
@@ -1188,6 +1190,32 @@ disableDialogResize = function(element) {
   if (dialog.hasClass("ui-resizable")) { dialog.resizable("destroy"); }
   dialog.removeClass("DialogResizable").removeData(DIALOG_RESIZE_DATA_KEY).css("height", "");
   return state.options;
+};
+
+/**
+ * Makes a dialog resizable that is built again from its template when its
+ * content changes (ChannelChooser, MultiChannelChooser: updateView() after a
+ * filter or sort), see enableDialogResize(): it gets the size kept under
+ * options.storageKey and the place of the dialog it replaces, previousRect
+ * (getBoundingClientRect() of it, null: centered in the window).
+ **/
+enableRebuiltDialogResize = function(element, previousRect, options) {
+  var dialog = jQuery(element);
+  if (dialog.length == 0) { return; }
+  enableDialogResize(dialog, jQuery.extend({restoreSize: true}, options));
+
+  var width = dialog.outerWidth(), height = dialog.outerHeight();
+  if (previousRect) {
+    var parentRect = dialog.offsetParent()[0].getBoundingClientRect();
+    var left = previousRect.left + getDialogShiftIntoWindow(previousRect.left, width,  WebUI.getWidth());
+    var top  = previousRect.top  + getDialogShiftIntoWindow(previousRect.top,  height, WebUI.getHeight());
+    dialog.css({position: "absolute", marginLeft: "0px", marginTop: "0px",
+      left: (left - parentRect.left) + "px", top: (top - parentRect.top) + "px"});
+  } else {
+    // centered by its left and top of 50%, in the size it has now
+    dialog.css({left: "50%", top: "50%",
+      marginLeft: -(width / 2) + "px", marginTop: -(height / 2) + "px"});
+  }
 };
 
 saveDlgResult = function(id) {

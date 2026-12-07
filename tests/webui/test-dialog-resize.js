@@ -11,6 +11,9 @@
 //   (cpMessageBox, src/webui/www_source/config/js/cp_functions.js) and the
 //   editors of the dialog of the script of a program activity
 //   (src/webui/rega/www/pages/msg/editScript.htm)
+// - the channel selections (ChannelChooser, MultiChannelChooser), which are
+//   built again from their template on each filter or sort:
+//   enableRebuiltDialogResize() and their CSS
 // - the height of the output of the "Execute script" dialog in
 //   src/webui/www_source/webui/js/dialog/hmscriptexecutor.js
 // The code is extracted from the sources and run with small DOM stubs.
@@ -34,6 +37,9 @@ const CP_JS_DIR = path.join(__dirname, '..', '..', 'src', 'webui',
 
 const MSG_DIR = path.join(__dirname, '..', '..', 'src', 'webui', 'rega', 'www',
   'pages', 'msg');
+
+const CSS_DIR = path.join(__dirname, '..', '..', 'src', 'webui', 'www_source',
+  'webui', 'css');
 
 const CONFIG_DIR = path.join(__dirname, '..', '..', 'src', 'webui', 'www',
   'config');
@@ -836,3 +842,146 @@ test('the pages of the control panel mark the area that takes the height', () =>
     assert.match(page, /division \{class="DialogGrowArea"\} \{style="height:\d+vh;width:100%;overflow:auto;"\} \{/, name);
   }
 });
+
+// ---------------------------------------------------------------------------
+// enableRebuiltDialogResize(): ChannelChooser, MultiChannelChooser
+// ---------------------------------------------------------------------------
+
+// the dialog (1000 x 600 or the size kept) in a wrapper at parentLeft/parentTop
+function loadRebuilt(size, parentLeft, parentTop) {
+  const css = {};
+  const calls = [];
+  const dialog = {
+    length: 1,
+    outerWidth: () => size.width,
+    outerHeight: () => size.height,
+    offsetParent: () => [{ getBoundingClientRect: () => ({ left: parentLeft, top: parentTop }) }],
+    css(values) { Object.assign(css, values); return dialog; }
+  };
+  const text = read('functions.js');
+  const context = {
+    WebUI: { getWidth: () => 1400, getHeight: () => 900 },
+    jQuery: Object.assign(() => dialog, { extend: Object.assign }),
+    enableDialogResize: (element, options) => calls.push(options)
+  };
+  vm.runInNewContext(slice(text, 'DIALOG_VIEWPORT_MARGIN ', 'GROUPASSIGNMENT') +
+    slice(text, 'getDialogShiftIntoWindow = function', '/**\n * Size of a dialog') +
+    slice(text, 'enableRebuiltDialogResize = function', 'saveDlgResult = function'), context);
+  return { c: context, css, calls };
+}
+
+test('a rebuilt dialog is resizable in the size kept', () => {
+  const { c, calls } = loadRebuilt({ width: 1000, height: 600 }, 0, 0);
+  c.enableRebuiltDialogResize('#ChannelChooserDialog', null, { minWidth: 700, minHeight: 300, storageKey: 'channelChooser' });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].restoreSize, true);
+  assert.equal(calls[0].storageKey, 'channelChooser');
+  assert.equal(calls[0].minWidth, 700);
+});
+
+test('a dialog opened is centered in the size it has', () => {
+  const { c, css } = loadRebuilt({ width: 900, height: 650 }, 0, 0);
+  c.enableRebuiltDialogResize('#ChannelChooserDialog', null, {});
+  assert.deepEqual(css, { left: '50%', top: '50%', marginLeft: '-450px', marginTop: '-325px' });
+});
+
+test('a dialog built again keeps the place of the dialog it replaces', () => {
+  // (e.g. moved by its title before a filter was set)
+  const { c, css } = loadRebuilt({ width: 700, height: 400 }, 10, 20);
+  c.enableRebuiltDialogResize('#ChannelChooserDialog', { left: 80, top: 90 }, {});
+  assert.deepEqual(css, { position: 'absolute', marginLeft: '0px', marginTop: '0px', left: '70px', top: '70px' });
+});
+
+test('a dialog built again stays within the window', () => {
+  const { c, css } = loadRebuilt({ width: 700, height: 400 }, 0, 0);
+  const margin = c.DIALOG_VIEWPORT_MARGIN;
+  c.enableRebuiltDialogResize('#ChannelChooserDialog', { left: 1000, top: -50 }, {});
+  assert.equal(css.left, (1400 - margin - 700) + 'px');
+  assert.equal(css.top, margin + 'px');
+});
+
+// updateView() and close() of a channel selection, with stubs for the
+// template and the rest of the WebUI
+function loadChooser(file, name) {
+  const calls = [];
+  let dialogRect = null;
+  const layer = { innerHTML: '' };
+  const jq = { show() {}, each() {}, length: 0 };
+  const context = {
+    Singleton: { create: (proto) => proto },
+    Element: { setStyle() {} },
+    jQuery: () => jq,
+    $: (id) => {
+      if (id !== name + 'Dialog' || !dialogRect) { return null; }
+      return { getBoundingClientRect: () => dialogRect };
+    },
+    translateJSTemplate() {}, translatePage() {}, translateKey: (k) => k,
+    DeviceList: { updateDeviceStatus() {} },
+    Layer: { remove: () => calls.push(['remove']) },
+    picDivHide() {}, jg_250: null,
+    disableDialogResize: (element) => { calls.push(['disable', element]); return null; },
+    enableRebuiltDialogResize: (element, rect, options) => calls.push(['enable', element, rect, options, layer.innerHTML]),
+    DIALOG_CHANNEL_CHOOSER_MIN_WIDTH: 700, DIALOG_CHANNEL_CHOOSER_MIN_HEIGHT: 300
+  };
+  vm.runInNewContext(read(file, DIALOG_JS_DIR), context);
+  const chooser = context[name];
+  Object.assign(chooser, { layer, template: { process: () => 'rendered' }, filter: (c) => c, sort: (c) => c, channels: [] });
+  return { chooser, calls, setRect: (rect) => { dialogRect = rect; } };
+}
+
+for (const [file, name, key] of [['channelchooser.js', 'ChannelChooser', 'channelChooser'],
+  ['multichannelchooser.js', 'MultiChannelChooser', 'multiChannelChooser']]) {
+  test(`${name}: resizable when shown, in the size and place it had when built again`, () => {
+    const { chooser, calls, setRect } = loadChooser(file, name);
+    chooser.updateView();
+    // shown: centered
+    let enable = calls.find((call) => call[0] === 'enable');
+    assert.equal(enable[1], `#${name}Dialog`);
+    assert.equal(enable[2], null);
+    assert.equal(enable[3].storageKey, key);
+    assert.equal(enable[3].minWidth, 700);
+    assert.equal(enable[4], 'rendered');
+
+    // built again after a filter or sort: the place of the dialog before
+    calls.length = 0;
+    setRect({ left: 80, top: 90, width: 700, height: 400 });
+    chooser.updateView();
+    assert.equal(calls[0][0], 'disable');
+    enable = calls.find((call) => call[0] === 'enable');
+    assert.deepEqual(enable[2], { left: 80, top: 90, width: 700, height: 400 });
+  });
+
+  test(`${name}: the resize ends when it is closed`, () => {
+    const { chooser, calls } = loadChooser(file, name);
+    chooser.close();
+    assert.deepEqual(calls, [['disable', `#${name}Dialog`], ['remove']]);
+  });
+
+  test(`${name}: its parts follow the size of the dialog`, () => {
+    const cssName = name.toLowerCase() + '.css';
+    const css = fs.readFileSync(path.join(CSS_DIR, cssName), 'latin1').replace(/\r\n/g, '\n');
+    const rule = (id) => {
+      const match = css.match(new RegExp(`#${id} \\{([^}]*)\\}`));
+      assert.ok(match, id);
+      return Object.fromEntries(match[1].split(';').map((p) => p.split(':').map((v) => v.trim())).filter((p) => p[0]));
+    };
+    assert.equal(rule(`${name}Dialog`).width, '1000px');
+    assert.equal(rule(`${name}Dialog`).height, '600px');
+    for (const part of ['Title', 'Content', 'Footer']) {
+      const r = rule(name + part);
+      assert.equal(r.left, '2px', part);
+      assert.equal(r.right, '2px', part);
+      assert.equal(r.width, undefined, part);
+    }
+    // in 1000 x 600 the list keeps its height, the footer its place
+    const content = rule(name + 'Content');
+    assert.equal(600 - parseInt(content.top, 10) - parseInt(content.bottom, 10), name === 'ChannelChooser' ? 522 : 520);
+    assert.equal(rule(name + 'Footer').bottom, '2px');
+    // the buttons on the right stay left of the grip (16px)
+    for (const button of ['ResetFiltersButton', 'VirtualButton']) {
+      const r = rule(name + button);
+      assert.equal(r.left, undefined, button);
+      assert.ok(parseInt(r.right, 10) >= 16, button);
+    }
+  });
+}

@@ -17,11 +17,13 @@
   background-color: $_(black); /* black */
 }
 
+/* the parts of the dialog follow its size when it is resized by the grip
+   (enableRebuiltDialogResize()): 1000 x 600 by default */
 #MultiChannelChooserTitle {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 996px;
+  right: 2px;
   height: 20px;
   background-color: $_(white); /* white */
   text-indent: 5px;
@@ -36,17 +38,17 @@
   position: absolute;
   top: 24px;
   left: 2px;
-  width: 996px;
-  height: 520px;
+  right: 2px;
+  bottom: 56px;
   background-color: $_(white); /* white */
   overflow: auto;
 }
 
 #MultiChannelChooserFooter {
   position: absolute;
-  top: 548px;
+  bottom: 2px;
   left: 2px;
-  width: 996px;
+  right: 2px;
   height: 50px;
   background-color: $_(white); /* white */
 }
@@ -76,13 +78,14 @@
   width: 100px;
 }
 
+/* right of the footer, left of the grip */
 #MultiChannelChooserResetFiltersButton {
-  left: 791px;
+  right: 19px;
   width: 200px;
 }
 
 #MultiChannelChooserVirtualButton {
-  left: 566px;
+  right: 224px;
   width: 220px;
 }
 
