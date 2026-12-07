@@ -104,3 +104,25 @@ test('spectrum.js and spectrum.css have the same version', () => {
   assert.equal(version(path.join(JS, 'spectrum.js')), '1.8.1');
   assert.equal(version(path.join(WEBUI, 'css', 'extern', 'spectrum.css')), '1.8.1');
 });
+
+// The colour pickers of the RGBW dialogs keep 0..199 in their input
+// (preferredFormat "convert360To200"), where 199 is the same red as 0. When
+// the colour was not changed (Cancel, or OK without a change), the input
+// keeps its value instead of one made of the colour (199 became 0).
+test('spectrum keeps the value of the input when the colour is not changed', () => {
+  const source = read(path.join(JS, 'spectrum.js'));
+  const fn = (name) => {
+    const start = source.indexOf(`function ${name}(`);
+    assert.notEqual(start, -1, name);
+    return source.slice(start, source.indexOf('\n        }\n', start));
+  };
+  // the value when shown, forgotten when hidden
+  assert.match(fn('show'), /colorOnShow = get\(\);\s*\/\/[^\n]*\n\s*valueOnShow = isInput \? boundElement\.val\(\) : null;/);
+  assert.match(fn('hide'), /valueOnShow = null;/);
+  // written back while the colour equals the one when shown
+  assert.match(fn('updateOriginalInput'), /hasChanged = !tinycolor\.equals\(color, colorOnShow\)/);
+  assert.match(fn('updateOriginalInput'),
+    /boundElement\.val\(\(!hasChanged && \(valueOnShow !== null\)\) \?\s*valueOnShow : convertWhiteValue\(displayColor\)\);/);
+  // Cancel goes back to the colour when shown, through updateOriginalInput
+  assert.match(fn('revert'), /set\(colorOnShow, true\);\s*updateOriginalInput\(true\);/);
+});
