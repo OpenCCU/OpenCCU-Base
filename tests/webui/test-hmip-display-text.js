@@ -39,10 +39,11 @@ function findTclsh() {
 const TCLSH = findTclsh();
 const SKIP = TCLSH ? false : 'no tclsh installed';
 
-// Tcl escapes for the characters outside ASCII, in double quotes.
-const tclString = (s) => '"' + [...s].map((c) => (c.codePointAt(0) < 128
+// Tcl escapes for the characters outside ASCII, in double quotes (a
+// character beyond the BMP as its surrogate pair, as Tcl 8 stores it).
+const tclString = (s) => '"' + s.split('').map((c) => (c.charCodeAt(0) < 128
   ? c.replace(/["\\$[\]]/g, '\\$&')
-  : '\\u' + c.codePointAt(0).toString(16).padStart(4, '0'))).join('') + '"';
+  : '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))).join('') + '"';
 
 // Runs a Tcl script with the procs of ic_common.tcl for the device
 // parameters and a stubbed xmlrpc, which logs the parameters of putParamset
@@ -138,6 +139,9 @@ test('HmIP-RF: characters beyond ISO-8859-1 are sent as "?"', { skip: SKIP }, ()
     ['Preis 0,30 €', 'Preis 0,30 ?'],
     ['„Bad“ – oben', '?Bad? ? oben'],
     ['Ω Ж 中 °C', '? ? ? °C'],
+    // a character beyond the BMP is one "?"
+    ['Licht 💡 an', 'Licht ? an'],
+    ['💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡', '????????????????'],
     // (replaced before the text is cut)
     ['€€€€€€€€€€€€€€€€€€', '????????????????'],
   ]) {
@@ -154,7 +158,7 @@ test('the text posted by the browser is sent as its UTF-8 bytes', { skip: SKIP }
   // the value is percent-encoded UTF-8, and the browser sends the request
   // with "charset=UTF-8" (XMLHttpRequest replaces the charset prototype.js
   // sets), so cgi.tcl decodes it to the text, which is then encoded once.
-  const body = 'MAIN_TEXT=' + encodeURIComponent('Küche 20 €') + '&_=';
+  const body = 'MAIN_TEXT=' + encodeURIComponent('Küche 20 € 💡') + '&_=';
   const sent = runTcl(`
     source ${JSON.stringify(path.join(CONFIG, '..', 'tcl', 'extern', 'cgi.tcl'))}
     cgi_input
@@ -162,7 +166,7 @@ test('the text posted by the browser is sent as its UTF-8 bytes', { skip: SKIP }
     array set PROFILE [list MAIN_TEXT $MAIN_TEXT SUB_TEXT Sub NAME_TEXT x COLOR 3]
     set_profiles HmIP-RF ABC0000001:1 PROFILE MASTER MASTER
   `, { REQUEST_METHOD: 'POST', CONTENT_TYPE: 'application/x-www-form-urlencoded; charset=UTF-8', CONTENT_LENGTH: String(body.length) }, body);
-  assert.ok(sent.includes(`MAIN_TEXT string ${utf8('Küche 20 ?')}`), sent.join('\n'));
+  assert.ok(sent.includes(`MAIN_TEXT string ${utf8('Küche 20 ? ?')}`), sent.join('\n'));
 });
 
 test('BidCos-RF: strings are sent unchanged', { skip: SKIP }, () => {
@@ -180,10 +184,10 @@ test('the device parameters show the texts as the HMIPServer returns them', () =
   }
 });
 
-test('the text field replaces characters beyond ISO-8859-1 by "?"', { skip: SKIP }, () => {
+test('the text field replaces characters beyond ISO-8859-1 by "?" and takes 16 characters', { skip: SKIP }, () => {
   const source = fs.readFileSync(UIELEMENTS, 'latin1');
   // (only for MAIN_TEXT and SUB_TEXT, not for other stringUTF8 fields)
-  const match = source.match(/if \{\$param == "MAIN_TEXT" \|\| \$param == "SUB_TEXT"\} \{\s*#[^\n]*\n\s*set textCheck (" oninput=.*")\n/);
+  const match = source.match(/if \{\$param == "MAIN_TEXT" \|\| \$param == "SUB_TEXT"\} \{\s*(?:#[^\n]*\n\s*)+set maxLength ""\n\s*set textCheck (" oninput=.*")\n/);
   assert.ok(match, 'textCheck not found');
   assert.match(source, /\$maxLength name=\$param\$textCheck>/);
   // the attribute as Tcl substitutes it
@@ -207,4 +211,15 @@ test('the text field replaces characters beyond ISO-8859-1 by "?"', { skip: SKIP
   const typed = run('Licht 💡💡 an', 'Licht 💡💡'.length);
   assert.equal(typed.value, 'Licht ?? an');
   assert.equal(typed.caret, 'Licht ??'.length);
+  // (no maxlength, which counts a character beyond the BMP twice)
+  assert.equal(run('💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡').value, '????????????????');
+  assert.equal(run('💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡').value, '????????????????');
+  assert.equal(run('Wohnzimmer Mitte Süd').value, 'Wohnzimmer Mitte');
+  // a character typed into a full field is dropped, as with maxlength
+  const full = run('Wohnzimmer XMitte', 'Wohnzimmer X'.length);
+  assert.equal(full.value, 'Wohnzimmer Mitte');
+  assert.equal(full.caret, 'Wohnzimmer '.length);
+  const pasted = run('ÄÖÜWohnzimmer Mitte', 3);
+  assert.equal(pasted.value, 'Wohnzimmer Mitte');
+  assert.equal(pasted.caret, 0);
 });

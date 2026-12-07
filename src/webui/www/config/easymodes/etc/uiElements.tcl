@@ -419,8 +419,11 @@ set comment {
     } elseif {$minValue == "stringUTF8"} {
         set textCheck ""
         if {$param == "MAIN_TEXT" || $param == "SUB_TEXT"} {
-          # (characters beyond ISO-8859-1 as "?", see encode_param_value)
-          set textCheck " oninput=\"var r = /\[\\uD800-\\uDBFF\]\[\\uDC00-\\uDFFF\]|\[^\\u0000-\\u00FF\]/g, v = this.value.replace(r, '?'); if (v != this.value) { var p = this.value.slice(0, this.selectionStart).replace(r, '?').length; this.value = v; this.setSelectionRange(p, p); }\""
+          # (characters beyond ISO-8859-1 as "?" and at most 16 characters, see
+          # encode_param_value; not with maxlength, which counts a character
+          # beyond the BMP twice)
+          set maxLength ""
+          set textCheck " oninput=\"var r = /\[\\uD800-\\uDBFF\]\[\\uDC00-\\uDFFF\]|\[^\\u0000-\\u00FF\]/g, v = this.value.replace(r, '?'), p = this.value.slice(0, this.selectionStart).replace(r, '?').length, n = Math.min(v.length - 16, p); if (n > 0) { v = v.slice(0, p - n) + v.slice(p); p -= n; } if (v != this.value) { this.value = v; this.setSelectionRange(p, p); }\""
         }
         set s "<input id=$elemId type=\"text\" size=\"$sizeTextfield\" value=\"[cgi_quote_html $value]\" $maxLength name=$param$textCheck>"
     } else {

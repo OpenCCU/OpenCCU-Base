@@ -242,7 +242,8 @@ proc is_hmip_display_text {iface param} {
 # The value of a parameter to send to the interface.
 proc encode_param_value {iface param value} {
   if {![is_hmip_display_text $iface $param]} { return $value }
-  regsub -all {[^\u0000-\u00ff]} $value "?" value
+  # (a character beyond the BMP is a surrogate pair in Tcl 8)
+  regsub -all {[\ud800-\udbff][\udc00-\udfff]|[^\u0000-\u00ff]} $value "?" value
   return [encoding convertto utf-8 [string range $value 0 15]]
 }
 
