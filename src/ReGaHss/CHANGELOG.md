@@ -11,6 +11,25 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0283 (2026-12-07)
+
+* groups of programs and system variables: the new collection
+  `ID_GROUPINGS` (`etGroupings`) holds the groups, each an enumeration of
+  the type `etGrouping` like the rooms and functions, e.g. to show the
+  programs and system variables of a group together in the WebUI. A group
+  is created with `dom.CreateObject(OT_ENUM, name)`, `EnumType(etGrouping)`
+  and `dom.GetObject(ID_GROUPINGS).Add()`, its members are managed with
+  `Add()`, `Remove()` and `EnumUsedIDs()`. A group only takes programs and
+  system variables (`Add()` of another object returns false), an object can
+  be in several groups and empty groups are kept. A deleted program or
+  system variable is removed from all groups, the members of a deleted group
+  are kept, and the copy of a program (`ProgramCopyTo()`) is in the groups
+  of the program. The groups are saved with the other objects; the
+  collection is created for a DOM saved by an earlier version. The rooms,
+  functions and the existing script methods are not changed.
+  ([#80](https://github.com/OpenCCU/ReGaHss/pull/80), cf.
+  [OpenCCU/OpenCCU#4836](https://github.com/OpenCCU/OpenCCU/issues/4836))
+
 ## R1.00.0388.0282 (2026-12-06)
 
 * the HTTP server (port 8183) and the XML-RPC server (port 31999) of
