@@ -383,9 +383,11 @@ iseMessageBox.prototype =
      because #centerbox itself starts at 50% (initCenterBox); keeps the margins */
   applyTopInViewport: function()
   {
-    var box = jQuery("#messagebox");
-    var shift = WebUI.getHeight() * this.topPercent / 100 - box[0].getBoundingClientRect().top;
-    box.css("top", ((parseFloat(box.css("top")) || 0) + shift) + "px");
+    var box = jQuery("#messagebox"), rect = box[0].getBoundingClientRect();
+    var top = WebUI.getHeight() * this.topPercent / 100;
+    // higher up if the dialog does not fit below (e.g. in the size kept by the grip)
+    top += getDialogShiftIntoWindow(top, rect.height, WebUI.getHeight());
+    box.css("top", ((parseFloat(box.css("top")) || 0) + top - rect.top) + "px");
   },
   setHeight: function(height)
   {

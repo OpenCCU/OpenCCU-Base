@@ -851,10 +851,14 @@ test('the pages of the control panel mark the area that takes the height', () =>
 function loadRebuilt(size, parentLeft, parentTop) {
   const css = {};
   const calls = [];
+  // a border of 1px
   const dialog = {
     length: 1,
+    set: {},
     outerWidth: () => size.width,
     outerHeight: () => size.height,
+    width(value) { if (value === undefined) { return size.width - 2; } dialog.set.width = value; size.width = value + 2; return dialog; },
+    height(value) { if (value === undefined) { return size.height - 2; } dialog.set.height = value; size.height = value + 2; return dialog; },
     offsetParent: () => [{ getBoundingClientRect: () => ({ left: parentLeft, top: parentTop }) }],
     css(values) { Object.assign(css, values); return dialog; }
   };
@@ -867,7 +871,7 @@ function loadRebuilt(size, parentLeft, parentTop) {
   vm.runInNewContext(slice(text, 'DIALOG_VIEWPORT_MARGIN ', 'GROUPASSIGNMENT') +
     slice(text, 'getDialogShiftIntoWindow = function', '/**\n * Size of a dialog') +
     slice(text, 'enableRebuiltDialogResize = function', 'saveDlgResult = function'), context);
-  return { c: context, css, calls };
+  return { c: context, css, calls, dialog };
 }
 
 test('a rebuilt dialog is resizable in the size kept', () => {
@@ -887,15 +891,24 @@ test('a dialog opened is centered in the size it has', () => {
 
 test('a dialog built again keeps the place of the dialog it replaces', () => {
   // (e.g. moved by its title before a filter was set)
-  const { c, css } = loadRebuilt({ width: 700, height: 400 }, 10, 20);
-  c.enableRebuiltDialogResize('#ChannelChooserDialog', { left: 80, top: 90 }, {});
+  const { c, css } = loadRebuilt({ width: 1000, height: 600 }, 10, 20);
+  c.enableRebuiltDialogResize('#ChannelChooserDialog', { left: 80, top: 90, width: 700, height: 400 }, {});
   assert.deepEqual(css, { position: 'absolute', marginLeft: '0px', marginTop: '0px', left: '70px', top: '70px' });
+});
+
+test('a dialog built again keeps the size of the dialog it replaces', () => {
+  // (not the size kept, which the browser may not have saved)
+  const { c, calls, dialog } = loadRebuilt({ width: 1000, height: 600 }, 0, 0);
+  c.enableRebuiltDialogResize('#ChannelChooserDialog', { left: 80, top: 90, width: 702, height: 402 }, { storageKey: 'channelChooser' });
+  assert.deepEqual(dialog.set, { width: 700, height: 400 });
+  assert.equal(calls[0].restoreSize, false);
+  assert.equal(calls[0].storageKey, 'channelChooser');
 });
 
 test('a dialog built again stays within the window', () => {
   const { c, css } = loadRebuilt({ width: 700, height: 400 }, 0, 0);
   const margin = c.DIALOG_VIEWPORT_MARGIN;
-  c.enableRebuiltDialogResize('#ChannelChooserDialog', { left: 1000, top: -50 }, {});
+  c.enableRebuiltDialogResize('#ChannelChooserDialog', { left: 1000, top: -50, width: 700, height: 400 }, {});
   assert.equal(css.left, (1400 - margin - 700) + 'px');
   assert.equal(css.top, margin + 'px');
 });
@@ -985,3 +998,46 @@ for (const [file, name, key] of [['channelchooser.js', 'ChannelChooser', 'channe
     }
   });
 }
+
+// ---------------------------------------------------------------------------
+// iseMessageBox.applyTopInViewport(): the user account dialog
+// ---------------------------------------------------------------------------
+
+// the dialog of the given height at top (px in the window); css("top") is its
+// offset from where #centerbox puts it
+function placeTop(height, windowHeight) {
+  let offset = 0;
+  const base = 300;
+  const box = {
+    0: { getBoundingClientRect: () => ({ top: base + offset, height }) },
+    css(name, value) {
+      if (value === undefined) { return offset + 'px'; }
+      offset = parseFloat(value); return box;
+    }
+  };
+  const text = read('functions.js');
+  const context = {
+    Class: { create: () => function() {} },
+    jQuery: Object.assign(() => box, { extend: Object.assign }),
+    WebUI: { getWidth: () => 1400, getHeight: () => windowHeight }
+  };
+  vm.runInNewContext(slice(text, 'DIALOG_VIEWPORT_MARGIN ', 'GROUPASSIGNMENT') +
+    slice(text, 'getDialogShiftIntoWindow = function', '/**\n * Size of a dialog') +
+    read('iseMessageBox.js'), context);
+  const popup = Object.create(context.iseMessageBox.prototype);
+  popup.setTopInViewport(10);
+  popup.applyTopInViewport();
+  return { top: base + offset, margin: context.DIALOG_VIEWPORT_MARGIN };
+}
+
+test('the user account dialog is placed 10% below the top edge', () => {
+  assert.equal(placeTop(720, 900).top, 90);
+});
+
+test('the user account dialog moves up if its size kept does not fit below', () => {
+  const { top, margin } = placeTop(876, 900);
+  assert.equal(top, margin);
+  assert.ok(top + 876 <= 900 - margin);
+  // just fits: stays at 10%
+  assert.equal(placeTop(900 - 90 - 12, 900).top, 90);
+});
