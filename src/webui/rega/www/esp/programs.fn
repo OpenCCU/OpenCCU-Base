@@ -1447,6 +1447,150 @@ function ::ShowNonVisiblePrograms()
 }
 
 ! ---------------------------------------------------------------------------
+! Notes in the program editor.
+! A branch (rule), condition or activity of a program can have a note. It is
+! stored as meta data of the object itself: it stays with the object when it
+! is moved and ProgramCopyTo() takes it into the editor copy and back.
+! ReGa functions take no parameters: the caller declares the variables a
+! helper function uses. All helper variables are prefixed with sPNote /
+! iPNote / oPNote.
+! ---------------------------------------------------------------------------
+
+! Returns the name of the meta data of a note in sPNoteKey and the most
+! characters of a note in iPNoteMax.
+! Caller declares: string sPNoteKey, integer iPNoteMax.
+function ::ProgramNoteConst()
+{
+  sPNoteKey = "programNote";
+  iPNoteMax = 2000;
+  return;
+}
+
+! Returns the note of oPNoteObj in sPNoteText, "" if there is none.
+! Caller declares: object oPNoteObj, string sPNoteKey, integer iPNoteMax, string sPNoteText.
+function ::ReadProgramNote()
+{
+  Call("/esp/programs.fn::ProgramNoteConst()");
+  sPNoteText = "";
+  if( oPNoteObj.MetaData( sPNoteKey ) != null ) { sPNoteText = oPNoteObj.MetaData( sPNoteKey ); }
+  return;
+}
+
+! Writes the icon (jQuery UI ui-icon-comment) that edits the note of oPNoteObj, the rule sPNoteRid itself or one of its
+! conditions or activities. data-note holds the stored note for EditProgramNote() of the
+! editor page (pages/tabs/admin/views/programs.htm).
+! Caller declares: object oPNoteObj, string sPNoteRid, string sPNoteKey, integer iPNoteMax,
+! string sPNoteText.
+function ::WriteProgramNoteIcon()
+{
+  Call("/esp/programs.fn::ReadProgramNote()");
+  Write( '<span class="ui-icon ui-icon-comment CLASS02301 ProgramNoteIcon" role="button" tabindex="0" data-aria-key="programNoteEdit" data-note="'#sPNoteText.UriEncode()#'" onclick="EditProgramNote('#sPNoteRid#','#oPNoteObj.ID()#','#iPNoteMax#',this);"></span>' );
+  return;
+}
+
+! Writes the note of oPNoteObj below the entry, nothing if there is none.
+! Caller declares: object oPNoteObj, string sPNoteKey, integer iPNoteMax, string sPNoteText.
+function ::WriteProgramNoteText()
+{
+  Call("/esp/programs.fn::ReadProgramNote()");
+  if( sPNoteText != "" )
+  {
+    Write( '<div class="ProgramNoteText">'#sPNoteText.HtmlEncode()#'</div>' );
+  }
+  return;
+}
+
+! Sets the note of the rule rid itself (id = rid) or of one of its conditions or activities
+! in the editor copy of this session. An empty note removes it.
+! Answers "OK" or "ERR|code" (nothing changed) or "ERR|write" (the stored note differs).
+function ::SetProgramNote()
+{
+  object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
+  string sResult = "ERR|invalid";
+  if( (oUser.UserLevel() == iulAdmin) && (system.IsVar("rid")) && (system.IsVar("id")) && (system.IsVar("note")) )
+  {
+    string sRid = system.GetVar("rid");
+    string sId = system.GetVar("id");
+    string sNote = system.GetVar("note");
+    string sPNoteKey = "";
+    integer iPNoteMax = 0;
+    string sPNoteText = "";
+    object oPNoteObj;
+    boolean bValid = true;
+    boolean bFound = false;
+    boolean bDnDScope = false;
+    string sPNoteGroups = "";
+    string sPNoteGroup;
+    string sPNoteIds = "";
+    string sPNoteTok;
+    object oRule;
+    object oWork;
+    object oDest;
+
+    Call("/esp/programs.fn::ProgramNoteConst()");
+    if( (sRid.ToInteger().ToString() != sRid) || (sId.ToInteger().ToString() != sId) ) { bValid = false; }
+    if( sNote.Length() > iPNoteMax ) { bValid = false; sResult = "ERR|length"; }
+
+    ! The rule must belong to the editor copy of this session.
+    if( bValid )
+    {
+      oRule = dom.GetObject( sRid.ToInteger() );
+      if( !oRule ) { bValid = false; }
+    }
+    if( bValid )
+    {
+      if( !oRule.IsTypeOf( OT_RULE ) ) { bValid = false; }
+    }
+    if( bValid )
+    {
+      oWork = dom.GetObject( oRule.RuleProgramID() );
+      Call("/esp/programs.fn::DnDScopeOk()");
+      if( !bDnDScope ) { bValid = false; sResult = "ERR|scope"; }
+    }
+
+    ! The note belongs to the rule itself or to one of its conditions or activities.
+    if( bValid )
+    {
+      if( sId == sRid ) { bFound = true; }
+      sPNoteGroups = oRule.RuleConditions().EnumIDs();
+      foreach( sPNoteGroup, sPNoteGroups )
+      {
+        sPNoteIds = dom.GetObject( sPNoteGroup.ToInteger() ).CndSingleConditions().EnumIDs();
+        foreach( sPNoteTok, sPNoteIds )
+        {
+          if( sPNoteTok == sId ) { bFound = true; }
+        }
+      }
+      oDest = oRule.RuleDestination();
+      if( oDest )
+      {
+        sPNoteIds = oDest.DestSingleDestinations().EnumIDs();
+        foreach( sPNoteTok, sPNoteIds )
+        {
+          if( sPNoteTok == sId ) { bFound = true; }
+        }
+      }
+      if( !bFound ) { bValid = false; sResult = "ERR|scope"; }
+    }
+    if( bValid )
+    {
+      oPNoteObj = dom.GetObject( sId.ToInteger() );
+      if( !oPNoteObj ) { bValid = false; }
+    }
+
+    if( bValid )
+    {
+      oPNoteObj.RemoveMetaData( sPNoteKey );
+      if( sNote != "" ) { oPNoteObj.AddMetaData( sPNoteKey, sNote ); }
+      Call("/esp/programs.fn::ReadProgramNote()");
+      if( sPNoteText == sNote ) { sResult = "OK"; } else { sResult = "ERR|write"; }
+    }
+  }
+  Write( sResult );
+  return;
+}
+
+! ---------------------------------------------------------------------------
 ! Drag and drop sorting in the program editor.
 ! Sorts conditions, condition groups, activities and IF / ELSE IF branches of
 ! the editor copy of a program and moves conditions to another condition group

@@ -1042,6 +1042,9 @@ jQuery.extend(true,langJSON, {
     "ruleSortErr_stale" : "The editor no longer showed the current state and was reloaded, please try again",
     "ruleSortErr_mixed" : "Mixed AND/OR operators, moving is ambiguous",
     "ruleSortErr_unknown" : "No usable answer from the central unit, please cancel editing",
+    "programNoteEdit" : "Edit note",
+    "programNoteClear" : "Clear note",
+    "programNoteSaveFailed" : "The note could not be saved.",
     "commentPrgRulesEnd" : "***********************************************",
 
     "commentTimeModule" : "***********************************************",

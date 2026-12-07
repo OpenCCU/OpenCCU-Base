@@ -1,0 +1,266 @@
+#!/usr/bin/env node
+// Tests for the notes in the program editor: a branch, condition or activity
+// keeps its note as meta data of its ReGa object.
+// - isePrograms.SetNote() in src/webui/www_source/ise/js/iseFunctions.js
+// - EditProgramNote() in src/webui/rega/www/pages/tabs/admin/views/programs.htm
+// - the ReGa functions in src/webui/rega/www/esp/programs.fn and their use in
+//   rule.inc and esp/programs.htm (checked as text, ReGa does not run here)
+// Run with: node --test tests/webui/test-program-notes.js
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const WEBUI = path.join(__dirname, '..', '..', 'src', 'webui');
+const read = (...parts) => fs.readFileSync(path.join(WEBUI, ...parts), 'latin1');
+
+const ISE_FUNCTIONS = read('www_source', 'ise', 'js', 'iseFunctions.js');
+const REGA_JS = read('www_source', 'ise', 'js', 'rega.js');
+const EDITOR_PAGE = read('rega', 'www', 'pages', 'tabs', 'admin', 'views', 'programs.htm');
+const PROGRAMS_FN = read('rega', 'www', 'esp', 'programs.fn');
+const RULE_INC = read('rega', 'www', 'esp', 'rule.inc');
+const ESP_PROGRAMS = read('rega', 'www', 'esp', 'programs.htm');
+
+function loadReGa() {
+  const context = { escape: globalThis.escape };
+  vm.runInNewContext(REGA_JS, context);
+  return context.ReGa;
+}
+
+// Reads the value of the ReGa string literal "name" from a post body.
+function literal(body, name) {
+  const start = body.indexOf('string ' + name + ' = "');
+  assert.notEqual(start, -1, 'no literal ' + name);
+  let i = start + ('string ' + name + ' = "').length;
+  let value = '';
+  const map = { '\\': '\\', '\'': '\'', '"': '"', t: '\t', n: '\n', r: '\r' };
+  for (; i < body.length && body[i] !== '"'; i++) {
+    if (body[i] === '\\') { i++; value += map[body[i]]; } else { value += body[i]; }
+  }
+  return value;
+}
+
+// Loads iseFunctions.js with the real ReGa.escapeString() and an encode()
+// that leaves the post body readable.
+function loadIseFunctions() {
+  const requests = [];
+  const reloaded = [];
+  const messages = [];
+  const ReGa = loadReGa();
+  const context = {
+    Class: { create: () => function () { if (this.initialize) { this.initialize.apply(this, arguments); } } },
+    Ajax: { Request: function (url, opts) { requests.push({ url, opts }); } },
+    ReGa: { encode: (pb) => pb, escapeString: ReGa.escapeString },
+    MessageBox: { show: (title, text) => messages.push({ title, text }) },
+    translateKey: (key) => key,
+    ReloadRule: (rid) => reloaded.push(String(rid)),
+    SessionId: '@test@',
+    dbg: false,
+  };
+  vm.createContext(context);
+  vm.runInContext('String.prototype.strip = function () { return this.trim(); };', context);
+  vm.runInContext(ISE_FUNCTIONS, context);
+  return { context, requests, reloaded, messages };
+}
+
+test('SetNote sends the action, the ids and the note as ReGa literals', () => {
+  const env = loadIseFunctions();
+  const note = 'a \'b\' "c" \\ & <d>\nline 2\r\nä';
+  env.context.isePrograms.SetNote('1010', '1012', note);
+  assert.equal(env.requests.length, 1);
+  const body = env.requests[0].opts.postBody;
+  assert.equal(env.requests[0].url, '/esp/programs.htm?sid=@test@');
+  assert.equal(literal(body, 'action'), 'SetProgramNote');
+  assert.equal(literal(body, 'rid'), '1010');
+  assert.equal(literal(body, 'id'), '1012');
+  assert.equal(literal(body, 'note'), note);
+});
+
+test('SetNote reloads the rule after saving', () => {
+  const env = loadIseFunctions();
+  env.context.isePrograms.SetNote('1010', '1010', 'x');
+  env.requests[0].opts.onComplete({ responseText: 'OK\n' });
+  assert.deepEqual(env.reloaded, ['1010']);
+  assert.equal(env.messages.length, 0);
+});
+
+test('SetNote reports an error and still reloads the rule', () => {
+  for (const answer of ['ERR|scope', 'ERR|write', '', 'ScriptRuntimeError']) {
+    const env = loadIseFunctions();
+    env.context.isePrograms.SetNote('1010', '1011', 'x');
+    env.requests[0].opts.onComplete({ responseText: answer });
+    assert.deepEqual(env.reloaded, ['1010'], answer);
+    assert.equal(env.messages.length, 1, answer);
+    assert.equal(env.messages[0].text, 'programNoteSaveFailed');
+  }
+});
+
+// Runs EditProgramNote() of the editor page with a stub of YesNoDialog and the DOM.
+function loadEditor() {
+  const sent = [];
+  const dialogs = [];
+  const ariaRoots = [];
+  function element(tag) {
+    return {
+      tagName: tag.toUpperCase(), children: [], attributes: {}, value: '', focused: false,
+      appendChild(child) { this.children.push(child); },
+      setAttribute(name, value) { this.attributes[name] = String(value); },
+      getAttribute(name) { return name in this.attributes ? this.attributes[name] : null; },
+      focus() { this.focused = true; },
+    };
+  }
+  function YesNoDialog(title, content, callback, contentType) {
+    this.title = title; this.content = content; this.callback = callback; this.contentType = contentType;
+    this.contentElement = element('div');
+    this.btnTextYes = (text) => { this.yes = text; };
+    this.btnTextNo = (text) => { this.no = text; };
+    this.resetHeight = () => { this.resized = true; };
+    dialogs.push(this);
+  }
+  YesNoDialog.RESULT_NO = 0;
+  YesNoDialog.RESULT_YES = 1;
+  const context = {
+    document: { createElement: element },
+    YesNoDialog,
+    translateKey: (key) => key,
+    applyAriaKeys: (root) => ariaRoots.push(root),
+    unescape: globalThis.unescape,
+    isePrograms: { SetNote: (rid, id, note) => sent.push({ rid, id, note }) },
+  };
+  vm.createContext(context);
+  const start = EDITOR_PAGE.indexOf('  EditProgramNote = function');
+  assert.notEqual(start, -1, 'EditProgramNote() not found');
+  const end = EDITOR_PAGE.indexOf('\n  };', start);
+  vm.runInContext(EDITOR_PAGE.slice(start, end + 5), context);
+  return { context, sent, dialogs, ariaRoots, element };
+}
+
+// Opens the dialog for an icon whose data-note is the stored note encoded as
+// UriEncode() of ReGa does it (ISO-8859-1 bytes as %XX).
+function open(env, stored) {
+  const icon = env.element('span');
+  if (stored !== null) {
+    icon.setAttribute('data-note', Array.from(Buffer.from(stored, 'latin1'))
+      .map((b) => (/[A-Za-z0-9]/.test(String.fromCharCode(b)) ? String.fromCharCode(b) : '%' + b.toString(16).toUpperCase().padStart(2, '0')))
+      .join(''));
+  }
+  env.context.EditProgramNote('1010', '1012', 2000, icon);
+  const dlg = env.dialogs[env.dialogs.length - 1];
+  const box = dlg.contentElement.children[0];
+  return { dlg, box, editor: box.children[0], clear: box.children[1] };
+}
+
+test('the dialog shows the stored note and limits its length', () => {
+  const env = loadEditor();
+  const stored = 'Licht "aus" & <an>\nZeile 2 äöü';
+  const { dlg, editor, clear } = open(env, stored);
+  assert.equal(editor.value, stored);
+  assert.equal(editor.maxLength, 2000);
+  assert.equal(editor.className, 'ProgramNoteEditor');
+  assert.equal(editor.focused, true);
+  assert.equal(dlg.contentType, 'html');
+  assert.equal(dlg.title, 'programNoteEdit');
+  assert.equal(dlg.yes, 'btnOk');
+  assert.equal(dlg.no, 'btnCancel');
+  assert.equal(clear.src, '/ise/img/delete.png');
+  assert.equal(clear.getAttribute('data-aria-key'), 'programNoteClear');
+  assert.equal(clear.getAttribute('role'), 'button');
+  assert.equal(env.ariaRoots.length, 1);
+});
+
+test('the dialog opens empty without a stored note', () => {
+  const env = loadEditor();
+  const { editor } = open(env, null);
+  assert.equal(editor.value, '');
+});
+
+test('OK saves the note, Cancel saves nothing', () => {
+  const env = loadEditor();
+  let { dlg, editor } = open(env, 'alt');
+  editor.value = 'neu';
+  dlg.callback(0);
+  assert.deepEqual(env.sent, []);
+  ({ dlg, editor } = open(env, 'alt'));
+  editor.value = 'neu';
+  dlg.callback(1);
+  assert.deepEqual(env.sent, [{ rid: '1010', id: '1012', note: 'neu' }]);
+});
+
+test('a note of only blanks and line breaks is saved as no note', () => {
+  const env = loadEditor();
+  const { dlg, editor } = open(env, 'alt');
+  editor.value = ' \n\t ';
+  dlg.callback(1);
+  assert.deepEqual(env.sent, [{ rid: '1010', id: '1012', note: '' }]);
+});
+
+test('the clear icon only empties the field', () => {
+  const env = loadEditor();
+  let { dlg, editor, clear } = open(env, 'alt');
+  editor.focused = false;
+  clear.onclick();
+  assert.equal(editor.value, '');
+  assert.equal(editor.focused, true);
+  assert.deepEqual(env.sent, []);
+  dlg.callback(0);
+  assert.deepEqual(env.sent, [], 'Cancel after clearing keeps the note');
+  ({ dlg, clear } = open(env, 'alt'));
+  clear.onclick();
+  dlg.callback(1);
+  assert.deepEqual(env.sent, [{ rid: '1010', id: '1012', note: '' }], 'OK after clearing removes the note');
+});
+
+// Returns the body of the ReGa function name in programs.fn.
+function regaFunction(name) {
+  const start = PROGRAMS_FN.indexOf('function ::' + name + '()');
+  assert.notEqual(start, -1, name + ' not found');
+  const end = PROGRAMS_FN.indexOf('\r\n}\r\n', start);
+  return PROGRAMS_FN.slice(start, end);
+}
+
+test('the meta data name and the longest note are defined once', () => {
+  const constants = regaFunction('ProgramNoteConst');
+  assert.match(constants, /sPNoteKey = "programNote";/);
+  assert.match(constants, /iPNoteMax = \d+;/);
+  assert.equal((PROGRAMS_FN.match(/"programNote"/g) || []).length, 1);
+  assert.equal((RULE_INC.match(/programNote/g) || []).length, 0);
+});
+
+test('the note is encoded for the attribute and for the text', () => {
+  assert.match(regaFunction('WriteProgramNoteIcon'), /data-note="'#sPNoteText\.UriEncode\(\)#'"/);
+  assert.match(regaFunction('WriteProgramNoteIcon'), /class="ui-icon ui-icon-comment CLASS02301 ProgramNoteIcon" role="button" tabindex="0" data-aria-key="programNoteEdit"/);
+  assert.match(regaFunction('WriteProgramNoteText'), /'#sPNoteText\.HtmlEncode\(\)#'/);
+});
+
+test('SetProgramNote checks user, ids, length, editor copy and owner of the note', () => {
+  const fn = regaFunction('SetProgramNote');
+  assert.match(fn, /oUser\.UserLevel\(\) == iulAdmin/);
+  assert.match(fn, /sRid\.ToInteger\(\)\.ToString\(\) != sRid/);
+  assert.match(fn, /sId\.ToInteger\(\)\.ToString\(\) != sId/);
+  assert.match(fn, /sNote\.Length\(\) > iPNoteMax/);
+  assert.match(fn, /oRule\.IsTypeOf\( OT_RULE \)/);
+  assert.match(fn, /Call\("\/esp\/programs\.fn::DnDScopeOk\(\)"\)/);
+  assert.match(fn, /CndSingleConditions\(\)\.EnumIDs\(\)/);
+  assert.match(fn, /DestSingleDestinations\(\)\.EnumIDs\(\)/);
+  assert.match(fn, /RemoveMetaData\( sPNoteKey \)/);
+  assert.match(fn, /if\( sNote != "" \) \{ oPNoteObj\.AddMetaData\( sPNoteKey, sNote \); \}/);
+});
+
+test('the action is dispatched and every entry of a rule gets icon and text', () => {
+  assert.match(ESP_PROGRAMS, /if\( action == "SetProgramNote" \) \{ Call\("programs\.fn::SetProgramNote\(\)"\); \}/);
+  // branch in the condition part (IF / ELSE IF), branch ELSE, condition, activity
+  assert.equal((RULE_INC.match(/Call\("\/esp\/programs\.fn::WriteProgramNoteIcon\(\)"\)/g) || []).length, 4);
+  assert.equal((RULE_INC.match(/Call\("\/esp\/programs\.fn::WriteProgramNoteText\(\)"\)/g) || []).length, 4);
+});
+
+test('the texts exist in German and English', () => {
+  for (const lang of ['de', 'en']) {
+    const file = read('www', 'webui', 'js', 'lang', lang, 'translate.lang.js');
+    for (const key of ['programNoteEdit', 'programNoteClear', 'programNoteSaveFailed']) {
+      assert.match(file, new RegExp('"' + key + '" : "[^"]+"'), lang + ' ' + key);
+    }
+  }
+});

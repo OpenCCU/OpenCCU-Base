@@ -858,6 +858,45 @@
     };
   };
 
+  // Edits the note of the rule rid itself (id == rid) or of one of its conditions or activities.
+  // icon: the note icon, its data-note holds the stored note (esp/programs.fn: WriteProgramNoteIcon()).
+  // maxLength: the most characters the CCU stores (esp/programs.fn: ProgramNoteConst()).
+  EditProgramNote = function(rid, id, maxLength, icon)
+  {
+    var editor = document.createElement("textarea");
+    editor.className = "ProgramNoteEditor";
+    editor.maxLength = maxLength;
+    // The note comes from UriEncode(), unescape() reverses exactly that (see loadChar8859Edit() in newSysVar.htm).
+    editor.value = unescape(icon.getAttribute("data-note") || "");
+    var dlg = new YesNoDialog(translateKey("programNoteEdit"), "", function(result) {
+      if (result == YesNoDialog.RESULT_YES) {
+        // A note of only blanks and line breaks is no note.
+        isePrograms.SetNote(rid, id, /\S/.test(editor.value) ? editor.value : "");
+      }
+    }, "html");
+    dlg.btnTextYes(translateKey("btnOk"));
+    dlg.btnTextNo(translateKey("btnCancel"));
+    // The clear icon only empties the field: the note is removed with OK, Cancel keeps it.
+    var clear = document.createElement("img");
+    clear.src = "/ise/img/delete.png";
+    clear.className = "ProgramNoteClear";
+    clear.setAttribute("role", "button");
+    clear.setAttribute("tabindex", "0");
+    clear.setAttribute("data-aria-key", "programNoteClear");
+    clear.onclick = function() {
+      editor.value = "";
+      editor.focus();
+    };
+    var editorBox = document.createElement("div");
+    editorBox.className = "ProgramNoteEditorBox";
+    editorBox.appendChild(editor);
+    editorBox.appendChild(clear);
+    dlg.contentElement.appendChild(editorBox);
+    applyAriaKeys(editorBox);
+    dlg.resetHeight();
+    editor.focus();
+  };
+
   // Sets the width of a selectbox with the name 'selectConditionWhen' according to the width of the selected option
   // This is necessary because of the length of some parameters which causes the line with the condition to reach into the second line.
   setOptionWidthSelectConditionWhen = function() {

@@ -26,6 +26,19 @@ is published.
   ([#481](https://github.com/OpenCCU/OpenCCU-Base/pull/481),
   [OpenCCU/OpenCCU#609](https://github.com/OpenCCU/OpenCCU/issues/609),
   @jens-maus)
+* the program editor keeps a note for each branch, condition and activity
+  of a program: the comment icon next to an entry opens a dialog to edit
+  its note (the delete icon in the dialog empties the field), the note is
+  shown in grey below the entry. The note is the meta data `programNote`
+  of the ReGa object itself (rule, single condition, single destination),
+  so it moves with its entry when it is sorted by drag and drop. Like
+  every other change in the editor it is written into the editor copy of
+  the program at once (`SetProgramNote` in `esp/programs.fn`, only for an
+  entry of the editor copy of the session), "OK" takes it over with
+  `ProgramCopyTo()` and "Back" discards it.
+  Based on the notes of the EnhancedWebUI add-on
+  (replaces [#386](https://github.com/OpenCCU/OpenCCU-Base/pull/386),
+  @unbox-digital-print, @MichaelN0815)
 * HmIP weekly programs of switch, dimmer, blind, servo and light channels
   can again hold 75 entries instead of 69 (regression since 3.89.9)
   ([#475](https://github.com/OpenCCU/OpenCCU-Base/pull/475),

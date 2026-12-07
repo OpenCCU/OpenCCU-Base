@@ -1292,6 +1292,41 @@
 	font-weight: bold;
 }
 
+/* double the gap to the delete icon next to it, against wrong clicks */
+.ProgramNoteIcon {
+	margin-right: 4px;
+}
+
+.ProgramNoteText {
+	color: $_(gray);
+	font-weight: normal;
+	font-style: italic;
+	white-space: pre-wrap;
+	margin: 2px 0px 4px 20px;
+}
+
+/* rega\pages\tabs\admin\views\programs.htm */
+
+.ProgramNoteEditorBox {
+	position: relative;
+}
+
+/* room on the right for the clear icon (ProgramNoteClear) */
+.ProgramNoteEditor {
+	width: 100%;
+	height: 150px;
+	box-sizing: border-box;
+	padding-right: 24px;
+	resize: none;
+}
+
+.ProgramNoteClear {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	cursor: pointer;
+}
+
 .CLASS02301 {
 	cursor:pointer;
 }
