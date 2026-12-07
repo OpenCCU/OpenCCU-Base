@@ -17,11 +17,13 @@
   background-color: $_(black); /* black */
 }
 
+/* the parts of the dialog follow its size when it is resized by the grip
+   (enableRebuiltDialogResize()): 1000 x 600 by default */
 #ChannelChooserTitle {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 996px;
+  right: 2px;
   height: 20px;
   background-color: $_(white); /* white */
   text-indent: 5px;
@@ -36,17 +38,17 @@
   position: absolute;
   top: 24px;
   left: 2px;
-  width: 996px;
-  height: 522px;
+  right: 2px;
+  bottom: 54px;
   background-color: $_(white); /* white */
   overflow: auto;
 }
 
 #ChannelChooserFooter {
   position: absolute;
-  top: 548px;
+  bottom: 2px;
   left: 2px;
-  width: 996px;
+  right: 2px;
   height: 50px;
   background-color: $_(white); /* white */
 }
@@ -71,13 +73,14 @@
   width: 100px;
 }
 
+/* right of the footer, left of the grip */
 #ChannelChooserResetFiltersButton {
-  left: 791px;
+  right: 19px;
   width: 200px;
 }
 
 #ChannelChooserVirtualButton {
-  left: 566px;
+  right: 224px;
   width: 220px;
 }
 

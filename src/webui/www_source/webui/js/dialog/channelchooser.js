@@ -508,6 +508,7 @@ ChannelChooser = Singleton.create({
   close: function(result)
   {
     picDivHide(jg_250);
+    disableDialogResize("#ChannelChooserDialog");
     Layer.remove(this.layer);
     if (this.callback) { this.callback(result); }
   },
@@ -617,6 +618,11 @@ ChannelChooser = Singleton.create({
    **/
   updateView: function()
   {
+    // the dialog is built again: with the size and place it had
+    var dialog = $("ChannelChooserDialog");
+    var previousRect = dialog ? dialog.getBoundingClientRect() : null;
+    disableDialogResize(dialog);
+
     Element.setStyle(this.layer, {"cursor": "default"});
     this.layer.innerHTML = this.template.process({
       PREFIX           : this.PREFIX,
@@ -636,6 +642,12 @@ ChannelChooser = Singleton.create({
 
     translateJSTemplate("#ChannelChooserDialog");
     translatePage(".j_rooms, .j_functions");
+
+    enableRebuiltDialogResize("#ChannelChooserDialog", previousRect, {
+      minWidth: DIALOG_CHANNEL_CHOOSER_MIN_WIDTH,
+      minHeight: DIALOG_CHANNEL_CHOOSER_MIN_HEIGHT,
+      storageKey: "channelChooser"
+    });
 
     // Add extended channel description
     jQuery(".j_extChnDescr").each(function(index) {
