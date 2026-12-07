@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* more dialogs with a list or a long content can be resized by the grip in
+  their lower right corner, as the "Execute script" and user account dialogs
+  already could: editing rooms and functions, the selection of a system
+  variable or a program, the script of a program activity and the control
+  panel dialogs "Additional software", "Maintenance", "Security", "Network"
+  and "Advanced settings". The list or content takes the height, and the
+  dialog stays within the browser window. The browser keeps the size set by
+  the grip per dialog, also for the user account dialog, and the dialog
+  opens in it the next time. The other dialogs keep their size
+  ([#479](https://github.com/OpenCCU/OpenCCU-Base/pull/479), @jens-maus)
 * HmIP weekly programs of switch, dimmer, blind, servo and light channels
   can again hold 75 entries instead of 69 (regression since 3.89.9)
   ([#475](https://github.com/OpenCCU/OpenCCU-Base/pull/475),

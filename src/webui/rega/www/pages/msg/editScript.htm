@@ -108,8 +108,6 @@
                     cm.replaceRange('', {line: c.line, ch: c.ch - m[1].length}, {line: c.line, ch: c.ch});
                 }}
   });
-  var codeHeight = parseInt((frameHeight - 120) * 0.6);
-  editor_code.setSize("100%", codeHeight);
 
   var editor_output = CodeMirror.fromTextArea(document.getElementById('scrout'), {
     mode: "default",
@@ -117,7 +115,23 @@
     lineWrapping: true,
     lineNumbers: false
   });                                          
-  editor_output.setSize("100%", parseInt((frameHeight - 120) - codeHeight));
+  // heights of the editors for a height of the dialog (px), also when it is
+  // resized by its grip (iseMessageBox, ID_EDIT_SCRIPT): the code gets 60% of
+  // the height left by the title, the test values and the buttons, measured
+  // with both editors 50px high
+  layoutScriptEditors = function(dialogHeight) {
+    var others = -100;
+    editor_code.setSize("100%", 50);
+    editor_output.setSize("100%", 50);
+    jQuery("#messagebox").children().not(".ui-resizable-handle").each(function() {
+      others += jQuery(this).outerHeight(true);
+    });
+    var height = Math.max(100, dialogHeight - others);
+    var codeHeight = parseInt(height * 0.6);
+    editor_code.setSize("100%", codeHeight);
+    editor_output.setSize("100%", height - codeHeight);
+  };
+  layoutScriptEditors(frameHeight);
 
   // hints of the test values of the placeholders (an attribute is not translated by translatePage())
   $('Text1').placeholder = translateKey("dialogScriptEditHintVal");
