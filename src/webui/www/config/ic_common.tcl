@@ -225,41 +225,26 @@ proc read_interfaces {} {
 }
 
 # The texts of the display tiles of HmIP devices (MAIN_TEXT and SUB_TEXT,
-# e.g. of the HmIPW-WGD-PL) are UTF-8 on the device, up to 16 bytes. The
-# HMIPServer (Legacy.Encoding=ISO-8859-1) passes each character U+00..U+FF
-# of these parameters to the device as one byte, so it expects the UTF-8
-# bytes of the text, as the WebUI of the CCU3 sends them. tclrpc sends
-# ISO-8859-1, so an umlaut reached the device as an invalid byte and the
-# configuration was not transferred (OpenCCU/OpenCCU#2674). These texts are
-# therefore sent as their UTF-8 bytes and decoded when read.
-proc is_hmip_utf8_text {iface param} {
+# e.g. of the HmIPW-WGD-PL) take up to 16 characters of ISO-8859-1, one byte
+# each on the device. The HMIPServer (Legacy.Encoding=ISO-8859-1 with
+# Legacy.Encoding.Workaround.Enable) decodes these parameters as UTF-8 before
+# it passes them to the device, so it expects the UTF-8 bytes of the text, and
+# returns them as ISO-8859-1 when read. tclrpc sent ISO-8859-1, so an umlaut
+# became an invalid character and the configuration was not transferred
+# (OpenCCU/OpenCCU#2674). Such a text is therefore sent as its UTF-8 bytes,
+# with the characters beyond ISO-8859-1 replaced by "?" and cut to the 16
+# characters the device takes (the HMIPServer rejects anything else).
+proc is_hmip_display_text {iface param} {
   return [expr {([lsearch -exact {HmIP-RF HmIP-Wired} $iface] != -1)
                 && ([lsearch -exact {MAIN_TEXT SUB_TEXT} $param] != -1)}]
 }
 
-# The value of a parameter to send to the interface: such a text as its
-# UTF-8 bytes, cut to whole characters of at most 16 bytes.
+# The value of a parameter to send to the interface.
 proc encode_param_value {iface param value} {
-  if {![is_hmip_utf8_text $iface $param]} { return $value }
-  set bytes [encoding convertto utf-8 $value]
-  while {[string length $bytes] > 16} {
-    set value [string range $value 0 end-1]
-    set bytes [encoding convertto utf-8 $value]
-  }
-  return $bytes
-}
-
-# A paramset read from the interface, with such texts decoded.
-proc decode_paramset {iface paramset} {
-  if {[lsearch -exact {HmIP-RF HmIP-Wired} $iface] == -1} { return $paramset }
-  set result {}
-  foreach {name value} $paramset {
-    if {[is_hmip_utf8_text $iface $name]} {
-      set value [encoding convertfrom utf-8 $value]
-    }
-    lappend result $name $value
-  }
-  return $result
+  if {![is_hmip_display_text $iface $param]} { return $value }
+  # (a character beyond the BMP is a surrogate pair in Tcl 8)
+  regsub -all {[\ud800-\udbff][\udc00-\udfff]|[^\u0000-\u00ff]} $value "?" value
+  return [encoding convertto utf-8 [string range $value 0 15]]
 }
 
 #return -1: Fehler

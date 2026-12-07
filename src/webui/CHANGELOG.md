@@ -34,12 +34,14 @@ is published.
   @jens-maus)
 * the texts of the display tiles of HmIP devices ("Text 1"/"Text 2",
   `MAIN_TEXT`/`SUB_TEXT`, e.g. of the HmIPW-WGD-PL) can contain umlauts and
-  other characters outside ASCII. The device stores them as UTF-8, but the
-  WebUI sent them as ISO-8859-1, so the configuration could not be
-  transferred to the device. They are now sent as UTF-8 and shown
-  correctly when read; the text field is wider and takes up to 16 bytes of
-  UTF-8 (fewer characters with umlauts).
-  ([#472](https://github.com/OpenCCU/OpenCCU-Base/pull/472), fixes
+  other characters of ISO-8859-1 (Latin-1). The HMIPServer expects these
+  texts as UTF-8, but the WebUI sent them as ISO-8859-1, so the
+  configuration could not be transferred to the device. They are now sent
+  as UTF-8; the text field is wider and takes up to 16 characters, and
+  characters beyond ISO-8859-1 (e.g. "€"), which the device does not take,
+  are replaced by "?".
+  ([#472](https://github.com/OpenCCU/OpenCCU-Base/pull/472),
+  [#478](https://github.com/OpenCCU/OpenCCU-Base/pull/478), fixes
   [OpenCCU/OpenCCU#2674](https://github.com/OpenCCU/OpenCCU/issues/2674),
   @jens-maus)
 * the program editor can sort the program logic by drag and drop: whole IF

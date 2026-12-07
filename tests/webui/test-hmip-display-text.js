@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // Tests for the texts of the display tiles of HmIP devices (MAIN_TEXT and
 // SUB_TEXT, e.g. of the HmIPW-WGD-PL) in the device parameters. The device
-// stores them as UTF-8 of up to 16 bytes, and the HMIPServer passes each
-// character U+00..U+FF of them to the device as one byte. The WebUI sent
-// them as ISO-8859-1 (tclrpc), so an umlaut reached the device as an
-// invalid byte and the configuration was not transferred
-// (OpenCCU/OpenCCU#2674). They are sent as their UTF-8 bytes and decoded
-// when read (src/webui/www/config/ic_common.tcl), and the text field
-// limits them to 16 UTF-8 bytes (easymodes/etc/uiElements.tcl).
+// takes up to 16 characters of ISO-8859-1. The HMIPServer decodes these
+// parameters as UTF-8 before it passes them to the device (DeviceUtil,
+// Legacy.Encoding.Workaround.Enable) and returns them as ISO-8859-1 when
+// read. The WebUI sent them as ISO-8859-1 (tclrpc), so an umlaut became an
+// invalid character and the configuration was not transferred
+// (OpenCCU/OpenCCU#2674). They are sent as their UTF-8 bytes, with the
+// characters beyond ISO-8859-1 replaced by "?" and cut to 16 characters
+// (src/webui/www/config/ic_common.tcl); the text field replaces such
+// characters as they are typed (easymodes/etc/uiElements.tcl).
 // The procs are run with tclsh and a stubbed xmlrpc; those tests are
 // skipped without tclsh.
 // Run with: node --test tests/webui/test-hmip-display-text.js
@@ -37,10 +39,11 @@ function findTclsh() {
 const TCLSH = findTclsh();
 const SKIP = TCLSH ? false : 'no tclsh installed';
 
-// Tcl escapes for the characters outside ASCII, in double quotes.
-const tclString = (s) => '"' + [...s].map((c) => (c.codePointAt(0) < 128
+// Tcl escapes for the characters outside ASCII, in double quotes (a
+// character beyond the BMP as its surrogate pair, as Tcl 8 stores it).
+const tclString = (s) => '"' + s.split('').map((c) => (c.charCodeAt(0) < 128
   ? c.replace(/["\\$[\]]/g, '\\$&')
-  : '\\u' + c.codePointAt(0).toString(16).padStart(4, '0'))).join('') + '"';
+  : '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))).join('') + '"';
 
 // Runs a Tcl script with the procs of ic_common.tcl for the device
 // parameters and a stubbed xmlrpc, which logs the parameters of putParamset
@@ -54,7 +57,7 @@ function runTcl(body, env = {}, input = '') {
     foreach line [split $text "\\n"] {
       append cmd $line "\\n"
       if {![info complete $cmd]} continue
-      if {[regexp {^proc (set_profiles|is_hmip_utf8_text|encode_param_value|decode_paramset) } $cmd]} { eval $cmd }
+      if {[regexp {^proc (set_profiles|is_hmip_display_text|encode_param_value) } $cmd]} { eval $cmd }
       set cmd ""
     }
     proc read_links {} {}
@@ -116,11 +119,38 @@ test('HmIP-RF: MAIN_TEXT and SUB_TEXT are sent as their UTF-8 bytes', { skip: SK
   ]);
 });
 
-test('HmIP-RF: a text longer than 16 UTF-8 bytes is cut to whole characters', { skip: SKIP }, () => {
-  const sent = saveProfile('HmIP-RF', 'Gäste-WC ÄÖÜß');
-  assert.ok(sent.includes(`MAIN_TEXT string ${utf8('Gäste-WC ÄÖÜ')}`), sent.join('\n'));
-  const ascii = saveProfile('HmIP-RF', 'Wohnzimmer Mitte');
-  assert.ok(ascii.includes(`MAIN_TEXT string ${utf8('Wohnzimmer Mitte')}`), ascii.join('\n'));
+// What the HMIPServer passes to the device: the text sent, decoded as UTF-8.
+const deviceText = (hex) => Buffer.from(hex.split(' ').map((b) => parseInt(b, 16))).toString('utf8');
+
+test('HmIP-RF: a text is cut to the 16 characters the device takes', { skip: SKIP }, () => {
+  for (const [text, expected] of [
+    ['Gäste-WC ÄÖÜß', 'Gäste-WC ÄÖÜß'],
+    ['Wohnzimmer Mitte', 'Wohnzimmer Mitte'],
+    ['Wohnzimmer Mitte Süd', 'Wohnzimmer Mitte'],
+    ['ÄÖÜäöüßÄÖÜäöüßÄÖÜ', 'ÄÖÜäöüßÄÖÜäöüßÄÖ'],
+  ]) {
+    const sent = saveProfile('HmIP-RF', text);
+    assert.ok(sent.includes(`MAIN_TEXT string ${utf8(expected)}`), sent.join('\n'));
+  }
+});
+
+test('HmIP-RF: characters beyond ISO-8859-1 are sent as "?"', { skip: SKIP }, () => {
+  for (const [text, expected] of [
+    ['Preis 0,30 €', 'Preis 0,30 ?'],
+    ['„Bad“ – oben', '?Bad? ? oben'],
+    ['Ω Ж 中 °C', '? ? ? °C'],
+    // a character beyond the BMP is one "?"
+    ['Licht 💡 an', 'Licht ? an'],
+    ['💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡', '????????????????'],
+    // (replaced before the text is cut)
+    ['€€€€€€€€€€€€€€€€€€', '????????????????'],
+  ]) {
+    const sent = saveProfile('HmIP-RF', text).find((line) => line.startsWith('MAIN_TEXT '));
+    const hex = sent.split(' ').slice(2).join(' ');
+    assert.equal(hex, utf8(expected), sent);
+    // each character reaches the device as one byte of ISO-8859-1
+    assert.ok([...deviceText(hex)].every((c) => c.charCodeAt(0) <= 0xff));
+  }
 });
 
 test('the text posted by the browser is sent as its UTF-8 bytes', { skip: SKIP }, () => {
@@ -128,7 +158,7 @@ test('the text posted by the browser is sent as its UTF-8 bytes', { skip: SKIP }
   // the value is percent-encoded UTF-8, and the browser sends the request
   // with "charset=UTF-8" (XMLHttpRequest replaces the charset prototype.js
   // sets), so cgi.tcl decodes it to the text, which is then encoded once.
-  const body = 'MAIN_TEXT=' + encodeURIComponent('Küche') + '&_=';
+  const body = 'MAIN_TEXT=' + encodeURIComponent('Küche 20 € 💡') + '&_=';
   const sent = runTcl(`
     source ${JSON.stringify(path.join(CONFIG, '..', 'tcl', 'extern', 'cgi.tcl'))}
     cgi_input
@@ -136,7 +166,7 @@ test('the text posted by the browser is sent as its UTF-8 bytes', { skip: SKIP }
     array set PROFILE [list MAIN_TEXT $MAIN_TEXT SUB_TEXT Sub NAME_TEXT x COLOR 3]
     set_profiles HmIP-RF ABC0000001:1 PROFILE MASTER MASTER
   `, { REQUEST_METHOD: 'POST', CONTENT_TYPE: 'application/x-www-form-urlencoded; charset=UTF-8', CONTENT_LENGTH: String(body.length) }, body);
-  assert.ok(sent.includes(`MAIN_TEXT string ${utf8('Küche')}`), sent.join('\n'));
+  assert.ok(sent.includes(`MAIN_TEXT string ${utf8('Küche 20 ? ?')}`), sent.join('\n'));
 });
 
 test('BidCos-RF: strings are sent unchanged', { skip: SKIP }, () => {
@@ -144,55 +174,52 @@ test('BidCos-RF: strings are sent unchanged', { skip: SKIP }, () => {
   assert.ok(sent.includes(`MAIN_TEXT string ${latin1('Küche')}`), sent.join('\n'));
 });
 
-test('HmIP-RF: the texts read are decoded', { skip: SKIP }, () => {
-  // the HMIPServer returns the bytes stored on the device as ISO-8859-1;
-  // a text stored before (ISO-8859-1) is kept
-  const read = runTcl(`
-    set stored [list MAIN_TEXT [encoding convertto utf-8 ${tclString('Küche')}] SUB_TEXT ${tclString('Süd')} NAME_TEXT [encoding convertto utf-8 ${tclString('Küche')}] COLOR 3]
-    foreach iface {HmIP-RF BidCos-RF} {
-      array unset ps
-      array set ps [decode_paramset $iface $stored]
-      foreach name {MAIN_TEXT SUB_TEXT NAME_TEXT COLOR} { puts "$iface $name [bytes $ps($name)]" }
-    }
-  `);
-  assert.deepEqual(read, [
-    `HmIP-RF MAIN_TEXT ${latin1('Küche')}`,
-    `HmIP-RF SUB_TEXT ${latin1('Süd')}`,
-    `HmIP-RF NAME_TEXT ${utf8('Küche')}`,
-    'HmIP-RF COLOR 33',
-    `BidCos-RF MAIN_TEXT ${utf8('Küche')}`,
-    `BidCos-RF SUB_TEXT ${latin1('Süd')}`,
-    `BidCos-RF NAME_TEXT ${utf8('Küche')}`,
-    'BidCos-RF COLOR 33',
-  ]);
-});
-
-test('the device parameters decode the paramsets read', () => {
+test('the device parameters show the texts as the HMIPServer returns them', () => {
+  // (ISO-8859-1, as all other strings read with tclrpc)
   const source = fs.readFileSync(DEVICEPARAMETERS, 'latin1');
   for (const target of ['ch_ps', 'dev_ps']) {
     const reads = source.split('\n').filter((line) => new RegExp(`array set ${target} \\[`).test(line) && line.includes('getParamset'));
     assert.ok(reads.length > 0, target);
-    for (const line of reads) assert.match(line, new RegExp(`array set ${target} \\[decode_paramset \\$iface \\[xmlrpc `), line);
+    for (const line of reads) assert.match(line, new RegExp(`array set ${target} \\[xmlrpc \\$iface_url\\(\\$iface\\) getParamset `), line);
   }
 });
 
-test('the text field limits the text to 16 UTF-8 bytes', () => {
+test('the text field replaces characters beyond ISO-8859-1 by "?" and takes 16 characters', { skip: SKIP }, () => {
   const source = fs.readFileSync(UIELEMENTS, 'latin1');
   // (only for MAIN_TEXT and SUB_TEXT, not for other stringUTF8 fields)
-  const match = source.match(/if \{\$param == "MAIN_TEXT" \|\| \$param == "SUB_TEXT"\} \{\s*#[^\n]*\n\s*set utf8Limit " oninput=\\"(.*)\\""\n/);
-  assert.ok(match, 'utf8Limit not found');
-  assert.match(source, /name=\$param\$utf8Limit>/);
-  const limit = new vm.Script(`(function() { ${match[1]} })`);
-  const run = (value) => {
-    const element = { value };
-    limit.runInNewContext({ unescape, encodeURIComponent, Array }).call(element);
-    return element.value;
+  const match = source.match(/if \{\$param == "MAIN_TEXT" \|\| \$param == "SUB_TEXT"\} \{\s*(?:#[^\n]*\n\s*)+set maxLength ""\n\s*set textCheck (" oninput=.*")\n/);
+  assert.ok(match, 'textCheck not found');
+  assert.match(source, /\$maxLength name=\$param\$textCheck>/);
+  // the attribute as Tcl substitutes it
+  const attribute = childProcess.spawnSync(TCLSH, [], { encoding: 'latin1',
+    input: `encoding system iso8859-1; puts -nonewline ${match[1]}` }).stdout;
+  const code = attribute.match(/^ oninput="(.*)"$/)[1];
+  assert.ok(/^[\x20-\x7e]*$/.test(code), code);
+  const check = new vm.Script(`(function() { ${code} })`);
+  const run = (value, caret = value.length) => {
+    const element = { value, selectionStart: caret, setSelectionRange(start) { this.caret = start; } };
+    check.runInNewContext({}).call(element);
+    return element;
   };
-  assert.equal(run('Küche'), 'Küche');
-  assert.equal(run('Wohnzimmer Mitte'), 'Wohnzimmer Mitte');
-  assert.equal(run('Gäste-WC ÄÖÜß'), 'Gäste-WC ÄÖÜ');
-  assert.equal(Buffer.byteLength(run('ÄÄÄÄÄÄÄÄÄ'), 'utf8'), 16);
-  // (a character is never cut)
-  assert.equal(run('Temperatur 20 °C!'), 'Temperatur 20 °');
-  assert.equal(run('Licht 💡💡💡💡'), 'Licht 💡💡');
+  assert.equal(run('Küche ÄÖÜß °C').value, 'Küche ÄÖÜß °C');
+  assert.equal(run('Küche ÄÖÜß °C').caret, undefined);
+  assert.equal(run('Preis 0,30 €').value, 'Preis 0,30 ?');
+  assert.equal(run('„Bad“ – oben').value, '?Bad? ? oben');
+  // a character outside the BMP (surrogate pair) is one "?"
+  assert.equal(run('Licht 💡 an').value, 'Licht ? an');
+  // the caret stays after the character typed
+  const typed = run('Licht 💡💡 an', 'Licht 💡💡'.length);
+  assert.equal(typed.value, 'Licht ?? an');
+  assert.equal(typed.caret, 'Licht ??'.length);
+  // (no maxlength, which counts a character beyond the BMP twice)
+  assert.equal(run('💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡').value, '????????????????');
+  assert.equal(run('💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡💡').value, '????????????????');
+  assert.equal(run('Wohnzimmer Mitte Süd').value, 'Wohnzimmer Mitte');
+  // a character typed into a full field is dropped, as with maxlength
+  const full = run('Wohnzimmer XMitte', 'Wohnzimmer X'.length);
+  assert.equal(full.value, 'Wohnzimmer Mitte');
+  assert.equal(full.caret, 'Wohnzimmer '.length);
+  const pasted = run('ÄÖÜWohnzimmer Mitte', 3);
+  assert.equal(pasted.value, 'Wohnzimmer Mitte');
+  assert.equal(pasted.caret, 0);
 });
