@@ -247,6 +247,7 @@
             previewElement = replacer.find(".sp-preview-inner"),
             initialColor = opts.color || (isInput && boundElement.val()),
             colorOnShow = false,
+            valueOnShow = null,
             currentPreferredFormat = opts.preferredFormat,
             clickoutFiresChange = !opts.showButtons || opts.clickoutFiresChange,
             isEmpty = !initialColor,
@@ -687,6 +688,8 @@
             updateUI();
 
             colorOnShow = get();
+            // (see updateOriginalInput)
+            valueOnShow = isInput ? boundElement.val() : null;
 
             drawInitial();
             callbacks.show(colorOnShow);
@@ -733,6 +736,8 @@
 
             replacer.removeClass("sp-active");
             container.addClass("sp-hidden");
+
+            valueOnShow = null;
 
             callbacks.hide(get());
             boundElement.trigger('hide.spectrum', [ get() ]);
@@ -956,7 +961,12 @@
             }
 
             if (isInput) {
-                boundElement.val(convertWhiteValue(displayColor));
+                // the color not changed since shown (Cancel, or OK without a
+                // change): the input keeps its value, not one made of the
+                // color, which can differ (with "convert360To200" of the
+                // WebUI, 0..199, 199 is the same red as 0)
+                boundElement.val((!hasChanged && (valueOnShow !== null)) ?
+                    valueOnShow : convertWhiteValue(displayColor));
             }
 
             if (fireCallback && hasChanged) {

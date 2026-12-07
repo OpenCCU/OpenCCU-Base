@@ -9,6 +9,14 @@ is published.
 
 ## Unreleased
 
+* the colour pickers of RGBW controllers (the colour range of a program
+  activity, the profiles of direct links of the HM-LC-RGBW-WM and the device
+  parameters of the HB-CDL-6) keep the colour value of their field when the
+  colour is not changed. "Cancel", "OK" without a change or a
+  click next to the picker turned a value of 199 (red at the end of the
+  range) into 0 and changed other values by one, and "Cancel" after a
+  change kept the changed value
+  ([#483](https://github.com/OpenCCU/OpenCCU-Base/pull/483), @jens-maus)
 * the WebUI ships the newer JavaScript libraries that OpenCCU so far put
   over it in its image: Prototype 1.6.1 instead of 1.6.0.2, script.aculo.us
   1.9.0 instead of 1.8.1, spectrum 1.8.1 instead of 1.7.0 and the current
