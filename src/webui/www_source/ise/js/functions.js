@@ -1195,14 +1195,20 @@ disableDialogResize = function(element) {
 /**
  * Makes a dialog resizable that is built again from its template when its
  * content changes (ChannelChooser, MultiChannelChooser: updateView() after a
- * filter or sort), see enableDialogResize(): it gets the size kept under
- * options.storageKey and the place of the dialog it replaces, previousRect
- * (getBoundingClientRect() of it, null: centered in the window).
+ * filter or sort), see enableDialogResize(): it gets the size and place of
+ * the dialog it replaces, previousRect (getBoundingClientRect() of it), or,
+ * when shown (previousRect null), the size kept under options.storageKey,
+ * centered in the window.
  **/
 enableRebuiltDialogResize = function(element, previousRect, options) {
   var dialog = jQuery(element);
   if (dialog.length == 0) { return; }
-  enableDialogResize(dialog, jQuery.extend({restoreSize: true}, options));
+  if (previousRect) {
+    // (also if the browser could not keep the size)
+    dialog.width(previousRect.width - (dialog.outerWidth() - dialog.width()));
+    dialog.height(previousRect.height - (dialog.outerHeight() - dialog.height()));
+  }
+  enableDialogResize(dialog, jQuery.extend({restoreSize: !previousRect}, options));
 
   var width = dialog.outerWidth(), height = dialog.outerHeight();
   if (previousRect) {
