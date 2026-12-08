@@ -9,15 +9,18 @@ is published.
 
 ## Unreleased
 
-* the login page and the start of the WebUI no longer load the language
-  files, the header and the main menu with synchronous requests, which
-  block the page until the CCU has answered and which browsers report as
-  deprecated ("Synchronous XMLHttpRequest on the main thread"): 12 on the
-  login page and 27 of the 37 at the start. The language files are loaded
-  as scripts and each language only once instead of twice at the start.
-  For developers, `localStorage.setItem("webui.debugSyncXHR", "1")` in the
-  console of the browser logs each remaining synchronous request with its
-  caller
+* the login page, the start of the WebUI and the pages of its main menu no
+  longer send synchronous requests, which block the page until the CCU has
+  answered and which browsers report as deprecated ("Synchronous
+  XMLHttpRequest on the main thread"): 12 on the login page and 37 or more
+  at the start. The language files are loaded as scripts and each language
+  only once instead of twice at the start; the header, the main menu and the
+  requests of the start (the name and settings of the user, the
+  acknowledged hints, the serial number, the interfaces and the colours) are
+  loaded in parallel before the page is built. The dialogs, the device
+  settings and the easymodes still send synchronous requests. For
+  developers, `localStorage.setItem("webui.debugSyncXHR", "1")` in the
+  console of the browser logs each of them with its caller
   ([#487](https://github.com/OpenCCU/OpenCCU-Base/pull/487), @jens-maus)
 * the colour pickers of RGBW controllers (the colour range of a program
   activity, the profiles of direct links of the HM-LC-RGBW-WM and the device
