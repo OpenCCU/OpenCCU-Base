@@ -38,6 +38,9 @@ var isePrint = (function () {
   // left out of the print: buttons, images, scripts and the note icons
   // (programs.fn::WriteProgramNoteIcon()) of the page
   var REMOVE_SELECTOR = "script, img, .ProgramNoteIcon, .CLASS20009, .CLASS20009a, .CLASS21000";
+  // kept although they match REMOVE_SELECTOR: values shown like a button
+  // (the interface of a device in ic_deviceparameters.cgi)
+  var KEEP_SELECTOR = "#InterfaceCellContent";
   // input types printed as checked or unchecked box (the print view has no
   // handlers, a click there changes nothing in the CCU)
   var CHECK_TYPES = ["checkbox", "radio"];
@@ -58,8 +61,15 @@ var isePrint = (function () {
   var TIME_CONDITION = /^\s*ShowTimeEditor\(\s*\d+\s*,\s*'?(\d+)'?\s*\)/;
   // hidden until translated (style.css), the WebUI shows them afterwards
   var TRANSLATE_CLASS = "j_translate";
+  // the print button while the content is built (print.css)
+  var LOADING_CLASS = "isePrintLoading";
+  // marks the answer of PrintScript() and PrintTimeModule() for an object found
+  var FOUND_MARK = "|";
 
-  var scripts = {};
+  // the print job shown in the print view (a newer one replaces an older one
+  // that is still loading) and the scripts of the content shown
+  var currentJob = 0;
+  var shownScripts = {};
 
   function escapeHtml(text) {
     return String(text)
@@ -126,7 +136,7 @@ var isePrint = (function () {
     html += "</head><body class=\"isePrintPage\">";
     html += "<div class=\"isePrintBar\">";
     html += "<div id=\"isePrintClose\" class=\"FooterButton\">" + escapeHtml(translateKey("footerBtnPageBack")) + "</div>";
-    html += "<div id=\"isePrintButton\" class=\"FooterButton\">" + escapeHtml(translateKey("footerBtnPrint")) + "</div>";
+    html += "<div id=\"isePrintButton\" class=\"FooterButton " + LOADING_CLASS + "\">" + escapeHtml(translateKey("footerBtnPrint")) + "</div>";
     if (withLines) {
       html += "<label class=\"isePrintLines\">" + escapeHtml(translateKey("lblPrintScriptLines")) + " ";
       html += "<input type=\"number\" id=\"isePrintLines\" min=\"0\" step=\"1\" placeholder=\"" + escapeHtml(translateKey("lblPrintAllLines")) + "\" /></label>";
@@ -143,7 +153,12 @@ var isePrint = (function () {
     doc.getElementById("isePrintClose").onclick = function () {
       win.close();
     };
-    doc.getElementById("isePrintButton").onclick = function () {
+    var printButton = doc.getElementById("isePrintButton");
+    printButton.onclick = function () {
+      // (not before the content is shown)
+      if (printButton.classList.contains(LOADING_CLASS)) {
+        return;
+      }
       win.focus();
       win.print();
     };
@@ -159,11 +174,13 @@ var isePrint = (function () {
     return win;
   }
 
-  // shows the content in the print view
-  function showContent(win, content, incomplete) {
-    if (win.closed) {
+  // shows the content of the print job in the print view, unless a newer
+  // job has replaced it
+  function showContent(win, job, content, incomplete) {
+    if (win.closed || (job.id !== currentJob)) {
       return;
     }
+    shownScripts = job.scripts;
     var doc = win.document;
     var target = doc.getElementById("isePrintContent");
     target.innerHTML = "";
@@ -179,6 +196,13 @@ var isePrint = (function () {
       target.appendChild(holder.firstChild);
     }
     showScripts(doc);
+    doc.getElementById("isePrintButton").classList.remove(LOADING_CLASS);
+  }
+
+  // a new print job, replaces the jobs before
+  function newJob() {
+    currentJob++;
+    return {id: currentJob, scripts: {}};
   }
 
   // shows the scripts with the number of lines chosen
@@ -188,7 +212,7 @@ var isePrint = (function () {
     var boxes = doc.querySelectorAll(".isePrintScript");
     for (var i = 0; i < boxes.length; i++) {
       var box = boxes[i];
-      var text = scripts[box.getAttribute("data-sdid")];
+      var text = shownScripts[box.getAttribute("data-sdid")];
       var shown = limitScript((text === undefined) ? "" : text, maxLines);
       // the lines left out as last line of the script
       var pre = box.querySelector("pre");
@@ -209,7 +233,7 @@ var isePrint = (function () {
   // replaces the beginning of each script by a box for the whole script and
   // the text of each time module by a box with the text and the lines of
   // PrintTimeModule(); returns the requests for their content
-  function markBoxes(root) {
+  function markBoxes(root, job) {
     var requests = [];
     var elems = root.querySelectorAll("b[onclick]");
     for (var i = 0; i < elems.length; i++) {
@@ -225,7 +249,9 @@ var isePrint = (function () {
       if (script) {
         box.className = "isePrintScript";
         box.setAttribute("data-sdid", script[1]);
-        requests.push({action: "PrintScript", param: "sdid", id: script[1], done: storeScript});
+        // (the beginning of the script, if the script cannot be read)
+        job.scripts[script[1]] = elems[i].textContent;
+        requests.push({action: "PrintScript", param: "sdid", id: script[1], done: storeScript(job)});
       } else {
         box.className = "isePrintTime";
         pre.textContent = elems[i].textContent.replace(/^\s+|\s+$/g, "");
@@ -244,8 +270,10 @@ var isePrint = (function () {
     return requests;
   }
 
-  function storeScript(request, text) {
-    scripts[request.id] = text;
+  function storeScript(job) {
+    return function (request, text) {
+      job.scripts[request.id] = text;
+    };
   }
 
   // a line of PrintTimeModule(): text key and values, separated by tabs; the
@@ -276,6 +304,14 @@ var isePrint = (function () {
     return elem;
   }
 
+  function isHidden(field, state) {
+    if (field.style && (field.style.display === "none")) {
+      return true;
+    }
+    var view = state.ownerDocument && state.ownerDocument.defaultView;
+    return (state !== field) && view && view.getComputedStyle && (view.getComputedStyle(state).display === "none");
+  }
+
   // form fields become text: their state is taken from the same field of
   // source (the page shown), without source from the field itself
   function convertFields(root, source) {
@@ -288,6 +324,12 @@ var isePrint = (function () {
       var field = fields[i];
       var state = states[i];
       var tag = field.tagName.toLowerCase();
+      // a hidden field (e.g. the stored value behind a percentage in
+      // ic_deviceparameters.cgi) stays hidden: left out
+      if (isHidden(field, state)) {
+        field.parentNode.removeChild(field);
+        continue;
+      }
       if (tag === "select") {
         if (OPERATOR_SELECT.test(field.getAttribute("onchange") || "")) {
           field.parentNode.removeChild(field);
@@ -363,7 +405,7 @@ var isePrint = (function () {
   function removeElements(root) {
     var elems = root.querySelectorAll(REMOVE_SELECTOR);
     for (var i = 0; i < elems.length; i++) {
-      if (elems[i].parentNode) {
+      if (elems[i].parentNode && !elems[i].matches(KEEP_SELECTOR)) {
         elems[i].parentNode.removeChild(elems[i]);
       }
     }
@@ -448,10 +490,12 @@ var isePrint = (function () {
         var pb = "string action = \"" + req.action + "\";";
         pb += "string " + req.param + " = \"" + toId(req.id) + "\";";
         request(pb, function (res) {
-          if (res !== null) {
-            req.done(req, res);
+          // without the mark the object was not found
+          var found = (res !== null) && (res.indexOf(FOUND_MARK) === 0);
+          if (found) {
+            req.done(req, res.substr(FOUND_MARK.length));
           }
-          taskDone(res !== null);
+          taskDone(found);
         });
       };
     }), done);
@@ -463,7 +507,7 @@ var isePrint = (function () {
     if (!win) {
       return;
     }
-    scripts = {};
+    var job = newJob();
     var pb = "string action = \"PrintPrograms\";";
     if (prgId) {
       pb += "string prgId = \"" + toId(prgId) + "\";";
@@ -475,7 +519,7 @@ var isePrint = (function () {
     request(pb, function (res) {
       var content = document.createElement("div");
       if (res === null) {
-        showContent(win, content, true);
+        showContent(win, job, content, true);
         return;
       }
       content.innerHTML = res;
@@ -487,7 +531,7 @@ var isePrint = (function () {
           loadRules(program.querySelector(".isePrintRules"), program.getAttribute("data-pid"), program.getAttribute("data-rid"), taskDone);
         };
       }), function (ok) {
-        var requests = markBoxes(content);
+        var requests = markBoxes(content, job);
         translatePage(content);
         showTranslated(content);
         shortenHeadings(content);
@@ -495,7 +539,7 @@ var isePrint = (function () {
         removeElements(content);
         removeHandlers(content);
         loadBoxes(requests, function (loaded) {
-          showContent(win, content, !(ok && loaded));
+          showContent(win, job, content, !(ok && loaded));
         });
       });
     });
@@ -516,14 +560,14 @@ var isePrint = (function () {
     if (!win) {
       return;
     }
-    scripts = {};
+    var job = newJob();
     var content = document.createElement("div");
     content.appendChild(source.cloneNode(true));
     showTranslated(content);
     convertFields(content, source);
     removeElements(content);
     removeHandlers(content);
-    showContent(win, content, false);
+    showContent(win, job, content, false);
   }
 
   return {

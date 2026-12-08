@@ -1898,6 +1898,12 @@ body.isePrintPage {
   margin: 0 8px;
 }
 
+/* the print button while the content is built */
+.isePrintBar .FooterButton.isePrintLoading {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .isePrintLines input {
   width: 5em;
 }

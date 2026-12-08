@@ -1075,9 +1075,9 @@ function ::WritePrintPrograms()
 }
 
 ! Print view: [tmid]: ID of a time module; writes its serial pattern and its
-! validity in two lines as the former addon hm-print printed them, nothing for
-! other objects. The text of the condition (system.fn::TmToString()) is
-! printed above it. Each line is a text key with %1, %2, ... and its values,
+! validity in two lines as the former addon hm-print printed them, behind a
+! "|"; nothing for other objects. The text of the condition
+! (system.fn::TmToString()) is printed above it. Each line is a text key with %1, %2, ... and its values,
 ! separated by tabs; a value can be a text key too (isePrint inserts them).
 function ::PrintTimeModule()
 {
@@ -1088,6 +1088,7 @@ function ::PrintTimeModule()
     {
       if( oPrintTm.Type() == OT_CALENDARDP )
       {
+        Write( "|" );
         integer iPrintType = oPrintTm.TimerType();
         integer iPrintPeriod = oPrintTm.Period();
         integer iPrintRep = oPrintTm.CalRepetitionValue();
@@ -1215,8 +1216,9 @@ function ::PrintTimeModule()
   return;
 }
 
-! Print view: [sdid]: ID of a program activity; writes its script as plain
-! text (as editScript.htm reads it), nothing for other activities.
+! Print view: [sdid]: ID of a program activity; writes "|" and its script
+! as plain text (as editScript.htm reads it), nothing for other objects
+! (also when the activity is gone, e.g. its editor copy was discarded).
 function ::PrintScript()
 {
   if( system.IsVar("sdid") )
@@ -1226,7 +1228,7 @@ function ::PrintScript()
     {
       if( (oPrintSD.DestinationParam() == ivtString) && (oPrintSD.DestinationValueType() == ivtString) )
       {
-        Write( oPrintSD.DestinationValue().ToString() );
+        Write( "|"#oPrintSD.DestinationValue().ToString() );
       }
     }
   }

@@ -14,10 +14,12 @@ is published.
   the program list (the programs shown, in their order), the program editor,
   the list of direct links, the profile settings of a direct link and the
   device parameters opens a print view in a tab of its own. Programs are
-  printed each on a page of their own with their notes, the time of their
-  last save, their scripts in full or with the number of lines chosen in the
-  print view and their time modules with serial pattern and validity. The
-  print view uses the stylesheet of hm-print
+  printed each on a page of their own with the time of their last save,
+  their scripts in full or with the number of lines chosen in the print
+  view and their time modules with serial pattern and validity. Notes of
+  branches, conditions and activities
+  ([#480](https://github.com/OpenCCU/OpenCCU-Base/pull/480)) are printed as
+  well, if there are any. The print view uses the stylesheet of hm-print
   ([#484](https://github.com/OpenCCU/OpenCCU-Base/pull/484),
   [hm-print](https://github.com/homematic-community/hm-print),
   [#463](https://github.com/OpenCCU/OpenCCU-Base/pull/463), @MichaelN0815)

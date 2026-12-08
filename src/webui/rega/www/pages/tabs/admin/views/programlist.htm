@@ -481,17 +481,18 @@
       }
     }
   };
-  // prints the programs shown in the list, in the order of the list
+  // prints the programs shown in the list, in the order of the rows (sorting
+  // changes arItems before the list is loaded again; filtered rows are hidden)
   PrintProgramList = function()
   {
     var ids = [];
-    for (var i = 0; i < arItems.length; i++)
-    {
-      if (fltPL.objPassFilter(arItems[i]))
+    jQuery("#ProgramListTable tr[id^='program']").each(function() {
+      var match = /^program(\d+)$/.exec(this.id);
+      if (match && (this.style.display !== "none"))
       {
-        ids.push(arItems[i]['id']);
+        ids.push(match[1]);
       }
-    }
+    });
     isePrint.programs(ids);
   };
   updateActiveStatus = function(id,active)
