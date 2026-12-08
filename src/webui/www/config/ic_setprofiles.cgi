@@ -88,6 +88,7 @@ proc put_page {} {
       puts "  s += \"<td style='text-align:center; vertical-align:middle;'><div class='FooterButton' onclick='RevertProfileSettings(); WebUI.enter(LinkListPage);'>\${footerBtnCancel}</div></td>\";"
       puts "  s += \"<td id='footerButtonTake' style='text-align:center; vertical-align:middle;'><div class='FooterButton' onclick='CollectData_SaveProfileSettings(1);'>\${footerBtnTransfer}</div></td>\";"
       puts "  s += \"<td id='footerButtonOK' style='text-align:center; vertical-align:middle;'><div class='FooterButton' onclick='CollectData_SaveProfileSettings(0);'>\${footerBtnOk}</div></td>\";"
+      puts "  s += \"<td style='text-align:center; vertical-align:middle;'><div class='FooterButton' onclick='isePrint.page();'>\${footerBtnPrint}</div></td>\";"
       puts "  s += \"</tr>\";"
       puts "  s += \"</table>\";"
       puts "  setFooter(s);"
