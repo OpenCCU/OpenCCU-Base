@@ -1,69 +1,100 @@
 ##
-# BidCoS_RF.setConfigurationCCU2
-# Setzt die Konfiguration des BidCoS Services. Die Konfiguration wird es
-# nach erneutem Starten der HomeMatic Zentrale übernommen.
-#
-# Parameter:
-#   interfaces         : [array] Jedes Element enthält die Konfiguration eines
-#                                HM-CFG-LAN:
-#	  type		   : [string] Typ des Interfaces (Lan Interface)
-#     serialNumber : [string] Seriennummer
-#     encryptionKey: [string] Zugangsschlüssel
-#     ipAddress    : [string] IP Adresse (Optional)
+# Save configured BidCoS-RF interfaces and approved serial replacements
+# together. rfd reads the replacements after it loads the new interfaces.
 ##
 
-set result true
-
-# Read header of current rfd.conf until [Interface 1] (exclusive)
-set fd [open /etc/config/rfd.conf r]
-while { [gets $fd line] >= 0 } {
-        if {  ![regexp {.*\[Interface [1-9]*\].*} $line ] } then {
-                append header $line "\n"
-        } else {
-                break
-        }
-}
-close $fd
-
-
-# Write new file
-set fd [open /etc/config/rfd.conf w]
-  
-# Write back header and [Interface 0] section
-puts $fd $header
-
-#Write Lan Interface sections (if any)
-set i 1
-  
-if { [catch {
-  foreach _interface_ $args(interfaces) {
-    array set interface $_interface_
-
-	  set type          [array_getValue interface type]
-	  set userName      [array_getValue interface userName]
-    set serialNumber  [array_getValue interface serialNumber]
-    set encryptionKey [array_getValue interface encryptionKey]
-    set ipAddress     [array_getValue interface ipAddress]
-      
-    puts $fd "\[Interface $i\]"
-    puts $fd "Type = $type"
-    puts $fd "Name = $userName"
-    puts $fd "Serial Number = $serialNumber"
-    puts $fd "Encryption Key = $encryptionKey"
-    if { {} != $ipAddress } then {
-      puts $fd "IP Address = $ipAddress"
+set configPath /etc/config/rfd.conf
+set temporaryPath "$configPath.[pid].[clock clicks].new"
+set result false
+set input {}
+set output {}
+set temporaryCreated 0
+if {![catch {
+  set input [open $configPath r]
+  set header {}
+  set section 0
+  set oldSerial {}
+  set oldSources {}
+  array set previous {}
+  while {[gets $input line] >= 0} {
+    if {[regexp {^\s*\[Interface ([1-9][0-9]*)\]\s*$} $line dummy index]} {
+      if {$oldSerial ne {}} { set previous($oldSerial) $oldSources }
+      set section $index
+      set oldSerial {}
+      set oldSources {}
     }
-    puts $fd ""
-      
-    array_clear interface
-    incr i
+    if {!$section} {
+      append header $line "\n"
+    } elseif {[regexp {^\s*Serial Number\s*=\s*(\S+)} $line dummy value]} {
+      set oldSerial $value
+    } elseif {[regexp {^\s*Migrate From\s*=\s*(.*)$} $line dummy value]} {
+      set oldSources [regexp -all -inline {[A-Za-z0-9]+} $value]
+    }
   }
-} ]} then {
-  set result false
+  if {$oldSerial ne {}} { set previous($oldSerial) $oldSources }
+  close $input
+  set input {}
+
+  array set configured {}
+  foreach entry $args(interfaces) {
+    array set interface $entry
+    foreach field {type userName serialNumber encryptionKey ipAddress} {
+      if {[regexp {[\r\n\x00]} [array_getValue interface $field]]} { error {invalid interface field} }
+    }
+    set serial [array_getValue interface serialNumber]
+    if {$serial ne {} && [info exists configured($serial)]} { error {duplicate gateway serial number} }
+    set configured($serial) 1
+    array_clear interface
+  }
+
+  set output [open $temporaryPath {WRONLY CREAT EXCL} 0600]
+  set temporaryCreated 1
+  puts $output $header
+  set index 0
+  foreach entry $args(interfaces) {
+    array set interface $entry
+    set serial [array_getValue interface serialNumber]
+    set source [array_getValue interface migrateFrom]
+    set sources {}
+    if {$source ne {}} {
+      if {![regexp {^[A-Za-z0-9]{10}$} $source] ||
+          ![regexp {^[A-Za-z0-9]{10}$} $serial] ||
+          ![info exists previous($source)] || [info exists configured($source)] ||
+          [info exists previous($serial)]} {
+        error {invalid gateway replacement}
+      }
+      set sources [linsert $previous($source) 0 $source]
+    } elseif {[info exists previous($serial)]} {
+      set sources $previous($serial)
+    }
+
+    puts $output "\[Interface [incr index]\]"
+    puts $output "Type = [array_getValue interface type]"
+    puts $output "Name = [array_getValue interface userName]"
+    puts $output "Serial Number = $serial"
+    puts $output "Encryption Key = [array_getValue interface encryptionKey]"
+    set ip [array_getValue interface ipAddress]
+    if {$ip ne {}} { puts $output "IP Address = $ip" }
+
+    set eligible {}
+    foreach old $sources {
+      if {[regexp {^[A-Za-z0-9]{10}$} $old] && ![info exists configured($old)] &&
+          [lsearch -exact $eligible $old] < 0} {
+        lappend eligible $old
+      }
+    }
+    if {[llength $eligible]} { puts $output "Migrate From = [join $eligible { }]" }
+    puts $output {}
+    array_clear interface
+  }
+  close $output
+  set output {}
+  file rename -force -- $temporaryPath $configPath
+  set result true
+}]} {
+  set result true
 }
-  
-
-
-close $fd
-
+if {$input ne {}} { catch {close $input} }
+if {$output ne {}} { catch {close $output} }
+if {$temporaryCreated && !$result} { catch {file delete -- $temporaryPath} }
 jsonrpc_response $result

@@ -9,6 +9,13 @@ Changes not yet released are collected under `Unreleased` and get the
 version and date with the next version bump (`version.sh` and
 `generated-rfd-version.h`).
 
+## Unreleased
+
+* apply approved BidCos-RF gateway serial replacements when starting,
+  retaining each device's roaming setting
+  ([OpenCCU/OpenCCU#4871](https://github.com/OpenCCU/OpenCCU/issues/4871),
+  @virgin09)
+
 ## 2.7.1 (2026-11-18)
 
 * fix a LAN gateway (HM-LGW) that is not reachable when rfd starts being

@@ -320,6 +320,7 @@ public:
      *         Betrieb ge�ndert werden soll.
      */
     bool SetBidcosInterface(const std::string& interface_id, bool roaming);
+    void MigrateBidcosInterface(const std::string& interface_id);
 	//! Setzt den RSSI-Wert, der am Ger�t gemessen wurde.
 	/*!
 	 * \param rssi RSSI-Wert, der am Ger�t gemessen wurde.
