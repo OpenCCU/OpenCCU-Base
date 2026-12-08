@@ -1846,11 +1846,13 @@ function ::DnDRuleLists()
 
 ! Record of rule number iDnDIdx (0-based) of the chain starting at oDnDChainStart in sDnDRec: the IDs
 ! of its condition groups with the IDs of their conditions and the IDs of its activities, each in
-! their order, its restart flag and whether it is a conditional branch. "NONE" when the chain has no
-! such rule. The entries of a branch keep their IDs when they move, so two equal records stand for
-! the same branch contents.
+! their order, its restart flag, whether it is a conditional branch and its note (ReadProgramNote(),
+! with its length in front, so any text is unambiguous). "NONE" when the chain has no such rule. The
+! entries of a branch keep their IDs when they move, so two equal records stand for the same branch
+! contents.
 ! Caller declares: object oDnDChainStart, integer iDnDIdx, object oDnDNth, string sDnDRec,
-! string sDnDEnumIn, string sDnDEnumOut.
+! string sDnDEnumIn, string sDnDEnumOut, object oPNoteObj, string sPNoteKey, integer iPNoteMax,
+! string sPNoteText.
 function ::DnDBranchRecord()
 {
   string sDnDRTok;
@@ -1875,6 +1877,9 @@ function ::DnDBranchRecord()
     sDnDEnumIn = oDnDNth.RuleDestination().DestSingleDestinations().EnumIDs();
     Call("/esp/programs.fn::DnDEnumToCsv()");
     sDnDRec = sDnDRec # " A" # sDnDEnumOut # " B" # oDnDNth.RuleDestination().BreakOnRestart().ToString() # " E" # oDnDNth.ElseIfFlag().ToString();
+    oPNoteObj = oDnDNth;
+    Call("/esp/programs.fn::ReadProgramNote()");
+    sDnDRec = sDnDRec # " N" # sPNoteText.Length().ToString() # ":" # sPNoteText;
   }
   return;
 }
@@ -2110,8 +2115,9 @@ function ::DnDReorderBranches()
 ! caller that uses one of them (ElseIfToElse(): oWork, bDnDScope) must not rely on its value afterwards.
 ! Note for changes: only the condition groups and activities move. Properties of the rule or of its
 ! destination stay at the position in the chain, so each of them must be carried over explicitly, as
-! BreakOnRestart is (records sRecB, mode "bor"), and be part of DnDBranchRecord() to be checked. A property
-! that ReGaHss adds to rules or destinations later is not moved and not checked until it is added here.
+! BreakOnRestart is (records sRecB, mode "bor") and the note of the branch is (meta data of the rule,
+! ProgramNoteConst()), and be part of DnDBranchRecord() to be checked. A property that ReGaHss adds to
+! rules or destinations later is not moved and not checked until it is added here.
 function ::DnDBranchPermute()
 {
   string sDnDIds = "";
@@ -2147,6 +2153,12 @@ function ::DnDBranchPermute()
   boolean bValid = true;
   boolean bDnDScope = false;
   string sBorTok = "";
+  object oPNoteObj;
+  string sPNoteKey = "";
+  integer iPNoteMax = 0;
+  string sPNoteText = "";
+  string sPNoteMoveKey = "";
+  object oPNoteSrc;
 
   sDnDIds = sRids;
   sDnDPerm = sPerm;
@@ -2291,6 +2303,47 @@ function ::DnDBranchPermute()
       sDnDLG = ""; sDnDLA = "";
       sDnDLMode = "bor";
       Call("/esp/programs.fn::DnDRuleLists()");
+      iI = iI + 1;
+    }
+    ! The notes of the branches are meta data of the rules and are carried over after the entries: each
+    ! rule keeps its note under a temporary key, branch k takes the note kept by old branch perm[k], then
+    ! the temporary keys are removed. A note can hold any text, so it is not put into a list.
+    Call("/esp/programs.fn::ProgramNoteConst()");
+    sPNoteMoveKey = sPNoteKey # "Moving";
+    iI = 0;
+    while( iI < iN )
+    {
+      oDnDChainStart = oWork.Rule();
+      iDnDIdx = iI;
+      Call("/esp/programs.fn::DnDNthRule()");
+      oPNoteObj = oDnDNth;
+      Call("/esp/programs.fn::ReadProgramNote()");
+      oPNoteObj.RemoveMetaData( sPNoteMoveKey );
+      if( sPNoteText != "" ) { oPNoteObj.AddMetaData( sPNoteMoveKey, sPNoteText ); }
+      iI = iI + 1;
+    }
+    iI = 0;
+    foreach( sBorTok, sPerm.Split(",") )
+    {
+      oDnDChainStart = oWork.Rule();
+      iDnDIdx = sBorTok.ToInteger();
+      Call("/esp/programs.fn::DnDNthRule()");
+      oPNoteSrc = oDnDNth;
+      sPNoteText = "";
+      if( oPNoteSrc.MetaData( sPNoteMoveKey ) != null ) { sPNoteText = oPNoteSrc.MetaData( sPNoteMoveKey ); }
+      iDnDIdx = iI;
+      Call("/esp/programs.fn::DnDNthRule()");
+      oDnDNth.RemoveMetaData( sPNoteKey );
+      if( sPNoteText != "" ) { oDnDNth.AddMetaData( sPNoteKey, sPNoteText ); }
+      iI = iI + 1;
+    }
+    iI = 0;
+    while( iI < iN )
+    {
+      oDnDChainStart = oWork.Rule();
+      iDnDIdx = iI;
+      Call("/esp/programs.fn::DnDNthRule()");
+      oDnDNth.RemoveMetaData( sPNoteMoveKey );
       iI = iI + 1;
     }
     ! Every branch must equal the old branch it stands for.
@@ -2697,8 +2750,9 @@ function ::DnDMove()
 ! refused with "ERR|stale" when the CCU holds another branch there, e.g. after a sorting in a second view.
 ! Unlike DeleteSubRule() the following branches are kept: the branch first moves behind the last ELSE IF
 ! branch (DnDBranchPermute()), then it takes over the activities of the former ELSE branch at its end,
-! loses its conditions and becomes the ELSE branch, with its restart flag. An ELSE branch without
-! activities is removed, as when its last activity is deleted. Answers "OK" (the editor reloads the
+! loses its conditions and becomes the ELSE branch, with its restart flag. The note of the former ELSE
+! branch is kept: the branch takes it over, behind its own note with an empty line between them. An ELSE
+! branch without activities is removed, as when its last activity is deleted. Answers "OK" (the editor reloads the
 ! program), "ERR|code" (nothing changed) or "POSTFAIL|code" (the result could not be confirmed, the
 ! editor copy must be discarded).
 function ::ElseIfToElse()
@@ -2737,6 +2791,12 @@ function ::ElseIfToElse()
     boolean bCvWalk = true;
     boolean bCvOk = true;
     boolean bCvRes;
+    object oPNoteObj;
+    string sPNoteKey = "";
+    integer iPNoteMax = 0;
+    string sPNoteText = "";
+    string sCvElseNote = "";
+    string sCvNote = "";
 
     if( sCvRid.ToInteger().ToString() != sCvRid ) { bCvValid = false; }
     if( bCvValid )
@@ -2862,6 +2922,23 @@ function ::ElseIfToElse()
         {
           bCvRes = oCvLast.RuleDestination().DestMoveSingle( sCvTok.ToInteger() );
           if( !bCvRes ) { bCvOk = false; }
+        }
+        ! The note of the former ELSE branch would be deleted with its rule: the branch takes it over.
+        ! DnDBranchPermute() declares the note variables itself, so the constants are read here.
+        Call("/esp/programs.fn::ProgramNoteConst()");
+        oPNoteObj = oCvElse;
+        Call("/esp/programs.fn::ReadProgramNote()");
+        sCvElseNote = sPNoteText;
+        if( sCvElseNote != "" )
+        {
+          oPNoteObj = oCvLast;
+          Call("/esp/programs.fn::ReadProgramNote()");
+          if( sPNoteText != "" ) { sCvNote = sPNoteText # "\n\n" # sCvElseNote; }
+          else { sCvNote = sCvElseNote; }
+          oCvLast.RemoveMetaData( sPNoteKey );
+          oCvLast.AddMetaData( sPNoteKey, sCvNote );
+          Call("/esp/programs.fn::ReadProgramNote()");
+          if( sPNoteText != sCvNote ) { bCvOk = false; }
         }
         bCvRes = oCvLast.RuleDelSubRule();
         if( !bCvRes ) { bCvOk = false; }

@@ -866,6 +866,7 @@
     var editor = document.createElement("textarea");
     editor.className = "ProgramNoteEditor";
     editor.maxLength = maxLength;
+    editor.setAttribute("data-aria-key", "programNoteEdit");
     // The note comes from UriEncode(), unescape() reverses exactly that (see loadChar8859Edit() in newSysVar.htm).
     editor.value = unescape(icon.getAttribute("data-note") || "");
     var dlg = new YesNoDialog(translateKey("programNoteEdit"), "", function(result) {

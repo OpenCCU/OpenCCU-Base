@@ -31,7 +31,10 @@ is published.
   its note (the delete icon in the dialog empties the field), the note is
   shown in grey below the entry. The note is the meta data `programNote`
   of the ReGa object itself (rule, single condition, single destination),
-  so it moves with its entry when it is sorted by drag and drop. Like
+  so it moves with its entry when it is sorted by drag and drop; the note
+  of a branch moves with the branch when whole branches are sorted, and
+  turning an ELSE IF branch into the ELSE branch keeps the note of the
+  former ELSE branch below its own. Like
   every other change in the editor it is written into the editor copy of
   the program at once (`SetProgramNote` in `esp/programs.fn`, only for an
   entry of the editor copy of the session), "OK" takes it over with

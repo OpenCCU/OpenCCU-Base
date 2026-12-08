@@ -160,6 +160,7 @@ test('the dialog shows the stored note and limits its length', () => {
   assert.equal(editor.value, stored);
   assert.equal(editor.maxLength, 2000);
   assert.equal(editor.className, 'ProgramNoteEditor');
+  assert.equal(editor.getAttribute('data-aria-key'), 'programNoteEdit');
   assert.equal(editor.focused, true);
   assert.equal(dlg.contentType, 'html');
   assert.equal(dlg.title, 'programNoteEdit');
@@ -247,6 +248,33 @@ test('SetProgramNote checks user, ids, length, editor copy and owner of the note
   assert.match(fn, /DestSingleDestinations\(\)\.EnumIDs\(\)/);
   assert.match(fn, /RemoveMetaData\( sPNoteKey \)/);
   assert.match(fn, /if\( sNote != "" \) \{ oPNoteObj\.AddMetaData\( sPNoteKey, sNote \); \}/);
+});
+
+test('a branch note moves with its branch when branches are sorted', () => {
+  // The rules keep their place in the chain, only their entries move (DnDBranchPermute()):
+  // the note of the rule has to be carried over and checked like the restart flag.
+  const record = regaFunction('DnDBranchRecord');
+  assert.match(record, /oPNoteObj = oDnDNth;\r\n\s*Call\("\/esp\/programs\.fn::ReadProgramNote\(\)"\);/);
+  assert.match(record, /" N" # sPNoteText\.Length\(\)\.ToString\(\) # ":" # sPNoteText/);
+  const permute = regaFunction('DnDBranchPermute');
+  assert.match(permute, /sPNoteMoveKey = sPNoteKey # "Moving";/);
+  assert.match(permute, /oPNoteObj\.AddMetaData\( sPNoteMoveKey, sPNoteText \)/);
+  assert.match(permute, /sPNoteText = oPNoteSrc\.MetaData\( sPNoteMoveKey \)/);
+  assert.match(permute, /oDnDNth\.AddMetaData\( sPNoteKey, sPNoteText \)/);
+  // the temporary key is removed from every branch and the note is carried before the final check
+  assert.match(permute, /oDnDNth\.RemoveMetaData\( sPNoteMoveKey \);/);
+  assert.ok(permute.indexOf('sPNoteMoveKey') < permute.indexOf('! Every branch must equal the old branch it stands for.'));
+});
+
+test('turning ELSE IF into ELSE keeps the note of the former ELSE branch', () => {
+  const fn = regaFunction('ElseIfToElse');
+  const take = fn.indexOf('oPNoteObj = oCvElse;');
+  const del = fn.indexOf('bCvRes = oCvLast.RuleDelSubRule();');
+  assert.ok(take !== -1 && take < del, 'the note is read before the ELSE rule is deleted');
+  assert.match(fn, /sCvNote = sPNoteText # "\\n\\n" # sCvElseNote;/);
+  assert.match(fn, /else \{ sCvNote = sCvElseNote; \}/);
+  assert.match(fn, /oCvLast\.AddMetaData\( sPNoteKey, sCvNote \);/);
+  assert.match(fn, /if\( sPNoteText != sCvNote \) \{ bCvOk = false; \}/);
 });
 
 test('the action is dispatched and every entry of a rule gets icon and text', () => {
