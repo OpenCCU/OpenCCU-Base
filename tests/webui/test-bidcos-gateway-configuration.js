@@ -49,6 +49,9 @@ expect [expr {![save [list [concat $bureau {migrateFrom NOTFOUND1A}] $garage]]}]
 expect [expr {[readFile $cfgPath] eq $before}] {validation failure overwrote the file}
 expect [expr {![save [list [concat $bureau {migrateFrom CCU2GWGARA}] $garage]]}] {still-configured source accepted}
 expect [expr {[readFile $cfgPath] eq $before}] {invalid replacement overwrote the file}
+set reused {type HMLGW2 userName Bureau serialNumber CCU2GWGARA}
+expect [expr {![save [list [concat $reused {migrateFrom CCU2GWKELL}]]]}] {migration to a previously configured serial accepted}
+expect [expr {[readFile $cfgPath] eq $before}] {migration to a reused serial overwrote the file}
 
 expect [save [list [concat $bureau {migrateFrom CCU2GWKELL}] $garage]] {valid save failed}
 set current [readFile $cfgPath]
@@ -64,6 +67,8 @@ expect [expr {[string first {Migrate From = CCU2GWKELL} [readFile $cfgPath]] >= 
 set new {type HMLGW2 userName Bureau serialNumber CCU2GWTEST}
 expect [save [list $new $garage]] {save without migration failed}
 expect [expr {[string first {Migrate From} [readFile $cfgPath]] < 0}] {unapproved migration was stored}
+expect [save [list $reused]] {save with a reused serial and no migration failed}
+expect [expr {[string first {Migrate From} [readFile $cfgPath]] < 0}] {migration was stored for a reused serial}
 `;
   const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'bidcos-gw-test-'));
   try {

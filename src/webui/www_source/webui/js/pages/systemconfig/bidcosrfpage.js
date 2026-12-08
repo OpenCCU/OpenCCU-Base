@@ -393,7 +393,8 @@ BidcosRfPage =
       var gateway = gateways[i];
       var previous = gateway.m_savedAddress;
       if (gateway.getGatewayClass() === "RF" && previous &&
-          previous !== gateway.getAddress() && !configured[previous]) {
+          previous !== gateway.getAddress() && !configured[previous] &&
+          !this.m_savedRfSerials[gateway.getAddress()]) {
         changes.push({ gateway: gateway, previous: previous, count: 0 });
       }
     }
@@ -653,6 +654,8 @@ BidcosRfPage =
     var i, len;
     this.m_gateways = [];
     
+    // Keep saved serials even after a gateway is removed from the editor.
+    this.m_savedRfSerials = Object.create(null);
     //HomeMatic RF Gateways
     var response = homematic("BidCoS_RF.getConfigurationRF");
     if (response)
@@ -672,6 +675,7 @@ BidcosRfPage =
           .setKey(gateway.encryptionKey)
           .setIP(gateway.ipAddress);
         entry.m_savedAddress = gateway.serialNumber;
+        this.m_savedRfSerials[gateway.serialNumber] = true;
         entry.m_migrationSources = (gateway.migrationSources || "").split(" ");
         this.m_gateways.push(entry);
       }

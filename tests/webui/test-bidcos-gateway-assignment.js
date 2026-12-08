@@ -93,6 +93,10 @@ test('Apply prompts once and writes only the expressly selected migrations', () 
   const page = vm.runInNewContext(source + '\nBidcosRfPage;', {
     Class: { create: () => function () {} },
     homematic(method, args) {
+      if (method === 'BidCoS_RF.getConfigurationRF') return { interfaces: [
+        { serialNumber: 'CCU2GWKELL' }, { serialNumber: 'CCU2GWGARA' },
+      ] };
+      if (method === 'BidCoS_Wired.getConfigurationWired') return null;
       if (method === 'Interface.listDevices') return devices;
       calls.push({ method, args });
       return true;
@@ -102,11 +106,29 @@ test('Apply prompts once and writes only the expressly selected migrations', () 
     DeviceList: { refreshBidCosGateways() {} },
     WebUI: { enter() {} },
   });
-  const entry = Object.assign(gateway('CCU2GWBUER', 'FLGW_Buero'), {
-    m_savedAddress: 'CCU2GWKELL',
-    getType: () => 'HMLGW2', getKey: () => '', getIP: () => '192.0.2.1',
-  });
-  page.m_gateways = [entry];
+  page.onSourceChanged = () => {};
+  page.m_gatewayTableBody = { appendChild() {} };
+  page.Gateway = function () {
+    let address;
+    Object.assign(this, {
+      setAddress(value) { address = value; return this; },
+      getAddress: () => address,
+      getGatewayClass: () => 'RF',
+      getUserName: () => 'FLGW_Buero',
+      getType: () => 'HMLGW2', getKey: () => '', getIP: () => '192.0.2.1',
+      getElement() {}, destroy() {},
+    });
+    for (const prop of ['GatewayClass', 'Type', 'UserName', 'Key', 'IP']) {
+      this['set' + prop] = () => this;
+    }
+  };
+  page.loadGateways();
+  page.m_gateways.without = function (removed) {
+    return this.filter(gateway => gateway !== removed);
+  };
+  const [entry, removed] = page.m_gateways;
+  page.removeGateway(removed);
+  entry.setAddress('CCU2GWBUER');
   let dialog;
   page.GatewayMigrationDialog = function (changes, save) { dialog = { changes, save }; };
 
@@ -127,6 +149,16 @@ test('Apply prompts once and writes only the expressly selected migrations', () 
 
   calls.length = 0;
   dialog = null;
+  entry.setAddress('CCU2GWGARA');
+  page.onApply();
+  assert.equal(dialog, null, 'a serial from a removed gateway does not prompt in the same save');
+  assert.equal(calls[0].args.interfaces[0].serialNumber, 'CCU2GWGARA');
+  assert.equal(calls[0].args.interfaces[0].migrateFrom, '');
+  assert.equal(messages.pop(), 'bidcosGatewaySerialRestartRequired');
+
+  calls.length = 0;
+  dialog = null;
+  entry.setAddress('CCU2GWBUER');
   entry.m_savedAddress = 'CCU2GWBUER';
   page.onApply();
   assert.equal(dialog, null, 'an unchanged serial does not prompt');
