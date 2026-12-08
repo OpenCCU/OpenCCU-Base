@@ -32,8 +32,12 @@ WebUI = Singleton.create({
    * The language of the user and the files the start needs (the language
    * files, the header and the main menu) are loaded asynchronously first, so
    * that m_start() does not block the page with synchronous requests for them.
+   *
+   * rebuild: true to build the page anew, e.g. after the language of the user
+   *          was changed. The page is kept until the files are loaded, so that
+   *          a response arriving meanwhile still finds its elements.
    **/
-  start: function()
+  start: function(rebuild)
   {
     var self = this;
 
@@ -42,7 +46,10 @@ WebUI = Singleton.create({
       var pending = 2;
       var done    = function() {
         pending--;
-        if (pending === 0) { self.m_start(userLanguage); }
+        if (pending === 0) {
+          if (rebuild === true) { jQuery("#body").html(""); }
+          self.m_start(userLanguage);
+        }
       };
 
       if (MainMenu.getFile() !== null) { files.push(MainMenu.getFile()); }

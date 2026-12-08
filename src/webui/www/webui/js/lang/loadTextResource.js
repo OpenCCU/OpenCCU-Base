@@ -135,7 +135,8 @@ function getTextResources() {
  * is known or was changed, adds the script elements to the page: the texts are then available when callback
  * is called.
  *
- * @param {Function} [callback] Called when the language files are executed (also when one of them failed to load)
+ * @param {Function} [callback] Called when the language files are executed (also when one of them failed to load;
+ *                              the next call then loads the language again)
  * @param {String} [userLang] The language of the user account, see getLang()
  */
 function loadTextResource(callback, userLang) {
@@ -160,7 +161,7 @@ function loadTextResource(callback, userLang) {
   if ((document.readyState == "loading") && script && (script.async === false) && (script.defer === false)) {
     var html = "";
     jQuery.each(arResource, function(index, res) {
-      html += '<script type="text/javascript" src="' + url + res + '"><\/script>';
+      html += '<script type="text/javascript" src="' + url + res + '" onerror="loadTextResource.failed[\'' + lang + '\'] = true;"><\/script>';
     });
     html += '<script type="text/javascript">loadTextResource.finished("' + lang + '");<\/script>';
     document.write(html);
@@ -174,8 +175,9 @@ function loadTextResource(callback, userLang) {
     var elem = document.createElement("script");
     elem.type = "text/javascript";
     elem.async = false; // execute the files in this order
-    elem.onload = elem.onerror = function() {
+    elem.onload = elem.onerror = function(event) {
       elem.onload = elem.onerror = null;
+      if (event && (event.type == "error")) { loadTextResource.failed[lang] = true; }
       pending--;
       if (pending === 0) { loadTextResource.finished(lang); }
     };
@@ -190,12 +192,23 @@ function loadTextResource(callback, userLang) {
 loadTextResource.state = {};
 
 /**
+ * The languages of which a file failed to load.
+ */
+loadTextResource.failed = {};
+
+/**
  * Called when the language files of a language are executed.
+ * A language of which a file failed to load is not kept as loaded: the next call of loadTextResource() loads it again.
  * @param {String} lang Language like "de" or "en"
  */
 loadTextResource.finished = function(lang) {
   var callbacks = loadTextResource.state[lang];
-  loadTextResource.state[lang] = true;
+  if (loadTextResource.failed[lang] === true) {
+    delete loadTextResource.failed[lang];
+    delete loadTextResource.state[lang];
+  } else {
+    loadTextResource.state[lang] = true;
+  }
   if (jQuery.isArray(callbacks)) {
     jQuery.each(callbacks, function(index, callback) { callback(); });
   }

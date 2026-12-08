@@ -28,32 +28,54 @@ const EXTENSIONS = ['.js', '.htm', '.html', '.tcl', '.cgi', '.fn', '.inc', '.jst
 const SKIP = [/\/extern\//, /\.min\.js$/, /^www\/tools\/js\/common\//];
 const KINDS = ['homematic', 'prototype', 'jquery', 'xhr'];
 
-// Returns the number of arguments of the call whose opening parenthesis is
-// right before text[start].
-function countArguments(text, start) {
+// Returns the arguments of the call whose opening parenthesis is right before
+// text[start], as written. Comments are left out.
+function splitArguments(text, start) {
+  const args = [];
+  let current = '';
   let depth = 1;
-  let args = 0;
   let quote = null;      // the quote character of the string the scan is in
   let escaped = false;   // that string is delimited by \" (JavaScript written by Tcl)
-  let empty = true;
   for (let i = start; i < text.length && depth > 0; i++) {
     const c = text[i];
     const next = text[i + 1];
     if (quote !== null) {
+      current += c;
       if (c === '\\') {
         if (escaped && next === quote) { quote = null; }
+        current += next;
         i++;
       } else if (!escaped && c === quote) { quote = null; }
       continue;
     }
-    if (c === '\\' && (next === '"' || next === "'")) { quote = next; escaped = true; empty = false; i++; continue; }
-    if (c === '"' || c === "'") { quote = c; escaped = false; empty = false; continue; }
-    if ('([{'.includes(c)) { depth++; empty = false; continue; }
-    if (')]}'.includes(c)) { depth--; continue; }
-    if (c === ',' && depth === 1) { args++; continue; }
-    if (!/\s/.test(c)) { empty = false; }
+    if (c === '/' && next === '*') {
+      const end = text.indexOf('*/', i + 2);
+      i = (end < 0) ? text.length : end + 1;
+      continue;
+    }
+    if (c === '/' && next === '/') {
+      const end = text.indexOf('\n', i);
+      i = (end < 0) ? text.length : end - 1;
+      continue;
+    }
+    if (c === '\\' && (next === '"' || next === "'")) { quote = next; escaped = true; current += c + next; i++; continue; }
+    if (c === '"' || c === "'") { quote = c; escaped = false; current += c; continue; }
+    if ('([{'.includes(c)) { depth++; current += c; continue; }
+    if (')]}'.includes(c)) {
+      depth--;
+      if (depth > 0) { current += c; }
+      continue;
+    }
+    if (c === ',' && depth === 1) { args.push(current.trim()); current = ''; continue; }
+    current += c;
   }
-  return empty ? 0 : args + 1;
+  if (args.length > 0 || current.trim() !== '') { args.push(current.trim()); }
+  return args;
+}
+
+// Returns the number of arguments of that call.
+function countArguments(text, start) {
+  return splitArguments(text, start).length;
 }
 
 // Counts the synchronous requests in the text of one source file.
@@ -68,7 +90,12 @@ function scanText(text) {
   }
   counts.prototype = (text.match(/\basynchronous\s*:\s*false\b/g) || []).length;
   counts.jquery = (text.match(/\basync\s*:\s*false\b/g) || []).length;
-  counts.xhr = (text.match(/\.open\s*\([^()]*,\s*false\s*\)/g) || []).length;
+  // xhr.open(method, url, false)
+  const open = /\.open\s*\(/g;
+  while ((match = open.exec(text)) !== null) {
+    const args = splitArguments(text, open.lastIndex);
+    if (args.length >= 3 && args[2] === 'false') { counts.xhr++; }
+  }
   return counts;
 }
 
@@ -110,7 +137,7 @@ function readBaseline() {
   return JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
 }
 
-module.exports = { BASELINE, KINDS, countArguments, readBaseline, scan, scanText, totals };
+module.exports = { BASELINE, KINDS, countArguments, splitArguments, readBaseline, scan, scanText, totals };
 
 if (require.main === module) {
   const result = scan();

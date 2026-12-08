@@ -46,7 +46,7 @@ function load({ parsing, browserLang = 'de-DE', headerLang, urlLang }) {
 }
 
 function sources(html) {
-  return [...html.matchAll(/<script type="text\/javascript" src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+  return [...html.matchAll(/<script type="text\/javascript" src="([^"]+)" onerror="loadTextResource\.failed\['\w+'\] = true;"><\/script>/g)].map((m) => m[1]);
 }
 
 test('while the page is parsed the language files are written as script elements', () => {
@@ -88,11 +88,38 @@ test('after the page is loaded the files are added as ordered script elements', 
   assert.equal(page.scripts[0].src, '/webui/js/lang/de/translate.lang.js');
   assert.ok(page.scripts.every((elem) => elem.async === false && elem.src.startsWith('/webui/js/lang/de/')));
 
-  page.scripts.slice(0, FILES - 1).forEach((elem) => elem.onload());
-  assert.equal(called, 0);
-  page.scripts[FILES - 1].onerror();   // a missing file does not block the WebUI
+  page.scripts.forEach((elem) => elem.onload({ type: 'load' }));
   assert.equal(called, 2);
+  page.context.loadTextResource(() => { called++; }, '1');
+  assert.equal(called, 3);
+  assert.equal(page.scripts.length, FILES, 'loaded once');
   assert.equal(page.ajax, 0);
+});
+
+test('a language of which a file failed to load is loaded again by the next call', () => {
+  const page = load({ parsing: false });
+  let called = 0;
+  page.context.loadTextResource(() => { called++; });
+  page.scripts.slice(0, FILES - 1).forEach((elem) => elem.onload({ type: 'load' }));
+  assert.equal(called, 0);
+  page.scripts[FILES - 1].onerror({ type: 'error' });
+  assert.equal(called, 1, 'a missing file does not block the WebUI');
+
+  page.context.loadTextResource(() => { called++; });
+  assert.equal(page.scripts.length, 2 * FILES, 'the files are requested again');
+  page.scripts.slice(FILES).forEach((elem) => elem.onload({ type: 'load' }));
+  assert.equal(called, 2);
+  page.context.loadTextResource(() => { called++; });
+  assert.equal(page.scripts.length, 2 * FILES);
+
+  // a file that failed while the page was parsed
+  const parsed = load({ parsing: true });
+  parsed.context.loadTextResource.failed.de = true;   // onerror of a written script element
+  parsed.context.loadTextResource.finished('de');
+  parsed.context.document.readyState = 'complete';
+  parsed.context.document.currentScript = null;
+  parsed.context.loadTextResource();
+  assert.equal(parsed.scripts.length, FILES);
 });
 
 test('a script loaded later never uses document.write()', () => {

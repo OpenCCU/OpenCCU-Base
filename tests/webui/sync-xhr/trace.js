@@ -101,8 +101,11 @@ async function main() {
     await page.waitForTimeout(3000);
     await collect(name);
   }
-  await page.evaluate(() => { if (window.WebUI && WebUI.logout) { WebUI.logout(); } }).catch(() => {});
-  await page.waitForTimeout(500);
+  // logout() saves the object model and ends the session, then opens logout.htm
+  await Promise.all([
+    page.waitForURL(/\/logout\.htm/, { timeout: 60000 }),
+    page.evaluate(() => logout()),
+  ]).catch((error) => errors.push('logout: ' + error));
   await browser.close();
 
   if (json) {

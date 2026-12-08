@@ -446,9 +446,7 @@
         if (WebUI.USERNAME == bn) {
           WebUI.USERLANGUAGE = user.language;
           jQuery("#header").attr("lang", WebUI.USERLANGUAGE);
-          loadTextResource();
-          jQuery("#body").html("");
-          WebUI.start();
+          WebUI.start(true);
         }
       });
     }

@@ -20,6 +20,13 @@ test('homematic() without a callback is counted as synchronous', () => {
   assert.equal(scanText('x = homematic ( "A.b", { "c": "d, e)" } ) ;').homematic, 1);
 });
 
+test('comments within the arguments are ignored', () => {
+  assert.equal(scanText('homematic("CCU.getSerial", /* cached, no callback */ {});').homematic, 1);
+  assert.equal(scanText('homematic("CCU.getSerial", {} // a, b\n);').homematic, 1);
+  assert.equal(scanText('homematic("A.b", {"url": "http://ccu/a,b"});').homematic, 1);
+  assert.equal(scanText('homematic("A.b", {}, /* callback */ done);').homematic, 0);
+});
+
 test('homematic() with a callback is not counted', () => {
   assert.equal(scanText('homematic("CCU.getSerial", {}, function(serial) { use(serial); });').homematic, 0);
   assert.equal(scanText('homematic("A.b", {"c": [1, 2]}, callback);').homematic, 0);
@@ -45,8 +52,11 @@ test('synchronous requests of Prototype, jQuery and XMLHttpRequest are counted',
     'xhr.open("POST", url, false);',
     'xhr.open(method, url, true);',
     'window.open(url, "name");',
+    'xhr.open("GET", "/config/" + name.toLowerCase(), false);',
+    'xhr.open("GET", "/config/" + name.toLowerCase(), true);',
+    'xhr.open("GET", url + (flag ? "a" : "b"));',
   ].join('\n'));
-  assert.deepEqual(counts, { homematic: 0, prototype: 2, jquery: 1, xhr: 1 });
+  assert.deepEqual(counts, { homematic: 0, prototype: 2, jquery: 1, xhr: 2 });
 });
 
 test('no source file sends more synchronous requests than the baseline', () => {
