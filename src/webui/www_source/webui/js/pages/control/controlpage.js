@@ -11,9 +11,11 @@ ControlPage = new function()
   this.leave = function()
   {
     // open the systemLanguage config dialog if no systemLanguage was selected yet
-    if (homematic('CCU.getSystemLanguage') === 'none') {
-      CreatePopup(ID_SYSTEM_LANGUAGE_CONFIG);
-    }
+    homematic('CCU.getSystemLanguage', null, function(systemLanguage) {
+      if (systemLanguage === 'none') {
+        CreatePopup(ID_SYSTEM_LANGUAGE_CONFIG);
+      }
+    });
   };
 
 }();

@@ -24,7 +24,7 @@
   "homematic": 2
  },
  "rega/www/pages/msg/systemLanguageConfig.htm": {
-  "homematic": 2
+  "homematic": 1
  },
  "rega/www/pages/msg/userAccountConfigAdmin.htm": {
   "homematic": 2
@@ -305,7 +305,7 @@
   "homematic": 1
  },
  "www_source/webui/js/homematic/event.js": {
-  "homematic": 2
+  "homematic": 1
  },
  "www_source/webui/js/interfacemonitor.js": {
   "homematic": 1
@@ -331,9 +331,6 @@
  "www_source/webui/js/model/subsection.js": {
   "homematic": 3
  },
- "www_source/webui/js/pages/control/controlpage.js": {
-  "homematic": 1
- },
  "www_source/webui/js/pages/startpage/startpage.js": {
   "homematic": 1
  },
@@ -344,6 +341,6 @@
   "homematic": 1
  },
  "www_source/webui/js/webui.js": {
-  "homematic": 15
+  "homematic": 16
  }
 }

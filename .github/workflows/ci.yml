@@ -270,6 +270,7 @@ jobs:
           tests/webui/test-extern-libs.js
           tests/webui/test-sync-xhr.js
           tests/webui/test-load-text-resource.js
+          tests/webui/test-homematic-preload.js
 
       - name: Check ReGa scripts in bin/
         run: python3 tests/test-hm-scripts.py -v

@@ -29,34 +29,74 @@ WebUI = Singleton.create({
   
   /**
    * Starts the WebUI.
-   * The language of the user and the files the start needs (the language
-   * files, the header and the main menu) are loaded asynchronously first, so
-   * that m_start() does not block the page with synchronous requests for them.
+   * What the start needs is loaded asynchronously and in parallel first: the
+   * language files of the user, the header, the main menu and the results of
+   * the requests in m_getStartRequests(). m_start() then builds the page
+   * without blocking it with synchronous requests for them.
    *
    * rebuild: true to build the page anew, e.g. after the language of the user
-   *          was changed. The page is kept until the files are loaded, so that
+   *          was changed. The page is kept until all of that is loaded, so that
    *          a response arriving meanwhile still finds its elements.
    **/
   start: function(rebuild)
   {
-    var self = this;
-
-    homematic('User.getLanguage', {'userID': userId}, function(userLanguage) {
-      var files   = [HeaderBar.FILE];
-      var pending = 2;
-      var done    = function() {
-        pending--;
-        if (pending === 0) {
+    var self         = this;
+    var userLanguage = null;
+    var files        = [HeaderBar.FILE];
+    var pending      = 3;
+    var done         = function() {
+      pending--;
+      if (pending === 0) {
+        try {
           if (rebuild === true) { jQuery("#body").html(""); }
+          if (!self.m_isColorMapLoaded) { self.m_loadColorMap(); }
+          if (typeof StartPage.serial == "undefined") { StartPage.serial = homematic("CCU.getSerial"); }
           self.m_start(userLanguage);
         }
-      };
+        finally { homematic.forgetPreloaded(); }
+      }
+    };
 
-      if (MainMenu.getFile() !== null) { files.push(MainMenu.getFile()); }
+    if (MainMenu.getFile() !== null) { files.push(MainMenu.getFile()); }
 
-      loadTextResource(done, (userLanguage === null) ? undefined : userLanguage);
-      HttpLoader.preload(files, done);
+    HttpLoader.preload(files, done);
+    homematic.preload(this.m_getStartRequests(), done);
+    homematic('User.getLanguage', {'userID': userId}, function(language) {
+      userLanguage = language;
+      loadTextResource(done, (language === null) ? undefined : language);
     });
+  },
+
+  /**
+   * The requests whose results m_start(), and what it starts, read with
+   * homematic without a callback: each [method, params], with the parameters as
+   * they are passed there. A request missing here is sent synchronously.
+   **/
+  m_getStartRequests: function()
+  {
+    var requests = [
+      ['User.getUserFirstName', {'userID': userId}],
+      ['User.getUserName', {'userID': userId}],
+      ['CCU.getStickyUnreachState', {}],
+      ['User.isNoExpert', {"id": userId}],
+      ['CCU.existsFile', {'file': "/etc/config/userAckSecurityHint"}],
+      ['CCU.getSerial', null],
+      ['WebUI.getColors', null]
+    ];
+
+    if (PLATFORM == 'Central') {
+      if ((typeof preventInterfaceCheck == "undefined") || (! preventInterfaceCheck)) {
+        requests.push(['Interface.listInterfaces', null]);
+      }
+      if (getProduct() >= 3) {
+        requests.push(['User.hasUserPWD', {'userID': userId}]);
+        requests.push(['CCU.existsFile', {'file': "/etc/config/userprofiles/userAckInstallWizardId_" + userId}]);
+        requests.push(['CCU.existsFile', {'file': "/etc/config/firewallConfigured"}]);
+        requests.push(['CCU.getSystemLanguage', null]);
+      }
+    }
+
+    return requests;
   },
 
   m_start: function(userLanguage)

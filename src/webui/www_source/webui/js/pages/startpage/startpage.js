@@ -48,7 +48,8 @@ StartPage = Singleton.create(Page, {
         break;
     }
 
-    this.serial = homematic("CCU.getSerial");
+    // the serial number does not change: ask for it once, not each time the page is entered
+    if ((typeof this.serial == "undefined") || (this.serial === null)) { this.serial = homematic("CCU.getSerial"); }
 
     this.downloadURL = this.downloadURLServer;
 
