@@ -1,0 +1,81 @@
+#!/usr/bin/env node
+// Keeps the number of synchronous XMLHttpRequests of the WebUI from growing.
+// tests/webui/sync-xhr/scan.js counts, per source file below src/webui, the
+// calls of homematic() without a callback and the requests of Prototype,
+// jQuery and XMLHttpRequest that are sent synchronously;
+// tests/webui/sync-xhr/baseline.json holds the accepted counts. A change that
+// removes synchronous requests updates the baseline with
+//   node tests/webui/sync-xhr/scan.js --update
+// Run with: node --test tests/webui/test-sync-xhr.js
+'use strict';
+
+const assert = require('node:assert/strict');
+const test = require('node:test');
+
+const { KINDS, readBaseline, scan, scanText } = require('./sync-xhr/scan.js');
+
+test('homematic() without a callback is counted as synchronous', () => {
+  assert.equal(scanText('var x = homematic("CCU.getSerial");').homematic, 1);
+  assert.equal(scanText('homematic("Interface.setMetadata", {"objectId": id, "value": f(a, b)});').homematic, 1);
+  assert.equal(scanText('x = homematic ( "A.b", { "c": "d, e)" } ) ;').homematic, 1);
+});
+
+test('homematic() with a callback is not counted', () => {
+  assert.equal(scanText('homematic("CCU.getSerial", {}, function(serial) { use(serial); });').homematic, 0);
+  assert.equal(scanText('homematic("A.b", {"c": [1, 2]}, callback);').homematic, 0);
+});
+
+test('the definition and other functions are not counted', () => {
+  assert.equal(scanText('homematic = function(method, params) { };').homematic, 0);
+  assert.equal(scanText('this.homematic("A.b"); isHomematic("A.b"); x.homematic ("A.b");').homematic, 0);
+});
+
+test('calls written by Tcl with escaped quotes are counted', () => {
+  assert.equal(scanText('puts "var v = homematic(\\"Interface.getMetadata\\", {\\"objectId\\": 1});"').homematic, 1);
+  assert.equal(scanText('puts "homematic(\\"A.b\\", {}, function(r) {});"').homematic, 0);
+});
+
+test('synchronous requests of Prototype, jQuery and XMLHttpRequest are counted', () => {
+  const counts = scanText([
+    'new Ajax.Request(url, { asynchronous: false });',
+    'new Ajax.Updater("id", url, {asynchronous:false, evalScripts: true});',
+    'new Ajax.Request(url, { asynchronous: true });',
+    'jQuery.ajax({ url: url, async: false });',
+    'jQuery.ajax({ url: url, async: true });',
+    'xhr.open("POST", url, false);',
+    'xhr.open(method, url, true);',
+    'window.open(url, "name");',
+  ].join('\n'));
+  assert.deepEqual(counts, { homematic: 0, prototype: 2, jquery: 1, xhr: 1 });
+});
+
+test('no source file sends more synchronous requests than the baseline', () => {
+  const baseline = readBaseline();
+  const current = scan();
+  const more = [];
+  for (const [name, counts] of Object.entries(current)) {
+    for (const kind of KINDS) {
+      const before = (baseline[name] || {})[kind] || 0;
+      const now = counts[kind] || 0;
+      if (now > before) { more.push(`${name}: ${kind} ${before} -> ${now}`); }
+    }
+  }
+  assert.deepEqual(more, [],
+    'new synchronous requests; use a callback (homematic(method, params, callback)) ' +
+    'or an asynchronous request instead');
+});
+
+test('the baseline holds no more synchronous requests than the sources', () => {
+  const baseline = readBaseline();
+  const current = scan();
+  const fewer = [];
+  for (const [name, counts] of Object.entries(baseline)) {
+    for (const kind of KINDS) {
+      const before = counts[kind] || 0;
+      const now = (current[name] || {})[kind] || 0;
+      if (now < before) { fewer.push(`${name}: ${kind} ${before} -> ${now}`); }
+    }
+  }
+  assert.deepEqual(fewer, [],
+    'synchronous requests were removed; run "node tests/webui/sync-xhr/scan.js --update"');
+});

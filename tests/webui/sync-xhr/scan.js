@@ -1,0 +1,126 @@
+#!/usr/bin/env node
+// Counts the places in the WebUI sources (src/webui) that send a synchronous
+// XMLHttpRequest. A synchronous request blocks the page until the CCU has
+// answered, and browsers report it as deprecated.
+//
+// Counted per file:
+//   homematic  homematic(method, params) without a callback (jsonrpc_sync())
+//   prototype  "asynchronous: false" (Ajax.Request/Ajax.Updater of Prototype)
+//   jquery     "async: false" (jQuery.ajax())
+//   xhr        xhr.open(method, url, false)
+//
+// Usage:
+//   node tests/webui/sync-xhr/scan.js            print the totals
+//   node tests/webui/sync-xhr/scan.js --files    print the counts per file
+//   node tests/webui/sync-xhr/scan.js --update   write baseline.json
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+const REPO = path.join(__dirname, '..', '..', '..');
+const WEBUI = path.join(REPO, 'src', 'webui');
+const BASELINE = path.join(__dirname, 'baseline.json');
+
+const ROOTS = ['www_source', 'www', 'rega', 'CfgTool'];
+const EXTENSIONS = ['.js', '.htm', '.html', '.tcl', '.cgi', '.fn', '.inc', '.jst'];
+// Third party libraries, and the copy of the helpers for /tools.
+const SKIP = [/\/extern\//, /\.min\.js$/, /^www\/tools\/js\/common\//];
+const KINDS = ['homematic', 'prototype', 'jquery', 'xhr'];
+
+// Returns the number of arguments of the call whose opening parenthesis is
+// right before text[start].
+function countArguments(text, start) {
+  let depth = 1;
+  let args = 0;
+  let quote = null;      // the quote character of the string the scan is in
+  let escaped = false;   // that string is delimited by \" (JavaScript written by Tcl)
+  let empty = true;
+  for (let i = start; i < text.length && depth > 0; i++) {
+    const c = text[i];
+    const next = text[i + 1];
+    if (quote !== null) {
+      if (c === '\\') {
+        if (escaped && next === quote) { quote = null; }
+        i++;
+      } else if (!escaped && c === quote) { quote = null; }
+      continue;
+    }
+    if (c === '\\' && (next === '"' || next === "'")) { quote = next; escaped = true; empty = false; i++; continue; }
+    if (c === '"' || c === "'") { quote = c; escaped = false; empty = false; continue; }
+    if ('([{'.includes(c)) { depth++; empty = false; continue; }
+    if (')]}'.includes(c)) { depth--; continue; }
+    if (c === ',' && depth === 1) { args++; continue; }
+    if (!/\s/.test(c)) { empty = false; }
+  }
+  return empty ? 0 : args + 1;
+}
+
+// Counts the synchronous requests in the text of one source file.
+function scanText(text) {
+  const counts = { homematic: 0, prototype: 0, jquery: 0, xhr: 0 };
+  const call = /(?<![\w.$])homematic\s*\(/g;
+  let match;
+  while ((match = call.exec(text)) !== null) {
+    // "homematic = function(method, params, callback)" is its definition.
+    if (/=\s*function\s*$/.test(text.slice(Math.max(0, match.index - 20), match.index))) { continue; }
+    if (countArguments(text, call.lastIndex) < 3) { counts.homematic++; }
+  }
+  counts.prototype = (text.match(/\basynchronous\s*:\s*false\b/g) || []).length;
+  counts.jquery = (text.match(/\basync\s*:\s*false\b/g) || []).length;
+  counts.xhr = (text.match(/\.open\s*\([^()]*,\s*false\s*\)/g) || []).length;
+  return counts;
+}
+
+function listFiles(dir, files) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) { listFiles(file, files); }
+    else if (EXTENSIONS.includes(path.extname(entry.name))) { files.push(file); }
+  }
+  return files;
+}
+
+// Returns { "<file below src/webui>": { kind: count, ... } } for all files
+// with at least one synchronous request.
+function scan() {
+  const result = {};
+  for (const root of ROOTS) {
+    for (const file of listFiles(path.join(WEBUI, root), [])) {
+      const name = path.relative(WEBUI, file).split(path.sep).join('/');
+      if (SKIP.some((pattern) => pattern.test(name))) { continue; }
+      const counts = scanText(fs.readFileSync(file, 'latin1'));
+      const found = {};
+      for (const kind of KINDS) { if (counts[kind] > 0) { found[kind] = counts[kind]; } }
+      if (Object.keys(found).length > 0) { result[name] = found; }
+    }
+  }
+  return Object.fromEntries(Object.keys(result).sort().map((name) => [name, result[name]]));
+}
+
+function totals(result) {
+  const sum = { homematic: 0, prototype: 0, jquery: 0, xhr: 0, files: Object.keys(result).length };
+  for (const counts of Object.values(result)) {
+    for (const kind of KINDS) { sum[kind] += counts[kind] || 0; }
+  }
+  return sum;
+}
+
+function readBaseline() {
+  return JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
+}
+
+module.exports = { BASELINE, KINDS, countArguments, readBaseline, scan, scanText, totals };
+
+if (require.main === module) {
+  const result = scan();
+  if (process.argv.includes('--update')) {
+    fs.writeFileSync(BASELINE, JSON.stringify(result, null, 1) + '\n');
+  }
+  if (process.argv.includes('--files')) {
+    for (const [name, counts] of Object.entries(result)) {
+      console.log(name + ': ' + KINDS.filter((k) => counts[k]).map((k) => k + ' ' + counts[k]).join(', '));
+    }
+  }
+  console.log(JSON.stringify(totals(result)));
+}

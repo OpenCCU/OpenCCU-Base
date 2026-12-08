@@ -268,6 +268,7 @@ jobs:
           tests/webui/test-rega-encode.js
           tests/webui/test-led-brightness.js
           tests/webui/test-extern-libs.js
+          tests/webui/test-sync-xhr.js
 
       - name: Check ReGa scripts in bin/
         run: python3 tests/test-hm-scripts.py -v
