@@ -116,19 +116,6 @@ proc put_page {} {
   puts "</script>"
 }
 
-proc _incr {p_arr address peer} {
-  upvar sender_broken sb
-  upvar receiver_broken rb
-
-  # If address == peer then we have an internal link which we don´t count
-  if { ($address != $peer) && ($sb == 0) && ($rb == 0)} {
-    upvar $p_arr arr
-    if { [catch {incr arr($address)}] } then {
-    set arr($address) 1
-    }
-  }
-}
-
 # Checks if the link contains a wired component
 proc isWired {senderDescription receiverDescription} {
     
@@ -203,8 +190,6 @@ proc put_tablebody {} {
   ise_getChannelNames ise_CHANNELNAMES
 
     set tablestruct ""
-    array set SENDER_LINKCOUNTER ""
-  array set RECEIVER_LINKCOUNTER ""
 
   set rowcount 0
 
@@ -242,6 +227,11 @@ proc put_tablebody {} {
     foreach _link $linklist {
 
       cgi_debug -on
+      # (not only after a link that is shown, so that no value of the
+      # previous link is left)
+      array_clear link
+      array_clear sender_descr
+      array_clear receiver_descr
       array set link $_link
 
       if {([info exists link(SENDER)] != 1) && ([info exists link(RECEIVER)] != 1)} {
@@ -279,9 +269,6 @@ proc put_tablebody {} {
           set receiver_unknown 1
         }
       }
-
-      _incr SENDER_LINKCOUNTER   $link(SENDER) $link(RECEIVER)
-      _incr RECEIVER_LINKCOUNTER $link(RECEIVER) $link(SENDER)
 
       #=====================
       #Verknüpfung mit interner Gerätetaste?
@@ -322,6 +309,28 @@ proc put_tablebody {} {
             set hideBtnDelete 1
           }
         }
+        catch {
+          set devType $sender_descr(PARENT_TYPE)
+          if { 
+           ([string equal -nocase "HB-LC-Sw1PBU-FM"       $devType] == 1) ||
+           ([string equal -nocase "HB-LC-Sw2PBU-FM"       $devType] == 1) ||
+           ([string equal -nocase "HB-LC-Bl1PBU-FM"       $devType] == 1) ||
+           ([string equal -nocase "HB-LC-Sw1-FM"          $devType] == 1) ||
+           ([string equal -nocase "HB-LC-Sw2-FM"          $devType] == 1) ||
+           ([string match -nocase "HB-UNI-SenAct-4-4-SC*" $devType] == 1) ||
+           ([string match -nocase "HB-UNI-SenAct-8-8-SC*" $devType] == 1)
+          } {
+            #interne Tasten (InternalKeys) ausblenden, wenn Sender und Empfaenger die selbe Kanalnummer besitzen
+            set sndCh [lindex [split $link(SENDER)   ":"] 1]
+            set rcvCh [lindex [split $link(RECEIVER) ":"] 1]
+            if { ($sndCh == $rcvCh) } {
+              set internalLink  1
+            } else {
+              set internalLink  0
+            }
+            set hideBtnDelete 0
+          }
+        }
       }
 
       catch {set isHMW [isWired $link(SENDER_DESCRIPTION) $link(RECEIVER_DESCRIPTION)]}
@@ -341,6 +350,8 @@ proc put_tablebody {} {
         catch { set receiver_index $receiver_descr(INDEX) }
         catch { set receiver_type $receiver_descr(TYPE) }
         set SENTRY(SENDER_PARENT_TYPE) $sender_parent_type
+        set SENTRY(SENDER_UNKNOWN) $sender_unknown
+        set SENTRY(RECEIVER_UNKNOWN) $receiver_unknown
         set SENTRY(SENDER_TYPE) $sender_type
         set SENTRY(RECEIVER_PARENT_TYPE) $receiver_parent_type
 
@@ -512,16 +523,23 @@ proc put_tablebody {} {
       set prev_sender ""
       set this_sender ""
 
+      # The cells of a sender span the rows of its links shown in the table
+      # (sorted by name and address, so they follow each other), not hidden
+      # internal links (OpenCCU/OpenCCU#698).
+      array set rowSpans ""
+      foreach tr $tablestruct {
+        array set SENTRY $tr
+        if { [catch {incr rowSpans($SENTRY(SENDERADDR))}] } then {
+          set rowSpans($SENTRY(SENDERADDR)) 1
+        }
+        array_clear SENTRY
+      }
+
       foreach tr $tablestruct {
         array set SENTRY $tr
         set internalKeyCSS ""
-        set this_sender $SENTRY(SENDERNAME)
-
-        if {[info exists SENDER_LINKCOUNTER($SENTRY(SENDERADDR))]} {
-          set rowSpan $SENDER_LINKCOUNTER($SENTRY(SENDERADDR))
-        } else {
-          set rowSpan 1
-        }
+        set this_sender $SENTRY(SENDERADDR)
+        set rowSpan $rowSpans($SENTRY(SENDERADDR))
 
         puts "<tr>"
 
@@ -533,7 +551,7 @@ proc put_tablebody {} {
 
            # Under certain circumstances hide the button for adding more link partners (e. g. PS/PSM/PDT aren't allowed)
            if {([lindex [split $SENTRY(SENDERADDR) ":"] 0] != [lindex [split $SENTRY(RECEIVERADDR) ":"] 0]) || ([areMoreLinksAllowed $SENTRY(SENDER_PARENT_TYPE) $SENTRY(SENDER_TYPE)] == 1)} {
-            if { $sender_unknown==0 } then {
+            if { $SENTRY(SENDER_UNKNOWN) == 0 } then {
               puts "<hr width=\"75%\" />"
               puts "<div class=\"CLASS21000\" onclick=\"Select2ndLinkPartner('$SENTRY(IFACE)', '$SENTRY(SENDERADDR)', $SENTRY(SENDERDIRECTION));\">\${btnAddReceiver}</div>"
             }
@@ -575,18 +593,24 @@ proc put_tablebody {} {
       set prev_receiver ""
       set this_receiver ""
 
+      # The cells of a receiver span the rows of its links shown in the table
+      # (see above).
+      array set rowSpans ""
+      foreach tr $tablestruct {
+        array set SENTRY $tr
+        if { [catch {incr rowSpans($SENTRY(RECEIVERADDR))}] } then {
+          set rowSpans($SENTRY(RECEIVERADDR)) 1
+        }
+        array_clear SENTRY
+      }
+
       foreach tr $tablestruct {
       
         array set SENTRY $tr
         set internalKeyCSS ""
 
-        set this_receiver $SENTRY(RECEIVERNAME)
-        
-        if {[info exists RECEIVER_LINKCOUNTER($SENTRY(RECEIVERADDR))]} {
-          set rowSpan $RECEIVER_LINKCOUNTER($SENTRY(RECEIVERADDR))
-        } else {
-          set rowSpan 1
-        }
+        set this_receiver $SENTRY(RECEIVERADDR)
+        set rowSpan $rowSpans($SENTRY(RECEIVERADDR))
 
        if {[string first "NO_DESCRIPTION" $SENTRY(LINKDESC)] == 0} {
           set senderParentAdr [lindex [split $SENTRY(SENDERADDR) ":"] 0]
@@ -616,7 +640,7 @@ proc put_tablebody {} {
           puts "<td class=\"LinkListTbl_img\" rowspan=\"$rowSpan\"><div class=\"CLASS22106\">$SENTRY(RECEIVERNAME_DISPLAY)</div>$SENTRY(RECEIVER_IMAGE)</td>"
           puts "<td rowspan=\"$rowSpan\" class=\"CLASS22106\">$SENTRY(RECEIVERADDR_DISPLAY)"
           
-          if { $receiver_unknown == 0 } then {
+          if { $SENTRY(RECEIVER_UNKNOWN) == 0 } then {
             puts "<hr width=\"75%\" />"
             puts "<div class=\"CLASS21000\" onclick=\"Select2ndLinkPartner('$SENTRY(IFACE)', '$SENTRY(RECEIVERADDR)', $SENTRY(RECEIVERDIRECTION));\">\${btnAddSender}</div>"
           }
@@ -640,17 +664,26 @@ proc my_sort {a b} {
   array set aa $a
   array set bb $b
 
+  # (sorted by sender or receiver, the links of a channel have to follow
+  # each other also if another channel has the same name)
+  set key2 ""
   if {$sortby == "SENDER"} then {
     set key SENDERNAME
+    set key2 SENDERADDR
   } elseif {$sortby == "LINK"} then {
     set key LINKNAME
   } elseif {$sortby == "RECEIVER"} then {
     set key RECEIVERNAME
+    set key2 RECEIVERADDR
   } else {
     set key LINKNAME
   }
   
-  return [string compare $aa($key) $bb($key)]
+  set result [string compare $aa($key) $bb($key)]
+  if {($result == 0) && ($key2 != "")} then {
+    set result [string compare $aa($key2) $bb($key2)]
+  }
+  return $result
 }
 
 proc put_tableheader {} {

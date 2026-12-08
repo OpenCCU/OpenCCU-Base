@@ -11,6 +11,218 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0283 (2026-12-07)
+
+* groups of programs and system variables: the new collection
+  `ID_GROUPINGS` (`etGroupings`) holds the groups, each an enumeration of
+  the type `etGrouping` like the rooms and functions, e.g. to show the
+  programs and system variables of a group together in the WebUI. A group
+  is created with `dom.CreateObject(OT_ENUM, name)`, `EnumType(etGrouping)`
+  and `dom.GetObject(ID_GROUPINGS).Add()`, its members are managed with
+  `Add()`, `Remove()` and `EnumUsedIDs()`. A group only takes programs and
+  system variables (`Add()` of another object returns false), an object can
+  be in several groups and empty groups are kept. A deleted program or
+  system variable is removed from all groups, the members of a deleted group
+  are kept, and the copy of a program (`ProgramCopyTo()`) is in the groups
+  of the program. The groups are saved with the other objects; the
+  collection is created for a DOM saved by an earlier version. The rooms,
+  functions and the existing script methods are not changed.
+  ([#80](https://github.com/OpenCCU/ReGaHss/pull/80), cf.
+  [OpenCCU/OpenCCU#4836](https://github.com/OpenCCU/OpenCCU/issues/4836))
+
+## R1.00.0388.0282 (2026-12-06)
+
+* the HTTP server (port 8183) and the XML-RPC server (port 31999) of
+  ReGaHss can be bound to one IPv4 address with the new setting
+  `BindAddress` in `rega.conf`, e.g. `BindAddress=127.0.0.1` to make them
+  reachable only from the CCU itself (the WebUI, the remote script and
+  XML-RPC access via lighttpd on ports 8181/1999 and the interface
+  processes connect via 127.0.0.1). Without the setting (or with
+  `0.0.0.0`) they listen at all addresses as before. An invalid address is
+  reported as error and 127.0.0.1 is used instead of all addresses. With
+  another address than 127.0.0.1 the interface processes get this address
+  for their events. The log shows the address and port of both servers.
+  ([#79](https://github.com/OpenCCU/ReGaHss/pull/79), cf.
+  [OpenCCU/OpenCCU#598](https://github.com/OpenCCU/OpenCCU/issues/598))
+* fix a program not being triggered by a value change right after it was
+  created or changed (e.g. a system variable set right after saving the
+  program) while other value changes were processed, e.g. those of a new
+  device: the thread processing the value changes updated its list of the
+  programs triggered by an object only before a number of value changes,
+  not between them.
+  ([#78](https://github.com/OpenCCU/ReGaHss/pull/78))
+* fix value changes being lost under load, e.g. the change of a system
+  variable not triggering its program: checking an event without waiting
+  (e.g. the stop event of a thread for each value change) waited for the
+  timer slack of the thread (about 50 µs) when the time was not over after
+  locking the mutex, so that the thread processing the value changes took
+  about 80 µs per value change only for this check. Many value changes in a
+  short time (e.g. a script setting a variable in a loop) overflowed its
+  buffer of 500 value changes and the oldest were lost ("Too high events
+  load. Losing elements in ValueEventRingBuffer!"). Checking an event
+  without waiting does not wait anymore.
+  ([#78](https://github.com/OpenCCU/ReGaHss/pull/78))
+
+## R1.00.0388.0281 (2026-12-04)
+
+* fix a crash (use after free) of `system.Exec()` waiting for its command:
+  the timer of its time limit calls its handler in a thread of its own,
+  first after 3 seconds and then every second, which could still use the
+  data of the command after `system.Exec()` had deleted it when the command
+  ended at the same time (e.g. `sleep 3`). Several scripts executing
+  `system.Exec()` at the same time (`ScriptVariableScope=local` with
+  `ProgramWorkerThreads` > 1) made it more likely. The handler now only
+  uses the data of the commands still running.
+  ([#76](https://github.com/OpenCCU/ReGaHss/pull/76))
+* fix `dom.ClientRemoveObjectIDs()` ending the script with an error: the
+  method was known, but not executed. It now removes the object IDs (also
+  `"sysvars"`) from a client of the long polling of value changes and
+  returns the number of object IDs removed. `dom.ClientAddObjectIDs()` now
+  returns the number of object IDs added, without the ones added already
+  (also `"sysvars"`, or an object ID given twice), it returned the number of
+  object IDs given. For an invalid client ID (e.g. after
+  `dom.ClientUnregisterPolling()`), `dom.ClientRegisteredIDArray()` returns
+  an empty ID array, `dom.ClientMaxResponseTime()`,
+  `dom.ClientMinResponseTime()` and `dom.ClientResponseDelayTime()` return
+  0 (get) or false (set); they returned the object `dom`. The client ID 0 is
+  no valid client any more for these methods.
+  (cf. [OpenCCU/OpenCCU#4856](https://github.com/OpenCCU/OpenCCU/issues/4856))
+
+## R1.00.0388.0280 (2026-12-04)
+
+* the time ranges of the time modules from sunrise or sunset can be limited
+  by times of the day: their begin and their end are not before
+  (`tm.CalStartEarliest(seconds)`, `tm.CalEndEarliest(seconds)`) or not
+  after (`tm.CalStartLatest(seconds)`, `tm.CalEndLatest(seconds)`) a time of
+  the day (0 to 86399 seconds, -1: none), e.g. "from 15 minutes before
+  sunrise, but not before 06:30, until sunset, but not after 22:00". The same
+  earliest and latest limit gives a fixed begin or end, e.g. "from sunset
+  until 23:00". `tm.CalEndAtSunrise(true)` lets a time range from sunrise end
+  at sunrise of the same day instead of sunset, e.g. "from 06:00 until 15
+  minutes after sunrise". The limits are times of the day of the sunrise or
+  sunset the time range starts from; the limits of the end of a time range
+  from sunset before 12:00 are on the next morning, the limits of its begin
+  before 12:00 are not used. A latest limit wins over an earliest one after
+  it, with a duration the limits of the end are not used. If the begin is
+  after the end due to the limits, there is no time range on that day, only
+  a point of time at the end. The limits are saved with the time module
+  (`calstartmin`, `calstartmax`, `calendmin`, `calendmax`, `calendsunrise`,
+  ignored by an earlier version).
+  (cf. [OpenCCU/OpenCCU#4828](https://github.com/OpenCCU/OpenCCU/issues/4828))
+* `DPEnumUsagePrograms()` of a system variable or data point and
+  `ChnEnumDPUsagePrograms()` of a channel also list the programs marked as
+  system internal. The WebUI shows the programs using a system variable, a
+  device or a channel with them ("Programme" in the system variables and
+  the device list, rooms and functions), so programs marked as system
+  internal were missing there. The usage counts (`DPUsageCount()`,
+  `ChnDPUsageCount()`) and the usage reported to the interface processes
+  still leave them out.
+  (cf. [OpenCCU/OpenCCU#657](https://github.com/OpenCCU/OpenCCU/issues/657))
+
+## R1.00.0388.0279 (2026-12-03)
+
+* execute the scripts of different programs at the same time with
+  `ScriptVariableScope=local` and worker threads of the programs
+  (`ProgramWorkerThreads` > 1): each script is then executed by a script
+  engine of its own, so that a script which takes long (e.g. one waiting
+  for `system.Exec()`) no longer delays the scripts of other programs,
+  alarms and mappings. The variables of a script are local to its
+  execution in this mode anyway; the session variables
+  (`system.SetSessionVar()`) are still shared by the scripts. A script
+  reading a system variable, changing the value and writing it back can
+  now be interrupted by a script of another program doing the same with
+  that system variable. With the default `ScriptVariableScope=global` the
+  scripts share their variables and are still executed one at a time, as
+  are the activities of one program.
+* terminate the commands scripts are waiting for with `system.Exec()` when
+  ReGaHss is stopped, and do not start new ones then. Before, the thread
+  executing such a script was cancelled after 5 seconds while it was still
+  waiting for the command, which continued to run. The scripts now end
+  and their threads with them, so that ReGaHss also stops faster.
+
+## R1.00.0388.0278 (2026-12-03)
+
+* add the setting `ProgramWorkerThreads` of `rega.conf`: the number of
+  threads executing the activities of the programs (1 to 16). With the
+  default 1 all activities of all programs are executed one after another
+  by one thread as before, so that an activity which takes long (e.g. a
+  script waiting for `system.Exec()` or for a device, or a device whose
+  interface process answers late) delays the activities of all other
+  programs, also their delayed ones. With more threads the activities of
+  a program are still executed one after another in their order, but an
+  activity taking long only delays the following activities of its own
+  program: the other programs go on setting their devices and system
+  variables meanwhile. The scripts of the programs are still executed one
+  at a time, as they share one script engine (and their variables with
+  `ScriptVariableScope=global`), so a script taking long still delays the
+  scripts of the other programs. Activities of different programs setting
+  the same device or system variable are executed one after another as
+  well, but no longer necessarily in the order they became due if one of
+  the programs is delayed.
+* log a warning when an activity of a program takes 3 seconds or longer
+  (`... took 5012 ms and delayed ...`), naming the program, to find the
+  programs which delay the others.
+* fix requests to an interface process (e.g. setting a device) waiting
+  forever if the process accepted the connection but did not answer (any
+  more), which blocked the calling thread, e.g. the one executing the
+  activities of all programs. They now give up when no (further) data of
+  the answer arrived for 120 seconds; the new setting
+  `XmlRpcClientTimeout` of `rega.conf` changes this time (in seconds, 0:
+  wait without limit as before).
+* improve the long polling of value changes by clients, e.g. integrations
+  of other systems getting the changes of system variables as soon as they
+  happen instead of polling all of them: a client registers with
+  `dom.ClientRegisterPolling()`, subscribes objects with
+  `dom.ClientAddObjectIDs()` and waits for their changes with
+  `dom.ClientPollData()`, which buffers the changes between two polls.
+  - up to 16 instead of 3 clients
+  - the ID of a client is random instead of 1 to 3, so that another script
+    cannot guess it, e.g. to poll or unregister the client
+  - the values are escaped for XML (a string with `<` or `&` made the
+    answer invalid), and each change has its local time (`<ts>`)
+  - an unknown client, e.g. unregistered after not polling for twice the
+    maximum response time or after a restart of ReGaHss, gets the answer
+    `<error>unknown client</error>` (before, an empty answer or one
+    without changes), so that it can register again; a poll waiting while
+    its client is unregistered gets this answer at once
+  - changes lost because the buffer of a client was full are reported by
+    `<lost>n</lost>` with the next poll, so that the client can read all
+    values again
+  - `"sysvars"` subscribes all system variables, also the ones created
+    later, and the IDs can be separated by tabs (e.g. the result of
+    `EnumIDs()`) or spaces besides commas
+  - `ClientPollData()` in the script of a program, alarm or mapping answers
+    at once with `<error>not allowed in programs</error>` instead of
+    blocking the execution of the programs for up to the maximum response
+    time of the client
+  - the values buffered for a removed client are not delivered to the next
+    client of its slot any more, and the registrations and subscriptions
+    are protected against concurrent changes by the event thread
+  (cf. [OpenCCU/OpenCCU#258](https://github.com/OpenCCU/OpenCCU/issues/258))
+
+## R1.00.0388.0277 (2026-11-30)
+
+* add the condition "any value" of programs (`ConditionType(16)`), met by
+  each value of its data point or system variable, e.g. to execute a
+  program on each position of a window handle or on each new temperature
+  without a condition for each value. The trigger of the condition decides
+  when it triggers the program: "on change" (4) when the value of the event
+  differs from the value before it, "on update" (13) on each event and
+  "check only" (15) never. Before, `ConditionType(16)` compared the current
+  value of the data point with its previous value, also when the program
+  was triggered by another data point, and could read a newer value than
+  the one of the event. Programs now get the value before the event with
+  it, like the value of the event.
+  (cf. [OpenCCU/OpenCCU#1157](https://github.com/OpenCCU/OpenCCU/issues/1157))
+* fix the option "logged" (`DPArchive()`) of internal system variables
+  ("Settings > System variables" with "Show internal system variables"),
+  which could not be switched on: it was silently ignored and the
+  checkbox was cleared again on the next visit of the page. Internal
+  system variables can now be logged in the system protocol like the
+  other ones. Switching on the logging of a channel still leaves out its
+  internal data points, e.g. the helper system variables of a device.
+  (cf. [OpenCCU/OpenCCU-Base#410](https://github.com/OpenCCU/OpenCCU-Base/issues/410))
+
 ## R1.00.0388.0276 (2026-11-29)
 
 * fix a program with a condition on a key press (or another data point of

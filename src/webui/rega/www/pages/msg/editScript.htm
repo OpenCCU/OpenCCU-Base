@@ -9,7 +9,7 @@
     <tr class="popupTableRow">
 
     <td colspan="2">
-      <textarea name="scrinp" id="scrinp"><% object oTmp = dom.GetObject( system.GetVar("sdid") ); if( oTmp ) { if( oTmp.DestinationValueType() == ivtString ) { Write( oTmp.DestinationValue().ToString() ); } } %></textarea>
+      <textarea name="scrinp" id="scrinp"><% object oTmp = dom.GetObject( system.GetVar("sdid") ); if( oTmp ) { if( oTmp.DestinationValueType() == ivtString ) { Write( oTmp.DestinationValue().ToString().HtmlEncode() ); } } %></textarea>
     </td>
     </tr>
    
@@ -119,6 +119,11 @@
   });                                          
   editor_output.setSize("100%", parseInt((frameHeight - 120) - codeHeight));
 
+  // hints of the test values of the placeholders (an attribute is not translated by translatePage())
+  $('Text1').placeholder = translateKey("dialogScriptEditHintVal");
+  $('Text2').placeholder = translateKey("dialogScriptEditHintThis");
+  $('Text3').placeholder = translateKey("dialogScriptEditHintSrc");
+
   RunScript = function()
   {
     var code = editor_code.getValue();
@@ -129,9 +134,9 @@
     var pb = "";
     pb += 'string action = "SyntaxCheck";';
     pb += 'string code = ^'+code.replace(/\^/g, '^#\'^\'#^')+'^;';
-    pb += 'string val = "'+val+'";';
-    pb += 'string ths = "'+ths+'";';
-    pb += 'string src = "'+src+'";';
+    pb += 'string val = "'+ReGa.escapeString(val)+'";';
+    pb += 'string ths = "'+ReGa.escapeString(ths)+'";';
+    pb += 'string src = "'+ReGa.escapeString(src)+'";';
     var opt = 
     {
       postBody: pb,
@@ -145,7 +150,8 @@
         }
         else if( iseStripAll(t.responseText).length == 0 )
         {
-          homematic("ReGa.runScript", {"script": code}, function(response, error)
+          // (with the values of $val$, $this$ and $src$, replaced like the program does)
+          homematic("ReGa.runScript", {"script": code, "val": val, "this": ths, "src": src}, function(response, error)
           {
             if (error === null)
             {
@@ -179,9 +185,9 @@
     var pb = "";
     pb += 'string action = "SyntaxCheck";';
     pb += 'string code = ^'+code.replace(/\^/g, '^#\'^\'#^')+'^;';
-    pb += 'string val = "'+val+'";';
-    pb += 'string ths = "'+ths+'";';
-    pb += 'string src = "'+src+'";';
+    pb += 'string val = "'+ReGa.escapeString(val)+'";';
+    pb += 'string ths = "'+ReGa.escapeString(ths)+'";';
+    pb += 'string src = "'+ReGa.escapeString(src)+'";';
     var opt = 
     {
       postBody: pb,

@@ -27,7 +27,13 @@ ReGa = {
    **/
   encode: function(data) 
   {
-    return "<prototypejs><![CDATA[" + escape(data) + "]]></prototypejs>";
+    // ReGa stores ISO-8859-1. escape() writes characters beyond it as
+    // %uXXXX, which ReGa does not decode, so e.g. "\u20ac" was stored as
+    // "%u20AC" (OpenCCU/OpenCCU#233). They are replaced by "?" (one per
+    // character, also for a surrogate pair), as tclrega does for the JSON
+    // API.
+    var latin1 = String(data).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u0100-\uFFFF]/g, "?");
+    return "<prototypejs><![CDATA[" + escape(latin1) + "]]></prototypejs>";
   },
 
   /**

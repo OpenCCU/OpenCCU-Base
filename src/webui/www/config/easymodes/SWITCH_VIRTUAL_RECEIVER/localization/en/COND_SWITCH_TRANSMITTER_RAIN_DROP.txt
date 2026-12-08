@@ -8,4 +8,4 @@
 "switchPoint" : "Switching at",
 
 "subset_1": "Rain",
-"subset_1": "Draught",
+"subset_2": "Drought",

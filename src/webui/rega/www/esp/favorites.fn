@@ -188,6 +188,40 @@ function ::MovePosition()
   }
 }
 
+! [flid], [id], [target], [after]
+! Moves the entry id of the favorite list flid directly before (after 0) or
+! after (after 1) its entry target and writes OK, otherwise ERR. Only the list
+! edited in newFav.htm (sessionFAVID) and the user's own list of favorites (an
+! administrator: the lists of all users) are sorted.
+function ::MovePositionTo()
+{
+  boolean bMoveDone = false;
+  if( (system.IsVar("flid") && system.IsVar("id")) && (system.IsVar("target") && system.IsVar("after")) )
+  {
+    object oMoveEnum = dom.GetObject( system.GetVar("flid") );
+    object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
+    boolean bAllowed = false;
+    if( oMoveEnum && oUser )
+    {
+      if( oMoveEnum.IsTypeOf(OT_FAVORITE) )
+      {
+        string sListName = oMoveEnum.Name();
+        if( oMoveEnum.ID() == system.GetSessionVar("sessionFAVID").ToInteger() ) { bAllowed = true; }
+        if( sListName == ("_USER" # oUser.ID()) ) { bAllowed = true; }
+        if( (oUser.UserLevel() == iulAdmin) && (sListName.Substr(0,5) == "_USER") ) { bAllowed = true; }
+      }
+    }
+    if( bAllowed )
+    {
+      integer iMoveId = system.GetVar("id").ToInteger();
+      integer iMoveTargetId = system.GetVar("target").ToInteger();
+      integer iMoveAfter = system.GetVar("after").ToInteger();
+      Call("/esp/system.fn::MoveEnumMemberTo()");
+    }
+  }
+  if( bMoveDone ) { Write("OK"); } else { Write("ERR"); }
+}
+
 function ::SaveFavoriteList()
 {
   if( system.IsVar("flid") && system.IsVar("bIsPC") && system.IsVar("bIsPDA") && system.IsVar("bIsCENTRAL") && system.IsVar("sargs") )
@@ -319,6 +353,8 @@ function ::RemoveFromList()
       if( oTmp )
       {
         Write( oFavList.Remove( oTmp.ID() ) );
+        ! the entry is no longer shown as status only
+        oFavList.FavControlIDs().Remove( oTmp.ID() );
         if( oTmp.Type() == OT_OBJECT )
         {
           dom.DeleteObject( oTmp.ID() );

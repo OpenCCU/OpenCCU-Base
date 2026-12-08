@@ -31,6 +31,17 @@
   line-height: 14px;
 }
 
+/* Indentation guides of ReGa scripts: entry.js sets the layers per line.
+   They only cover the first row of a wrapped line, as the following rows
+   start at the left edge. */
+.cm-rega-indent-guide {
+  --rega-indent-guide: #b5c7d6;
+  background-image: var(--rega-indent-layers);
+  background-origin: content-box;
+  background-size: 100% 1lh;
+  background-repeat: no-repeat;
+}
+
 .cm6-fullscreen {
   position: fixed !important;
   top: 0;

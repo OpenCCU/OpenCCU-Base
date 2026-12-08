@@ -20,6 +20,8 @@ set NOFSTRIMFILENAME "/etc/config/NoFSTRIM"
 set NOADDONUPDATECHECKFILENAME "/etc/config/NoAddonUpdateCheck"
 set DISABLELEDFILENAME "/etc/config/disableLED"
 set DISABLEONBOARDLEDFILENAME "/etc/config/disableOnboardLED"
+set LEDBRIGHTNESSFILENAME "/etc/config/hss_led_brightness"
+set HSSLEDCTL "/bin/hss_ledctl"
 set CUSTOMSTORAGEPATHFILENAME "/etc/config/CustomStoragePath"
 set HBRFETHIPADDRESSFILENAME "/etc/config/hb_rf_eth"
 
@@ -132,6 +134,46 @@ proc writefile { filename content } {
   return ""
 }
 
+# a brightness of the radio LED in percent as hss_led accepts it: a whole
+# number 1-100 (leading zeros allowed), "" for an invalid value
+proc parse_led_brightness { value } {
+  set value [string trimleft [string trim $value] 0]
+  if {![regexp {^[0-9]{1,3}$} $value]} { return "" }
+  scan $value %d percent
+  if {$percent < 1 || $percent > 100} { return "" }
+  return $percent
+}
+
+# the brightness setting of the radio LED (hss_ledctl --led rpi-rf-mod
+# brightness): a missing or invalid file means full brightness, as in hss_led
+proc read_led_brightness { filename } {
+  set percent [parse_led_brightness [readfile $filename]]
+  if {$percent == ""} { return 100 }
+  return $percent
+}
+
+# whether the radio LED has brightness levels, from the status of hss_led:
+# 1 or 0, "" if the status is not available (e.g. the service is not running)
+proc get_led_dimmable {} {
+  global HSSLEDCTL
+  if {[catch {exec $HSSLEDCTL --led rpi-rf-mod status 2>/dev/null} status]} { return "" }
+  if {[regexp {(^|[ \t])dimmable=([01])([ \t\n]|$)} $status dummy dummy2 dimmable]} { return $dimmable }
+  return ""
+}
+
+# store the brightness setting of the radio LED, if it changed: full
+# brightness removes the file, other values are written by hss_ledctl
+# (atomically), hss_led picks a change up within 250 ms
+proc set_led_brightness { filename percent } {
+  global HSSLEDCTL
+  if {$percent == 100} { return [deletefile $filename] }
+  if {[file exists $filename] && [read_led_brightness $filename] == $percent} { return "" }
+  if {[catch {exec $HSSLEDCTL --led rpi-rf-mod brightness $percent} e]} {
+    return "error hss_ledctl brightness $percent: $e\n"
+  }
+  return ""
+}
+
 proc put_message {title msg args} {
   division {class="popupTitle"} {
     puts $title
@@ -167,7 +209,7 @@ proc put_message {title msg args} {
 }
 
 proc action_put_page {} {
-  global env sid INETCHECKFILENAME RPI4USB3CHECKFILENAME MEDIOLAFILENAME CLOUDMATICFILENAME NOCRONBACKUPFILENAME NOUPDATEDCVARSFILENAME NOBADBLOCKSCHECKFILENAME NOPORTFORWARDINGCHECKFILENAME ALLOWEXTERNALACCESSFILENAME NOFSTRIMFILENAME NOADDONUPDATECHECKFILENAME CRONBACKUPMAXBACKUPSFILENAME CRONBACKUPPATHFILENAME CUSTOMSTORAGEPATHFILENAME HBRFETHIPADDRESSFILENAME TWEAKFILENAME DISABLELEDFILENAME DISABLEONBOARDLEDFILENAME
+  global env sid INETCHECKFILENAME RPI4USB3CHECKFILENAME MEDIOLAFILENAME CLOUDMATICFILENAME NOCRONBACKUPFILENAME NOUPDATEDCVARSFILENAME NOBADBLOCKSCHECKFILENAME NOPORTFORWARDINGCHECKFILENAME ALLOWEXTERNALACCESSFILENAME NOFSTRIMFILENAME NOADDONUPDATECHECKFILENAME CRONBACKUPMAXBACKUPSFILENAME CRONBACKUPPATHFILENAME CUSTOMSTORAGEPATHFILENAME HBRFETHIPADDRESSFILENAME TWEAKFILENAME DISABLELEDFILENAME DISABLEONBOARDLEDFILENAME LEDBRIGHTNESSFILENAME
    
   set inetcheckDisabled [file exists $INETCHECKFILENAME]
   set rpi4usb3CheckDisabled [file exists $RPI4USB3CHECKFILENAME]
@@ -182,6 +224,8 @@ proc action_put_page {} {
   set noAddonUpdateCheck [file exists $NOADDONUPDATECHECKFILENAME]
   set disableLED [file exists $DISABLELEDFILENAME]
   set disableOnboardLED [file exists $DISABLEONBOARDLEDFILENAME]
+  set ledBrightness [read_led_brightness $LEDBRIGHTNESSFILENAME]
+  set ledDimmable [get_led_dimmable]
   
   set cronBackupMaxBackups [readfile $CRONBACKUPMAXBACKUPSFILENAME]
   set cronBackupPath [readfile $CRONBACKUPPATHFILENAME]
@@ -286,8 +330,22 @@ proc action_put_page {} {
               set checked ""
               if {!$disableLED} { set checked "checked=true" }
               table_data {class="CLASS21112"} {colspan="3"} {
-                cgi_checkbox mode=disableLED {id="cb_disableLED"} $checked
+                cgi_checkbox mode=disableLED {id="cb_disableLED"} {onclick="updateLEDBrightness();"} $checked
                 puts "\${dialogSettingsAdvancedSettingsDisableLED}"
+              }
+            }
+            table_row {
+              # greyed out while the LED is switched off or has no levels
+              # (updateLEDBrightness), its value is saved nevertheless
+              table_data {class="CLASS21112"} {colspan="3"} {
+                puts "<span id=\"row_ledBrightness\" style=\"margin-left:25px; white-space:nowrap;\">"
+                puts "<label for=\"range_ledBrightness\">\${dialogSettingsAdvancedSettingsLEDBrightness}</label>"
+                puts "<input type=\"range\" id=\"range_ledBrightness\" min=\"1\" max=\"100\" step=\"1\" value=\"$ledBrightness\" oninput=\"updateLEDBrightness();\" onchange=\"updateLEDBrightness();\" style=\"width:150px; vertical-align:middle;\">"
+                puts "<span id=\"lbl_ledBrightness\">$ledBrightness&nbsp;%</span>"
+                puts "</span>"
+                if {$ledDimmable == "0"} {
+                  puts "<div style=\"margin-left:25px; max-width:330px; white-space:normal; font-size:smaller;\">\${dialogSettingsAdvancedSettingsLEDBrightnessNotDimmable}</div>"
+                }
               }
             }
             table_row {
@@ -387,6 +445,7 @@ proc action_put_page {} {
           p { ${dialogSettingsAdvancedSettingsHintSystem3} }
           p { ${dialogSettingsAdvancedSettingsHintSystem4} }
           p { ${dialogSettingsAdvancedSettingsHintSystem5} }
+          p { ${dialogSettingsAdvancedSettingsHintSystem17} }
           p { ${dialogSettingsAdvancedSettingsHintSystem6} }
           p { ${dialogSettingsAdvancedSettingsHintSystem12} }
           p { ${dialogSettingsAdvancedSettingsHintSystem16} }
@@ -451,6 +510,7 @@ proc action_put_page {} {
 
   cgi_javascript {
     puts "var url = \"$env(SCRIPT_NAME)?sid=\" + SessionId;"
+    if {$ledDimmable == "0"} { puts "var ledNotDimmable = true;" } else { puts "var ledNotDimmable = false;" }
     puts {
       dlgResult = 0;
       isHelpVisible = false;
@@ -469,6 +529,13 @@ proc action_put_page {} {
 		showHelp(isHelpVisible);
       }
       
+      updateLEDBrightness = function() {
+        var range = document.getElementById("range_ledBrightness");
+        range.disabled = ledNotDimmable || !document.getElementById("cb_disableLED").checked;
+        document.getElementById("row_ledBrightness").style.opacity = range.disabled ? "0.5" : "";
+        document.getElementById("lbl_ledBrightness").innerHTML = range.value + "&nbsp;%";
+      }
+
       OnOK = function() {
         var pb = "action=save_settings";
         pb += "&inetcheckDisabled="+(document.getElementById("cb_inetcheckDisabled").checked?"0":"1");
@@ -481,6 +548,7 @@ proc action_put_page {} {
         pb += "&noPortforwardingCheck="+(document.getElementById("cb_noPortforwardingCheck").checked?"0":"1");
         pb += "&allowExternalAccess="+(document.getElementById("cb_allowExternalAccess").checked?"0":"1");
         pb += "&disableLED="+(document.getElementById("cb_disableLED").checked?"0":"1");
+        pb += "&ledBrightness="+encodeURIComponent(document.getElementById("range_ledBrightness").value);
         pb += "&disableOnboardLED="+(document.getElementById("cb_disableOnboardLED").checked?"0":"1");
         pb += "&noFSTRIM="+(document.getElementById("cb_noFSTRIM").checked?"0":"1");
         pb += "&noAddonUpdateCheck="+(document.getElementById("cb_noAddonUpdateCheck").checked?"0":"1");
@@ -537,6 +605,7 @@ proc action_put_page {} {
 
     puts "translatePlaceholder();"
     puts "translatePage('#messagebox');"
+    puts "updateLEDBrightness();"
     puts "showHelp(false);"
   }
   
@@ -545,7 +614,7 @@ proc action_put_page {} {
 proc action_save_settings {} {
   http_head
 
-  global INETCHECKFILENAME RPI4USB3CHECKFILENAME MEDIOLAFILENAME CLOUDMATICFILENAME NOCRONBACKUPFILENAME NOUPDATEDCVARSFILENAME NOBADBLOCKSCHECKFILENAME NOPORTFORWARDINGCHECKFILENAME ALLOWEXTERNALACCESSFILENAME NOFSTRIMFILENAME NOADDONUPDATECHECKFILENAME CRONBACKUPMAXBACKUPSFILENAME CRONBACKUPPATHFILENAME CUSTOMSTORAGEPATHFILENAME HBRFETHIPADDRESSFILENAME TWEAKFILENAME DISABLELEDFILENAME DISABLEONBOARDLEDFILENAME
+  global INETCHECKFILENAME RPI4USB3CHECKFILENAME MEDIOLAFILENAME CLOUDMATICFILENAME NOCRONBACKUPFILENAME NOUPDATEDCVARSFILENAME NOBADBLOCKSCHECKFILENAME NOPORTFORWARDINGCHECKFILENAME ALLOWEXTERNALACCESSFILENAME NOFSTRIMFILENAME NOADDONUPDATECHECKFILENAME CRONBACKUPMAXBACKUPSFILENAME CRONBACKUPPATHFILENAME CUSTOMSTORAGEPATHFILENAME HBRFETHIPADDRESSFILENAME TWEAKFILENAME DISABLELEDFILENAME DISABLEONBOARDLEDFILENAME LEDBRIGHTNESSFILENAME
   set errMsg ""
 
   import inetcheckDisabled
@@ -556,6 +625,10 @@ proc action_save_settings {} {
   import noDCVars
   import disableLED
   import disableOnboardLED
+  # sent by the dialog since the brightness setting of the radio LED, missing
+  # in a request of an older dialog: the setting is then kept as it is (an
+  # empty value that was sent is invalid)
+  set ledBrightnessSent [expr {![catch { import ledBrightness }]}]
   import noBadBlocksCheck
   import noPortforwardingCheck
   import allowExternalAccess
@@ -574,6 +647,13 @@ proc action_save_settings {} {
   if {$cronBackupMaxBackups != "" && ![regexp {^[0-9]+$} $cronBackupMaxBackups]} {
     puts -nonewline "error cronBackupMaxBackups: invalid number"
     return
+  }
+  if {$ledBrightnessSent} {
+    set ledBrightness [parse_led_brightness $ledBrightness]
+    if {$ledBrightness == ""} {
+      puts -nonewline "error ledBrightness: invalid value (1-100)"
+      return
+    }
   }
   
   if {$systemName == ""} {
@@ -647,6 +727,10 @@ proc action_save_settings {} {
   } else {
     append errMsg [deletefile $DISABLELEDFILENAME]
   }  
+
+  if {$ledBrightnessSent} {
+    append errMsg [set_led_brightness $LEDBRIGHTNESSFILENAME $ledBrightness]
+  }
 
   if {$disableOnboardLED} {
     append errMsg [createfile $DISABLEONBOARDLEDFILENAME]

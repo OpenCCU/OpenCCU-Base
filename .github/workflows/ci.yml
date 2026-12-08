@@ -224,6 +224,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install Tcl
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends tcl
+
       - name: Run WebUI tests
         run: >-
           node --test
@@ -232,6 +237,7 @@ jobs:
           tests/webui/test-translate.js
           tests/webui/test-easymode-translate.js
           tests/webui/test-programs-else-rule.js
+          tests/webui/test-program-sort.js
           tests/webui/test-sysvar-html.js
           tests/webui/test-keyboard-buttons.js
           tests/webui/test-sysvar-string-dialog.js
@@ -239,9 +245,35 @@ jobs:
           tests/webui/test-updatecontent-queue.js
           tests/webui/test-extended-description.js
           tests/webui/test-teachin-input.js
+          tests/webui/test-lgw-serial.js
+          tests/webui/test-dialog-resize.js
+          tests/webui/test-syslog-server.js
+          tests/webui/test-file-button.js
+          tests/webui/test-error-pages.js
+          tests/webui/test-multimode-input.js
+          tests/webui/test-edit-script.js
+          tests/webui/test-editscript-placeholders.js
+          tests/webui/test-valuechange-api.js
+          tests/webui/test-timemodule-weekly.js
+          tests/webui/test-timemodule-range.js
+          tests/webui/test-linkpeerlist.js
+          tests/webui/test-devicelist-tree.js
+          tests/webui/test-programlist.js
+          tests/webui/test-insert-value.js
+          tests/webui/test-logging-levels.js
+          tests/webui/test-statusdisplay-defaults.js
+          tests/webui/test-program-visibility.js
+          tests/webui/test-hmip-display-text.js
+          tests/webui/test-hmip-weekly-program.js
+          tests/webui/test-rega-encode.js
+          tests/webui/test-led-brightness.js
+          tests/webui/test-extern-libs.js
 
       - name: Check ReGa scripts in bin/
         run: python3 tests/test-hm-scripts.py -v
+
+      - name: Check device descriptions
+        run: python3 tests/test-devicetypes.py -v
 
   changelog-links:
     name: Changelog links

@@ -56,13 +56,13 @@
 
 "helpBtnChannelConfiguration" : "<span class=\"translated\">Damit das Profil wunschgem&auml;&szlig; arbeitet, m&uuml;ssen die Kanalparameter des Senders entsprechend konfiguriert sein. Die Einstellung kann von hier aus aufgerufen werden, indem die Taste 'Sender-Kanaleinstellung bearbeiten' bet&auml;tigt wird.</span><br/><br/>",
 
-"helpBtnChannelConfigurationMotionDetectorGeneric" : "Die Einschaltdauer des Aktors sollte immer etwas gr%F6sser sein, als der 'Mindestsendeabstand' des Sensors. ",
+"helpBtnChannelConfigurationMotionDetectorGeneric" : "Die Einschaltdauer des Aktors sollte immer etwas gr%F6%DFer sein, als der 'Mindestsendeabstand' des Sensors. ",
 
 "helpBtnChannelConfigurationMotionDetectorA" : "Der Mindestsendeabstand des Sensors ist auf ",
-"helpBtnChannelConfigurationMotionDetectorB" : "eingestellt. Das heisst, erkannte Bewegungen werden alle ",
-"helpBtnChannelConfigurationMotionDetectorC" : "an den Aktor gemeldet. Die Einschaltdauer des Aktors sollte deshalb immer gr%F6sser als ",
+"helpBtnChannelConfigurationMotionDetectorB" : "eingestellt. Das hei%DFt, erkannte Bewegungen werden alle ",
+"helpBtnChannelConfigurationMotionDetectorC" : "an den Aktor gemeldet. Die Einschaltdauer des Aktors sollte deshalb immer gr%F6%DFer als ",
 "helpBtnChannelConfigurationMotionDetectorD" : "sein, damit das Profil erwartungsgem%E4%DF arbeitet. ",
-"helpBtnChannelConfigurationMotionDetectorE" : "Ausserdem sollte darauf geachtet werden, dass der Kanalparameter 'Innerhalb des Sendeabstandes erkannte Bewegung senden' aktiviert ist.",
+"helpBtnChannelConfigurationMotionDetectorE" : "Au%DFerdem sollte darauf geachtet werden, dass der Kanalparameter 'Innerhalb des Sendeabstandes erkannte Bewegung senden' aktiviert ist.",
 "helpBtnChannelConfigurationMotionDetectorF" : "<span name='extensionMinimal' class='hidden'><br/><br/>Wird der Aktor mittels eines anderen Sensors, oder auch einer Fernbedienung, aktiviert, hat deren Einschaltdauer Priorit%E4t.</span>",
 
 "helpGotoChannelConfiguration" : "<br/><br/>Die Einstellungen des Sensors k%F6nnen von hier aus aufgerufen werden, indem die Taste 'Sender-Kanaleinstellung Bearbeiten' bet&auml;tigt wird.",
@@ -74,7 +74,7 @@
 "RED" : "Rot",
 "PURPLE" : "Violett",
 "YELLOW" : "Gelb",
-"WHITE" : "Weiss",
+"WHITE" : "Wei%DF",
 
 "optionColorOFF" : "Beleuchtung aus",
 "optionColorON" : "Dauerhaft ein",

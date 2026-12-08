@@ -104,10 +104,22 @@
           {
             if( objX.TypeName() == "FAVORITE" )
             {
+              ! entries shown as status only, internal ones included
+              object oEnumAll = objX.FavControlIDs();
+              string sEnumAllIDs = "";
+              Call("/esp/system.fn::EnumAllIDs()");
+              string sStatusIDs = sEnumAllIDs;
               foreach( sid, objX.EnumIDs() )
               {
                 object oEntry = dom.GetObject( sid );
+                ! programs not set "visible" are not shown (OpenCCU/OpenCCU#821)
+                boolean bShowEntry = false;
                 if( oEntry )
+                {
+                  bShowEntry = true;
+                  if( oEntry.IsTypeOf( OT_PROGRAM ) ) { bShowEntry = oEntry.Visible(); }
+                }
+                if( bShowEntry )
                 {
                   Write('<td>');
                   Write('<table cellpadding="0" cellspacing="0" class="CLASS01806">');
@@ -130,7 +142,7 @@
                   boolean bInStatusList = false;
                   boolean bHasFullAccess = (oEntry.UserAccessRights(iulOtherThanAdmin) == iarFullAccess);
                   string s;
-                  foreach(s,objX.FavControlIDs().EnumIDs() )
+                  foreach(s,sStatusIDs )
                   {
                     if( s == oEntry.ID().ToString() )
                     {
@@ -226,7 +238,11 @@
               if (oUser) {
                 string tmp;
                 boolean hasSV = false;
-                foreach ( tmp, oUser.UserSharedObjects().EnumIDs()) {
+                ! all system variables of the home page, internal ones included
+                object oEnumAll = oUser.UserSharedObjects();
+                string sEnumAllIDs = "";
+                Call("/esp/system.fn::EnumAllIDs()");
+                foreach ( tmp, sEnumAllIDs) {
                   if (hasSV == false) { Write("<tr><td colspan='2'><hr/></td></tr>"); hasSV = true;}
                   object oDP = dom.GetObject(tmp);
                   Write("<tr class='UserSysVars'>");

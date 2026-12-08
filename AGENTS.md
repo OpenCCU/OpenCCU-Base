@@ -29,8 +29,28 @@ node --test tests/webui/test-proofandsetvalue.js       # WebUI ProofAndSetValue(
 node --test tests/webui/test-rega-escapestring.js      # WebUI ReGa.escapeString() tests
 node --test tests/webui/test-translate.js               # WebUI translateString() tests
 node --test tests/webui/test-programs-else-rule.js     # WebUI program editor ELSE rule tests
+node --test tests/webui/test-program-sort.js           # WebUI program editor drag and drop sorting tests
 node --test tests/webui/test-extended-description.js   # WebUI getExtendedDescription() tests
+node --test tests/webui/test-lgw-serial.js             # WebUI LAN gateway serial number check tests
+node --test tests/webui/test-syslog-server.js          # WebUI syslog server address check tests (JS and Tcl)
+node --test tests/webui/test-file-button.js            # WebUI file upload button markup tests (Tcl)
+node --test tests/webui/test-error-pages.js            # WebUI "please wait" error pages: hint without translation, readiness check
+node --test tests/webui/test-multimode-input.js        # WebUI multi mode input channels: rows of the operation mode per channel (Tcl)
+node --test tests/webui/test-edit-script.js            # WebUI script editor: the stored script is HTML encoded into its textarea
+node --test tests/webui/test-linkpeerlist.js           # WebUI list of direct links: merged sender/receiver cells (Tcl)
+node --test tests/webui/test-devicelist-tree.js        # WebUI device list: tree state and its footer button
+node --test tests/webui/test-programlist.js            # WebUI program list: setting to show system internal programs
+node --test tests/webui/test-insert-value.js           # WebUI dialog for the value of a program activity: editor preset with the value
+node --test tests/webui/test-logging-levels.js         # WebUI logging settings: log levels of rfd/hs485d while not running (Tcl)
+node --test tests/webui/test-statusdisplay-defaults.js  # WebUI status display presets of program activities match their dialog
+node --test tests/webui/test-program-visibility.js      # WebUI program list and favorites: programs set visible/operable
+node --test tests/webui/test-hmip-display-text.js       # WebUI HmIP display tile texts (MAIN_TEXT/SUB_TEXT): UTF-8, 16 characters, "?" beyond Latin-1
+node --test tests/webui/test-hmip-weekly-program.js     # HmIP weekly editor astro selection and entry limits
+node --test tests/webui/test-rega-encode.js            # WebUI ReGa.encode(): characters beyond ISO-8859-1 as "?"
+node --test tests/webui/test-led-brightness.js          # WebUI advanced settings: brightness of the radio LED (Tcl)
+node --test tests/webui/test-extern-libs.js             # WebUI libraries: Prototype keeps Array.prototype.reduce (CodeMirror 6), versions, spectrum keeps its value
 python3 tests/test-hm-scripts.py                       # bin/hm_* equal src/webui/rega/bin/hm_*
+python3 tests/test-devicetypes.py                      # device XMLs parse, devdescr images exist
 python3 tests/test-changelog-links.py                  # changelog link check tests
 python3 scripts/check-changelog-links.py origin/main   # new changelog entries link their change
 ```

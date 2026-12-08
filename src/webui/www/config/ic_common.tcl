@@ -224,6 +224,29 @@ proc read_interfaces {} {
     return $retval
 }
 
+# The texts of the display tiles of HmIP devices (MAIN_TEXT and SUB_TEXT,
+# e.g. of the HmIPW-WGD-PL) take up to 16 characters of ISO-8859-1, one byte
+# each on the device. The HMIPServer (Legacy.Encoding=ISO-8859-1 with
+# Legacy.Encoding.Workaround.Enable) decodes these parameters as UTF-8 before
+# it passes them to the device, so it expects the UTF-8 bytes of the text, and
+# returns them as ISO-8859-1 when read. tclrpc sent ISO-8859-1, so an umlaut
+# became an invalid character and the configuration was not transferred
+# (OpenCCU/OpenCCU#2674). Such a text is therefore sent as its UTF-8 bytes,
+# with the characters beyond ISO-8859-1 replaced by "?" and cut to the 16
+# characters the device takes (the HMIPServer rejects anything else).
+proc is_hmip_display_text {iface param} {
+  return [expr {([lsearch -exact {HmIP-RF HmIP-Wired} $iface] != -1)
+                && ([lsearch -exact {MAIN_TEXT SUB_TEXT} $param] != -1)}]
+}
+
+# The value of a parameter to send to the interface.
+proc encode_param_value {iface param value} {
+  if {![is_hmip_display_text $iface $param]} { return $value }
+  # (a character beyond the BMP is a surrogate pair in Tcl 8)
+  regsub -all {[\ud800-\udbff][\udc00-\udfff]|[^\u0000-\u00ff]} $value "?" value
+  return [encoding convertto utf-8 [string range $value 0 15]]
+}
+
 #return -1: Fehler
 #return  1: OK
 proc set_value {iface address id type value} {
@@ -316,7 +339,7 @@ proc set_profiles {iface address pprofile type peer} {
         ## ==> Parameter vom Typ "string" beginnen mit "string:"
         
         # lappend sentry [list $TYPE_MAP($paramtype) [string range $pval 0 end]]
-        lappend sentry [list $TYPE_MAP($paramtype) $pval] 
+        lappend sentry [list $TYPE_MAP($paramtype) [encode_param_value $iface $param_id $pval]]
       }
       
     # exec echo $param_id : $pval >> /var/tmp/out.txt
@@ -1061,7 +1084,17 @@ proc cmd_link_paramset2 {iface address pps_descr pps ps_type {pnr 0}} {
 
   set hmDisEPIdentifier "HM-Dis-EP-WM55"
   set hmDisWM55Identifier "HM-Dis-WM55"
-
+  set hbDis42BWIdentifier "HB-DIS-EP-42BW"
+  set hbDis42BWMainsIdentifier "HB-DIS-EP-42BW-MAINS"
+  set hbDis75BWIdentifier "HB-DIS-EP-75BW"
+  set hbDis75BWMainsIdentifier "HB-DIS-EP-75BW-MAINS"
+  set hbRc12EpcIdentifier "HB-RC-12-EP-C"
+  set hbRc12EpBwIdentifier "HB-RC-12-EP-BW"
+  set hbRc4DisThIdentifier "HB-RC-4-Dis-TH"
+  set hbRc4DisThCrgIdentifier "HB-RC-4-Dis-TH-CRG"
+  set hbStatusDisplays [list $hbDis42BWIdentifier $hbDis42BWMainsIdentifier $hbDis75BWIdentifier $hbDis75BWMainsIdentifier $hbRc12EpcIdentifier $hbRc12EpBwIdentifier $hbRc4DisThIdentifier $hbRc4DisThCrgIdentifier]
+  set hbStatusDisplayParams {TEXTLINE_1 TEXTLINE_2 HBTEXTLINE_1 HBTEXTLINE_2 HBTEXTLINE_3 HBTEXTLINE_4 HBTEXTLINE_UPPER HBTEXTLINE_LOWER HB_HEADERLINE}
+  
   if { ! [catch { array set ch_descr [xmlrpc $iface_url($iface) getDeviceDescription [list string $address]] } ] } then {
     set channel_type $ch_descr(TYPE)
     catch {set chn $ch_descr(INDEX)}
@@ -1150,7 +1183,33 @@ proc cmd_link_paramset2 {iface address pps_descr pps ps_type {pnr 0}} {
       "STRING" {
         # Prüfen, ob es sich um einen Text-Parameter des Gerätes vom Typ 'HM Wireless Status Display' handelt.
         # In diesem Fall wird dem Texteingabefeld eine fortlaufende Nr. vorangestellt.
-        if {$param_id != "TEXTLINE_1" && $param_id != "TEXTLINE_2"} {
+        if {([lsearch -exact $hbStatusDisplays $parent_type] != -1) && ([lsearch -exact $hbStatusDisplayParams $param_id] != -1)} {
+          # Text parameters of the HB status displays
+          puts "<script type=\"text/javascript\">load_JSFunc('/config/easymodes/MASTER_LANG/KEY_4Dis.js');</script>"
+          if { ($parent_type == $hbRc4DisThIdentifier) || ($parent_type == $hbRc4DisThCrgIdentifier) } then {
+            # header line and two text lines with up to 10 characters
+            if {[lsearch -exact {HB_HEADERLINE HBTEXTLINE_UPPER HBTEXTLINE_LOWER} $param_id] != -1} {
+              append s "<td><input type=\"text\" name=\"$param_id\" maxlength=\"10\" onblur=\"encodeStringStatusDisplay('$idval', true);\" value=\"$value\" $id $access /></td>"
+            }
+          } elseif { ($parent_type == $hbRc12EpcIdentifier) || ($parent_type == $hbRc12EpBwIdentifier) } then {
+            # one text line with up to 10 characters
+            if {$param_id == "TEXTLINE_1"} {
+              append s "<td><input type=\"text\" name=\"$param_id\" maxlength=\"10\" onblur=\"encodeStringStatusDisplay('$idval', true);\" value=\"$value\" $id $access /></td>"
+            }
+          } elseif { ($parent_type == $hbDis75BWIdentifier) || ($parent_type == $hbDis75BWMainsIdentifier) } then {
+            # four numbered text lines per channel
+            if {[regexp {^HBTEXTLINE_([1-4])$} $param_id dummy line]} {
+              append s "<td>[expr (($chn - 1) * 4) + $line]:&nbsp;&nbsp;<input type=\"text\" style=\"font-weight: bold;\" name=\"$param_id\" maxlength=\"16\" onblur=\"encodeStringStatusDisplay('$idval', true);\" value=\"$value\" $id $access /></td>"
+            }
+          } else {
+            # HB-DIS-EP-42BW(-MAINS): two numbered text lines per channel
+            if {$param_id == "HBTEXTLINE_1"} {
+              append s "<td>[expr $chn * 2 - 1]&nbsp;&nbsp;<input type=\"text\" style=\"font-weight: bold;\" name=\"$param_id\" maxlength=\"16\" onblur=\"encodeStringStatusDisplay('$idval', true);\" value=\"$value\" $id $access /></td>"
+            } else {
+              append s "<td>[expr $chn * 2]&nbsp;&nbsp;<input type=\"text\" style=\"font-weight: bold;\" name=\"$param_id\" maxlength=\"16\" onblur=\"encodeStringStatusDisplay('$idval', true);\" value=\"$value\" $id $access /></td>"
+            }
+          }
+        } elseif {$param_id != "TEXTLINE_1" && $param_id != "TEXTLINE_2"} {
           append s "<td><input type=\"text\" name=\"$param_id\" value=\"$value\" $id $access /></td>"
         } else {
           puts "<script type=\"text/javascript\">load_JSFunc('/config/easymodes/MASTER_LANG/KEY_4Dis.js');</script>"

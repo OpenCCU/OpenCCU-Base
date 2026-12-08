@@ -710,7 +710,7 @@ proc action_put_page {} {
                       puts "\${dialogSettingsCMLblLogBidCosRF}"
                     }
                     table_data {align="right"} {
-                      if [catch { set cur_level [xmlrpc $RFD_URL logLevel]  } ] {set cur_level 0}
+                      set cur_level [get_log_level $RFD_URL LOGLEVEL_RFD]
                       cgi_select log_rfd= {id="select_log_rfd"} {
                         foreach level [lsort [array names LOGLEVELS]] {
                           set selected [expr { $level == $cur_level ? "selected":""}]
@@ -725,7 +725,7 @@ proc action_put_page {} {
                       puts "\${dialogSettingsCMLblLogBidCosWired}"
                     }
                     table_data {align="right"} {
-                    if [catch { set cur_level [xmlrpc $HS485D_URL logLevel]  } ] {set cur_level 0}
+                      set cur_level [get_log_level $HS485D_URL LOGLEVEL_HS485D]
                       cgi_select log_hs485d= {id="select_log_hs485d"} {disabled} {
                         foreach level [lsort [array names LOGLEVELS]] {
                           set selected [expr { $level == $cur_level ? "selected":""}]
@@ -827,15 +827,88 @@ proc action_put_page {} {
   cgi_javascript {
     puts "var url = \"$env(SCRIPT_NAME)?sid=\" + SessionId;"
     puts {
+      // syslog server address: empty (no remote logging), an IPv4 address,
+      // an IPv6 address (in brackets if a port follows) or a host name, each
+      // optionally followed by :port. The same check is done by
+      // is_valid_logserver on the server side.
+      isSyslogIPv4 = function(host) {
+        var parts = host.split(".");
+        if (parts.length != 4) return false;
+        for (var i = 0; i < 4; i++) {
+          if (!/^(0|[1-9][0-9]{0,2})$/.test(parts[i]) || parseInt(parts[i], 10) > 255) return false;
+        }
+        return true;
+      };
+
+      isSyslogIPv6 = function(host) {
+        if (!/^[0-9A-Fa-f:.]+$/.test(host) || host.indexOf(":") < 0) return false;
+        var halves = host.split("::");
+        if (halves.length > 2) return false;
+        var groups = 0;
+        for (var h = 0; h < halves.length; h++) {
+          if (halves[h] == "") continue;
+          var parts = halves[h].split(":");
+          for (var i = 0; i < parts.length; i++) {
+            if (h == halves.length - 1 && i == parts.length - 1 && parts[i].indexOf(".") >= 0) {
+              if (!isSyslogIPv4(parts[i])) return false;
+              groups += 2;
+            } else if (/^[0-9A-Fa-f]{1,4}$/.test(parts[i])) {
+              groups++;
+            } else {
+              return false;
+            }
+          }
+        }
+        return (halves.length == 2) ? (groups < 8) : (groups == 8);
+      };
+
+      isSyslogHostname = function(host) {
+        // an absolute name may end with a dot
+        if (host.length > 1 && host.charAt(host.length - 1) == ".") host = host.slice(0, -1);
+        if (host.length > 253) return false;
+        var labels = host.split(".");
+        for (var i = 0; i < labels.length; i++) {
+          if (!/^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(labels[i])) return false;
+        }
+        // a name of digits and dots only must be a valid IPv4 address
+        return !/^[0-9]+$/.test(labels[labels.length - 1]);
+      };
+
+      isSyslogServerValid = function(value) {
+        var host = value, port, m;
+        if (value == "") return true;
+        if ((m = value.match(/^\[([^\]]+)\](:([0-9]{1,5}))?$/)) != null) {
+          if (!isSyslogIPv6(m[1])) return false;
+          port = m[3];
+        } else if (value.indexOf(":") != value.lastIndexOf(":")) {
+          return isSyslogIPv6(value);
+        } else {
+          if ((m = value.match(/^([^:]+)(:([0-9]{1,5}))?$/)) == null) return false;
+          host = m[1];
+          port = m[3];
+          if (/^[0-9.]+$/.test(host) ? !isSyslogIPv4(host) : !isSyslogHostname(host)) return false;
+        }
+        return (port === undefined) || (parseInt(port, 10) >= 1 && parseInt(port, 10) <= 65535);
+      };
+
       apply_logging = function() {
+        var logServerElm = document.getElementById("text_log_server");
+        var logServer = logServerElm.value.replace(/^\s+|\s+$/g, "");
+        if (!isSyslogServerValid(logServer)) {
+          alert(translateKey("dialogSettingsCMHintLogSysLogServerInvalid"));
+          logServerElm.focus();
+          return;
+        }
+        logServerElm.value = logServer;
+
         var pb = "action=apply_logging";
         pb += "&level_hmip="+document.getElementById("select_log_hmip").value;
         pb += "&level_rfd="+document.getElementById("select_log_rfd").value;
         pb += "&level_hs485d="+document.getElementById("select_log_hs485d").value;
         //pb += "&level_pfmd="+document.getElementById("select_log_pfmd").value;
         pb += "&level_rega="+document.getElementById("select_log_rega").value;
-        pb += "&log_server="+document.getElementById("text_log_server").value;
-        
+        pb += "&log_server="+encodeURIComponent(logServer);
+
         var opts = {
           postBody: pb,
           sendXML: false,
@@ -1470,6 +1543,96 @@ proc get_logserver {} {
   return [read_var /etc/config/syslog LOGHOST]
 }
 
+# syslog server address check, the same as isSyslogServerValid() in the
+# browser: empty, an IPv4 address, an IPv6 address (in brackets if a port
+# follows) or a host name, each optionally followed by :port.
+# /etc/config/syslog is sourced as shell script by the init scripts, so
+# nothing else may be written to it.
+proc is_valid_logserver_ipv4 {host} {
+  set parts [split $host "."]
+  if {[llength $parts] != 4} { return 0 }
+  foreach part $parts {
+    if {![regexp {^(0|[1-9][0-9]{0,2})$} $part] || $part > 255} { return 0 }
+  }
+  return 1
+}
+
+proc is_valid_logserver_ipv6 {host} {
+  if {![regexp {^[0-9A-Fa-f:.]+$} $host] || [string first ":" $host] < 0} { return 0 }
+  set halves [split [string map {"::" "\x01"} $host] "\x01"]
+  if {[llength $halves] > 2} { return 0 }
+  set groups 0
+  set h 0
+  foreach half $halves {
+    incr h
+    if {$half == ""} { continue }
+    set parts [split $half ":"]
+    set i 0
+    foreach part $parts {
+      incr i
+      if {$h == [llength $halves] && $i == [llength $parts] && [string first "." $part] >= 0} {
+        if {![is_valid_logserver_ipv4 $part]} { return 0 }
+        incr groups 2
+      } elseif {[regexp {^[0-9A-Fa-f]{1,4}$} $part]} {
+        incr groups
+      } else {
+        return 0
+      }
+    }
+  }
+  if {[llength $halves] == 2} { return [expr {$groups < 8}] }
+  return [expr {$groups == 8}]
+}
+
+proc is_valid_logserver_hostname {host} {
+  # an absolute name may end with a dot
+  if {[string length $host] > 1 && [string index $host end] == "."} {
+    set host [string range $host 0 end-1]
+  }
+  if {[string length $host] > 253} { return 0 }
+  set labels [split $host "."]
+  foreach label $labels {
+    if {![regexp {^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$} $label]} { return 0 }
+  }
+  # a name of digits and dots only must be a valid IPv4 address
+  return [expr {![regexp {^[0-9]+$} [lindex $labels end]]}]
+}
+
+proc is_valid_logserver {value} {
+  set port ""
+  if {$value == ""} { return 1 }
+  if {[regexp {^\[([^\]]+)\](:([0-9]{1,5}))?$} $value dummy host dummy2 port]} {
+    if {![is_valid_logserver_ipv6 $host]} { return 0 }
+  } elseif {[string first ":" $value] != [string last ":" $value]} {
+    return [is_valid_logserver_ipv6 $value]
+  } else {
+    if {![regexp {^([^:]+)(:([0-9]{1,5}))?$} $value dummy host dummy2 port]} { return 0 }
+    if {[regexp {^[0-9.]+$} $host]} {
+      if {![is_valid_logserver_ipv4 $host]} { return 0 }
+    } elseif {![is_valid_logserver_hostname $host]} {
+      return 0
+    }
+  }
+  if {$port != "" && ([scan $port %d] < 1 || [scan $port %d] > 65535)} { return 0 }
+  return 1
+}
+
+# The log level of rfd or hs485d shown in the logging settings: the level
+# of the running service, else (e.g. rfd without a radio module, hs485d
+# without a wired gateway) the level stored in /etc/config/syslog, with
+# which the init script starts it, else its default 5 (errors only).
+# Without it, the settings showed "log everything" for a service which is
+# not running and saved it (OpenCCU/OpenCCU#1133).
+proc get_log_level {url varname} {
+  if {![catch { set level [xmlrpc $url logLevel] }] && [string is integer -strict $level]} {
+    return $level
+  }
+  if {![catch { set level [read_var /etc/config/syslog $varname] }] && [string is integer -strict $level]} {
+    return $level
+  }
+  return 5
+}
+
 # proc set_log_config {loghost level_rfd level_hs485d level_pfmd level_rega}
 proc set_log_config {loghost level_rfd level_hs485d level_rega level_hmip} {
   #global RFD_URL HS485D_URL PFMD_URL
@@ -1525,7 +1688,24 @@ proc action_apply_logging {} {
   import level_hmip
   
   http_head
-  
+
+  # the values end up in /etc/config/syslog, which is sourced as shell script
+  set log_server [string trim $log_server]
+  if {![is_valid_logserver $log_server]} {
+    puts "Failure: invalid syslog server address"
+    return
+  }
+  foreach level [list $level_rfd $level_hs485d $level_rega] {
+    if {![string is integer -strict $level]} {
+      puts "Failure: invalid log level"
+      return
+    }
+  }
+  if {![regexp {^[A-Za-z]+$} $level_hmip]} {
+    puts "Failure: invalid log level"
+    return
+  }
+
   # if {![set_log_config $log_server $level_rfd $level_hs485d $level_pfmd $level_rega]}
   if {![set_log_config $log_server $level_rfd $level_hs485d $level_rega $level_hmip]} {
     puts "Failure"

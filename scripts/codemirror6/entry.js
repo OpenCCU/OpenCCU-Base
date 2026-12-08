@@ -1,5 +1,5 @@
 import {EditorState, Prec} from "@codemirror/state";
-import {EditorView, keymap} from "@codemirror/view";
+import {Decoration, EditorView, ViewPlugin, keymap} from "@codemirror/view";
 import {
   defaultKeymap,
   history,
@@ -28,7 +28,7 @@ function wordSet(value) {
   return out;
 }
 
-const REGA_LANGUAGE = StreamLanguage.define(clike({
+const REGA_MODE = clike({
   name: "clike",
   keywords: wordSet("if while foreach return quit else elseif break continue Call Write WriteLine WriteURL WriteXML WriteHTML Debug Dump"),
   types: wordSet("var boolean integer real string time object idarray xml"),
@@ -143,9 +143,22 @@ const REGA_LANGUAGE = StreamLanguage.define(clike({
       }
       stream.skipToEnd();
       return "comment";
+    },
+    // ReGa only knows "! " comments: "/" is always the division operator and
+    // never starts a C comment ("//", "/* */") as in clike.
+    "/": function() {
+      return "operator";
     }
   }
-}));
+});
+
+// clike announces "//" and "/* */" as comment tokens, which the comment
+// commands of CodeMirror would insert: ReGa only knows the line comment "! "
+// (see toggleReGaComment for Mod-/).
+const REGA_LANGUAGE = StreamLanguage.define({
+  ...REGA_MODE,
+  languageData: {...REGA_MODE.languageData, commentTokens: {line: "!"}}
+});
 
 const FULLSCREEN_CLASS = "cm6-fullscreen";
 const REGA_HIGHLIGHT_STYLE = HighlightStyle.define([
@@ -221,6 +234,167 @@ function bracePairs(doc) {
 function foldReGaBraces(state, lineStart, lineEnd) {
   const pair = bracePairs(state.doc).find((entry) => entry.open >= lineStart && entry.open < lineEnd);
   return pair ? {from: pair.open + 1, to: pair.close} : null;
+}
+
+// Indentation guides of a ReGa script: one guide per multi-line brace pair
+// (see bracePairs), in the indentation column of the line that opens the
+// block, from the line after the opening brace to the line before the closing
+// one. A guide is only drawn on blank lines and on lines indented further than
+// the guide, so it never crosses text. The guides of all lines are computed
+// once per document; scrolling only picks those of the visible lines.
+const INDENT_GUIDE_CLASS = "cm-rega-indent-guide";
+const INDENT_GUIDE_OFFSET = "0.5ch";
+const INDENT_GUIDE_WIDTH = "1px";
+const indentGuideCache = new WeakMap();
+
+function indentColumn(text, tabSize) {
+  let column = 0;
+  for (const ch of text) {
+    if (ch === " ") {
+      ++column;
+    } else if (ch === "\t") {
+      column += tabSize - column % tabSize;
+    } else {
+      break;
+    }
+  }
+  return column;
+}
+
+function indentGuideLayer(column) {
+  const left = `calc(${column}ch + ${INDENT_GUIDE_OFFSET})`;
+  const right = `calc(${column}ch + ${INDENT_GUIDE_OFFSET} + ${INDENT_GUIDE_WIDTH})`;
+  return `linear-gradient(to right, transparent ${left}, var(--rega-indent-guide) ${left}, ` +
+    `var(--rega-indent-guide) ${right}, transparent ${right})`;
+}
+
+// Line decorations by line number (no entry: no guide on that line).
+function indentGuideMarks(doc, tabSize) {
+  const cached = indentGuideCache.get(doc);
+  if (cached && cached.tabSize === tabSize) {
+    return cached.marks;
+  }
+
+  // Indentation column by line number, null for blank lines.
+  const indents = [null];
+  for (const text of doc.iterLines()) {
+    indents.push(/\S/.test(text) ? indentColumn(text, tabSize) : null);
+  }
+
+  const columns = [];
+  for (const pair of bracePairs(doc)) {
+    const open = doc.lineAt(pair.open).number;
+    const close = doc.lineAt(pair.close).number;
+    const column = indents[open];
+    for (let line = open + 1; line < close; ++line) {
+      if (indents[line] !== null && indents[line] <= column) {
+        continue;
+      }
+      const lineColumns = columns[line] || (columns[line] = []);
+      if (!lineColumns.includes(column)) {
+        lineColumns.push(column);
+      }
+    }
+  }
+
+  const marks = [];
+  columns.forEach((lineColumns, line) => {
+    const layers = lineColumns.sort((a, b) => a - b).map(indentGuideLayer).join(", ");
+    marks[line] = Decoration.line({
+      class: INDENT_GUIDE_CLASS,
+      attributes: {style: `--rega-indent-layers: ${layers}`}
+    });
+  });
+
+  indentGuideCache.set(doc, {tabSize, marks});
+  return marks;
+}
+
+function indentGuideDecorations(view) {
+  const doc = view.state.doc;
+  const marks = indentGuideMarks(doc, view.state.tabSize);
+  const ranges = [];
+  let lastLine = 0;
+  for (const {from, to} of view.visibleRanges) {
+    const last = doc.lineAt(to).number;
+    for (let line = Math.max(doc.lineAt(from).number, lastLine + 1); line <= last; ++line) {
+      if (marks[line]) {
+        ranges.push(marks[line].range(doc.line(line).from));
+      }
+    }
+    lastLine = Math.max(lastLine, last);
+  }
+  return Decoration.set(ranges);
+}
+
+const regaIndentGuides = ViewPlugin.fromClass(class {
+  constructor(view) {
+    this.decorations = indentGuideDecorations(view);
+  }
+
+  update(update) {
+    if (update.docChanged || update.viewportChanged) {
+      this.decorations = indentGuideDecorations(update.view);
+    }
+  }
+}, {decorations: (plugin) => plugin.decorations});
+
+// Mod-/ in a ReGa script: comments the selected lines with "! " in the column
+// of the least indented one, or removes the "! " again when all of them are
+// comments. Unlike the comment command of CodeMirror, only "! " counts as a
+// comment: a "!" without a following space is the negation ("!flag").
+const REGA_COMMENT = "! ";
+
+function toggleReGaComment(view) {
+  const state = view.state;
+  if (state.readOnly) {
+    return false;
+  }
+
+  // Lines of all selections, without a last line the selection only touches
+  // at its start.
+  const lines = [];
+  let lastLine = 0;
+  for (const range of state.selection.ranges) {
+    for (let pos = range.from; pos <= range.to;) {
+      const line = state.doc.lineAt(pos);
+      if (line.number > lastLine && (range.empty || range.to > line.from)) {
+        lastLine = line.number;
+        lines.push({
+          line,
+          indent: /^\s*/.exec(line.text)[0].length,
+          blank: !/\S/.test(line.text)
+        });
+      }
+      pos = line.to + 1;
+    }
+  }
+
+  // Blank lines are skipped, unless there is nothing else.
+  const filled = lines.filter((entry) => !entry.blank);
+  const targets = filled.length ? filled : lines;
+  const isComment = (entry) => entry.line.text.startsWith(REGA_COMMENT, entry.indent);
+
+  let changes;
+  if (filled.length && filled.every(isComment)) {
+    changes = filled.map((entry) => {
+      const from = entry.line.from + entry.indent;
+      return {from, to: from + REGA_COMMENT.length};
+    });
+  } else {
+    const indent = Math.min(...targets.map((entry) => entry.indent));
+    changes = targets.map((entry) => ({from: entry.line.from + indent, insert: REGA_COMMENT}));
+  }
+
+  // Keep a cursor at the place of an inserted "! " behind it.
+  const changeSet = state.changes(changes);
+  view.dispatch(state.update({
+    changes: changeSet,
+    selection: state.selection.map(changeSet, 1),
+    scrollIntoView: true,
+    userEvent: "input.comment"
+  }));
+  return true;
 }
 
 // CodeMirror 5 key names that CodeMirror 6 spells differently.
@@ -327,7 +501,7 @@ function fromTextArea(textarea, options = {}) {
     extensions.push(EditorState.readOnly.of(true), EditorView.editable.of(false));
   }
   if (options.mode === "text/x-rega") {
-    extensions.push(REGA_LANGUAGE, foldService.of(foldReGaBraces));
+    extensions.push(REGA_LANGUAGE, foldService.of(foldReGaBraces), regaIndentGuides);
   }
 
   let adapter = null;
@@ -336,6 +510,10 @@ function fromTextArea(textarea, options = {}) {
     // The bindings of the caller take precedence over the default keymaps
     // (e.g. Tab and Shift-Tab over indentWithTab).
     extensions.push(Prec.high(keymap.of(extraKeymap)));
+  }
+  if (options.mode === "text/x-rega") {
+    // After the bindings of the caller, but before the default keymaps.
+    extensions.push(Prec.high(keymap.of([{key: "Mod-/", run: toggleReGaComment}])));
   }
 
   const state = EditorState.create({

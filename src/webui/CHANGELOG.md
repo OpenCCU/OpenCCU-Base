@@ -22,6 +22,421 @@ is published.
   the channel type has one, instead of as `[PARAMETER=value]`
   ([#405](https://github.com/OpenCCU/OpenCCU-Base/pull/405), @FritzWlan,
   @jens-maus)
+* the colour pickers of RGBW controllers (the colour range of a program
+  activity, the profiles of direct links of the HM-LC-RGBW-WM and the device
+  parameters of the HB-CDL-6) keep the colour value of their field when the
+  colour is not changed. "Cancel", "OK" without a change or a
+  click next to the picker turned a value of 199 (red at the end of the
+  range) into 0 and changed other values by one, and "Cancel" after a
+  change kept the changed value
+  ([#483](https://github.com/OpenCCU/OpenCCU-Base/pull/483), @jens-maus)
+* the WebUI ships the newer JavaScript libraries that OpenCCU so far put
+  over it in its image: Prototype 1.6.1 instead of 1.6.0.2, script.aculo.us
+  1.9.0 instead of 1.8.1, spectrum 1.8.1 instead of 1.7.0 and the current
+  excanvas. With Prototype 1.6.0.2, which replaces `Array.prototype.reduce`,
+  the CodeMirror 6 script editor did not start and bootstrap reported an
+  error on each click when the WebUI was used without these replacements
+  ([#481](https://github.com/OpenCCU/OpenCCU-Base/pull/481),
+  [OpenCCU/OpenCCU#609](https://github.com/OpenCCU/OpenCCU/issues/609),
+  @jens-maus)
+* HmIP weekly programs of switch, dimmer, blind, servo and light channels
+  can again hold 75 entries instead of 69 (regression since 3.89.9)
+  ([#475](https://github.com/OpenCCU/OpenCCU-Base/pull/475),
+  [OpenCCU/OpenCCU#4027](https://github.com/OpenCCU/OpenCCU/pull/4027),
+  @MaGeHome)
+* the advanced settings ("Erweiterte Einstellungen") can dim the LED of the
+  radio module: a slider "Helligkeit" (1-100 %) below "LED-Nutzung
+  (Funkmodul)" sets the brightness of hss_led for all its status displays
+  (`hss_ledctl --led rpi-rf-mod brightness`, kept in
+  `/etc/config/hss_led_brightness`, full brightness removes the file). The
+  slider is greyed out while the LED is switched off, and with a hint where
+  the LED has no brightness levels (`dimmable=0`, e.g. HB-RF-USB/HB-RF-ETH);
+  dimming needs a RPI-RF-MOD on the GPIO header of a Raspberry Pi or
+  Tinkerboard 2.
+  ([#473](https://github.com/OpenCCU/OpenCCU-Base/pull/473), cf.
+  [#350](https://github.com/OpenCCU/OpenCCU-Base/pull/350), @jens-maus)
+* characters that ReGa cannot store (it stores ISO-8859-1), e.g. "€" or
+  emoji in the name, description or unit of a system variable, a program
+  or a script, are saved as "?", as the JSON API does. Before, they were
+  saved as an escape sequence such as "%u20AC".
+  ([#474](https://github.com/OpenCCU/OpenCCU-Base/pull/474), fixes
+  [OpenCCU/OpenCCU#233](https://github.com/OpenCCU/OpenCCU/issues/233),
+  @jens-maus)
+* the texts of the display tiles of HmIP devices ("Text 1"/"Text 2",
+  `MAIN_TEXT`/`SUB_TEXT`, e.g. of the HmIPW-WGD-PL) can contain umlauts and
+  other characters of ISO-8859-1 (Latin-1). The HMIPServer expects these
+  texts as UTF-8, but the WebUI sent them as ISO-8859-1, so the
+  configuration could not be transferred to the device. They are now sent
+  as UTF-8; the text field is wider and takes up to 16 characters, and
+  characters beyond ISO-8859-1 (e.g. "€"), which the device does not take,
+  are replaced by "?".
+  ([#472](https://github.com/OpenCCU/OpenCCU-Base/pull/472),
+  [#478](https://github.com/OpenCCU/OpenCCU-Base/pull/478), fixes
+  [OpenCCU/OpenCCU#2674](https://github.com/OpenCCU/OpenCCU/issues/2674),
+  @jens-maus)
+* the program editor can sort the program logic by drag and drop: whole IF
+  and ELSE IF branches, condition groups, conditions and activities.
+  Conditions can also be moved to another condition group and activities
+  to another THEN or ELSE area, also of another branch. A moved condition
+  takes the AND/OR operator of its new group. Dropped on a branch without
+  conditions, a condition gets a new condition group, and an activity
+  dropped on the missing ELSE branch creates it, as when an entry is added
+  there. A condition group left empty is deleted and an ELSE branch left
+  without activities is removed, as when their last entry is deleted.
+  Turning an ELSE IF branch into the ELSE branch no longer deletes the
+  branch with its activities and all following branches: the branch moves
+  behind the last ELSE IF branch, takes over the activities of the former
+  ELSE branch and loses its conditions, which the editor asks about
+  before. The editor warns when an IF or
+  ELSE IF branch without condition is followed by other branches, ReGaHss
+  then never runs them. A field still being edited is saved before a
+  sorting. The terminal ELSE branch keeps its position and condition
+  groups stay in their branch. Conditions and condition groups can only be
+  sorted in a list whose operators are all the same (all AND or all OR),
+  and a condition can only be taken out of or put into such a group. The
+  CCU changes the editor copy of the program (`DnDReorder`,
+  `DnDReorderBranches`, `DnDMove` and `ElseIfToElse` in `esp/programs.fn`)
+  with the methods `RuleMoveCondition()`, `CndMoveSingle()` and
+  `DestMoveSingle()` of ReGaHss, which the WebUI therefore requires, and
+  with `MoveObject()` for the order within a list, reads the result back
+  and compares it before it reports success. "OK" and "Save settings as
+  new program" do not save while a sorting is running or after one that
+  could not be confirmed, until the editing is discarded with "Back".
+  Based on the sorting of the EnhancedWebUI add-on
+  ([#397](https://github.com/OpenCCU/OpenCCU-Base/pull/397), replaces
+  [#326](https://github.com/OpenCCU/OpenCCU-Base/pull/326), see
+  [#1081](https://github.com/OpenCCU/OpenCCU/issues/1081),
+  @unbox-digital-printing, @MichaelN0815, @jens-maus)
+* turning the ELSE branch of a program into an ELSE IF branch no longer
+  logs a `ScriptRuntimeError` of ReGaHss (`AddNewElseRule()` in
+  `esp/programs.fn` wrote the destination of an undeclared rule).
+  ([#397](https://github.com/OpenCCU/OpenCCU-Base/pull/397), @MichaelN0815)
+* switching AND/OR of a condition group with a single condition in the
+  program editor reloads the rule again: `iseSingleCondition.OperatorType()`
+  read an undefined rule ID, and the error in its response handler kept
+  Prototype from counting the request as ended (`Ajax.activeRequestCount`).
+  ([#397](https://github.com/OpenCCU/OpenCCU-Base/pull/397), @MichaelN0815,
+  @jens-maus)
+* the time range of the time module is set up as begin and end, each a
+  time, sunrise or sunset (the end also a duration), with an offset and
+  time limits for sunrise and sunset: "aber nicht vor", "aber nicht nach" or
+  "aber nur zwischen", e.g. from 15 minutes before sunrise, but not before
+  06:30, until sunset, but not after 22:00. Begin and end can also be mixed,
+  e.g. from 06:00 until 15 minutes after sunrise or from 30 minutes before
+  sunset until 23:00. Below, the dialog shows the time range as sentence and
+  its times today, on the longest and on the shortest day, with the reasons
+  (e.g. sunrise moved to the limit, or no time range on that day). The
+  description of the time module in the programs shows the limits. Needs
+  ReGaHss R1.00.0388.0280 or newer.
+  ([#468](https://github.com/OpenCCU/OpenCCU-Base/pull/468), cf.
+  [OpenCCU/OpenCCU#4828](https://github.com/OpenCCU/OpenCCU/issues/4828),
+  @jens-maus)
+* "Status und Bedienung > Programme" lists the programs set "sichtbar"
+  (visible), and shows those not set "bedienbar" (operable) with their
+  state only, without the buttons to start them, as the favorites do.
+  Before, it listed the operable programs, so a visible program not set
+  operable was missing and a program not set visible was shown. The
+  favorites (also those of the start page) leave out the programs not set
+  visible as well.
+  ([#469](https://github.com/OpenCCU/OpenCCU-Base/pull/469), fixes
+  [OpenCCU/OpenCCU#821](https://github.com/OpenCCU/OpenCCU/issues/821),
+  @jens-maus)
+* the text string of a new activity of a program for the E-paper status
+  display HM-Dis-EP-WM55 is preset with a valid string with all values not
+  used, the one the dialog creates. The preset lacked the value of the
+  flash and merged the time lag with it, so the dialog showed no time lag
+  and no flash, and confirming it saved an invalid string.
+  ([#467](https://github.com/OpenCCU/OpenCCU-Base/pull/467), fixes
+  [OpenCCU/OpenCCU#916](https://github.com/OpenCCU/OpenCCU/issues/916),
+  @jens-maus)
+* the logging settings ("Fehlerprotokoll" in "Zentralenwartung") show the
+  level stored for "Homematic Funk" and "Homematic Wired" while their
+  service does not run, e.g. without a radio module or a wired gateway
+  (else "Nur Fehler"). Before, they showed "Alles loggen", so the level
+  chosen seemed not to be taken, and saving the settings again stored
+  "Alles loggen", also for "Homematic Wired", whose selection is disabled
+  without a wired gateway.
+  ([#466](https://github.com/OpenCCU/OpenCCU-Base/pull/466), fixes
+  [OpenCCU/OpenCCU#1133](https://github.com/OpenCCU/OpenCCU/issues/1133),
+  @jens-maus)
+* the dialog for the value of an activity of a program shows the value set
+  before: a number (e.g. the on time of a switch in seconds) in a text
+  field with its unit, a percent value (e.g. the level of a dimmer or a
+  blind) in the list of 0 to 100 %, "Letzter Wert" and "Keine Änderung",
+  to which a value not in it is added, and a text in a text area. Before,
+  every number was shown in the list of percent values with 0 selected,
+  after choosing the value again in a text field with the minimum of the
+  data point, so confirming the dialog set the value to 0. The dialog no
+  longer fails for a text containing quotes or `</script>`.
+  ([#465](https://github.com/OpenCCU/OpenCCU-Base/pull/465), fixes
+  [OpenCCU/OpenCCU#2287](https://github.com/OpenCCU/OpenCCU/issues/2287),
+  @jens-maus)
+* the serial pattern "Wöchentlich" of the time module shows the weekdays in
+  one row (Mo to So, as the week programs of HmIP devices) and is
+  preselected as "Jede Woche am" on each day. A weekly time module is only
+  saved with at least one weekday: one without weekday is due each day,
+  which its dialog showed with no weekday selected and now shows with all.
+  ([#464](https://github.com/OpenCCU/OpenCCU-Base/pull/464), cf.
+  [OpenCCU/OpenCCU#4828](https://github.com/OpenCCU/OpenCCU/issues/4828),
+  @jens-maus)
+* the program list keeps the setting "Systeminterne Programme einblenden"
+  after showing the programs of a system variable, a device or a channel
+  ("Programme"). Before, these lists switched it off, so the system
+  internal programs were hidden in the program list again. (The lists
+  themselves show the system internal programs with ReGaHss
+  R1.00.0388.0280 or newer.)
+  ([#462](https://github.com/OpenCCU/OpenCCU-Base/pull/462), cf.
+  [OpenCCU/OpenCCU#657](https://github.com/OpenCCU/OpenCCU/issues/657),
+  @jens-maus)
+* the beginning of a script shown in the activity of a program, from which
+  the script editor is opened, shows character references such as `&deg;`
+  as they were written, and `<` or `>` in it are no longer taken as markup
+  of the page.
+  ([#460](https://github.com/OpenCCU/OpenCCU-Base/pull/460), cf.
+  [OpenCCU/OpenCCU#528](https://github.com/OpenCCU/OpenCCU/issues/528),
+  @jens-maus)
+* the device list (Settings > Devices) keeps an expanded tree, and the
+  devices expanded with "+", when it is shown again, e.g. after the
+  settings of a device. Before, all devices were collapsed while the
+  footer still offered "Close tree". The footer now offers "Close tree"
+  whenever all devices shown are expanded, also when they were expanded
+  one by one, and "Open tree" otherwise.
+  ([#457](https://github.com/OpenCCU/OpenCCU-Base/pull/457), fixes
+  [OpenCCU/OpenCCU#673](https://github.com/OpenCCU/OpenCCU/issues/673),
+  @jens-maus)
+* the JSON API has the methods `ValueChange.subscribe`, `ValueChange.poll`,
+  `ValueChange.getValues` and `ValueChange.unsubscribe`, which deliver the
+  changes of system variables (or other objects) to integrations of other
+  systems as soon as they happen (long polling), instead of polling all
+  system variables in intervals. A poll waits up to 60 s for a change and
+  returns all changes since the last poll as JSON, with their time and
+  typed values; a client can only be used by the session which registered
+  it. The methods use the client interface of ReGaHss and are described in
+  `api/ValueChange.md`. Requires ReGaHss R1.00.0388.0278.
+  ([#456](https://github.com/OpenCCU/OpenCCU-Base/pull/456), cf.
+  [OpenCCU/OpenCCU#258](https://github.com/OpenCCU/OpenCCU/issues/258),
+  @jens-maus)
+* the list of direct links sorted by sender or receiver no longer shifts
+  its rows: the merged sender and receiver cells spanned also the hidden
+  internal links of a device (e.g. the keys of an HM-LC-Sw1PBU-FM) but not
+  broken links, so the following receivers were shown outside of their
+  column. Channels with the same name get a block each, and the buttons for
+  adding a sender or receiver depend on the channel of the block.
+  ([#455](https://github.com/OpenCCU/OpenCCU-Base/pull/455), fixes
+  [OpenCCU/OpenCCU#698](https://github.com/OpenCCU/OpenCCU/issues/698),
+  @jens-maus)
+* the script editor of programs shows character references such as
+  `&deg;`, `&amp;` or `&lt;` of a script as they were written. The browser
+  decoded them when the editor opened, so "OK" stored e.g. `°` instead of
+  `&deg;`, and a script containing `</textarea>` was cut off there.
+  ([#454](https://github.com/OpenCCU/OpenCCU-Base/pull/454), fixes
+  [OpenCCU/OpenCCU#528](https://github.com/OpenCCU/OpenCCU/issues/528),
+  @jens-maus)
+* "Ausführen" in the script editor of a program replaces the placeholders
+  `$val$`, `$this$` and `$src$` by the values entered below the script, like
+  the program does when it executes the script, so that a script using
+  them can be tested (before, only "Fehlerprüfung" used the values and the
+  script was executed with the placeholders). The JSON-RPC method
+  `ReGa.runScript` has the optional parameters `val`, `this` and `src` for
+  this, and the fields show what they stand for. A value with a quote or a
+  backslash does not break the syntax check any more.
+  ([#453](https://github.com/OpenCCU/OpenCCU-Base/pull/453),
+  fixes [#764](https://github.com/OpenCCU/OpenCCU/issues/764), @jens-maus)
+* the list of direct links names the users of the HmIP-WKP and HmIP-FWI
+  channels correctly, e.g. "User 1 Unlock" for channel 2 of an HmIP-WKP.
+  The user number was counted up with every description shown, so several
+  links of the same channel showed different users.
+  ([#452](https://github.com/OpenCCU/OpenCCU-Base/pull/452), fixes
+  [OpenCCU/OpenCCU#2375](https://github.com/OpenCCU/OpenCCU/issues/2375),
+  @jens-maus)
+* the device parameters of devices with several multi mode input channels
+  (e.g. HmIP-FCI6, HmIP-FDC, HmIP-FLC, HmIPW-DRI16/32, HmIP-DRBLI4,
+  HmIPW-FIO6) show for every channel only the parameters of its operation
+  mode, e.g. only the messages for open and closed of a contact. Only the
+  first channel was set up when the page opened; the others showed all
+  parameters until their operation mode was changed. The fields for a custom
+  event delay ("Enter value") are now shown only for the operation mode
+  "contact", also after changing the operation mode.
+  ([#451](https://github.com/OpenCCU/OpenCCU-Base/pull/451), fixes
+  [OpenCCU/OpenCCU#2378](https://github.com/OpenCCU/OpenCCU/issues/2378),
+  @jens-maus)
+* the "please wait" page shown while ReGaHss starts or is busy shows its
+  hint also if the language files could not be loaded (e.g. because a
+  request failed while the CCU was starting) instead of the placeholder
+  `${ccuNotReadyHint}`, in German or English depending on the browser
+  language. If the scripts of the translation could not be loaded at all,
+  the page now still checks whether ReGaHss is ready and redirects to the
+  start page; before, it stayed empty.
+  ([#450](https://github.com/OpenCCU/OpenCCU-Base/pull/450), fixes
+  [OpenCCU/OpenCCU#4373](https://github.com/OpenCCU/OpenCCU/issues/4373),
+  @jens-maus)
+* the script editor of programs and the "Execute script" dialog show
+  indent guides: one guide per block of braces that spans several
+  lines, in the column of the line that opens the block. The guides run
+  through blank lines and lines indented further, never through text, and
+  ignore braces in comments and strings. Lines indented outside of a block
+  get no guide. `//` and `/* */` are no longer highlighted as comments, as
+  ReGa scripts only know comments with `!`. Accordingly, Ctrl-/ comments
+  lines with `! ` instead of `// `.
+  ([#444](https://github.com/OpenCCU/OpenCCU-Base/pull/444),
+  replaces [#390](https://github.com/OpenCCU/OpenCCU-Base/pull/390),
+  @MichaelN0815, @unbox-digital-print)
+* the file selection of the add-on, firmware update, certificate and backup
+  dialogs no longer scrolls the whole page away: since its file input was
+  made reachable by keyboard, it was placed relative to the dialog box,
+  outside the scrolling part of the dialog, so with many add-ons it made
+  the page longer and clicking "Choose file..." scrolled the page and showed
+  the blue background behind the dialog. The input is now kept inside the
+  dialog.
+  ([#449](https://github.com/OpenCCU/OpenCCU-Base/pull/449), fixes
+  [OpenCCU/OpenCCU#4755](https://github.com/OpenCCU/OpenCCU/issues/4755),
+  @jens-maus)
+* the "Execute script" dialog opens at 65% instead of 80% of the window
+  width and can be resized by the grip in its lower right corner. It stays
+  within the browser window. The lower edge of the input editor is a divider
+  that sets the height of the output; by default the output takes 30% of the
+  height, at most 180px, and when the dialog gets larger, the input gets the
+  additional height. The browser keeps the size set by the grip and the height
+  of the output for the next time the dialog opens. The close button moved
+  left of the grip
+  ([#431](https://github.com/OpenCCU/OpenCCU-Base/pull/431), fixes
+  [#2439](https://github.com/OpenCCU/OpenCCU/issues/2439), @MichaelN0815).
+* the user account configuration dialog adapts to the browser window: it
+  opens at 65% of the window width (at least its former width), 80% of the
+  window height and 10% below the top edge, stays within the window and can
+  be resized by the grip in its lower right corner, with the list of system
+  variables taking the free height. Dragging in the system variable
+  selection opened from it, from "Wert eingeben" or from the OU-LED16 and
+  OUCFM dialogs no longer moves the dialog and selects the row under the
+  mouse, and the dialog keeps its position after the selection
+  ([#428](https://github.com/OpenCCU/OpenCCU-Base/pull/428),
+  [#376](https://github.com/OpenCCU/OpenCCU-Base/pull/376),
+  [#382](https://github.com/OpenCCU/OpenCCU-Base/pull/382),
+  @unbox-digital-print, @MichaelN0815).
+* the syslog server address of the logging settings ("Fehlerprotokoll") is
+  checked before it is saved: only an IPv4 address, an IPv6 address (in
+  brackets if a port follows) or a host name, each optionally with a port,
+  or an empty field are accepted; anything else, e.g. "192.168.1234", is
+  rejected with a hint. Before, any text was written unquoted to
+  `/etc/config/syslog`, which the init scripts read as shell script, so a
+  wrong value broke the remote logging and a value with shell code was run
+  as root at the next start. The log levels are checked as well.
+  ([#448](https://github.com/OpenCCU/OpenCCU-Base/pull/448), fixes
+  [OpenCCU/OpenCCU#907](https://github.com/OpenCCU/OpenCCU/issues/907),
+  @jens-maus)
+* favorites and the system variables of the home page can be sorted by
+  dragging: a handle next to the position of each favorite (favorite lists
+  and the entries of a favorite list while it is edited) and next to the
+  arrows of each system variable in the user account dialog. The new order
+  is saved at once, as with the arrows; the arrows stay. Internal system
+  variables, which could be added to a favorite list or to the home page but
+  were shown at the end of the favorite editor or not at all, are now shown
+  at their position: in the favorite editor, in the user account dialog and
+  on the home page. An internal entry set to "Status" in a favorite list can
+  no longer be operated, and an entry removed from a favorite list is also
+  removed from its status entries. The favorite editor no longer sorts and
+  filters its rows by a column, as only the position of an entry counts
+  there. ([#435](https://github.com/OpenCCU/OpenCCU-Base/pull/435), replaces
+  [#372](https://github.com/OpenCCU/OpenCCU-Base/pull/372) and
+  [#396](https://github.com/OpenCCU/OpenCCU-Base/pull/396),
+  @MichaelN0815, @unbox-digital-print)
+* the conditions of programs can be met by any value of a data point or
+  system variable ("bei jedem Wert"), e.g. to execute a program on each
+  position of a window handle or on each new temperature without a
+  condition for each value: logic values and value lists have an entry
+  "... bei jedem Wert" in the selection of the value, numbers in the dialog
+  of the value range and strings in the selection "bei / nicht bei". The
+  trigger decides when the condition triggers the program: "bei Änderung
+  auslösen" when the value changed, "bei Aktualisierung auslösen" on each
+  update. The program list shows "bei jedem Wert". Requires ReGaHss
+  R1.00.0388.0277.
+  ([#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442),
+  fixes [#1157](https://github.com/OpenCCU/OpenCCU/issues/1157), @jens-maus)
+* the homebrew devices of the
+  [JP-HB-Devices addon](https://github.com/jp112sdl/JP-HB-Devices-addon)
+  (86 device types such as HB-UNI-Sen-*, HB-UNI-SenAct-*, HB-OU-*, HB-RC-*,
+  HB-LC-* and HB-DIS-EP-*) are supported without the addon: their device
+  images and descriptions, channel controls, settings and link pages,
+  translations and the program editor conditions and activities are now
+  part of the WebUI, with English texts, escaped names and values and
+  profile descriptions of the fans, servos, air flaps and the RGBW LED
+  strip that describe these devices instead of a dimmer or a chime. The
+  info and error buttons of the addon in the header, its `jp.*` API
+  methods and its update check are not taken over. The help page names the
+  sources of the icons (Icons8, Flaticon, KNX-UF iconset). The software
+  page shows why an upload of the addon is refused when the firmware
+  supports its devices itself.
+  ([#414](https://github.com/OpenCCU/OpenCCU-Base/pull/414), @jp112sdl,
+  @jens-maus)
+* the week program of the thermostats and of the HB-LC-Sw*-TP switch
+  actuators reports a time period that does not end after the previous one
+  with its correct number and in the language of the WebUI instead of
+  always in German.
+  ([#414](https://github.com/OpenCCU/OpenCCU-Base/pull/414), @jp112sdl,
+  @jens-maus)
+* the settings of the internal keys of a device are saved for the right
+  channel if a channel before them shows no internal keys: their hidden
+  elements were numbered by a counter instead of by their channel.
+  ([#414](https://github.com/OpenCCU/OpenCCU-Base/pull/414), @jp112sdl,
+  @jens-maus)
+* the switch channel 10 of an HmIP-BWTH in a room or function view now reads
+  the valve type of its own device: it read the channel 8 parameters of the
+  device whose heating control was shown before it, so the valve state was
+  wrong or "not available" and, if that device has no channel 8 (e.g. a
+  heating group), a script error left all following heating controls of the
+  page without values. A missing valve type no longer stops the page.
+  ([#417](https://github.com/OpenCCU/OpenCCU-Base/pull/417), fixes
+  [OpenCCU/OpenCCU#4787](https://github.com/OpenCCU/OpenCCU/issues/4787),
+  @bhuertgen, @jens-maus)
+* the LAN gateway configuration no longer accepts serial numbers that cannot
+  belong to a BidCos LAN gateway: the add and edit dialogs only take serial
+  numbers with 10 letters and digits, ignoring blanks, line breaks and
+  hyphens of a value copied from the label, and save them in upper case. A
+  Homematic IP device such as the access point HmIP-HAP, entered with its
+  HmIP address, was written to the rfd configuration as LAN gateway, which
+  rfd could not connect to and the watchdog reported as disconnected; the
+  dialogs now point to teaching in such devices instead. Existing entries
+  are not changed.
+  ([#416](https://github.com/OpenCCU/OpenCCU-Base/pull/416), see
+  [homematic-forum.de](https://homematic-forum.de/forum/viewtopic.php?p=869130#p869129),
+  @MichaelN0815, @jens-maus)
+* cleaned up the German and English texts of the WebUI and its easymode
+  profiles: current German spelling ("dass", "muss", "heißt", "größer",
+  "Schließen", "Rollladen" …), "heruntergefahren" instead of the colloquial
+  "runtergefahren", no blank before the full stop of the delay time
+  descriptions, the umlaut entities with a closing semicolon (`&ouml;`) and
+  `<br/>` instead of the invalid `</br>`
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
+* fixed about 40 typos and wrong words in the English texts of the WebUI
+  and its easymode profiles, e.g. "Drought" (was "Draught") for the rain
+  sensors, "manual mode" (was "manu mode"), "switched", "brighter",
+  "program", "threshold", "Remote Control" (HmIP-RC8), "Consumption mode"
+  and the missing blanks in "Theirrigation", "thewindow" and "Sensor wind
+  directionNorth"
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
+* fixed about 50 typos in the German texts of the WebUI and its easymode
+  profiles, e.g. "Tastendruck" (was "Tastedruck"), "entsprechend",
+  "Garagentor", "Neustart", "Stromversorgung", "Kompatibilität",
+  "Präsenzdetektor", "CO2-Konzentration", "Fußbodenheizung" and the
+  doubled "wird die die Markise"
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
+* the English WebUI shows texts that were missing, broken or still German:
+  the BidCos-RF and BidCos-Wired filter of the device list (was empty),
+  the status of the absolute angle, the second option of the brightness,
+  humidity and rain conditions of several easymode profiles (the first one
+  was overwritten), the remaining options of the window handle and shutter
+  contact profiles and the profile descriptions of the switch actuator for
+  shutters, the passage detector, the servo, the particulate matter and the
+  colour temperature texts. In German, the umlaut of "fährt" is no longer
+  shown as `%auml;` in the profiles of the universal actor
+  ([#440](https://github.com/OpenCCU/OpenCCU-Base/pull/440), @jens-maus)
+* fixed typos and a broken line break in the German channel descriptions
+  of the WebUI: "Türschlossantrieb" (was "Tüschlossantrieb"),
+  "Fußbodenheizung" (was "Fussbodenheizung"), "Fenster-/Drehgriffkontakt"
+  (also in the device names) and "Statusmitteilung Messwertkanal" like the
+  other status channels. The invalid `</br/>` in the German and English
+  description of the soil moisture channel is now a `<br/>`
+  (fixes [#407](https://github.com/OpenCCU/OpenCCU-Base/issues/407), @jens-maus)
 * the local teach-in of HmIP devices ("Geräte anlernen", SGTIN and KEY
   without key server) now ignores blanks, line breaks and other separators
   of a value copied from the label or an OCR scan, and rejects a SGTIN or

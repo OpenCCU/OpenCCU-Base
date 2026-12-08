@@ -17,8 +17,15 @@ HMScriptExecutor = Class.create({
   {
     var screenWidth  = WebUI.getWidth();
     var screenHeight = WebUI.getHeight();
-    var frameWidth   = parseInt(screenWidth * 0.8);
-    var frameHeight  = parseInt(screenHeight * 0.8);
+    var frameWidth   = parseInt(screenWidth * HMScriptExecutor.WIDTH_RATIO);
+    var frameHeight  = parseInt(screenHeight * HMScriptExecutor.HEIGHT_RATIO);
+    // the size set by the grip last time, if there is one
+    var savedSize    = loadDialogSize(HMScriptExecutor.STORAGE_KEY, HMScriptExecutor.MIN_WIDTH, HMScriptExecutor.MIN_HEIGHT);
+    if (savedSize) {
+      var savedContentSize = HMScriptExecutor.getContentSize(savedSize.width, savedSize.height);
+      frameWidth  = savedContentSize.width;
+      frameHeight = savedContentSize.height;
+    }
     var frameX       = parseInt((screenWidth  - frameWidth)  / 2);
     var frameY       = parseInt((screenHeight - frameHeight) / 2);
 
@@ -28,6 +35,14 @@ HMScriptExecutor = Class.create({
     
     this.m_layer = document.createElement("div");
     this.m_layer.className = "DialogLayer";
+
+    // positioned by m_layout()
+    this.m_runButton = new UI.Button()
+      .setText(HMScriptExecutor.TEXT_RUN)
+      .setAction(this.run, this);
+    this.m_closeButton = new UI.Button()
+      .setText(HMScriptExecutor.TEXT_CLOSE)
+      .setAction(this.close, this);
 
     this.m_frame = new UI.Frame(true)
       .setTitle(HMScriptExecutor.TITLE)
@@ -52,16 +67,8 @@ HMScriptExecutor = Class.create({
         .setID("output")
         .setName("output")
       )
-      .add(new UI.Button()
-        .setPosition(5, frameHeight-30)
-        .setText(HMScriptExecutor.TEXT_RUN)
-        .setAction(this.run, this)
-      )
-      .add(new UI.Button()
-        .setPosition(frameWidth-155, frameHeight-30)
-        .setText(HMScriptExecutor.TEXT_CLOSE)
-        .setAction(this.close, this)
-      );
+      .add(this.m_runButton)
+      .add(this.m_closeButton);
       
     this.m_layer.appendChild(this.m_frame.getElement());
     Layer.add(this.m_layer);
@@ -116,7 +123,6 @@ HMScriptExecutor = Class.create({
                       cm.replaceRange('', {line: c.line, ch: c.ch - m[1].length}, {line: c.line, ch: c.ch});
                   }}
     });
-    this.m_input.setSize("100%", parseInt((this.m_frame.getContentHeight()-70) * 0.6));
 
     this.m_output = CCUCodeMirror6.fromTextArea(document.getElementById('output'), {
       mode: "default",
@@ -124,7 +130,98 @@ HMScriptExecutor = Class.create({
       lineWrapping: true,
       lineNumbers: false
     });
-    this.m_output.setSize("100%", parseInt((this.m_frame.getContentHeight()-70) * 0.4));
+    // height of the output set by the divider last time, null until it is moved
+    this.m_outputHeight = HMScriptExecutor.loadOutputHeight();
+    this.m_layout(frameWidth, frameHeight);
+
+    var _this_ = this;
+    this.m_enableDivider();
+    enableDialogResize(this.m_frame.getElement(), {
+      minWidth: HMScriptExecutor.MIN_WIDTH,
+      minHeight: HMScriptExecutor.MIN_HEIGHT,
+      storageKey: HMScriptExecutor.STORAGE_KEY,
+      onResize: function(width, height) {
+        var contentSize = HMScriptExecutor.getContentSize(width, height);
+        _this_.m_layout(contentSize.width, contentSize.height);
+      }
+    });
+  },
+
+  /**
+   * Lays out the dialog for a content area of the given size (px): the
+   * buttons at its bottom, the close button left of the resize grip, and the
+   * input and output editor in the height left by the labels and buttons.
+   **/
+  m_layout: function(contentWidth, contentHeight)
+  {
+    var buttonY = contentHeight - HMScriptExecutor.BUTTON_BOTTOM;
+
+    this.m_editorHeight = contentHeight - HMScriptExecutor.EDITOR_RESERVED_HEIGHT;
+    this.m_frame.setContentSize(contentWidth, contentHeight);
+    this.m_runButton.setPosition(HMScriptExecutor.BUTTON_MARGIN, buttonY);
+    this.m_closeButton.setPosition(contentWidth - UI.Button.DEFAULT_WIDTH - HMScriptExecutor.BUTTON_MARGIN
+                                   - HMScriptExecutor.RESIZE_GRIP_SIZE, buttonY);
+    this.m_layoutEditors(this.m_getOutputHeight(this.m_outputHeight));
+  },
+
+  /**
+   * Height of the output (px) for the wanted height, or for the default
+   * height if wanted is null: the default is a part of the editor height, at
+   * most OUTPUT_MAX_HEIGHT. The output gets at most OUTPUT_MAX_RATIO of the
+   * editor height, so it gets smaller with a small dialog, and the input keeps
+   * at least EDITOR_MIN_HEIGHT.
+   **/
+  m_getOutputHeight: function(wanted)
+  {
+    var editorHeight = this.m_editorHeight;
+    if (wanted === null) {
+      wanted = Math.min(HMScriptExecutor.OUTPUT_MAX_HEIGHT, editorHeight * HMScriptExecutor.OUTPUT_HEIGHT_RATIO);
+    }
+    var maxHeight = Math.min(editorHeight * HMScriptExecutor.OUTPUT_MAX_RATIO,
+                             editorHeight - HMScriptExecutor.EDITOR_MIN_HEIGHT);
+    return Math.round(Math.max(HMScriptExecutor.EDITOR_MIN_HEIGHT, Math.min(wanted, maxHeight)));
+  },
+
+  /* sizes the editors: the output in the given height, the input in the rest */
+  m_layoutEditors: function(outputHeight)
+  {
+    this.m_input.setSize("100%", Math.max(0, this.m_editorHeight - outputHeight));
+    this.m_output.setSize("100%", outputHeight);
+  },
+
+  /**
+   * The lower edge of the input is a divider to the output: dragging it sets
+   * the height of the output, which is kept in the browser. The output keeps
+   * this height when the dialog is resized, within the limits of
+   * m_getOutputHeight().
+   **/
+  m_enableDivider: function()
+  {
+    var _this_ = this;
+    var inputHost = jQuery(this.m_input.view.dom).parent();
+    // jQuery UI gives and limits the height of the input without its border,
+    // the editors are sized with it (box-sizing: border-box)
+    var borderHeight = 0;
+    if (typeof jQuery.fn.resizable != "function") { return; }
+
+    inputHost.resizable({
+      handles: "s",
+      // limits of the divider by the current editor height
+      start: function() {
+        borderHeight = inputHost.outerHeight() - inputHost.height();
+        inputHost.resizable("option", {
+          minHeight: _this_.m_editorHeight - _this_.m_getOutputHeight(_this_.m_editorHeight) - borderHeight,
+          maxHeight: _this_.m_editorHeight - _this_.m_getOutputHeight(0) - borderHeight
+        });
+      },
+      resize: function(event, ui) {
+        _this_.m_outputHeight = _this_.m_getOutputHeight(_this_.m_editorHeight - ui.size.height - borderHeight);
+        _this_.m_layoutEditors(_this_.m_outputHeight);
+      },
+      stop: function() {
+        HMScriptExecutor.saveOutputHeight(_this_.m_outputHeight);
+      }
+    });
   },
 
   run: function()
@@ -177,11 +274,59 @@ HMScriptExecutor = Class.create({
   
   close: function()
   {
+    var inputHost = jQuery(this.m_input.view.dom).parent();
+    if (inputHost.hasClass("ui-resizable")) { inputHost.resizable("destroy"); }
+    disableDialogResize(this.m_frame.getElement());
     Layer.remove(this.m_layer);
   }
   
 });
 
-HMScriptExecutor.CONTENT_WIDTH = 800;
-HMScriptExecutor.CONTENT_HEIGHT = 500;
+HMScriptExecutor.WIDTH_RATIO  = 0.65; // content area when opened, as part of the
+HMScriptExecutor.HEIGHT_RATIO = 0.8;  // browser window
+HMScriptExecutor.MIN_WIDTH    = 360;  // smallest size of the dialog (px, with border)
+HMScriptExecutor.MIN_HEIGHT   = 300;  // when resized by the grip
+HMScriptExecutor.EDITOR_RESERVED_HEIGHT = 70;  // height of the content area not used by the editors
+HMScriptExecutor.OUTPUT_HEIGHT_RATIO    = 0.3; // default height of the output: part of the editor
+HMScriptExecutor.OUTPUT_MAX_HEIGHT      = 180; // height, at most this (px)
+HMScriptExecutor.OUTPUT_MAX_RATIO       = 0.5; // the output gets at most this part of the editor height
+HMScriptExecutor.EDITOR_MIN_HEIGHT      = 50;  // smallest height of each editor (px): about 3 lines
+                                               // (".cm-line" has a line height of 14px)
+HMScriptExecutor.BUTTON_MARGIN    = 5;  // gap of the buttons to the left and right edge
+HMScriptExecutor.BUTTON_BOTTOM    = 30; // top of the buttons above the bottom of the content area
+HMScriptExecutor.RESIZE_GRIP_SIZE = 16; // grip of enableDialogResize(), see
+                                        // ".DialogResizable > .ui-resizable-se" in dialog.css
+HMScriptExecutor.STORAGE_KEY = "scriptExecutor"; // the size set by the grip, see loadDialogSize()
+HMScriptExecutor.OUTPUT_STORAGE_KEY = "scriptExecutorOutput"; // the height of the output set by the divider
+
+/**
+ * Height of the output (px) last set by the divider, kept in the browser as a
+ * number. null if none is kept or the value is not valid.
+ **/
+HMScriptExecutor.loadOutputHeight = function()
+{
+  var value = null;
+  try { value = localStorage.getItem(DIALOG_SIZE_STORAGE_PREFIX + HMScriptExecutor.OUTPUT_STORAGE_KEY); } catch (e) {}
+  // the browser storage can be changed by anyone
+  return /^\d{1,5}$/.test(value || "") ? parseInt(value, 10) : null;
+};
+
+HMScriptExecutor.saveOutputHeight = function(height)
+{
+  try {
+    localStorage.setItem(DIALOG_SIZE_STORAGE_PREFIX + HMScriptExecutor.OUTPUT_STORAGE_KEY, String(Math.round(height)));
+  } catch (e) {}
+};
+
+/**
+ * Size of the content area for a size of the frame including its border, as
+ * the grip and loadDialogSize() give it.
+ **/
+HMScriptExecutor.getContentSize = function(frameWidth, frameHeight)
+{
+  return {
+    width:  frameWidth  - (2 * UI.Frame.BORDER_SIZE),
+    height: frameHeight - (3 * UI.Frame.BORDER_SIZE) - UI.Frame.TITLE_HEIGHT
+  };
+};
 

@@ -9,6 +9,10 @@ getGatewayStatus = function()
 var globalLGWTypeMap = {};
 var globalLGWTypes = {LANIF : "Lan Interface", HMWLGW : "HMWLGW", HMLGW2 : "HMLGW2"};
 var globalGWClasses = {RF : "RF", Wired : "Wired"};
+// BidCos LAN gateway serial numbers always have 10 characters (an OpenCCU used as LGW strips its serial to 10 characters).
+var globalLGWSerialPattern = /^[A-Z0-9]{10}$/i;
+// HmIP device address (14 hex digits) or SGTIN (24 hex digits) as printed on HmIP devices, e.g. the access point HmIP-HAP.
+var globalHmIPSerialPattern = /^([0-9A-F]{14}|[0-9A-F]{24})$/i;
 
 BidcosRfPage =
 {
@@ -679,6 +683,37 @@ BidcosRfPage =
   {
     return this.m_defaultGateway;
   }
+};
+
+/**
+ * @fn normalizeGatewaySerial
+ * @brief Entfernt Leerzeichen, Zeilenumbrueche und Bindestriche (z.B. beim Kopieren vom Etikett)
+ *        aus der Seriennummer eines LAN Gateways und wandelt sie in Grossbuchstaben um
+ * @param serial Seriennummer aus dem Dialog
+ * @return die bereinigte Seriennummer
+ **/
+BidcosRfPage.normalizeGatewaySerial = function(serial)
+{
+  return ((typeof serial == "string") ? serial : "").replace(/[\s-]/g, "").toUpperCase();
+};
+
+/**
+ * @fn checkGatewaySerial
+ * @brief Prueft die Seriennummer eines LAN Gateways und zeigt bei ungueltiger Eingabe einen Hinweis an
+ * @param serial Seriennummer aus dem Dialog
+ * @return true, wenn die Seriennummer gueltig ist
+ **/
+BidcosRfPage.checkGatewaySerial = function(serial)
+{
+  var value = BidcosRfPage.normalizeGatewaySerial(serial);
+  if (globalLGWSerialPattern.test(value)) { return true; }
+
+  var errorKey = "dialogSettingsBidCosRFSerialErrorLength";
+  if (globalHmIPSerialPattern.test(value)) {
+    errorKey = "dialogSettingsBidCosRFSerialErrorHmIP";
+  }
+  MessageBox.show(translateKey("dialogSettingsBidCosRFSerialErrorTitle"), translateKey(errorKey), null, 400, 120);
+  return false;
 };
 
 BidcosRfPage.Gateway = function()
@@ -1364,6 +1399,8 @@ BidcosRfPage.EditGatewayDialog = Class.create({
    **/
   ok: function()
   {
+    // keep the dialog open if the serial number is not a LAN gateway serial number
+    if (!BidcosRfPage.checkGatewaySerial(this.getSerial())) { return; }
     if (this.m_action) { this.m_action(this); }
     this.close();
   },
@@ -1397,7 +1434,7 @@ BidcosRfPage.EditGatewayDialog = Class.create({
 
   getSerial: function()
   {
-    return this.m_serialTextEdit.getText();
+    return BidcosRfPage.normalizeGatewaySerial(this.m_serialTextEdit.getText());
   },
   
   getKey: function()
@@ -1722,7 +1759,7 @@ BidcosRfPage.AddGatewayDialog = Class.create({
    **/
   getSerial: function()
   {
-    return this.m_serialTextEdit.getText().toUpperCase();
+    return BidcosRfPage.normalizeGatewaySerial(this.m_serialTextEdit.getText());
   },
   
   /**
@@ -1795,6 +1832,8 @@ BidcosRfPage.AddGatewayDialog = Class.create({
    **/
   ok: function()
   {
+    // keep the dialog open if the serial number is not a LAN gateway serial number
+    if (!BidcosRfPage.checkGatewaySerial(this.getSerial())) { return; }
     if (this.m_action) { this.m_action(this); }
     this.close();
   },

@@ -1,4 +1,4 @@
-"description_1" : "<span class=\"translated\">Beim &Ouml;ffnen des Kontakts wird das Garagentoor in den entgegengesetzten Zustand gefahren (ge%F6ffnet oder geschlossen - Toggle-Funktion). Diese Funktion l&auml;sst sich auch umkehren.</span><br/><br/>",
+"description_1" : "<span class=\"translated\">Beim &Ouml;ffnen des Kontakts wird das Garagentor in den entgegengesetzten Zustand gefahren (ge%F6ffnet oder geschlossen - Toggle-Funktion). Diese Funktion l&auml;sst sich auch umkehren.</span><br/><br/>",
 "description_2" : "<span class=\"translated\">Beim &Ouml;ffnen des Kontakts wird das Garagentor hoch- und beim Schlie&szlig;en herunter gefahren. Diese Funktion l&auml;sst sich auch umkehren.</span><br/><br/>",
 "description_3" : "<span class=\"translated\">Beim Erkennen des &Auml;nderungssignals wird Garagentor hochgefahren.</span><br/><br/>",
 
