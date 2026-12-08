@@ -18,7 +18,8 @@ is published.
   last save, their scripts in full or with the number of lines chosen in the
   print view and their time modules with serial pattern and validity. The
   print view uses the stylesheet of hm-print
-  ([hm-print](https://github.com/homematic-community/hm-print),
+  ([#484](https://github.com/OpenCCU/OpenCCU-Base/pull/484),
+  [hm-print](https://github.com/homematic-community/hm-print),
   [#463](https://github.com/OpenCCU/OpenCCU-Base/pull/463), @MichaelN0815)
 * the colour pickers of RGBW controllers (the colour range of a program
   activity, the profiles of direct links of the HM-LC-RGBW-WM and the device
