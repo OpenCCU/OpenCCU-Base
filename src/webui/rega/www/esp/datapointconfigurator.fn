@@ -1765,6 +1765,18 @@ function ::CreateUnknown()
                   sTitle = web.webKeyFromStringTable( sShortKey );
                   if( !sTitle.Length() )
                   {
+                    if( bHideValue )
+                    {
+                      ! No text for this value: show the value with the name of the parameter, if the channel type has one
+                      sTitle = web.webKeyFromStringTable( cObj.HssType()#"|"#oDP.HSSID() );
+                      if( sTitle.Length() )
+                      {
+                        bHideValue = false;
+                      }
+                    }
+                  }
+                  if( !sTitle.Length() )
+                  {
                     sTitle = "["#sShortKey#"]";
                   }
                 }
@@ -1898,27 +1910,43 @@ function ::CreateUnknown()
                   {
                     if( !bBoolean )
                     {
-                      if( (bStatusOnly) && (!bIsSysVar) && (sLastControlName == ""))
+                      boolean bValveLevel = false;
+                      if( bChannel && bIsHssDp )
                       {
-                        string sDivider = "";
-                        if( oDP.ValueUnit() == "100%" ) { sDivider = "/100"; }
-                        WriteLine( "<input size='6' value='"#sValue#"' onblur='setDpState("#oDP.ID()#", value"#sDivider#")' />"#sSpace#sValueUnit );
+                        if( (cObj.HssType() == "VALVE_ACTUATOR_RECEIVER") && (oDP.HSSID() == "LEVEL") )
+                        {
+                          bValveLevel = true;
+                        }
+                      }
+                      if( bValveLevel )
+                      {
+                        ! Valve of a water stop valve (e.g. HmIP-WSS): position with buttons to open and close it
+                        Call("/esp/controls/valve_actuator.fn::CreateValveActuatorLevel()");
                       }
                       else
                       {
-                        string sSysVarVal = "";
-                        object cObjTmp = oDP;
-                        integer iVT = oDP.ValueType();
-                        integer iST = oDP.ValueSubType();
-                        boolean bLogic  = ( (iVT==ivtBinary)  && (iST==istBool)    );
-                        boolean bList   = ( (iVT==ivtInteger) && (iST==istEnum)    );
-                        boolean bNumber = ( (iVT==ivtFloat)   && (iST==istGeneric) );
-                        boolean bAlarm  = ( (iVT==ivtBinary)  && (iST==istAlarm)   );
-                        boolean bString = ( (iVT==ivtString)  && (iST==istChar8859));
-                        Call( "/esp/system.fn::getSysVarValAsString()" );
-                        Write( '<span>' );
-                        Call( "/esp/system.fn::writeSysVarVal()" );
-                        WriteLine( '</span>' );
+                        if( (bStatusOnly) && (!bIsSysVar) && (sLastControlName == ""))
+                        {
+                          string sDivider = "";
+                          if( oDP.ValueUnit() == "100%" ) { sDivider = "/100"; }
+                          WriteLine( "<input size='6' value='"#sValue#"' onblur='setDpState("#oDP.ID()#", value"#sDivider#")' />"#sSpace#sValueUnit );
+                        }
+                        else
+                        {
+                          string sSysVarVal = "";
+                          object cObjTmp = oDP;
+                          integer iVT = oDP.ValueType();
+                          integer iST = oDP.ValueSubType();
+                          boolean bLogic  = ( (iVT==ivtBinary)  && (iST==istBool)    );
+                          boolean bList   = ( (iVT==ivtInteger) && (iST==istEnum)    );
+                          boolean bNumber = ( (iVT==ivtFloat)   && (iST==istGeneric) );
+                          boolean bAlarm  = ( (iVT==ivtBinary)  && (iST==istAlarm)   );
+                          boolean bString = ( (iVT==ivtString)  && (iST==istChar8859));
+                          Call( "/esp/system.fn::getSysVarValAsString()" );
+                          Write( '<span>' );
+                          Call( "/esp/system.fn::writeSysVarVal()" );
+                          WriteLine( '</span>' );
+                        }
                       }
                     }
                     else

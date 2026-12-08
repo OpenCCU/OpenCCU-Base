@@ -22,6 +22,23 @@ is published.
   developers, `localStorage.setItem("webui.debugSyncXHR", "1")` in the
   console of the browser logs each of them with its caller
   ([#487](https://github.com/OpenCCU/OpenCCU-Base/pull/487), @jens-maus)
+* the valve of a water stop valve (channel type `VALVE_ACTUATOR_RECEIVER`,
+  e.g. HmIP-WSS and HmIP-WSS-GB) is shown in "Status und Bedienung" -
+  "Geräte" also while the system-internal channels are hidden, with its
+  position (open, closed or in percent) and buttons to open and close it.
+  Before, it was shown only with the system-internal channels and had just an
+  input field for its level. Texts were added for the position, the movement,
+  the profile section and the vacation mode of the valve, for the water
+  pressure and the flow status, and for the service messages of a
+  non-rechargeable battery and of a CAN bus error. A status value without a
+  text of its own is now shown as number under the name of its parameter, if
+  the channel type has one, instead of as `[PARAMETER=value]`
+  ([#405](https://github.com/OpenCCU/OpenCCU-Base/pull/405), @FritzWlan,
+  @jens-maus)
+* the dialog for the value range of a program condition uses its full
+  width. Its rows wrapped while the right part of the dialog stayed
+  empty, so units such as "g/m³" broke after the slash
+  ([#486](https://github.com/OpenCCU/OpenCCU-Base/pull/486), @MichaelN0815)
 * the colour pickers of RGBW controllers (the colour range of a program
   activity, the profiles of direct links of the HM-LC-RGBW-WM and the device
   parameters of the HB-CDL-6) keep the colour value of their field when the
