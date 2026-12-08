@@ -62,6 +62,7 @@
     <col />
     <col />
     <col />
+    <col style="width:165px;" />
     <col style="width:250px;" />
   </colgroup>
     <tr>
@@ -70,6 +71,7 @@
       <td class="thCell CLASS04900" >${thDescription}</td>
       <td class="thCell CLASS04900" >${thCondition}</td>
       <td class="thCell CLASS04900" >${thActivity}</td>
+      <td class="thCell CLASS04900" >${thProgramLastSaved}</td>
       <td class="thCell CLASS04900" >${thAction}</td>
     </tr>
   <tbody>
@@ -90,6 +92,7 @@
           <div id="ftCancelDescBtn" class='FilterSetButton' onclick="$('btnFilterDescSub').hide();">${filterClose}</div>
         </div>
       </td>
+      <td class="CLASS03304"></td>
       <td class="CLASS03304"></td>
       <td class="CLASS03304"></td>
       <td class="CLASS03304"></td>
@@ -143,6 +146,9 @@
               string sRet = "";
               Call( "/esp/programs.fn::WriteDestinationText()" );
               Write(sRet);
+              WriteLine( '</td>' );
+              Write( '<td id="'#trId#'_saved" class="tBodyCell'#sInactive#'">' );
+              Call( "/esp/programs.fn::WriteProgramSavedTime()" );
               WriteLine( '</td>' );
               WriteLine( '<td class="tBodyCell CLASS04902" >' );
                 WriteLine( '<table cellpadding="0" cellspacing="0" border="0">' );
@@ -244,6 +250,9 @@
                 string sRet = "";
                 Call( "/esp/programs.fn::WriteDestinationText()" );
                 Write(sRet);
+                WriteLine( '</td>' );
+                Write( '<td id="'#trId#'_saved" class="tBodyCell'#sInactive#'">' );
+                Call( "/esp/programs.fn::WriteProgramSavedTime()" );
                 WriteLine( '</td>' );
                 WriteLine( '<td class="tBodyCell CLASS04902" >' );
                   WriteLine( '<table cellpadding="0" cellspacing="0" border="0">' );
@@ -426,6 +435,7 @@
     //s += "<td  style='text-align:center;' valign='middle'><div class='FooterButton CLASS04905' onclick='ShowNonVisiblePrograms();' >Systeminterne Programme<br /><% Write(sInternalBtnText); %>blenden</div></td>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton CLASS04905' onclick='ShowNonVisiblePrograms();' >"+translateKey(internalBtnText) +"</div></td>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton CLASS04906' onclick='new HMScriptExecutor();' >"+translateKey('footerBtnTestScript')+ "</div></td>";
+    s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' onclick='PrintProgramList();'>"+translateKey('footerBtnPrint')+"</div></td>";
     if(dbg)
     {
       s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' onclick='reloadPage();'>"+translateKey('footerBtnUpdate')+ "</div></td>";
@@ -471,6 +481,20 @@
       }
     }
   };
+  // prints the programs shown in the list, in the order of the rows (sorting
+  // changes arItems before the list is loaded again; filtered rows are hidden)
+  PrintProgramList = function()
+  {
+    var ids = [];
+    jQuery("#ProgramListTable tr[id^='program']").each(function() {
+      var match = /^program(\d+)$/.exec(this.id);
+      if (match && (this.style.display !== "none"))
+      {
+        ids.push(match[1]);
+      }
+    });
+    isePrint.programs(ids);
+  };
   updateActiveStatus = function(id,active)
   {
     var state = (active === true) ? "" : "Inactive";
@@ -478,6 +502,7 @@
     jQuery("#program" + id + "_info").attr("class", "tBodyCell" + state);
     jQuery("#program" + id + "_cond").attr("class", "tBodyCell" + state);
     jQuery("#program" + id + "_dest").attr("class", "tBodyCell" + state);
+    jQuery("#program" + id + "_saved").attr("class", "tBodyCell" + state);
   };
   translatePage("#ProgramListTable");
   jQuery("#ProgramListTable").removeClass("hidden");

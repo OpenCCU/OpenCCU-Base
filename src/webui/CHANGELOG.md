@@ -9,6 +9,20 @@ is published.
 
 ## Unreleased
 
+* the WebUI prints programs, direct links and device parameters itself, as
+  the addon "Programmedrucken" (hm-print) did so far: a button "Drucken" in
+  the program list (the programs shown, in their order), the program editor,
+  the list of direct links, the profile settings of a direct link and the
+  device parameters opens a print view in a tab of its own. Programs are
+  printed each on a page of their own with the time of their last save,
+  their scripts in full or with the number of lines chosen in the print
+  view and their time modules with serial pattern and validity. Notes of
+  branches, conditions and activities
+  ([#480](https://github.com/OpenCCU/OpenCCU-Base/pull/480)) are printed as
+  well, if there are any. The print view uses the stylesheet of hm-print
+  ([#484](https://github.com/OpenCCU/OpenCCU-Base/pull/484),
+  [hm-print](https://github.com/homematic-community/hm-print),
+  [#463](https://github.com/OpenCCU/OpenCCU-Base/pull/463), @MichaelN0815)
 * the colour pickers of RGBW controllers (the colour range of a program
   activity, the profiles of direct links of the HM-LC-RGBW-WM and the device
   parameters of the HB-CDL-6) keep the colour value of their field when the
@@ -166,6 +180,12 @@ is published.
   ([#464](https://github.com/OpenCCU/OpenCCU-Base/pull/464), cf.
   [OpenCCU/OpenCCU#4828](https://github.com/OpenCCU/OpenCCU/issues/4828),
   @jens-maus)
+* the program list ("Programme") shows when each program was last saved in
+  the program editor, also after saving it as a new program. The time is
+  kept in the metadata of the program; programs not saved since show "-"
+  ([#463](https://github.com/OpenCCU/OpenCCU-Base/pull/463),
+  [#373](https://github.com/OpenCCU/OpenCCU-Base/pull/373),
+  @unbox-digital-print, @MichaelN0815).
 * the program list keeps the setting "Systeminterne Programme einblenden"
   after showing the programs of a system variable, a device or a channel
   ("Programme"). Before, these lists switched it off, so the system

@@ -961,6 +961,280 @@ function ::DeleteProgram()
   return;
 }
 
+! The time of the last save of a program in the program editor is kept as
+! the Unix time in the metadata "webuiLastSaved" of the program, so it is
+! part of the ReGa database and its backups. Only these two functions use
+! the metadata key.
+
+! [oPrgSavedID]: ID of the program that was saved
+function ::MarkProgramSaved()
+{
+  object oPrgSaved = dom.GetObject( system.GetVar("oPrgSavedID") );
+  if( oPrgSaved )
+  {
+    string sPrgSavedTime = system.Date("%s");
+    if( oPrgSaved.MetaData("webuiLastSaved") == null )
+    {
+      oPrgSaved.AddMetaData("webuiLastSaved", sPrgSavedTime);
+    }
+    else
+    {
+      oPrgSaved.MetaData("webuiLastSaved", sPrgSavedTime);
+    }
+  }
+  return;
+}
+
+! [oPrgID]: ID of the program; writes its last save time or "-"
+function ::WriteProgramSavedTime()
+{
+  string sPrgSavedTime = "-";
+  object oPrgSaved = dom.GetObject( system.GetVar("oPrgID") );
+  if( oPrgSaved )
+  {
+    if( oPrgSaved.MetaData("webuiLastSaved") != null )
+    {
+      integer iPrgSavedTime = oPrgSaved.MetaData("webuiLastSaved").ToInteger();
+      if( iPrgSavedTime > 0 )
+      {
+        sPrgSavedTime = iPrgSavedTime.ToTime().Format("%d.%m.%Y %H:%M:%S");
+      }
+    }
+  }
+  Write( sPrgSavedTime );
+  return;
+}
+
+! Print view (isePrint in /webui/js/common/print.js): writes each program to
+! print as a table (name, description, options) with an empty container for its
+! rules, which the print view fills with LoadRule() of the program in data-pid
+! from its first rule in data-rid.
+! [prgIds]: the programs of the program list, separated by tabs, in the order
+! of the list; or [prgId]: the program of the program editor (its editor copy)
+! with [origPrgId]: the program saved from it, for the time of its last save.
+function ::WritePrintPrograms()
+{
+  string sPrintPrgIDs = "";
+  boolean bPrintList = true;
+  if( system.IsVar("prgId") )
+  {
+    sPrintPrgIDs = system.GetVar("prgId");
+    bPrintList = false;
+  }
+  else
+  {
+    if( system.IsVar("prgIds") ) { sPrintPrgIDs = system.GetVar("prgIds"); }
+  }
+
+  string sPrintPrgID;
+  foreach( sPrintPrgID, sPrintPrgIDs )
+  {
+    object oPrintPrg = dom.GetObject( sPrintPrgID );
+    if( oPrintPrg )
+    {
+      if( oPrintPrg.IsTypeOf( OT_PROGRAM ) )
+      {
+        boolean bPrintPrg = true;
+        ! [oPrgID]: program of WriteProgramSavedTime()
+        string oPrgID = oPrintPrg.ID().ToString();
+        if( bPrintList )
+        {
+          if( oPrintPrg.ProgramCopyID() != ID_ERROR ) { bPrintPrg = false; }
+        }
+        else
+        {
+          oPrgID = "";
+          if( system.IsVar("origPrgId") ) { oPrgID = system.GetVar("origPrgId"); }
+        }
+        if( bPrintPrg )
+        {
+          string sPrintInactive = ""; if( !oPrintPrg.Active() ) { sPrintInactive = "Inactive"; }
+          Write( '<div class="isePrintProgram" data-pid="'#oPrintPrg.ID()#'" data-rid="'#oPrintPrg.Rule().ID()#'">' );
+          Write( '<table class="filterTable tTable" border="0" cellpadding="0" cellspacing="0">' );
+          Write( '<thead><tr>' );
+          Write( '<td class="thCell CLASS04802">${thName}</td>' );
+          Write( '<td class="thCell CLASS04802">${thDescription}</td>' );
+          Write( '<td class="thCell CLASS04802">${thProgramOptions}</td>' );
+          Write( '</tr></thead><tbody><tr class="CLASS04803">' );
+          Write( '<td class="tBodyCell'#sPrintInactive#' taCenter">'#oPrintPrg.Name().HtmlEncode()#'</td>' );
+          Write( '<td class="tBodyCell'#sPrintInactive#' taCenter">'#oPrintPrg.PrgInfo()#'</td>' );
+          string sPrintChecked = ""; if( oPrintPrg.Internal() ) { sPrintChecked = ' checked="checked"'; }
+          Write( '<td class="tBodyCell'#sPrintInactive#' isePrintOptions"><input type="checkbox"'#sPrintChecked#' /> ${lblSystemIntern}<br/>' );
+          sPrintChecked = ""; if( oPrintPrg.ExecuteOnStartup() ) { sPrintChecked = ' checked="checked"'; }
+          Write( '<input type="checkbox"'#sPrintChecked#' /> ${lblExecuteOnStartup}<br/>' );
+          Write( '${thProgramLastSaved}: ' );
+          Call( "/esp/programs.fn::WriteProgramSavedTime()" );
+          Write( '</td></tr>' );
+          Write( '<tr><td colspan="3"><div class="isePrintRules"></div></td></tr>' );
+          WriteLine( '</tbody></table></div>' );
+        }
+      }
+    }
+  }
+  return;
+}
+
+! Print view: [tmid]: ID of a time module; writes its serial pattern and its
+! validity in two lines as the former addon hm-print printed them, behind a
+! "|"; nothing for other objects. The text of the condition
+! (system.fn::TmToString()) is printed above it. Each line is a text key with %1, %2, ... and its values,
+! separated by tabs; a value can be a text key too (isePrint inserts them).
+function ::PrintTimeModule()
+{
+  if( system.IsVar("tmid") )
+  {
+    object oPrintTm = dom.GetObject( system.GetVar("tmid") );
+    if( oPrintTm )
+    {
+      if( oPrintTm.Type() == OT_CALENDARDP )
+      {
+        Write( "|" );
+        integer iPrintType = oPrintTm.TimerType();
+        integer iPrintPeriod = oPrintTm.Period();
+        integer iPrintRep = oPrintTm.CalRepetitionValue();
+        integer iPrintWd = oPrintTm.Weekdays();
+        string sPrintDate = "";
+
+        ! (the weekday of a monthly or yearly pattern and its position in the month)
+        string sPrintDay = "";
+        if( iPrintWd == 1 ) { sPrintDay = "${timeModuleLblSelSerialPatternMonday}"; }
+        if( iPrintWd == 2 ) { sPrintDay = "${timeModuleLblSelSerialPatternTuesday}"; }
+        if( iPrintWd == 4 ) { sPrintDay = "${timeModuleLblSelSerialPatternWednesday}"; }
+        if( iPrintWd == 8 ) { sPrintDay = "${timeModuleLblSelSerialPatternThursday}"; }
+        if( iPrintWd == 16 ) { sPrintDay = "${timeModuleLblSelSerialPatternFriday}"; }
+        if( iPrintWd == 32 ) { sPrintDay = "${timeModuleLblSelSerialPatternSaturday}"; }
+        if( iPrintWd == 64 ) { sPrintDay = "${timeModuleLblSelSerialPatternSunday}"; }
+        string sPrintNth = "";
+        if( iPrintPeriod == 1 ) { sPrintNth = "${timeModuleSelectSerialPatternFirst}"; }
+        if( iPrintPeriod == 2 ) { sPrintNth = "${timeModuleSelectSerialPatternSecond}"; }
+        if( iPrintPeriod == 3 ) { sPrintNth = "${timeModuleSelectSerialPatternThird}"; }
+        if( iPrintPeriod == 4 ) { sPrintNth = "${timeModuleSelectSerialPatternFourth}"; }
+        if( iPrintPeriod == 5 ) { sPrintNth = "${timeModuleSelectSerialPatternFifth}"; }
+        ! (the month of a yearly pattern)
+        string sPrintMonth = "";
+        if( iPrintRep == 1 ) { sPrintMonth = "${timeModuleSelectSerialPatternJan}"; }
+        if( iPrintRep == 2 ) { sPrintMonth = "${timeModuleSelectSerialPatternFeb}"; }
+        if( iPrintRep == 3 ) { sPrintMonth = "${timeModuleSelectSerialPatternMar}"; }
+        if( iPrintRep == 4 ) { sPrintMonth = "${timeModuleSelectSerialPatternApr}"; }
+        if( iPrintRep == 5 ) { sPrintMonth = "${timeModuleSelectSerialPatternMay}"; }
+        if( iPrintRep == 6 ) { sPrintMonth = "${timeModuleSelectSerialPatternJun}"; }
+        if( iPrintRep == 7 ) { sPrintMonth = "${timeModuleSelectSerialPatternJul}"; }
+        if( iPrintRep == 8 ) { sPrintMonth = "${timeModuleSelectSerialPatternAug}"; }
+        if( iPrintRep == 9 ) { sPrintMonth = "${timeModuleSelectSerialPatternSep}"; }
+        if( iPrintRep == 10 ) { sPrintMonth = "${timeModuleSelectSerialPatternOct}"; }
+        if( iPrintRep == 11 ) { sPrintMonth = "${timeModuleSelectSerialPatternNov}"; }
+        if( iPrintRep == 12 ) { sPrintMonth = "${timeModuleSelectSerialPatternDec}"; }
+
+        if( iPrintType == ttCalOnce )
+        {
+          sPrintDate = oPrintTm.CalRepeatTime();
+          Write( "${lblPrintTmOnce}\t"#sPrintDate.Format("%d.%m.%Y") );
+        }
+        if( iPrintType == ttPeriodic )
+        {
+          ! (the interval in hours, minutes or seconds as in the dialog)
+          string sPrintUnit = "${timeModuleSelectSerialPatternSeconds}";
+          integer iPrintVal = iPrintPeriod;
+          if( (iPrintPeriod >= 60) && ((iPrintPeriod % 60) == 0) )
+          {
+            sPrintUnit = "${timeModuleSelectSerialPatternMinutes}";
+            iPrintVal = (iPrintPeriod / 60);
+          }
+          if( (iPrintPeriod >= 3600) && ((iPrintPeriod % 3600) == 0) )
+          {
+            sPrintUnit = "${timeModuleSelectSerialPatternHours}";
+            iPrintVal = (iPrintPeriod / 3600);
+          }
+          Write( "${lblPrintTmPeriodic}\t"#iPrintVal#"\t"#sPrintUnit );
+        }
+        if( iPrintType == ttCalDaily )
+        {
+          ! (one of them, as the dialog sets it)
+          if( iPrintRep != 0 )
+          {
+            Write( "${lblPrintTmDailyEvery}\t"#iPrintRep );
+          }
+          else
+          {
+            if( iPrintWd == 0 ) { Write( "${lblPrintTmDaily}" ); }
+            else
+            {
+              if( iPrintWd == 96 ) { Write( "${lblPrintTmDailyWeekend}" ); }
+              else { Write( "${lblPrintTmDailyWorkdays}" ); }
+            }
+          }
+        }
+        if( iPrintType == ttCalWeekly )
+        {
+          ! (without a weekday the time module is due each day, see timemodule.htm)
+          integer iPrintDays = iPrintWd;
+          if( (iPrintDays & 127) == 0 ) { iPrintDays = 127; }
+          string sPrintDays = "";
+          if( (iPrintDays & 1) != 0 ) { sPrintDays = sPrintDays#" ${timeModuleLblSelSerialPatternMonday}"; }
+          if( (iPrintDays & 2) != 0 ) { sPrintDays = sPrintDays#" ${timeModuleLblSelSerialPatternTuesday}"; }
+          if( (iPrintDays & 4) != 0 ) { sPrintDays = sPrintDays#" ${timeModuleLblSelSerialPatternWednesday}"; }
+          if( (iPrintDays & 8) != 0 ) { sPrintDays = sPrintDays#" ${timeModuleLblSelSerialPatternThursday}"; }
+          if( (iPrintDays & 16) != 0 ) { sPrintDays = sPrintDays#" ${timeModuleLblSelSerialPatternFriday}"; }
+          if( (iPrintDays & 32) != 0 ) { sPrintDays = sPrintDays#" ${timeModuleLblSelSerialPatternSaturday}"; }
+          if( (iPrintDays & 64) != 0 ) { sPrintDays = sPrintDays#" ${timeModuleLblSelSerialPatternSunday}"; }
+          if( iPrintRep != 0 ) { Write( "${lblPrintTmWeeklyEvery}\t"#iPrintRep#"\t"#sPrintDays ); }
+          else { Write( "${lblPrintTmWeekly}\t"#sPrintDays ); }
+        }
+        if( iPrintType == ttCalMonthly )
+        {
+          if( iPrintWd == 0 ) { Write( "${lblPrintTmMonthlyDay}\t"#iPrintPeriod#"\t"#iPrintRep ); }
+          else { Write( "${lblPrintTmMonthlyWeekday}\t"#sPrintNth#"\t"#sPrintDay#"\t"#iPrintRep ); }
+        }
+        if( iPrintType == ttCalYearly )
+        {
+          if( iPrintWd == 0 ) { Write( "${lblPrintTmYearlyDay}\t"#iPrintPeriod#"\t"#sPrintMonth ); }
+          else { Write( "${lblPrintTmYearlyWeekday}\t"#sPrintNth#"\t"#sPrintDay#"\t"#sPrintMonth ); }
+        }
+
+        sPrintDate = oPrintTm.Begin();
+        string sPrintBegin = sPrintDate.Format("%d.%m.%Y");
+        integer iPrintCount = oPrintTm.CalRepetitionCount();
+        if( (iPrintCount == 0) && (oPrintTm.EndSeconds() == 0) )
+        {
+          Write( "\n${lblPrintTmValidNoEnd}\t"#sPrintBegin );
+        }
+        else
+        {
+          if( iPrintCount == 0 )
+          {
+            sPrintDate = oPrintTm.End();
+            Write( "\n${lblPrintTmValidEndDate}\t"#sPrintBegin#"\t"#sPrintDate.Format("%d.%m.%Y") );
+          }
+          else
+          {
+            Write( "\n${lblPrintTmValidEndCount}\t"#sPrintBegin#"\t"#iPrintCount );
+          }
+        }
+      }
+    }
+  }
+  return;
+}
+
+! Print view: [sdid]: ID of a program activity; writes "|" and its script
+! as plain text (as editScript.htm reads it), nothing for other objects
+! (also when the activity is gone, e.g. its editor copy was discarded).
+function ::PrintScript()
+{
+  if( system.IsVar("sdid") )
+  {
+    object oPrintSD = dom.GetObject( system.GetVar("sdid") );
+    if( oPrintSD )
+    {
+      if( (oPrintSD.DestinationParam() == ivtString) && (oPrintSD.DestinationValueType() == ivtString) )
+      {
+        Write( "|"#oPrintSD.DestinationValue().ToString() );
+      }
+    }
+  }
+  return;
+}
+
 function ::RestoreProgram()
 {
   if( system.IsVar("orig") && system.IsVar("copy") )
@@ -991,6 +1265,8 @@ function ::RestoreProgram()
       }
       oOrig.ProgramUpdate();
       oOrig.Active(isActive);
+      object oPrgSavedID = oOrig.ID();
+      Call( "/esp/programs.fn::MarkProgramSaved()" );
     }
   }
   return;
@@ -1017,6 +1293,8 @@ function ::CopyToNewProgram()
         system.SetSessionVar("sessionPRGID", "");
         system.SetSessionVar("sessionORIGPRGID", "");
       }
+      object oPrgSavedID = oCopy.ID();
+      Call( "/esp/programs.fn::MarkProgramSaved()" );
     }
   }
   return;
