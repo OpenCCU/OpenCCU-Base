@@ -89,6 +89,10 @@ test('the ReGa functions only print programs, script activities and time modules
   assert.match(body('WritePrintPrograms'), /ProgramCopyID\(\) != ID_ERROR/);
   assert.match(body('PrintScript'), /DestinationValueType\(\) == ivtString/);
   assert.match(body('PrintTimeModule'), /Type\(\) == OT_CALENDARDP/);
+  // (a found object is marked, so that print.js tells a missing one from an empty script)
+  assert.match(body('PrintScript'), /Write\( "\|"#oPrintSD\.DestinationValue\(\)/);
+  assert.match(body('PrintTimeModule'), /Write\( "\|" \);/);
+  assert.ok(PRINT_JS.includes('var FOUND_MARK = "|";'));
 });
 
 test('the texts of the print view exist in German and English', () => {
