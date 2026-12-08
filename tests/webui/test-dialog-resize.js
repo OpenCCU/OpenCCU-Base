@@ -1,10 +1,19 @@
 #!/usr/bin/env node
 // Tests for the dialogs that adapt to the browser window:
-// - getDialogMaxSize(), getDialogShiftIntoWindow() and loadDialogSize() in
+// - getDialogMaxSize(), getDialogShiftIntoWindow(), loadDialogSize() and the
+//   size kept for a dialog (restoreSize) in enableDialogResize() in
 //   src/webui/www_source/ise/js/functions.js
 // - iseMessageBox.restorePrevious() in
 //   src/webui/www_source/ise/js/iseMessageBox.js, which has to bring the
 //   parent dialog back to its place after a secondary dialog
+// - the dialogs with a list or a long content made resizable: those of
+//   iseMessageBox (setResizable()), the dialogs of the control panel
+//   (cpMessageBox, src/webui/www_source/config/js/cp_functions.js) and the
+//   editors of the dialog of the script of a program activity
+//   (src/webui/rega/www/pages/msg/editScript.htm)
+// - the channel selections (ChannelChooser, MultiChannelChooser), which are
+//   built again from their template on each filter or sort:
+//   enableRebuiltDialogResize() and their CSS
 // - the height of the output of the "Execute script" dialog in
 //   src/webui/www_source/webui/js/dialog/hmscriptexecutor.js
 // The code is extracted from the sources and run with small DOM stubs.
@@ -22,6 +31,18 @@ const JS_DIR = path.join(__dirname, '..', '..', 'src', 'webui', 'www_source',
 
 const DIALOG_JS_DIR = path.join(__dirname, '..', '..', 'src', 'webui',
   'www_source', 'webui', 'js', 'dialog');
+
+const CP_JS_DIR = path.join(__dirname, '..', '..', 'src', 'webui',
+  'www_source', 'config', 'js');
+
+const MSG_DIR = path.join(__dirname, '..', '..', 'src', 'webui', 'rega', 'www',
+  'pages', 'msg');
+
+const CSS_DIR = path.join(__dirname, '..', '..', 'src', 'webui', 'www_source',
+  'webui', 'css');
+
+const CONFIG_DIR = path.join(__dirname, '..', '..', 'src', 'webui', 'www',
+  'config');
 
 function read(name, dir) {
   return fs.readFileSync(path.join(dir || JS_DIR, name), 'latin1').replace(/\r\n/g, '\n');
@@ -346,6 +367,7 @@ function loadMessageBox(box) {
     iseRefr() {},
     ID_CHANNEL_LIST: 1,
     disableDialogResize: () => {
+      if (box.resizeOptions) { (box.disabledWith = box.disabledWith || []).push(box.innerHTML); }
       const options = box.resizeOptions;
       box.resizeOptions = null;
       box.fixedHeight = null;
@@ -432,10 +454,28 @@ test('restorePrevious makes a resizable parent dialog resizable again', () => {
   assert.equal(box.resizeOptions, null);
   popup.restorePrevious();
 
-  // with the size it had, not the one it opened with
+  // with the size it had, not the one it opened with or the one kept
   assert.equal(box.resizeOptions.minWidth, 360);
   assert.equal(box.resizeOptions.height, null);
+  assert.equal(box.resizeOptions.restoreSize, false);
   assert.equal(box.height, 720);
+});
+
+test('restorePrevious ends the resize of a resizable secondary dialog first', () => {
+  const box = new MessageBox(800);
+  const iseMessageBox = loadMessageBox(box);
+
+  const popup = openSecondary(iseMessageBox, box);
+  // the secondary dialog is resizable itself (e.g. the system variable selection)
+  box.makeResizable({ minWidth: 400, storageKey: 'sysVarsSelection' }, 380);
+  popup.restorePrevious();
+
+  // the parent was not resizable: it gets its own height again
+  assert.equal(box.resizeOptions, null);
+  assert.equal(box.fixedHeight, null);
+  assert.equal(box.innerHTML, 'parent');
+  // (ended before the content of the parent came back)
+  assert.deepEqual(box.disabledWith, ['secondary']);
 });
 
 test('restorePrevious leaves a parent dialog that was not resizable as it was', () => {
@@ -447,4 +487,557 @@ test('restorePrevious leaves a parent dialog that was not resizable as it was', 
 
   assert.equal(box.resizeOptions, null);
   assert.equal(box.fixedHeight, null);
+});
+
+// ---------------------------------------------------------------------------
+// enableDialogResize(): the size kept for a dialog (restoreSize)
+// ---------------------------------------------------------------------------
+
+// A dialog with a border of 1px and, in its content, 50px of title and
+// buttons around the element growElement that takes the height, with a stub
+// of the jQuery functions enableDialogResize() uses.
+const FRAME = 2;
+const OTHERS = 50;
+
+function loadResize(windowWidth, windowHeight, items) {
+  const dialog = {
+    width: 800, height: null, contentHeight: 600, classes: new Set(),
+    left: 100, top: 50, resizableOptions: null, data: {},
+    style: {},
+    get clientHeight() { return this.height === null ? this.contentHeight : this.height; },
+    get scrollHeight() { return Math.max(this.clientHeight, OTHERS + grow.height); },
+    getBoundingClientRect() {
+      return { left: this.left, top: this.top, width: this.width + FRAME, height: this.clientHeight + FRAME };
+    }
+  };
+  const grow = { height: dialog.contentHeight - OTHERS, maxHeight: '600px' };
+  const handle = { removeClass: () => handle, addClass: () => handle };
+
+  const jqDialog = {
+    0: dialog, length: 1,
+    find: (sel) => (sel === '#list' ? jqGrow : { length: 0 }),
+    addClass(name) { dialog.classes.add(name); return jqDialog; },
+    removeClass(name) { dialog.classes.delete(name); return jqDialog; },
+    hasClass: (name) => dialog.classes.has(name),
+    resizable(arg, value) {
+      if (arg === 'option') { Object.assign(dialog.resizableOptions, value); } else if (arg === 'destroy') {
+        dialog.classes.delete('ui-resizable');
+      } else { dialog.resizableOptions = Object.assign({}, arg); dialog.classes.add('ui-resizable'); }
+      return jqDialog;
+    },
+    children: () => handle,
+    width(value) {
+      if (value === undefined) { return dialog.width; }
+      dialog.width = value; return jqDialog;
+    },
+    height(value) {
+      if (value === undefined) { return dialog.clientHeight; }
+      dialog.height = value; dialog.style.height = value + 'px'; return jqDialog;
+    },
+    outerWidth: () => dialog.width + FRAME,
+    outerHeight: () => dialog.clientHeight + FRAME,
+    css(name, value) {
+      if (typeof name === 'object' || value !== undefined) {
+        if (name === 'height' && value === '') { dialog.height = null; dialog.style.height = ''; }
+        return jqDialog;
+      }
+      return { left: dialog.left + 'px', top: dialog.top + 'px', 'overflow-y': 'auto' }[name];
+    },
+    data(key, value) {
+      if (value === undefined) { return dialog.data[key]; }
+      dialog.data[key] = value; return jqDialog;
+    },
+    removeData(key) { delete dialog.data[key]; return jqDialog; }
+  };
+  const jqGrow = {
+    length: 1,
+    height(value) {
+      if (value === undefined) { return grow.height; }
+      grow.height = value; return jqGrow;
+    },
+    css(name, value) { if (name === 'max-height') { grow.maxHeight = value; } return jqGrow; },
+    parentsUntil: () => ({ add: () => ({ each(fn) { fn.call(dialog); } }) })
+  };
+  const jqWindow = { on() {}, off() {} };
+  const jQuery = (element) => (element === 'window' ? jqWindow : (element === dialog ? jqDialog : jqDialog));
+  jQuery.fn = { resizable() {} };
+  jQuery.extend = Object.assign;
+  jQuery.contains = () => true;
+
+  const text = read('functions.js');
+  const code =
+    slice(text, 'DIALOG_VIEWPORT_MARGIN ', 'GROUPASSIGNMENT') +
+    slice(text, 'getDialogMaxSize = function', 'saveDlgResult = function');
+  const context = {
+    WebUI: { getWidth: () => windowWidth, getHeight: () => windowHeight },
+    jQuery,
+    window: 'window',
+    document: { documentElement: {} },
+    localStorage: {
+      getItem: (key) => (key in items ? items[key] : null),
+      setItem: (key, value) => { items[key] = value; }
+    }
+  };
+  vm.runInNewContext(code.replace(/jQuery\(window\)/g, "jQuery('window')"), context);
+  return { c: context, dialog, grow };
+}
+
+test('enableDialogResize gives the dialog the size kept with restoreSize', () => {
+  const { c, dialog, grow } = loadResize(1400, 900, { [`dialogSize_list`]: '702x402' });
+  c.enableDialogResize('#messagebox', { minWidth: 400, minHeight: 250, growElement: '#list',
+    storageKey: 'list', restoreSize: true, height: 700 });
+  // the size kept is the size with the border
+  assert.equal(dialog.width + FRAME, 702);
+  assert.equal(dialog.clientHeight + FRAME, 402);
+  // growElement takes the height left by the other content, without the
+  // max-height a page may give it
+  assert.equal(grow.maxHeight, 'none');
+  assert.equal(grow.height, 400 - OTHERS - 1);
+  assert.equal(dialog.scrollHeight, dialog.clientHeight);
+});
+
+test('enableDialogResize opens with the height option if no size is kept', () => {
+  const { c, dialog } = loadResize(1400, 900, {});
+  c.enableDialogResize('#messagebox', { minWidth: 400, minHeight: 250, growElement: '#list',
+    storageKey: 'list', restoreSize: true, height: 702 });
+  assert.equal(dialog.width, 800);
+  assert.equal(dialog.clientHeight + FRAME, 702);
+});
+
+test('enableDialogResize ignores the size kept without restoreSize', () => {
+  // (the "Execute script" dialog sizes itself with loadDialogSize())
+  const { c, dialog } = loadResize(1400, 900, { [`dialogSize_list`]: '702x402' });
+  c.enableDialogResize('#messagebox', { minWidth: 400, minHeight: 250, storageKey: 'list' });
+  assert.equal(dialog.width, 800);
+  assert.equal(dialog.height, null);
+});
+
+test('enableDialogResize limits the size kept to the window', () => {
+  const { c, dialog } = loadResize(1000, 600, { [`dialogSize_list`]: '1800x1200' });
+  c.enableDialogResize('#messagebox', { minWidth: 400, minHeight: 250, growElement: '#list',
+    storageKey: 'list', restoreSize: true });
+  const max = c.getDialogMaxSize();
+  assert.equal(dialog.width + FRAME, max.width);
+  assert.equal(dialog.clientHeight + FRAME, max.height);
+});
+
+// ---------------------------------------------------------------------------
+// iseMessageBox: the dialogs made resizable
+// ---------------------------------------------------------------------------
+
+// initPopup() of a dialog, with the size kept for "editScript" (or none)
+function initPopup(id, keptScriptSize) {
+  const functions = read('functions.js');
+  const context = {
+    Class: { create: () => function() {} },
+    jQuery: Object.assign(() => ({ draggable() {}, hasClass: () => false }), { extend: Object.assign }),
+    $: () => null,
+    translateKey: (key) => key,
+    WebUI: { getWidth: () => 1400, getHeight: () => 900 },
+    window: { innerHeight: 900 },
+    document: { body: { offsetWidth: 1400 } },
+    screen: { availWidth: 1400 },
+    PLATFORM: 'Central',
+    getDialogMaxSize: () => ({ width: 1376, height: 876 }),
+    loadDialogSize: (key) => (key === 'editScript' ? keptScriptSize || null : null),
+    iufVisible: 1, iufReadyState: 2, iufOperated: 4, iufReadable: 8,
+    iufWriteable: 16, iufEventable: 32
+  };
+  vm.runInNewContext(slice(functions, 'ID_EDIT_SYSVAR_VALUE', 'nUA = navigator') +
+    slice(functions, 'DIALOG_VIEWPORT_MARGIN ', 'GROUPASSIGNMENT') +
+    read('iseMessageBox.js'), context);
+  const popup = Object.create(context.iseMessageBox.prototype);
+  Object.assign(popup, { id, type: 0, pb: '', title: '', file: '', draggable: true,
+    resizable: null, topPercent: null });
+  popup.initPopup(id);
+  return { c: context, popup };
+}
+
+// the ID_* of the dialogs, as functions.js defines them
+const IDS = {};
+vm.runInNewContext(slice(read('functions.js'), 'ID_EDIT_SYSVAR_VALUE', 'nUA = navigator'), IDS);
+
+// the dialogs with a list or a long content: the element that takes the
+// height, which has to be in the page of the dialog, and the key of the size
+const RESIZABLE = {
+  ID_ROOMS: ['#tableContainer', 'rooms', 'popupPropEditor.htm', 'id="tableContainer"'],
+  ID_FUNCTIONS: ['#tableContainer', 'functions', 'popupPropEditor.htm', 'id="tableContainer"'],
+  ID_SYS_VARS_SELECTION: ['.CLASS00300', 'sysVarsSelection', 'sysVarsSelection.htm', 'class="CLASS00300"'],
+  ID_PROGRAM_CHOOSER: ['.CLASS01300', 'programChooser', 'programChooser.htm', 'class="CLASS01300"'],
+  ID_USER_ACCOUNT_CONFIG_ADMIN: ['#userSysVarTbl', 'userAccount', 'userAccountConfigAdmin.htm', 'id="userSysVarTbl"']
+};
+
+test('the dialogs with a list are resizable and keep their size', () => {
+  for (const [name, [growElement, storageKey, page, marker]] of Object.entries(RESIZABLE)) {
+    const { c, popup } = initPopup(IDS[name]);
+    assert.ok(popup.resizable, name);
+    assert.equal(popup.resizable.growElement, growElement, name);
+    assert.equal(popup.resizable.storageKey, storageKey, name);
+    assert.equal(popup.resizable.restoreSize, true, name);
+    assert.ok(popup.resizable.minWidth > 0 && popup.resizable.minHeight > 0, name);
+    assert.ok(popup.resizable.growElementMinHeight > 0, name);
+    assert.ok(fs.readFileSync(path.join(MSG_DIR, page), 'latin1').includes(marker), `${name}: ${marker} in ${page}`);
+    // (the defaults of setResizable() exist)
+    assert.equal(popup.resizable.minWidth, name == 'ID_USER_ACCOUNT_CONFIG_ADMIN' ? c.DIALOG_USER_ACCOUNT_MIN_WIDTH : c.DIALOG_LIST_MIN_WIDTH);
+  }
+});
+
+test('the other dialogs keep their size', () => {
+  for (const name of ['ID_EDIT_SYSVAR_VALUE', 'ID_NEW_SYSVAR', 'ID_INSERT_VALUE', 'ID_TIMEMODULE',
+    'ID_TRANSFER_PARAMETERS', 'ID_SET_VALUE_RANGE', 'ID_AUTO_LOGIN_CONFIG']) {
+    const { popup } = initPopup(IDS[name]);
+    assert.equal(popup.resizable, null, name);
+  }
+});
+
+test('the script of a program activity opens in the size kept', () => {
+  const ID = IDS.ID_EDIT_SCRIPT;
+  const { popup } = initPopup(ID);
+  // 80% of the window if no size is kept
+  assert.equal(popup.width, 1120);
+  assert.equal(popup.height, 720);
+  assert.equal(popup.resizable.storageKey, 'editScript');
+  assert.equal(popup.resizable.growElement, null);
+  // the page lays out its editors for the height of the dialog (frameHeight)
+  const kept = initPopup(ID, { width: 700, height: 500 }).popup;
+  assert.equal(kept.width, 700);
+  assert.equal(kept.height, 500);
+  assert.match(kept.pb, /string frameHeight = "500";/);
+});
+
+test('the script dialog lays out its editors again when resized', () => {
+  const { c, popup } = initPopup(IDS.ID_EDIT_SCRIPT);
+  const heights = [];
+  c.layoutScriptEditors = (height) => heights.push(height);
+  popup.resizable.onResize(700, 456);
+  assert.deepEqual(heights, [456]);
+  // (the page is not loaded yet)
+  delete c.layoutScriptEditors;
+  popup.resizable.onResize(700, 456);
+});
+
+// layoutScriptEditors() of editScript.htm, in a dialog whose content other
+// than the editors (title, test values, buttons) is 140px high
+function loadEditorLayout() {
+  const page = fs.readFileSync(path.join(MSG_DIR, 'editScript.htm'), 'latin1').replace(/\r\n/g, '\n');
+  const code = slice(page, '  layoutScriptEditors = function', '  layoutScriptEditors(frameHeight);');
+  const sizes = { code: 0, output: 0 };
+  const editor = (name) => ({ setSize: (width, height) => { assert.equal(width, '100%'); sizes[name] = height; } });
+  const children = () => [{ h: 20 }, { h: 80 + sizes.code + sizes.output }, { h: 40 }];
+  const context = {
+    editor_code: editor('code'), editor_output: editor('output'),
+    jQuery: (el) => (el === '#messagebox'
+      ? { children: () => ({ not: () => ({ each(fn) { children().forEach((child) => fn.call(child)); } }) }) }
+      : { outerHeight: () => el.h })
+  };
+  vm.runInNewContext(code, context);
+  return { layout: context.layoutScriptEditors, sizes };
+}
+
+test('the editors of the script take the height left in the dialog', () => {
+  const { layout, sizes } = loadEditorLayout();
+  layout(640);
+  // 500px left: 60% for the code
+  assert.deepEqual(sizes, { code: 300, output: 200 });
+  layout(441);
+  assert.equal(sizes.code + sizes.output, 301);
+  assert.equal(sizes.code, Math.floor(301 * 0.6));
+  // never less than 100px for both
+  layout(150);
+  assert.equal(sizes.code + sizes.output, 100);
+});
+
+// ---------------------------------------------------------------------------
+// cpMessageBox: the dialogs of the control panel
+// ---------------------------------------------------------------------------
+
+// cpMessageBox.enableResize() for a page with or without a DialogGrowArea,
+// shown (translated) after the given number of checks
+function loadControlPanel(hasArea, shownAfter) {
+  const calls = [];
+  const timers = [];
+  let checks = 0;
+  const box = {
+    length: 1,
+    classes: new Set(['j_translate']),
+    display: 'block',
+    find: () => ({ length: hasArea ? 1 : 0 }),
+    is: () => (++checks > shownAfter),
+    removeClass(name) { box.classes.delete(name); return box; },
+    css(name, value) { if (name === 'display') { box.display = value; } calls.push(['css', name, value]); return box; }
+  };
+  const context = {
+    Class: { create: () => function() {} },
+    jQuery: (sel) => {
+      if (sel === '#messagebox .DialogGrowArea') { return { length: hasArea ? 1 : 0 }; }
+      return box;
+    },
+    $: () => null,
+    disableDialogResize: () => { calls.push(['disable']); return null; },
+    enableDialogResize: (element, options) => {
+      calls.push(['enable', options, box.display, box.classes.has('j_translate')]);
+    },
+    centerMessageBox: () => calls.push(['center']),
+    setTimeout: (fn) => { timers.push(fn); return timers.length; },
+    clearTimeout: () => {}
+  };
+  vm.runInNewContext(slice(read('functions.js'), 'DIALOG_VIEWPORT_MARGIN ', 'GROUPASSIGNMENT') +
+    read('cp_functions.js', CP_JS_DIR), context);
+  const dialog = Object.create(context.cpMessageBox.prototype);
+  const run = () => { while (timers.length) { timers.shift()(); } };
+  return { c: context, dialog, calls, run };
+}
+
+test('a dialog of the control panel without DialogGrowArea is not resizable', () => {
+  const { dialog, calls, run } = loadControlPanel(false, 0);
+  dialog.enableResize('/config/cp_time.cgi');
+  run();
+  // (a page loaded before into the dialog may have made it resizable)
+  assert.deepEqual(calls, [['disable']]);
+});
+
+test('a dialog of the control panel with DialogGrowArea keeps its size per page', () => {
+  for (const [src, key] of [['/config/cp_software.cgi', 'cp_software'],
+    ['/config/cp_maintenance.cgi?sid=@abc@', 'cp_maintenance'],
+    ['/configapp/cp_add_device.cgi', 'cp_add_device']]) {
+    const { dialog, calls, run } = loadControlPanel(true, 0);
+    dialog.enableResize(src);
+    run();
+    const enable = calls.find((call) => call[0] === 'enable');
+    assert.ok(enable, src);
+    assert.equal(enable[1].storageKey, key);
+    assert.equal(enable[1].growElement, '.DialogGrowArea');
+    assert.equal(enable[1].restoreSize, true);
+    // centered again in its size
+    assert.deepEqual(calls.slice(-2), [['css', 'top', ''], ['center']]);
+  }
+});
+
+test('a dialog of the control panel is made resizable once it is translated', () => {
+  const { c, dialog, calls, run } = loadControlPanel(true, 3);
+  dialog.enableResize('/config/cp_security.cgi');
+  assert.equal(calls.filter((call) => call[0] === 'enable').length, 0);
+  run();
+  const enable = calls.find((call) => call[0] === 'enable');
+  assert.ok(enable);
+  // without the class j_translate and the "display: block" of show(), which
+  // would replace the column layout of a resizable dialog
+  assert.equal(enable[2], '');
+  assert.equal(enable[3], false);
+  assert.ok(c.DIALOG_SHOW_WAIT_TRIES > 3);
+});
+
+test('a dialog of the control panel that is never shown is not made resizable', () => {
+  const { c, dialog, calls, run } = loadControlPanel(true, Infinity);
+  dialog.enableResize('/config/cp_security.cgi');
+  run();
+  assert.equal(calls.filter((call) => call[0] === 'enable').length, 0);
+  assert.ok(c.DIALOG_SHOW_WAIT_TRIES * c.DIALOG_SHOW_WAIT_INTERVAL <= 5000);
+});
+
+test('the pages of the control panel mark the area that takes the height', () => {
+  for (const name of ['cp_software.cgi', 'cp_maintenance.cgi', 'cp_security.cgi', 'cp_network.cgi',
+    'cp_advancedsettings.cgi']) {
+    const page = fs.readFileSync(path.join(CONFIG_DIR, name), 'latin1');
+    assert.match(page, /division \{class="DialogGrowArea"\} \{style="height:\d+vh;width:100%;overflow:auto;"\} \{/, name);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// enableRebuiltDialogResize(): ChannelChooser, MultiChannelChooser
+// ---------------------------------------------------------------------------
+
+// the dialog (1000 x 600 or the size kept) in a wrapper at parentLeft/parentTop
+function loadRebuilt(size, parentLeft, parentTop) {
+  const css = {};
+  const calls = [];
+  // a border of 1px
+  const dialog = {
+    length: 1,
+    set: {},
+    outerWidth: () => size.width,
+    outerHeight: () => size.height,
+    width(value) { if (value === undefined) { return size.width - 2; } dialog.set.width = value; size.width = value + 2; return dialog; },
+    height(value) { if (value === undefined) { return size.height - 2; } dialog.set.height = value; size.height = value + 2; return dialog; },
+    offsetParent: () => [{ getBoundingClientRect: () => ({ left: parentLeft, top: parentTop }) }],
+    css(values) { Object.assign(css, values); return dialog; }
+  };
+  const text = read('functions.js');
+  const context = {
+    WebUI: { getWidth: () => 1400, getHeight: () => 900 },
+    jQuery: Object.assign(() => dialog, { extend: Object.assign }),
+    enableDialogResize: (element, options) => calls.push(options)
+  };
+  vm.runInNewContext(slice(text, 'DIALOG_VIEWPORT_MARGIN ', 'GROUPASSIGNMENT') +
+    slice(text, 'getDialogShiftIntoWindow = function', '/**\n * Size of a dialog') +
+    slice(text, 'enableRebuiltDialogResize = function', 'saveDlgResult = function'), context);
+  return { c: context, css, calls, dialog };
+}
+
+test('a rebuilt dialog is resizable in the size kept', () => {
+  const { c, calls } = loadRebuilt({ width: 1000, height: 600 }, 0, 0);
+  c.enableRebuiltDialogResize('#ChannelChooserDialog', null, { minWidth: 700, minHeight: 300, storageKey: 'channelChooser' });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].restoreSize, true);
+  assert.equal(calls[0].storageKey, 'channelChooser');
+  assert.equal(calls[0].minWidth, 700);
+});
+
+test('a dialog opened is centered in the size it has', () => {
+  const { c, css } = loadRebuilt({ width: 900, height: 650 }, 0, 0);
+  c.enableRebuiltDialogResize('#ChannelChooserDialog', null, {});
+  assert.deepEqual(css, { left: '50%', top: '50%', marginLeft: '-450px', marginTop: '-325px' });
+});
+
+test('a dialog built again keeps the place of the dialog it replaces', () => {
+  // (e.g. moved by its title before a filter was set)
+  const { c, css } = loadRebuilt({ width: 1000, height: 600 }, 10, 20);
+  c.enableRebuiltDialogResize('#ChannelChooserDialog', { left: 80, top: 90, width: 700, height: 400 }, {});
+  assert.deepEqual(css, { position: 'absolute', marginLeft: '0px', marginTop: '0px', left: '70px', top: '70px' });
+});
+
+test('a dialog built again keeps the size of the dialog it replaces', () => {
+  // (not the size kept, which the browser may not have saved)
+  const { c, calls, dialog } = loadRebuilt({ width: 1000, height: 600 }, 0, 0);
+  c.enableRebuiltDialogResize('#ChannelChooserDialog', { left: 80, top: 90, width: 702, height: 402 }, { storageKey: 'channelChooser' });
+  assert.deepEqual(dialog.set, { width: 700, height: 400 });
+  assert.equal(calls[0].restoreSize, false);
+  assert.equal(calls[0].storageKey, 'channelChooser');
+});
+
+test('a dialog built again stays within the window', () => {
+  const { c, css } = loadRebuilt({ width: 700, height: 400 }, 0, 0);
+  const margin = c.DIALOG_VIEWPORT_MARGIN;
+  c.enableRebuiltDialogResize('#ChannelChooserDialog', { left: 1000, top: -50, width: 700, height: 400 }, {});
+  assert.equal(css.left, (1400 - margin - 700) + 'px');
+  assert.equal(css.top, margin + 'px');
+});
+
+// updateView() and close() of a channel selection, with stubs for the
+// template and the rest of the WebUI
+function loadChooser(file, name) {
+  const calls = [];
+  let dialogRect = null;
+  const layer = { innerHTML: '' };
+  const jq = { show() {}, each() {}, length: 0 };
+  const context = {
+    Singleton: { create: (proto) => proto },
+    Element: { setStyle() {} },
+    jQuery: () => jq,
+    $: (id) => {
+      if (id !== name + 'Dialog' || !dialogRect) { return null; }
+      return { getBoundingClientRect: () => dialogRect };
+    },
+    translateJSTemplate() {}, translatePage() {}, translateKey: (k) => k,
+    DeviceList: { updateDeviceStatus() {} },
+    Layer: { remove: () => calls.push(['remove']) },
+    picDivHide() {}, jg_250: null,
+    disableDialogResize: (element) => { calls.push(['disable', element]); return null; },
+    enableRebuiltDialogResize: (element, rect, options) => calls.push(['enable', element, rect, options, layer.innerHTML]),
+    DIALOG_CHANNEL_CHOOSER_MIN_WIDTH: 700, DIALOG_CHANNEL_CHOOSER_MIN_HEIGHT: 300
+  };
+  vm.runInNewContext(read(file, DIALOG_JS_DIR), context);
+  const chooser = context[name];
+  Object.assign(chooser, { layer, template: { process: () => 'rendered' }, filter: (c) => c, sort: (c) => c, channels: [] });
+  return { chooser, calls, setRect: (rect) => { dialogRect = rect; } };
+}
+
+for (const [file, name, key] of [['channelchooser.js', 'ChannelChooser', 'channelChooser'],
+  ['multichannelchooser.js', 'MultiChannelChooser', 'multiChannelChooser']]) {
+  test(`${name}: resizable when shown, in the size and place it had when built again`, () => {
+    const { chooser, calls, setRect } = loadChooser(file, name);
+    chooser.updateView();
+    // shown: centered
+    let enable = calls.find((call) => call[0] === 'enable');
+    assert.equal(enable[1], `#${name}Dialog`);
+    assert.equal(enable[2], null);
+    assert.equal(enable[3].storageKey, key);
+    assert.equal(enable[3].minWidth, 700);
+    assert.equal(enable[4], 'rendered');
+
+    // built again after a filter or sort: the place of the dialog before
+    calls.length = 0;
+    setRect({ left: 80, top: 90, width: 700, height: 400 });
+    chooser.updateView();
+    assert.equal(calls[0][0], 'disable');
+    enable = calls.find((call) => call[0] === 'enable');
+    assert.deepEqual(enable[2], { left: 80, top: 90, width: 700, height: 400 });
+  });
+
+  test(`${name}: the resize ends when it is closed`, () => {
+    const { chooser, calls } = loadChooser(file, name);
+    chooser.close();
+    assert.deepEqual(calls, [['disable', `#${name}Dialog`], ['remove']]);
+  });
+
+  test(`${name}: its parts follow the size of the dialog`, () => {
+    const cssName = name.toLowerCase() + '.css';
+    const css = fs.readFileSync(path.join(CSS_DIR, cssName), 'latin1').replace(/\r\n/g, '\n');
+    const rule = (id) => {
+      const match = css.match(new RegExp(`#${id} \\{([^}]*)\\}`));
+      assert.ok(match, id);
+      return Object.fromEntries(match[1].split(';').map((p) => p.split(':').map((v) => v.trim())).filter((p) => p[0]));
+    };
+    assert.equal(rule(`${name}Dialog`).width, '1000px');
+    assert.equal(rule(`${name}Dialog`).height, '600px');
+    for (const part of ['Title', 'Content', 'Footer']) {
+      const r = rule(name + part);
+      assert.equal(r.left, '2px', part);
+      assert.equal(r.right, '2px', part);
+      assert.equal(r.width, undefined, part);
+    }
+    // in 1000 x 600 the list keeps its height, the footer its place
+    const content = rule(name + 'Content');
+    assert.equal(600 - parseInt(content.top, 10) - parseInt(content.bottom, 10), name === 'ChannelChooser' ? 522 : 520);
+    assert.equal(rule(name + 'Footer').bottom, '2px');
+    // the buttons on the right stay left of the grip (16px)
+    for (const button of ['ResetFiltersButton', 'VirtualButton']) {
+      const r = rule(name + button);
+      assert.equal(r.left, undefined, button);
+      assert.ok(parseInt(r.right, 10) >= 16, button);
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// iseMessageBox.applyTopInViewport(): the user account dialog
+// ---------------------------------------------------------------------------
+
+// the dialog of the given height at top (px in the window); css("top") is its
+// offset from where #centerbox puts it
+function placeTop(height, windowHeight) {
+  let offset = 0;
+  const base = 300;
+  const box = {
+    0: { getBoundingClientRect: () => ({ top: base + offset, height }) },
+    css(name, value) {
+      if (value === undefined) { return offset + 'px'; }
+      offset = parseFloat(value); return box;
+    }
+  };
+  const text = read('functions.js');
+  const context = {
+    Class: { create: () => function() {} },
+    jQuery: Object.assign(() => box, { extend: Object.assign }),
+    WebUI: { getWidth: () => 1400, getHeight: () => windowHeight }
+  };
+  vm.runInNewContext(slice(text, 'DIALOG_VIEWPORT_MARGIN ', 'GROUPASSIGNMENT') +
+    slice(text, 'getDialogShiftIntoWindow = function', '/**\n * Size of a dialog') +
+    read('iseMessageBox.js'), context);
+  const popup = Object.create(context.iseMessageBox.prototype);
+  popup.setTopInViewport(10);
+  popup.applyTopInViewport();
+  return { top: base + offset, margin: context.DIALOG_VIEWPORT_MARGIN };
+}
+
+test('the user account dialog is placed 10% below the top edge', () => {
+  assert.equal(placeTop(720, 900).top, 90);
+});
+
+test('the user account dialog moves up if its size kept does not fit below', () => {
+  const { top, margin } = placeTop(876, 900);
+  assert.equal(top, margin);
+  assert.ok(top + 876 <= 900 - margin);
+  // just fits: stays at 10%
+  assert.equal(placeTop(900 - 90 - 12, 900).top, 90);
 });

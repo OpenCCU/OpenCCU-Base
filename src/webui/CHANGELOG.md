@@ -9,6 +9,20 @@ is published.
 
 ## Unreleased
 
+* more dialogs with a list or a long content can be resized by the grip in
+  their lower right corner, as the "Execute script" and user account dialogs
+  already could: editing rooms and functions, the selection of a channel
+  (also of several channels), a system variable or a program, the script of
+  a program activity and the control panel dialogs "Additional software",
+  "Maintenance", "Security", "Network" and "Advanced settings". The list or
+  content takes the height, and the dialog stays within the browser window.
+  The browser keeps the size set by the grip per dialog, also for the user
+  account dialog, and the dialog opens in it the next time. A channel
+  selection keeps its size and place when a filter, the sort order or the
+  virtual channels are changed; a moved one jumped back to the middle
+  before. Its buttons "Show virtual channels" and "Reset filter" moved left
+  of the grip. The other dialogs keep their size
+  ([#479](https://github.com/OpenCCU/OpenCCU-Base/pull/479), @jens-maus)
 * the colour pickers of RGBW controllers (the colour range of a program
   activity, the profiles of direct links of the HM-LC-RGBW-WM and the device
   parameters of the HB-CDL-6) keep the colour value of their field when the

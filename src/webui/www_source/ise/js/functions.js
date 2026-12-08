@@ -134,6 +134,15 @@ DIALOG_USER_ACCOUNT_LIST_MIN_HEIGHT = 100; // smallest height of its list of sys
 DIALOG_USER_ACCOUNT_WIDTH_PERCENT   = 65;  // user account dialog when opened: width, top and
 DIALOG_USER_ACCOUNT_TOP_PERCENT     = 10;  // height in percent of the browser window
 DIALOG_USER_ACCOUNT_HEIGHT_PERCENT  = 80;
+DIALOG_LIST_MIN_WIDTH               = 400; // dialogs with a list or a long content, made resizable
+DIALOG_LIST_MIN_HEIGHT              = 250; // by iseMessageBox.setResizable() or cpMessageBox:
+DIALOG_LIST_AREA_MIN_HEIGHT         = 80;  // smallest size and smallest height of the list
+DIALOG_EDIT_SCRIPT_MIN_WIDTH        = 500; // dialog of the script of a program activity:
+DIALOG_EDIT_SCRIPT_MIN_HEIGHT       = 350; // smallest size when resized
+DIALOG_CHANNEL_CHOOSER_MIN_WIDTH    = 700; // channel selections (ChannelChooser, MultiChannelChooser):
+DIALOG_CHANNEL_CHOOSER_MIN_HEIGHT   = 300; // smallest size when resized
+DIALOG_SHOW_WAIT_INTERVAL           = 50;  // cpMessageBox: a dialog shown after its translation is
+DIALOG_SHOW_WAIT_TRIES              = 40;  // made resizable then, checked every 50ms for at most 2s
 DIALOG_RESIZE_DATA_KEY              = "dialogResize"; // jQuery data of a resizable dialog
 DIALOG_SIZE_STORAGE_PREFIX          = "dialogSize_";  // localStorage key of a size set by the grip
 
@@ -1033,6 +1042,8 @@ loadDialogSize = function(storageKey, minWidth, minHeight) {
  *                               each size change of the dialog
  *          storageKey           optional key under which the size set by the grip
  *                               is kept in the browser, see loadDialogSize()
+ *          restoreSize          with storageKey: the dialog gets the size kept
+ *                               under it when made resizable (instead of height)
  **/
 enableDialogResize = function(element, options) {
   var dialog = jQuery(element);
@@ -1047,7 +1058,8 @@ enableDialogResize = function(element, options) {
     growElementMinHeight: 0,
     height: null,
     onResize: null,
-    storageKey: null
+    storageKey: null,
+    restoreSize: false
   }, options);
   var growElement = opts.growElement ? dialog.find(opts.growElement) : jQuery();
 
@@ -1066,6 +1078,8 @@ enableDialogResize = function(element, options) {
   // reduced by what overflows, so wrapped text and tables are measured as
   // the browser lays them out; 1px less, because scrollHeight is rounded
   var fitGrowElement = function() {
+    // (a max-height of the page, e.g. of #tableContainer, would keep it small)
+    growElement.css("max-height", "none");
     var height = growElement.height() + dialog[0].clientHeight;
     growElement.height(height);
     growElement.height(Math.max(opts.growElementMinHeight, height - getOverflow() - 1));
@@ -1147,7 +1161,12 @@ enableDialogResize = function(element, options) {
   });
   // the larger grip icon of the jQuery UI theme, the small one is hard to see
   dialog.children(".ui-resizable-se").removeClass("ui-icon-gripsmall-diagonal-se").addClass("ui-icon-grip-diagonal-se");
-  if (opts.height) {
+  var savedSize = (opts.restoreSize && opts.storageKey) ?
+    loadDialogSize(opts.storageKey, opts.minWidth, opts.minHeight) : null;
+  if (savedSize) {
+    dialog.width(savedSize.width - (dialog.outerWidth() - dialog.width()));
+    dialog.height(savedSize.height - (dialog.outerHeight() - dialog.height()));
+  } else if (opts.height) {
     dialog.height(opts.height - (dialog.outerHeight() - dialog.height()));
   }
   if (dialog[0].style.height) {
@@ -1171,6 +1190,38 @@ disableDialogResize = function(element) {
   if (dialog.hasClass("ui-resizable")) { dialog.resizable("destroy"); }
   dialog.removeClass("DialogResizable").removeData(DIALOG_RESIZE_DATA_KEY).css("height", "");
   return state.options;
+};
+
+/**
+ * Makes a dialog resizable that is built again from its template when its
+ * content changes (ChannelChooser, MultiChannelChooser: updateView() after a
+ * filter or sort), see enableDialogResize(): it gets the size and place of
+ * the dialog it replaces, previousRect (getBoundingClientRect() of it), or,
+ * when shown (previousRect null), the size kept under options.storageKey,
+ * centered in the window.
+ **/
+enableRebuiltDialogResize = function(element, previousRect, options) {
+  var dialog = jQuery(element);
+  if (dialog.length == 0) { return; }
+  if (previousRect) {
+    // (also if the browser could not keep the size)
+    dialog.width(previousRect.width - (dialog.outerWidth() - dialog.width()));
+    dialog.height(previousRect.height - (dialog.outerHeight() - dialog.height()));
+  }
+  enableDialogResize(dialog, jQuery.extend({restoreSize: !previousRect}, options));
+
+  var width = dialog.outerWidth(), height = dialog.outerHeight();
+  if (previousRect) {
+    var parentRect = dialog.offsetParent()[0].getBoundingClientRect();
+    var left = previousRect.left + getDialogShiftIntoWindow(previousRect.left, width,  WebUI.getWidth());
+    var top  = previousRect.top  + getDialogShiftIntoWindow(previousRect.top,  height, WebUI.getHeight());
+    dialog.css({position: "absolute", marginLeft: "0px", marginTop: "0px",
+      left: (left - parentRect.left) + "px", top: (top - parentRect.top) + "px"});
+  } else {
+    // centered by its left and top of 50%, in the size it has now
+    dialog.css({left: "50%", top: "50%",
+      marginLeft: -(width / 2) + "px", marginTop: -(height / 2) + "px"});
+  }
 };
 
 saveDlgResult = function(id) {
