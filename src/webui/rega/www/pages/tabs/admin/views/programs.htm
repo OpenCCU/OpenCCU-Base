@@ -1259,6 +1259,7 @@
     s += "<td style='text-align:center; vertical-align:middle;'><div class='FooterButton' onclick='SaveProgramEdit(<% Write(oOrigPrg.ID()); %>,<% Write(oPrg.ID()); %>);'>${footerBtnOk}</div></td>";
     s += "<td style='text-align:center; vertical-align:middle;'><div class='FooterButton CLASS04800' onclick='CopyToNewProgram(<% Write(oPrg.ID()); %>);' >${footerBtnSaveNewProgram}</div></td>";
     s += "<td style='text-align:center; vertical-align:middle;'><div class='FooterButton CLASS04801' onclick='new HMScriptExecutor();'>${footerBtnTestScript}</div></td>";
+    s += "<td style='text-align:center; vertical-align:middle;'><div class='FooterButton' onclick='isePrint.program(<% Write(oPrg.ID()); %>,<% Write(oOrigPrg.ID()); %>);'>${footerBtnPrint}</div></td>";
     if(dbg)
     {
       s += "<td style='text-align:center; vertical-align:middle;'><div class='FooterButton' onclick='reloadPage();'>Aktualisieren</div></td>";

@@ -435,6 +435,7 @@
     //s += "<td  style='text-align:center;' valign='middle'><div class='FooterButton CLASS04905' onclick='ShowNonVisiblePrograms();' >Systeminterne Programme<br /><% Write(sInternalBtnText); %>blenden</div></td>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton CLASS04905' onclick='ShowNonVisiblePrograms();' >"+translateKey(internalBtnText) +"</div></td>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton CLASS04906' onclick='new HMScriptExecutor();' >"+translateKey('footerBtnTestScript')+ "</div></td>";
+    s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' onclick='PrintProgramList();'>"+translateKey('footerBtnPrint')+"</div></td>";
     if(dbg)
     {
       s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' onclick='reloadPage();'>"+translateKey('footerBtnUpdate')+ "</div></td>";
@@ -479,6 +480,19 @@
         show(arItems[i]['trid']);
       }
     }
+  };
+  // prints the programs shown in the list, in the order of the list
+  PrintProgramList = function()
+  {
+    var ids = [];
+    for (var i = 0; i < arItems.length; i++)
+    {
+      if (fltPL.objPassFilter(arItems[i]))
+      {
+        ids.push(arItems[i]['id']);
+      }
+    }
+    isePrint.programs(ids);
   };
   updateActiveStatus = function(id,active)
   {

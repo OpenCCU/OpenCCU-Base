@@ -1165,6 +1165,27 @@ jQuery.extend(true,langJSON, {
 
     "thProgramLastSaved" : "Zuletzt gespeichert",
 
+    "footerBtnPrint" : "Drucken",
+    "lblPrintScriptLines" : "Skriptzeilen",
+    "lblPrintAllLines" : "alle",
+    "lblPrintMoreScriptLines" : "... %s weitere Zeilen",
+    "lblPrintIncomplete" : "Die Druckansicht ist unvollst%E4ndig: nicht alle Daten konnten geladen werden.",
+    "lblPrintTmOnce" : "einmalig am: %1",
+    "lblPrintTmPeriodic" : "Zeitintervall, alle %1 %2",
+    "lblPrintTmDailyEvery" : "t%E4glich, alle %1 Tage",
+    "lblPrintTmDailyWeekend" : "t%E4glich, am Wochenende (Sa., So.)",
+    "lblPrintTmDailyWorkdays" : "t%E4glich, jeden Tag, au%DFer am Wochenende (Mo. bis Fr.)",
+    "lblPrintTmDaily" : "t%E4glich, jeden Tag",
+    "lblPrintTmWeeklyEvery" : "w%F6chentlich, alle %1 Wochen%2",
+    "lblPrintTmWeekly" : "w%F6chentlich, jede Woche am:%1",
+    "lblPrintTmMonthlyDay" : "monatlich, am %1. Tag jedes %2. Monats",
+    "lblPrintTmMonthlyWeekday" : "monatlich, jeden %1 %2 jedes %3. Monats",
+    "lblPrintTmYearlyDay" : "j%E4hrlich, jeden %1. %2",
+    "lblPrintTmYearlyWeekday" : "j%E4hrlich, am %1 %2 im %3",
+    "lblPrintTmValidNoEnd" : "Beginn: %1, kein Enddatum",
+    "lblPrintTmValidEndDate" : "Beginn: %1, endet am: %2",
+    "lblPrintTmValidEndCount" : "Beginn: %1, endet nach %2 Terminen",
+
     "theEnd" : ""
   }
 });

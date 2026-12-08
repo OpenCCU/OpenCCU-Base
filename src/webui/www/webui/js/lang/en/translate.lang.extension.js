@@ -1161,6 +1161,27 @@ jQuery.extend(true, langJSON, {
 
     "thProgramLastSaved" : "Last saved",
 
+    "footerBtnPrint" : "Print",
+    "lblPrintScriptLines" : "Script lines",
+    "lblPrintAllLines" : "all",
+    "lblPrintMoreScriptLines" : "... %s more lines",
+    "lblPrintIncomplete" : "The print view is incomplete: not all data could be loaded.",
+    "lblPrintTmOnce" : "once on: %1",
+    "lblPrintTmPeriodic" : "time interval, every %1 %2",
+    "lblPrintTmDailyEvery" : "daily, every %1 days",
+    "lblPrintTmDailyWeekend" : "daily, at weekends (Sat., Sun.)",
+    "lblPrintTmDailyWorkdays" : "daily, every day except at weekends (Mon. to Fri.)",
+    "lblPrintTmDaily" : "daily, every day",
+    "lblPrintTmWeeklyEvery" : "weekly, every %1 weeks:%2",
+    "lblPrintTmWeekly" : "weekly, every week on:%1",
+    "lblPrintTmMonthlyDay" : "monthly, on day %1 of every %2. month",
+    "lblPrintTmMonthlyWeekday" : "monthly, on the %1 %2 of every %3. month",
+    "lblPrintTmYearlyDay" : "yearly, on %2 %1",
+    "lblPrintTmYearlyWeekday" : "yearly, on the %1 %2 in %3",
+    "lblPrintTmValidNoEnd" : "begin: %1, no end date",
+    "lblPrintTmValidEndDate" : "begin: %1, ends on: %2",
+    "lblPrintTmValidEndCount" : "begin: %1, ends after %2 dates",
+
     "theEnd" : ""
   }
 });
