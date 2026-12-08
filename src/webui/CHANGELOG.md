@@ -22,6 +22,10 @@ is published.
   the channel type has one, instead of as `[PARAMETER=value]`
   ([#405](https://github.com/OpenCCU/OpenCCU-Base/pull/405), @FritzWlan,
   @jens-maus)
+* the dialog for the value range of a program condition uses its full
+  width. Its rows wrapped while the right part of the dialog stayed
+  empty, so units such as "g/m³" broke after the slash
+  ([#486](https://github.com/OpenCCU/OpenCCU-Base/pull/486), @MichaelN0815)
 * the colour pickers of RGBW controllers (the colour range of a program
   activity, the profiles of direct links of the HM-LC-RGBW-WM and the device
   parameters of the HB-CDL-6) keep the colour value of their field when the

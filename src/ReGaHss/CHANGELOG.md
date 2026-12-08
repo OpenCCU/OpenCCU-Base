@@ -11,6 +11,36 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0284 (2026-12-08)
+
+* fix a value change right after the start of ReGaHss not triggering the
+  programs: the HTTP server was started before the threads processing the
+  value changes had registered for them, so a script setting e.g. a system
+  variable as soon as the HTTP server accepted requests did not trigger the
+  programs depending on it, and its change was not sent to the clients.
+  These threads (value events of the programs and of the clients, scheduler,
+  asynchronous writer) are now started before the HTTP server, which is
+  started once they get the changes.
+  ([#83](https://github.com/OpenCCU/ReGaHss/pull/83))
+* fix `Next()` and the conditions of a time module using its properties
+  before a change: after a script changed a property of an enabled time
+  module (e.g. `CalStartOffset()`, `CalStartEarliest()` or `Time()`) whose
+  trigger times were already computed, `Next()` returned and a program
+  condition checked its trigger times from before the change until the next
+  `dom.RTUpdate()`. A changed time module now computes them from its current
+  properties at the next query.
+  ([#82](https://github.com/OpenCCU/ReGaHss/pull/82))
+* fix a program not being triggered by a value change while another
+  program was created at the same time, mostly on slow systems (e.g. under
+  emulation) or with many programs: rebuilding its list of the programs
+  triggered by an object, the thread processing the value changes could
+  stop at a too low number of programs while a script enlarged the list of
+  the programs (`IseEnum::Resize()` counted the entries again from 0, and
+  the number of entries was read without the lock of the entries). The
+  number of entries of a list now changes at once, and is read under the
+  lock.
+  ([#81](https://github.com/OpenCCU/ReGaHss/pull/81))
+
 ## R1.00.0388.0283 (2026-12-07)
 
 * groups of programs and system variables: the new collection
