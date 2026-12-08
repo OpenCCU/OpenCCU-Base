@@ -380,8 +380,62 @@ BidcosRfPage =
   
   onApply: function()
   {
+    var changes = [];
+    var gateways = this.getGateways();
+    var configured = {};
+    for (var i = 0; i < gateways.length; i++) {
+      if (gateways[i].getGatewayClass() === "RF") {
+        configured[gateways[i].getAddress()] = true;
+      }
+    }
+
+    for (var i = 0; i < gateways.length; i++) {
+      var gateway = gateways[i];
+      var previous = gateway.m_savedAddress;
+      if (gateway.getGatewayClass() === "RF" && previous &&
+          previous !== gateway.getAddress() && !configured[previous]) {
+        changes.push({ gateway: gateway, previous: previous, count: 0 });
+      }
+    }
+
+    if (changes.length === 0) {
+      this.saveConfiguration([]);
+      return;
+    }
+
+    var devices = homematic("Interface.listDevices", { "interface": "BidCos-RF" });
+    if (!Array.isArray(devices)) {
+      MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosGatewayMigrationReadError"));
+      return;
+    }
+    for (var i = 0; i < changes.length; i++) {
+      var change = changes[i];
+      var sources = [change.previous].concat(change.gateway.m_migrationSources || []);
+      for (var j = 0; j < devices.length; j++) {
+        var device = devices[j];
+        if (typeof device.address === "string" && device.address.indexOf(":") === -1 &&
+            sources.indexOf(device["interface"]) !== -1 && !configured[device["interface"]]) {
+          change.count++;
+        }
+      }
+    }
+    changes = changes.filter(function(change) { return change.count > 0; });
+    if (changes.length === 0) {
+      this.saveConfiguration([]);
+      return;
+    }
+
+    var that = this;
+    new BidcosRfPage.GatewayMigrationDialog(changes, function(migrate) {
+      that.saveConfiguration(migrate ? changes : []);
+    });
+  },
+
+  saveConfiguration: function(migrations)
+  {
     var gatewaysRF = [];
     var gatewaysWired = [];
+    var serialChanged = false;
 
 /*    var useInternalAntenna = this.m_antennaRadioButton.checked;
     if (this.ss.length == 0) 
@@ -395,10 +449,21 @@ BidcosRfPage =
     {
       var gateway = this.m_gateways[i];
       if( globalGWClasses.RF == gateway.getGatewayClass()) {
+        if (gateway.m_savedAddress && gateway.m_savedAddress !== gateway.getAddress()) {
+          serialChanged = true;
+        }
+        var migrateFrom = "";
+        for (var j = 0; j < migrations.length; j++) {
+          if (migrations[j].gateway === gateway) {
+            migrateFrom = migrations[j].previous;
+            break;
+          }
+        }
 		  gatewaysRF.push({
 		    type         : gateway.getType(),
         userName     : gateway.getUserName(),
 		    serialNumber : gateway.getAddress(),
+        migrateFrom  : migrateFrom,
 		    encryptionKey: gateway.getKey(),
 		    ipAddress    : gateway.getIP()
 		  });
@@ -414,10 +479,12 @@ BidcosRfPage =
 	  }
     }
     
-    homematic("BidCoS_RF.setConfigurationRF", {
-     // "useInternalAntenna": useInternalAntenna,
+    if (homematic("BidCoS_RF.setConfigurationRF", {
       "interfaces": gatewaysRF
-    });
+    }) !== true) {
+      MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosGatewayMigrationSaveError"));
+      return;
+    }
     
     homematic("BidCoS_Wired.setConfigurationWired", {
       "interfaces": gatewaysWired
@@ -434,8 +501,9 @@ BidcosRfPage =
  //   else
  //   {
       //MessageBox.show("Info", "Die Konfiguration wurde an die HomeMatic Zentrale übertragen.\nDie Änderungen werden mit dem nächsten Start der HomeMatic Zentrale wirksam.");
-      MessageBox.show(translateKey("dialogInfo"), translateKey("dialogSettingsBidcosRFSaveConfigSucceed"));
-      WebUI.enter(BidcosRfPage);
+    var message = serialChanged ? "bidcosGatewaySerialRestartRequired" : "dialogSettingsBidcosRFSaveConfigSucceed";
+    MessageBox.show(translateKey("dialogInfo"), translateKey(message));
+    WebUI.enter(BidcosRfPage);
  //   }
   },
   
@@ -553,10 +621,14 @@ BidcosRfPage =
             //alert("isDEfault"+gatewayStatus[i].address);
               that.m_defaultGateway = new BidcosRfPage.Gateway()
                 .setAddress(gatewayStatus[i].address);
+              for (var j = 0; j < that.m_devices.length; j++) {
+                var device = that.m_devices[j];
+                device.setGateway(device.getGatewayAddress());
+              }
+              break;
             }
           }
         }
-        jQuery("." + that.m_defaultGateway.getAddress()).text(translateKey("lanGatewayLblStandard"));
       }
     });
     /* Wired Gateways */
@@ -592,13 +664,16 @@ BidcosRfPage =
       for (i = 0, len = response.interfaces.length; i < len; i++)
       {
         var gateway = response.interfaces[i];
-        this.m_gateways.push(new BidcosRfPage.Gateway()
+        var entry = new BidcosRfPage.Gateway()
           .setGatewayClass("RF")
           .setType(gateway.type)
           .setUserName(gateway.userName)
           .setAddress(gateway.serialNumber)
           .setKey(gateway.encryptionKey)
-          .setIP(gateway.ipAddress));
+          .setIP(gateway.ipAddress);
+        entry.m_savedAddress = gateway.serialNumber;
+        entry.m_migrationSources = (gateway.migrationSources || "").split(" ");
+        this.m_gateways.push(entry);
       }
     
     }
@@ -1064,20 +1139,15 @@ BidcosRfPage.Device.prototype =
   m_image: null,
   m_address: null,
   m_addressLabel: null,
-  m_gateway: null,
+  m_gatewayAddress: null,
   m_gatewayLabel: null,
   m_roaming: null,
   m_action: null,
   m_configButton: null,
   m_onConfigHandler: null,
 
-  gatewayList : [],
-
   create: function()
   {
-
-    this.gatewayList = BidcosRfPage.getGateways();
-
     /* Event-Handler */
     var that = this;
     this.m_onConfigHandler = function() { that.onConfig(); };
@@ -1169,35 +1239,37 @@ BidcosRfPage.Device.prototype =
     return this.m_address;
   },
    
-  setGateway: function(gateway)
+  setGateway: function(address)
   {
-    var label = gateway;
-    var name = "";
+    this.m_gatewayAddress = address;
+    var label = "";
+    var defaultGateway = BidcosRfPage.getDefaultGateway();
 
-    BidcosRfPage.m_defaultGateway;
-
-    // Has the gateway an user defined name?
-    for (var i = 0; i < this.gatewayList.length; i++) {
-      if (gateway == this.gatewayList[i].m_address) {
-          name = this.gatewayList[i].m_userName;
-          label = (name.length > 0) ? name : label;
-          break;
+    if (address != null && address !== "") {
+      if (defaultGateway && address === defaultGateway.getAddress()) {
+        label = translateKey("lanGatewayLblStandard");
+      } else {
+        label = BidcosRfPage.missingGatewayLabel(address);
+        var gateways = BidcosRfPage.getGateways();
+        for (var i = 0; i < gateways.length; i++) {
+          var gateway = gateways[i];
+          if (gateway.getGatewayClass() === "RF" && address === gateway.getAddress()) {
+            label = gateway.getUserName() || address;
+            break;
+          }
+        }
       }
     }
 
-    this.m_gateway = label;
-    this.m_gatewayLabel.innerHTML = "";
-    this.m_gatewayLabel.appendChild(document.createTextNode(label));
-    //this.m_gatewayLabel.className += " " + label.replace(/\s+/g,"");
-    this.m_gatewayLabel.setAttribute("class", "bidcosrf_tablecell " + label.replace(/\s+/g,""));
+    this.m_gatewayLabel.textContent = label;
     return this;
   },
-  
-  getGateway: function()
+
+  getGatewayAddress: function()
   {
-    return this.m_gateway;
+    return this.m_gatewayAddress;
   },
-  
+
   setRoaming: function(roaming)
   {
     this.m_roaming = roaming;
@@ -1853,6 +1925,46 @@ BidcosRfPage.AddGatewayDialog.CONTENT_WIDTH  = 500;    //< Breite des Dialogfens
 BidcosRfPage.AddGatewayDialog.CONTENT_HEIGHT = 200; //< Höhe des Dialogfensters
 
 
+BidcosRfPage.missingGatewayLabel = function(address)
+{
+  return translateKey("dialogSettingsBidcosRFIFaceAssignmentLblMissing") + ": " + address;
+};
+
+BidcosRfPage.GatewayMigrationDialog = Class.create({
+  initialize: function(changes, save) {
+    var width = 660;
+    var height = 220;
+    var layer = document.createElement("div");
+    layer.className = "DialogLayer";
+    var frame = new UI.Frame()
+      .setTitle(translateKey("bidcosGatewayMigrationTitle"))
+      .setContentSize(width, height)
+      .setPosition(Math.max(0, (WebUI.getWidth() - width) / 2), Math.max(0, (WebUI.getHeight() - height) / 2));
+
+    frame.add(new UI.Text().setPosition(14, 14).setText(translateKey("bidcosGatewayMigrationPrompt")));
+    var list = document.createElement("ul");
+    list.style.cssText = "position:absolute;top:44px;left:14px;right:14px;height:112px;overflow:auto;margin:0;padding-left:22px;";
+    for (var i = 0; i < changes.length; i++) {
+      var change = changes[i];
+      var item = document.createElement("li");
+      var label = change.gateway.getUserName();
+      item.textContent = (label ? label + ": " : "") + change.previous + " -> " +
+        change.gateway.getAddress() + " (" + change.count + " " + translateKey("bidcosGatewayMigrationDevices") + ")";
+      list.appendChild(item);
+    }
+    frame.m_content.appendChild(list);
+
+    frame.add(new UI.Button().setPosition(14, 180).setWidth(215)
+      .setText(translateKey("bidcosGatewayMigrationYes")).setAction(function() { Layer.remove(layer); save(true); }));
+    frame.add(new UI.Button().setPosition(239, 180).setWidth(215)
+      .setText(translateKey("bidcosGatewayMigrationNo")).setAction(function() { Layer.remove(layer); save(false); }));
+    frame.add(new UI.Button().setPosition(464, 180).setWidth(180)
+      .setText(translateKey("btnCancel")).setAction(function() { Layer.remove(layer); }));
+    layer.appendChild(frame.getElement());
+    Layer.add(layer);
+  }
+});
+
 BidcosRfPage.EditAssignmentDialog = Class.create({
 
   m_gateways: null,
@@ -1880,7 +1992,14 @@ BidcosRfPage.EditAssignmentDialog = Class.create({
       
     this.m_gateways = [];
     
-    this.m_gatewaysListbox.add({name: translateKey("dialogSettingsBidcosRFIFaceAssignmentLblStandard"), value: BidcosRfPage.getDefaultGateway()});
+    var defaultGateway = BidcosRfPage.getDefaultGateway();
+    if (defaultGateway) {
+      this.m_gateways.push({
+        name: translateKey("dialogSettingsBidcosRFIFaceAssignmentLblStandard"),
+        value: defaultGateway
+      });
+      this.m_gatewaysListbox.add(this.m_gateways[0]);
+    }
     
     for (var i = 0, len = gateways.length; i < len; i++)
     {
@@ -1889,10 +2008,9 @@ BidcosRfPage.EditAssignmentDialog = Class.create({
         //this.m_gateways.push({name: gateway.getAddress(), value: gateway});
         var name = (gateway.getUserName().length > 0) ? gateway.getUserName(): gateway.getAddress();
 
-        this.m_gateways.push({name: name, value: gateway});
-        if (this.m_gateways[i]) {
-          this.m_gatewaysListbox.add(this.m_gateways[i]);
-        }
+        var item = {name: name, value: gateway};
+        this.m_gateways.push(item);
+        this.m_gatewaysListbox.add(item);
       }
     }
       
@@ -1940,15 +2058,23 @@ BidcosRfPage.EditAssignmentDialog = Class.create({
     
     this.m_frame.setTitle(translateKey("dialogSettingsBidcosRFIFaceAssignmentTitle") + device.getName());
     this.m_roamingCheckbox.setIsChecked(device.getRoaming());
+    var address = device.getGatewayAddress();
     for (var i = 0, len = this.m_gateways.length; i < len; i++)
     {
       var gateway = this.m_gateways[i];
-      if (device.getGateway() == gateway.value.getAddress())
+      if (address === gateway.value.getAddress())
       {
         this.m_gatewaysListbox.selectItem(gateway);
-        break;
+        return this;
       }
     }
+
+    // Do not silently replace an unavailable assignment with Standard.
+    var unresolved = {
+      name: address ? BidcosRfPage.missingGatewayLabel(address) : translateKey("dialogSettingsBidcosRFIFaceAssignmentLblSelect"),
+      value: null
+    };
+    this.m_gatewaysListbox.add(unresolved).selectItem(unresolved);
  
     return this;
   },
@@ -1963,7 +2089,8 @@ BidcosRfPage.EditAssignmentDialog = Class.create({
 
   getGateway: function()
   {
-    return this.m_gatewaysListbox.getSelectedItem().value;
+    var selected = this.m_gatewaysListbox.getSelectedItem();
+    return selected ? selected.value : null;
   },
   
   getRoaming: function()
@@ -1987,7 +2114,8 @@ BidcosRfPage.EditAssignmentDialog = Class.create({
    **/
   ok: function()
   {
-    // keep the dialog open if the assignment was rejected
+    // Require a valid gateway selection and keep the dialog open on failure.
+    if (!this.getGateway()) { return; }
     if (this.m_action && this.m_action(this) === false) { return; }
     this.close();
   },

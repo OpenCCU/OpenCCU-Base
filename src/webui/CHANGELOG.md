@@ -9,6 +9,10 @@ is published.
 
 ## Unreleased
 
+* offer to carry over BidCos-RF device assignments when a gateway serial
+  changes, and mark unresolved assignments as errors
+  ([OpenCCU/OpenCCU#4871](https://github.com/OpenCCU/OpenCCU/issues/4871),
+  @virgin09)
 * the colour pickers of RGBW controllers (the colour range of a program
   activity, the profiles of direct links of the HM-LC-RGBW-WM and the device
   parameters of the HB-CDL-6) keep the colour value of their field when the
