@@ -4,6 +4,8 @@
  
 /**
  * Lädt XML- bzw Textdateien synchron.
+ * Synchronous requests block the page: load the texts in advance with
+ * HttpLoader.preload() wherever possible.
  **/ 
 HttpLoader = new function()
 {
@@ -33,10 +35,60 @@ HttpLoader = new function()
   /*########################*/
   
   /**
-   * Lädt einen Text synchron.
+   * Texts loaded by preload(), by their URL.
+   **/
+  var cache = {};
+
+  /**
+   * Loads texts asynchronously and keeps them for getText(), which then
+   * returns them without a synchronous request. callback is called when all
+   * of them are loaded; a text that failed to load is not kept.
+   **/
+  this.preload = function(urls, callback)
+  {
+    var pending = urls.length;
+    var done = function()
+    {
+      pending--;
+      if ((0 === pending) && callback) { callback(); }
+    };
+    
+    if (0 === pending)
+    {
+      if (callback) { callback(); }
+      return;
+    }
+    
+    for (var i = 0, len = urls.length; i < len; i++)
+    {
+      (function(url) {
+        var xhr = XMLHttpRequest_create();
+        
+        if (null === xhr) { done(); return; }
+        
+        xhr.open("GET", url, true);
+        xhr.onreadystatechange = function()
+        {
+          if (4 == xhr.readyState)
+          {
+            xhr.onreadystatechange = function() { };
+            if ((200 == xhr.status) || (0 === xhr.status)) { cache[url] = xhr.responseText; }
+            else                                           { delete cache[url]; }
+            done();
+          }
+        };
+        xhr.send(null);
+      })(urls[i]);
+    }
+  };
+  
+  /**
+   * Lädt einen Text synchron, sofern er nicht mit preload() geladen wurde.
    **/
   this.getText = function(url)
   {
+    if (cache.hasOwnProperty(url)) { return cache[url]; }
+    
     var xhr = load("GET", url, null);
     
     if (null !== xhr) { return xhr.responseText; }

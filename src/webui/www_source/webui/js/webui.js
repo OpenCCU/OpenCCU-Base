@@ -27,7 +27,32 @@ WebUI = Singleton.create({
   /*# Öffentliche Elemente #*/
   /*########################*/
   
+  /**
+   * Starts the WebUI.
+   * The language of the user and the files the start needs (the language
+   * files, the header and the main menu) are loaded asynchronously first, so
+   * that m_start() does not block the page with synchronous requests for them.
+   **/
   start: function()
+  {
+    var self = this;
+
+    homematic('User.getLanguage', {'userID': userId}, function(userLanguage) {
+      var files   = [HeaderBar.FILE];
+      var pending = 2;
+      var done    = function() {
+        pending--;
+        if (pending === 0) { self.m_start(userLanguage); }
+      };
+
+      if (MainMenu.getFile() !== null) { files.push(MainMenu.getFile()); }
+
+      loadTextResource(done, (userLanguage === null) ? undefined : userLanguage);
+      HttpLoader.preload(files, done);
+    });
+  },
+
+  m_start: function(userLanguage)
   {
 
     var isFF = navigator.userAgent.indexOf("Firefox") !== -1;
@@ -46,7 +71,7 @@ WebUI = Singleton.create({
       this.USERNAME = jQuery.trim(homematic('User.getUserName', {'userID': userId}));
     }
 
-    this.USERLANGUAGE = homematic('User.getLanguage', {'userID': userId});
+    this.USERLANGUAGE = userLanguage;
     this.HIDESTICKYUNREACH = (homematic("CCU.getStickyUnreachState", {}) == 0 ) ? false : true ;
     userIsNoExpert = homematic('User.isNoExpert', {"id": userId});
 
@@ -174,7 +199,7 @@ WebUI = Singleton.create({
       header.id = "header";
       header.lang = this.USERLANGUAGE;
       layer0.appendChild(header);
-      loadTextResource();
+      loadTextResource(); // loaded by start() already, unless the language of the user is unknown
 
       var menuBar = document.createElement("div");
       menuBar.id = "menubar";

@@ -196,9 +196,6 @@
  "www/webui/js/common/viewmodels.js": {
   "homematic": 1
  },
- "www/webui/js/lang/loadTextResource.js": {
-  "jquery": 1
- },
  "www_source/CfgTool/system.js": {
   "homematic": 1
  },
@@ -304,10 +301,6 @@
  "www_source/webui/js/header.js": {
   "prototype": 1
  },
- "www_source/webui/js/headerbar.js": {
-  "prototype": 1,
-  "jquery": 1
- },
  "www_source/webui/js/homematic.com.js": {
   "homematic": 1
  },
@@ -351,6 +344,6 @@
   "homematic": 1
  },
  "www_source/webui/js/webui.js": {
-  "homematic": 16
+  "homematic": 15
  }
 }
