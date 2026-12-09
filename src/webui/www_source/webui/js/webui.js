@@ -391,7 +391,7 @@ WebUI = Singleton.create({
           var legacyNames = [usrName, toAckName(userNameInfo)];
           for (var i = 0; i < legacyNames.length; i++) {
             if (homematic('CCU.existsFile', {'file': ackFile + "_" + legacyNames[i]})) {
-              homematic("CCU.setUserAckInstallWizard", {'legacyName': legacyNames[i]});
+              homematic.send("CCU.setUserAckInstallWizard", {'legacyName': legacyNames[i]});
               found = true;
             }
           }
@@ -422,7 +422,7 @@ WebUI = Singleton.create({
           // The User will see a hint that new firewall settings are active
           if ((getUPL() == UPL_USER) && (!hasUserAckInstallWizard())) {
             new MessageBox.show(translateKey("dglUserNewFwSettingsTitle"), translateKey("dglUserNewFwSettingsContent"));
-            homematic("CCU.setUserAckInstallWizard");
+            homematic.send("CCU.setUserAckInstallWizard");
           }
 
           // open the systemLanguage config dialog if no systemLanguage was selected yet

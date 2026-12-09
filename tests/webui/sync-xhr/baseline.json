@@ -5,14 +5,8 @@
  "rega/www/esp/controls/capacitive_filling_level_sensor.fn": {
   "homematic": 5
  },
- "rega/www/esp/controls/flow_meter_transmitter.fn": {
-  "homematic": 1
- },
  "rega/www/esp/controls/heating_control.fn": {
   "homematic": 1
- },
- "rega/www/esp/controls/hmipw_identification.fn": {
-  "homematic": 2
  },
  "rega/www/esp/controls/motiondetector.fn": {
   "homematic": 1
@@ -23,20 +17,14 @@
  "rega/www/esp/controls/weather_sensor.fn": {
   "homematic": 2
  },
- "rega/www/pages/msg/systemLanguageConfig.htm": {
-  "homematic": 1
- },
  "rega/www/pages/msg/userAccountConfigAdmin.htm": {
-  "homematic": 2
- },
- "rega/www/pages/tabs/admin/adminFirstStart.htm": {
   "homematic": 1
  },
  "rega/www/pages/tabs/admin/views/functions.htm": {
   "prototype": 1
  },
  "rega/www/pages/tabs/admin/views/newdevices.htm": {
-  "homematic": 53,
+  "homematic": 13,
   "prototype": 1
  },
  "rega/www/pages/tabs/admin/views/programs.htm": {
@@ -48,122 +36,113 @@
  "rega/www/pages/tabs/statusviews/serviceMessages.htm": {
   "homematic": 1
  },
- "www/config/cp_add_device.cgi": {
-  "homematic": 3
- },
- "www/config/cp_maintenance.cgi": {
-  "homematic": 4
- },
  "www/config/cp_security.cgi": {
-  "homematic": 11
+  "homematic": 6
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_LSC/DISPLAY_INPUT_TRANSMITTER.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_LSC/DISPLAY_LEVEL_INPUT_TRANSMITTER.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_LSC/KEY_TRANSCEIVER.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_LSC/MULTI_MODE_INPUT_TRANSMITTER_1.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_LSC/MULTI_MODE_INPUT_TRANSMITTER_2.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_LSC/MULTI_MODE_INPUT_TRANSMITTER_3.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_LSC/MULTI_MODE_INPUT_TRANSMITTER_4.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_LSC/PRESENCEDETECTOR_TRANSCEIVER.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_LSC/ROTARY_CONTROL_TRANSCEIVER_2.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_LSC/ROTARY_CONTROL_TRANSCEIVER_3.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_RGB(W)/DISPLAY_INPUT_TRANSMITTER.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_RGB(W)/DISPLAY_LEVEL_INPUT_TRANSMITTER.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_RGB(W)/KEY_TRANSCEIVER.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_RGB(W)/MULTI_MODE_INPUT_TRANSMITTER_1.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_RGB(W)/MULTI_MODE_INPUT_TRANSMITTER_2.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_RGB(W)/MULTI_MODE_INPUT_TRANSMITTER_3.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_RGB(W)/MULTI_MODE_INPUT_TRANSMITTER_4.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_RGB(W)/PRESENCEDETECTOR_TRANSCEIVER.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_RGBW_DALI/DISPLAY_INPUT_TRANSMITTER.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_RGBW_DALI/DISPLAY_LEVEL_INPUT_TRANSMITTER.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_RGBW_DALI/KEY_TRANSCEIVER.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_RGBW_DALI/MULTI_MODE_INPUT_TRANSMITTER_1.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_RGBW_DALI/MULTI_MODE_INPUT_TRANSMITTER_2.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_RGBW_DALI/MULTI_MODE_INPUT_TRANSMITTER_3.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_RGBW_DALI/MULTI_MODE_INPUT_TRANSMITTER_4.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_RGBW_DALI/PRESENCEDETECTOR_TRANSCEIVER.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_TW/DISPLAY_INPUT_TRANSMITTER.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_TW/DISPLAY_LEVEL_INPUT_TRANSMITTER.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_TW/KEY_TRANSCEIVER.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_TW/MULTI_MODE_INPUT_TRANSMITTER_1.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_TW/MULTI_MODE_INPUT_TRANSMITTER_2.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_TW/MULTI_MODE_INPUT_TRANSMITTER_3.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_TW/MULTI_MODE_INPUT_TRANSMITTER_4.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_TW/PRESENCEDETECTOR_TRANSCEIVER.tcl": {
-  "homematic": 3
+  "homematic": 1
  },
  "www/config/easymodes/etc/hmipChannelConfigDialogs.tcl": {
-  "homematic": 31
- },
- "www/config/easymodes/hmip/BLIND_TRANSMITTER.tcl": {
-  "homematic": 3
+  "homematic": 18
  },
  "www/config/easymodes/hmip/CLIMATECONTROL_FLOOR_TRANSCEIVER.tcl": {
   "homematic": 3
@@ -172,16 +151,16 @@
   "homematic": 1
  },
  "www/config/easymodes/js/HmIPWeeklyProgram.js": {
-  "homematic": 13
+  "homematic": 10
  },
  "www/config/easymodes/js/WGD.js": {
   "homematic": 2
  },
  "www/config/easymodes/js/ic_effects.js": {
-  "homematic": 5
+  "homematic": 4
  },
  "www/config/easymodes/js/ic_functions.js": {
-  "homematic": 35,
+  "homematic": 10,
   "prototype": 2
  },
  "www/config/easymodes/js/ic_translate.js": {
@@ -191,7 +170,7 @@
   "homematic": 3
  },
  "www/config/ic_ifacecmd.cgi": {
-  "homematic": 6
+  "homematic": 4
  },
  "www/webui/js/common/viewmodels.js": {
   "homematic": 1
@@ -200,7 +179,7 @@
   "homematic": 1
  },
  "www_source/config/js/ic_deviceparameters.js": {
-  "homematic": 5
+  "homematic": 3
  },
  "www_source/config/js/ic_replacedevice.js": {
   "homematic": 2
@@ -215,10 +194,10 @@
   "homematic": 3
  },
  "www_source/ise/js/PowerMeterESI.js": {
-  "homematic": 4
+  "homematic": 3
  },
  "www_source/ise/js/functions.js": {
-  "homematic": 17
+  "homematic": 15
  },
  "www_source/ise/js/iseBlindShutter.js": {
   "homematic": 2
@@ -227,13 +206,13 @@
   "homematic": 1
  },
  "www_source/ise/js/iseHmIPServo.js": {
-  "homematic": 2
+  "homematic": 1
  },
  "www_source/ise/js/iseHmIPUniversalLightRGBWSlider.js": {
   "homematic": 1
  },
  "www_source/ise/js/iseHmIPUniversalLightReceiver.js": {
-  "homematic": 5
+  "homematic": 4
  },
  "www_source/ise/js/iseHmIPWeeklyProgram.js": {
   "homematic": 4
@@ -248,7 +227,7 @@
   "homematic": 1
  },
  "www_source/ise/js/iseThermostat.js": {
-  "homematic": 9
+  "homematic": 5
  },
  "www_source/ise/js/shutterSelfCalibration.js": {
   "homematic": 4
@@ -260,31 +239,25 @@
   "xhr": 1
  },
  "www_source/webui/js/common/securityHint.js": {
-  "homematic": 2
+  "homematic": 1
  },
  "www_source/webui/js/dialog/channelchooser.js": {
-  "homematic": 12
- },
- "www_source/webui/js/dialog/deletedevicedialog.js": {
-  "homematic": 5
- },
- "www_source/webui/js/dialog/deviceconfigdialog.js": {
-  "homematic": 1
+  "homematic": 11
  },
  "www_source/webui/js/dialog/dimmerCombinedParamDialog.js": {
   "homematic": 1
  },
  "www_source/webui/js/dialog/firewallconfigdialog.js": {
-  "homematic": 8
+  "homematic": 2
  },
  "www_source/webui/js/dialog/hmipRGBWControllerDialog.js": {
-  "homematic": 4
+  "homematic": 2
  },
  "www_source/webui/js/dialog/installWizard.js": {
-  "homematic": 8
+  "homematic": 2
  },
  "www_source/webui/js/dialog/multichannelchooser.js": {
-  "homematic": 5
+  "homematic": 4
  },
  "www_source/webui/js/dialog/renameDeviceDialog.js": {
   "homematic": 1
@@ -304,14 +277,11 @@
  "www_source/webui/js/homematic.com.js": {
   "homematic": 1
  },
- "www_source/webui/js/homematic/event.js": {
-  "homematic": 1
- },
  "www_source/webui/js/interfacemonitor.js": {
   "homematic": 1
  },
  "www_source/webui/js/model/channel.js": {
-  "homematic": 16
+  "homematic": 10
  },
  "www_source/webui/js/model/channelgroup.js": {
   "homematic": 1
@@ -326,10 +296,10 @@
   "homematic": 1
  },
  "www_source/webui/js/model/room.js": {
-  "homematic": 3
+  "homematic": 1
  },
  "www_source/webui/js/model/subsection.js": {
-  "homematic": 3
+  "homematic": 1
  },
  "www_source/webui/js/pages/startpage/startpage.js": {
   "homematic": 1
@@ -341,6 +311,6 @@
   "homematic": 1
  },
  "www_source/webui/js/webui.js": {
-  "homematic": 16
+  "homematic": 14
  }
 }

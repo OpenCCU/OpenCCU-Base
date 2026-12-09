@@ -788,19 +788,19 @@ CreateSysVar = function (name, type, value, chnID) {
         maxVal = (1.7 * Math.pow(10, 308)) - 1; // Double in C++
       return homematic("SysVar.createFloat", {"name": name, "minValue": minVal, "maxValue": maxVal, "internal": 1, "chnID": chnID}, function() {
         if ((value != undefined) && (value != "")) {
-          homematic("SysVar.setFloat", {"name" : name, "value" : value});
+          homematic.send("SysVar.setFloat", {"name" : name, "value" : value});
         }
       });
     case "boolean":
       return homematic("SysVar.createBool", {"name": name, "init_val": false, "internal": 1, "chnID": chnID}, function() {
         if ((value != undefined) && (value != "")) {
-          homematic("SysVar.setBool", {"name" : name, "value" : value});
+          homematic.send("SysVar.setBool", {"name" : name, "value" : value});
         }
       });
     case "enum":
       return homematic("SysVar.createEnum", {"name": name, "valList": "val1,val2,val3", "internal": 1, "chnID": chnID}, function() {
         if ((value != undefined) && (value != "")) {
-          homematic("SysVar.setEnum", {"name" : name, "valueList" : value});
+          homematic.send("SysVar.setEnum", {"name" : name, "valueList" : value});
         }
       });
   }
@@ -815,15 +815,15 @@ CreateMetaEnergyCounter = function(chn, feed) {
   var initialVal = "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
     feedIn = ((typeof feed == "undefined") || (!feed)) ? "" : "FeedIn";
 
-  homematic("Interface.setMetadata", {
+  homematic.send("Interface.setMetadata", {
     "objectId" : chn.id,
     "dataId" : "energyCounter30Days" + feedIn,
     "value" : initialVal
   });
-  homematic("Interface.setMetadata", {"objectId" : chn.id, "dataId" : "energy0" + feedIn,"value" : 0}); // Today
-  homematic("Interface.setMetadata", {"objectId" : chn.id, "dataId" : "energy1" + feedIn,"value" : 0}); // Yesterday
-  homematic("Interface.setMetadata", {"objectId" : chn.id, "dataId" : "energy7" + feedIn,"value" : 0}); // 1 Week
-  homematic("Interface.setMetadata", {"objectId" : chn.id, "dataId" : "energy30" + feedIn,"value" : 0}); // 1 Month
+  homematic.send("Interface.setMetadata", {"objectId" : chn.id, "dataId" : "energy0" + feedIn,"value" : 0}); // Today
+  homematic.send("Interface.setMetadata", {"objectId" : chn.id, "dataId" : "energy1" + feedIn,"value" : 0}); // Yesterday
+  homematic.send("Interface.setMetadata", {"objectId" : chn.id, "dataId" : "energy7" + feedIn,"value" : 0}); // 1 Week
+  homematic.send("Interface.setMetadata", {"objectId" : chn.id, "dataId" : "energy30" + feedIn,"value" : 0}); // 1 Month
 };
 
 CreateMeta30DayCounter = function(chn, extraParam) {
@@ -835,15 +835,15 @@ CreateMeta30DayCounter = function(chn, extraParam) {
   var initialVal = "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
     extra = ((typeof extraParam == "undefined") || (!extraParam)) ? "" : extraParam;
 
-  homematic("Interface.setMetadata", {
+  homematic.send("Interface.setMetadata", {
     "objectId" : chn.id,
     "dataId" : "counter30Days" + extra,
     "value" : initialVal
   });
-  homematic("Interface.setMetadata", {"objectId" : chn.id, "dataId" : "counter0" + extra,"value" : 0}); // Today
-  homematic("Interface.setMetadata", {"objectId" : chn.id, "dataId" : "counter1" + extra,"value" : 0}); // Yesterday
-  homematic("Interface.setMetadata", {"objectId" : chn.id, "dataId" : "counter7" + extra,"value" : 0}); // 1 Week
-  homematic("Interface.setMetadata", {"objectId" : chn.id, "dataId" : "counter30" + extra,"value" : 0}); // 1 Month
+  homematic.send("Interface.setMetadata", {"objectId" : chn.id, "dataId" : "counter0" + extra,"value" : 0}); // Today
+  homematic.send("Interface.setMetadata", {"objectId" : chn.id, "dataId" : "counter1" + extra,"value" : 0}); // Yesterday
+  homematic.send("Interface.setMetadata", {"objectId" : chn.id, "dataId" : "counter7" + extra,"value" : 0}); // 1 Week
+  homematic.send("Interface.setMetadata", {"objectId" : chn.id, "dataId" : "counter30" + extra,"value" : 0}); // 1 Month
 };
 
 //Standard EnergyCounter
@@ -935,7 +935,7 @@ CreateSysVarEnergyCounterScript = function(chn) {
   "program.Active(true);"+
   "dom.RTUpdate(0);";
 
-  homematic("ReGa.runScript", {"script": script});
+  homematic.send("ReGa.runScript", {"script": script});
 };
 
 // Current/Gas EnergyCounter
@@ -1061,7 +1061,7 @@ CreateSysVarEnergyCounterScriptIGL = function (chn, channelType, sensorType) {
     "program.Active(true);" +
     "dom.RTUpdate(0);";
 
-  homematic("ReGa.runScript", {"script": script});
+  homematic.send("ReGa.runScript", {"script": script});
 };
 
 
@@ -1166,7 +1166,7 @@ CreateSysVarFlowCounterScript = function(chn) {
   "program.Active(true);"+
   "dom.RTUpdate(0);";
 
-  homematic("ReGa.runScript", {"script": script});
+  homematic.send("ReGa.runScript", {"script": script});
 };
 
 //HmIP-PSM EnergyCounter
@@ -1270,7 +1270,7 @@ CreateSysVarEnergyCounterScriptPSM = function(chn) {
   "program.Active(true);"+
   "dom.RTUpdate(0);";
 
-  homematic("ReGa.runScript", {"script": script});
+  homematic.send("ReGa.runScript", {"script": script});
 };
 
 //HmIP-PSM Feed In EnergyCounter (e. g. HmIP-PSMCO or ELV-SH-PSMCI)
@@ -1375,7 +1375,7 @@ CreateSysVarEnergyCounterScriptPSMFeedIn = function(chn) {
     "program.Active(true);"+
     "dom.RTUpdate(0);";
 
-  homematic("ReGa.runScript", {"script": script});
+  homematic.send("ReGa.runScript", {"script": script});
 };
 
 //POWERMETER_IEC1
@@ -1458,7 +1458,7 @@ CreateSysVarEnergyCounterScriptIEC = function(chn) {
   "program.Active(true);"+
   "dom.RTUpdate(0);";
 
-  homematic("ReGa.runScript", {"script": script});
+  homematic.send("ReGa.runScript", {"script": script});
 };
 
 //HmIP-ESI Counter ENERGY
@@ -1565,7 +1565,7 @@ CreateSysVarEnergyCounterScriptESI = function(chn) {
     "program.Active(true);"+
     "dom.RTUpdate(0);";
 
-  homematic("ReGa.runScript", {"script": script});
+  homematic.send("ReGa.runScript", {"script": script});
 };
 
 //HmIP-ESI Counter GAS
@@ -1649,7 +1649,7 @@ CreateSysVarGasCounterScriptESI = function(chn) {
     "program.Active(true);"+
     "dom.RTUpdate(0);";
 
-  homematic("ReGa.runScript", {"script": script});
+  homematic.send("ReGa.runScript", {"script": script});
 };
 
 
@@ -1771,7 +1771,7 @@ CreateHmIPSunshineCounterScript = function(chn) {
   "program.Active(true);"+
   "dom.RTUpdate(0);";
 
-  homematic("ReGa.runScript", {"script": script});
+  homematic.send("ReGa.runScript", {"script": script});
 };
 
 
@@ -1885,7 +1885,7 @@ CreateHmIPRainCounterScript = function(chn) {
   "program.Active(true);"+
   "dom.RTUpdate(0);";
 
-  homematic("ReGa.runScript", {"script": script});
+  homematic.send("ReGa.runScript", {"script": script});
 };
 
 CreateHmIPSunRainTodayYesterdayScript = function(chn) {
@@ -1967,7 +1967,7 @@ CreateHmIPSunRainTodayYesterdayScript = function(chn) {
 
   "dom.RTUpdate(0);";
 
-  homematic("ReGa.runScript", {"script": script});
+  homematic.send("ReGa.runScript", {"script": script});
 };
 
 getSysVarCounterIds = function (chn, extraParm) {
@@ -2353,7 +2353,7 @@ storeEnergyValuesAtMidnight = function(chn, feed) {
 
     "dom.RTUpdate(0);";
 
-  homematic("ReGa.runScript", {"script": script});
+  homematic.send("ReGa.runScript", {"script": script});
 };
 
 
@@ -2471,7 +2471,7 @@ storeValuesAtMidnight = function(chn, extraParam) {
 
     "dom.RTUpdate(0);";
 
-  homematic("ReGa.runScript", {"script": script});
+  homematic.send("ReGa.runScript", {"script": script});
 };
 
 
@@ -2512,9 +2512,9 @@ createNecessarySysVarsAndPrograms = function (oDevice) {
 
             jQuery.each(oDevice.channels, function (index, chn) {
               if (chn.channelType != 'MAINTENANCE') {
-                homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "iecPrgFirstStart","value": 1});
+                homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "iecPrgFirstStart","value": 1});
 
-                homematic("Interface.setMetadata", {
+                homematic.send("Interface.setMetadata", {
                   "objectId": chn.id,
                   "dataId": "sensor",
                   "value": arSensorTypes[parseInt(selfCalResult)]
@@ -2524,9 +2524,9 @@ createNecessarySysVarsAndPrograms = function (oDevice) {
           }
 
           if (channel.index >= 2) {
-            homematic("Interface.setMetadata", {"objectId" : channel.id, "dataId" : "devEnergyCounter","value" : 0});
+            homematic.send("Interface.setMetadata", {"objectId" : channel.id, "dataId" : "devEnergyCounter","value" : 0});
             if (channel.index == 2) {
-              homematic("Interface.setMetadata", {"objectId" : channel.id, "dataId" : "devGasVolume","value" : 0});
+              homematic.send("Interface.setMetadata", {"objectId" : channel.id, "dataId" : "devGasVolume","value" : 0});
             }
           }
         }
@@ -2556,7 +2556,7 @@ createNecessarySysVarsAndPrograms = function (oDevice) {
 
       if (oDevice.type == "HmIP-RGBW" ) {
         if (channel.index == 0) {
-          homematic("Interface.setMetadata", {
+          homematic.send("Interface.setMetadata", {
             "objectId" : channel.id,
             "dataId" : "deviceMode",
             "value" : 0 // Default Modus RGBW
@@ -2571,7 +2571,7 @@ createNecessarySysVarsAndPrograms = function (oDevice) {
           jQuery.each(arDefaultEffectName, function (index, value) {
             effectNo = (index + 1);
             defaultEffectName = (value == "--") ? translateKey("lblEffect") + " " + effectNo : value;
-            homematic("Interface.setMetadata", {
+            homematic.send("Interface.setMetadata", {
               "objectId": oDevice.id,
               "dataId": "effectName_" + effectNo,
               "value": defaultEffectName
@@ -2583,27 +2583,27 @@ createNecessarySysVarsAndPrograms = function (oDevice) {
       if ((oDevice.type == "HmIPW-WGD") || (oDevice.type == "HmIP-WGD")) {
         if (channel.index == 0) {
           var screenOrder = (oDevice.type.includes("HmIPW")) ? "0,END,1,2,3,4" : "0,END,1,2,3,4,5";
-          homematic("Interface.setMetadata", {"objectId": oDevice.id, "dataId": "screenOrder", "value": screenOrder});
+          homematic.send("Interface.setMetadata", {"objectId": oDevice.id, "dataId": "screenOrder", "value": screenOrder});
         }
       }
 
       if ((oDevice.type == "HmIPW-WGD-PL") || (oDevice.type == "HmIP-WGD-PL")) {
         if (channel.index == 0) {
           var screenOrder = (oDevice.type.includes("HmIPW")) ? "0,END,1,2,3,4,5,6,7,8,9" : "0,END,1,2,3,4,5,6,7,8,9,10";
-          homematic("Interface.setMetadata", {"objectId": oDevice.id, "dataId": "screenOrder", "value": screenOrder});
+          homematic.send("Interface.setMetadata", {"objectId": oDevice.id, "dataId": "screenOrder", "value": screenOrder});
         }
       }
 
       if (oDevice.type == "ELV-SH-BM-S") {
         if (channelType == "GENERIC_MEASURING_TRANSMITTER") {
           // Set the default unit for the measurement channels to ''
-          homematic("Interface.setMetadata", {
+          homematic.send("Interface.setMetadata", {
             "objectId" : channel.id,
             "dataId" : "measurementUnit",
             "value" : '' // Default unit = '' (not set)
           });
 
-          homematic("Interface.setMetadata", {
+          homematic.send("Interface.setMetadata", {
             "objectId" : channel.id,
             "dataId" : "measurementUnitDecimalPlaces",
             "value" : 0
@@ -2612,7 +2612,7 @@ createNecessarySysVarsAndPrograms = function (oDevice) {
         }
 
         if (channelType == "MULTI_MODE_INPUT_TRANSMITTER") {
-          homematic("Interface.setMetadata", {
+          homematic.send("Interface.setMetadata", {
             "objectId" : channel.id,
             "dataId" : "channelMode",
             "value" : 1
@@ -2635,7 +2635,7 @@ createNecessarySysVarsAndPrograms = function (oDevice) {
       if (oDevice.type.includes("-FALMOT")) {
         if (channelType == "CLIMATECONTROL_FLOOR_TRANSCEIVER") {
           var res = homematic('Interface.suppressServiceMessages', {'interface':'HmIP-RF','channelAddress': channel.address, 'parameterId': '', 'suppress': true});
-          homematic("Interface.setMetadata", {"objectId" : channel.id, "dataId" : "chnActive", "value" : "false"});
+          homematic.send("Interface.setMetadata", {"objectId" : channel.id, "dataId" : "chnActive", "value" : "false"});
         }
       }
 
@@ -2659,14 +2659,14 @@ changeBlind2Shutter = function(oDevice) {
 
       devMode = ((channelOperationMode == 0) || (channelOperationMode == 1)) ? channelModes[channelOperationMode] : "blind";
 
-      homematic("Interface.setMetadata_crRFD", {
+      homematic.send("Interface.setMetadata_crRFD", {
         "interface" : "HmIP-RF",
         "objectId" : channel.address,
         "dataId" :  "channelMode",
         "value" : devMode
       });
 
-      homematic("Interface.setMetadata", {
+      homematic.send("Interface.setMetadata", {
         "objectId" : channel.address,
         "dataId" : "channelMode",
         "value" : devMode

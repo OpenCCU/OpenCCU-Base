@@ -524,7 +524,7 @@ proc cmd_firmware_update {} {
                     updateTimer = setTimeout(function() {
                       messageUpdateProblem = true;
 
-                      homematic("Interface.setMetadata_crRFD", {
+                      homematic.send("Interface.setMetadata_crRFD", {
                         'interface': 'HmIP-RF',
                         'objectId' : address + ":1",
                         'dataId' : 'smokeTestDone',
@@ -575,7 +575,7 @@ proc cmd_firmware_update {} {
                   }
                   clearInterval(intervalCheckState);
 
-                  homematic("Interface.setMetadata_crRFD", {
+                  homematic.send("Interface.setMetadata_crRFD", {
                     'interface': 'HmIP-RF',
                     'objectId' : address + ":1",
                     'dataId' : 'smokeTestDone',

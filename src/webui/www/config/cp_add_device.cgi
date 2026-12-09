@@ -868,7 +868,7 @@ puts "</div>"
       hmip_install_mode_stop = function() {
          var iFace = 'HmIP-RF'
          if(jQuery("body").data("HmIP-RF")) {
-          homematic('Interface.setInstallModeHMIP',{
+          homematic.send('Interface.setInstallModeHMIP',{
             'installMode' : 'STOP',
             'interface': iFace,
             'on': 'false',
@@ -911,7 +911,7 @@ puts "</div>"
           devKey = localValues.key;
           devKeyMode = 'LOCAL';
 
-          homematic('Interface.setInstallModeHMIP',{
+          homematic.send('Interface.setInstallModeHMIP',{
             'installMode' : 'LOCAL',
             'interface': iFace,
             'on': 'true',
@@ -922,7 +922,7 @@ puts "</div>"
             }
           );
         } else {
-          homematic('Interface.setInstallModeHMIP',{
+          homematic.send('Interface.setInstallModeHMIP',{
             'installMode' : 'ALL',
             'interface': iFace,
             'on': 'true',

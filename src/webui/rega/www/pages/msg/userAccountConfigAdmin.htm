@@ -452,7 +452,7 @@
     }
     if (hideStickyUnreachChanged) {
       WebUI.HIDESTICKYUNREACH = jQuery("#cbHideStickyUnreachServiceMessage").prop("checked");
-      homematic("CCU.hideStickyUnreach", {"mode": WebUI.HIDESTICKYUNREACH});
+      homematic.send("CCU.hideStickyUnreach", {"mode": WebUI.HIDESTICKYUNREACH});
     }
 
     if ( <% Write(system.GetVar("userid") # "==" # system.GetSessionVar("sessionUserID")); %> )

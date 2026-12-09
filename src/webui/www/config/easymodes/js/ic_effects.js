@@ -1658,7 +1658,7 @@ storeEffectName = function(devAddress) {
   var oDevice = DeviceList.getDeviceByAddress(devAddress);
   jQuery.each(arNewEffectName, function(index, value) {
     var arValue = value.split(",");
-    homematic("Interface.setMetadata", {"objectId": oDevice.id , "dataId" : "effectName_" + arValue[0], "value": arValue[1]});
+    homematic.send("Interface.setMetadata", {"objectId": oDevice.id , "dataId" : "effectName_" + arValue[0], "value": arValue[1]});
   });
   delete arNewEffectName;
 };

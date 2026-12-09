@@ -306,7 +306,7 @@ SetParameters = function(iface, address, special_input_id)
       if (typeof relevantMultiModeTransmitter != "undefined") {
 
 
-        homematic("Interface.setMetadata_crRFD", {
+        homematic.send("Interface.setMetadata_crRFD", {
           'interface': iface,
           'objectId' : address.toString(),
           'dataId' : relevantMultiModeTransmitter.dataId,
@@ -340,7 +340,7 @@ SetParameters = function(iface, address, special_input_id)
            "valueKey": "UNIVERSAL_LIGHT_MAX_CAPABILITIES"
          });
          grpChannel = DeviceList.getChannelByAddress(devAddress + ":" + loop);
-         homematic("Interface.setMetadata", {"objectId": grpChannel.id , "dataId" : "maxCap", "value": maxCap});
+         homematic.send("Interface.setMetadata", {"objectId": grpChannel.id , "dataId" : "maxCap", "value": maxCap});
          DeviceList.channels[grpChannel.id].daliMaxCapabilities = maxCap;
         }
         window.setTimeout(function() {delete MetaDaliGroupHasBeenSet;},5000);

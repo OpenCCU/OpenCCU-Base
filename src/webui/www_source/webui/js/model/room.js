@@ -45,7 +45,7 @@ Room = Class.create({
   {
     if (!this.channelIds.ex_contains(channelId))
     {
-      if (writeBack) { homematic("Room.addChannel", {id: this.id, channelId: channelId}); }
+      if (writeBack) { homematic.send("Room.addChannel", {id: this.id, channelId: channelId}); }
       this.channelIds.push(channelId);
       this.addChannelEvent.fire(this, {channelId: channelId});
     }
@@ -59,7 +59,7 @@ Room = Class.create({
   {
     if (this.channelIds.ex_contains(channelId))
     {
-      if (writeBack) { homematic("Room.removeChannel", {id: this.id, channelId: channelId}); }
+      if (writeBack) { homematic.send("Room.removeChannel", {id: this.id, channelId: channelId}); }
       this.channelIds = this.channelIds.without(channelId);
       this.removeChannelEvent.fire(this, {channelId: channelId});
     }

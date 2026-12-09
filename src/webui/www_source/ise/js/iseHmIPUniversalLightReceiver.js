@@ -285,7 +285,7 @@ function setULREffectName (chnId, devId) {
 // true = Restore the old status - false = the light will be switched off.
 function setULReffectMode(chkBox, chnId) {
   var mode = (jQuery(chkBox).is(":checked")) ? true : false;
-  homematic("Interface.setMetadata", {"objectId": chnId, "dataId": "effectMode", "value": mode});
+  homematic.send("Interface.setMetadata", {"objectId": chnId, "dataId": "effectMode", "value": mode});
 }
 
 function setULREffect (elm, effectNr, chnAddress, level) {

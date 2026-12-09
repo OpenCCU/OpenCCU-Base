@@ -177,7 +177,7 @@ proc set_htmlParams {iface address pps pps_descr special_input_id peer_type} {
 
             puts "for(var x = 0; x<=3; x++) \{"
               puts "chnAddress = devAddress+\":\"+(parseInt(ch) + x);"
-              puts "homematic(\"Interface.setMetadata_crRFD\", \{"
+              puts "homematic.send(\"Interface.setMetadata_crRFD\", \{"
                 puts "\"interface\": \"HmIP-RF\","
                 puts "\"objectId\": chnAddress,"
                 #puts "\"objectId\": oChannel.id,"
@@ -252,7 +252,7 @@ proc set_htmlParams {iface address pps pps_descr special_input_id peer_type} {
             puts "var oChannel = DeviceList.getChannelByAddress(chAddress);"
             puts "var device = oChannel.device;"
 
-            puts "homematic(\"Interface.setMetadata_crRFD\", \{"
+            puts "homematic.send(\"Interface.setMetadata_crRFD\", \{"
               puts "\"interface\": \"HmIP-RF\","
               puts "\"objectId\": oChannel.address,"
               #puts "\"objectId\": oChannel.id,"
@@ -320,7 +320,7 @@ proc set_htmlParams {iface address pps pps_descr special_input_id peer_type} {
             puts "jQuery.each(arVirtChn, function(index, chnAddress) \{"
               puts "homematic('Interface.getLinks',\{'interface': 'HmIP-RF', 'address' : chnAddress, 'flags' : 4\}, function(links) \{"
                 puts "jQuery.each(links, function(index, link) \{"
-                  puts "homematic('Interface.putParamset', \{'interface': 'HmIP-RF', 'address' : chnAddress, 'paramsetKey' : link.sender, 'set' : \[\{name: 'LONG_MAX_TIME_FIRST_DIR', type: 'double', value : LMTFD\[mode\]\}\]\});"
+                  puts "homematic.send('Interface.putParamset', \{'interface': 'HmIP-RF', 'address' : chnAddress, 'paramsetKey' : link.sender, 'set' : \[\{name: 'LONG_MAX_TIME_FIRST_DIR', type: 'double', value : LMTFD\[mode\]\}\]\});"
                 puts "\});"
 
               puts "\});"

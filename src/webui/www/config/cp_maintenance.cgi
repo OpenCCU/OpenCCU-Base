@@ -942,7 +942,7 @@ proc action_put_page {} {
           MessageBox.show(translateKey("dialogRestartSafeModeTitle"), translateKey("dialogRestartSafeModeContent"), function() {
           window.location.href = "/";
           });
-          homematic("SafeMode.enter");
+          homematic.send("SafeMode.enter");
         }
         });
       }
@@ -954,7 +954,7 @@ proc action_put_page {} {
             MessageBox.show(translateKey("dialogRestartRecoveryModeTitle"), translateKey("dialogRestartRecoveryModeContent"), function() {
               window.location.href = "/";
             });
-            homematic("RecoveryMode.enter");
+            homematic.send("RecoveryMode.enter");
           }
         });
       }
@@ -989,13 +989,13 @@ proc action_put_page {} {
       stopHmIPServer = function() {
         if( getProduct() < 3 ) {
           InterfaceMonitor.stop();
-          homematic('User.stopHmIPServer' , {} );
+          homematic.send('User.stopHmIPServer' , {} );
         }
       }
 
       startHmIPServer = function() {
         if( getProduct() < 3 ) {
-          homematic('User.startHmIPServer',{});
+          homematic.send('User.startHmIPServer',{});
           InterfaceMonitor.start();
         }
       }

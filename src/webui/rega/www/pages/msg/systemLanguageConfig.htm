@@ -54,7 +54,7 @@
   });
   doSystemLanguageConfig = function() {
     var selValue = $("cbLang")[$("cbLang").selectedIndex].value;
-    homematic("CCU.setSystemLanguage", {'lang': selValue});
+    homematic.send("CCU.setSystemLanguage", {'lang': selValue});
     PopupClose();
   };
   cancelSystemLanguageConfig = function() {

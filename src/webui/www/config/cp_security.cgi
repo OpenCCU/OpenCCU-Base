@@ -1413,7 +1413,7 @@ proc action_put_page {} {
       };
 
       restartSSHDaemon = function() {
-        homematic("CCU.restartSSHDaemon", {});
+        homematic.send("CCU.restartSSHDaemon", {});
       };
       showMsgSSHReady = function(result) {
         if (result && result.msg == "noError") {
@@ -1439,12 +1439,12 @@ proc action_put_page {} {
         conInfo("passwd not equal");
         alert(translateKey("dialogSettingsSecuritySSHAlert"));
         } else if (pwd == "noPwdChange") {
-        homematic("CCU.setSSH", {"mode": sshActive});
+        homematic.send("CCU.setSSH", {"mode": sshActive});
         showMsgSSHReady({'msg':'noError'});
         } else {
         showMsgWorkInProgress();
         homematic("CCU.setSSHPassword", {"passwd": pwd}, function(result) {
-          homematic("CCU.setSSH", {"mode": sshActive});
+          homematic.send("CCU.setSSH", {"mode": sshActive});
           hideMsgWorkInProgress();
           showMsgSSHReady(result);
           clearPwdFields();
@@ -1491,7 +1491,7 @@ proc action_put_page {} {
 
       setUserAuth = function(elm) {
         var newAuthState = jQuery("#userAuthActive").prop("checked");
-        homematic("CCU.setAuthEnabled", {"enabled": newAuthState});
+        homematic.send("CCU.setAuthEnabled", {"enabled": newAuthState});
         hasAuthStatusChanged = (initialAuthStatus != newAuthState) ? true : false;
       };
 
@@ -1502,7 +1502,7 @@ proc action_put_page {} {
 
       setHttpsRedirect = function(elm) {
         var newHttpsRedirectState = jQuery("#httpsRedirectActive").prop("checked");
-        homematic("CCU.setHttpsRedirectEnabled", {"enabled": newHttpsRedirectState});
+        homematic.send("CCU.setHttpsRedirectEnabled", {"enabled": newHttpsRedirectState});
         hasHttpsRedirectStatusChanged = (initialHttpsRedirectStatus != newHttpsRedirectState) ? true : false;
       };
 

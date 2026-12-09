@@ -48,7 +48,7 @@ eQ3.HomeMatic.Event = Singleton.create({
   stop: function()
   {
     this.m_pe.stop();
-    homematic("Event.unsubscribe", null);
+    homematic.send("Event.unsubscribe", null);
   },
   
   subscribe: function(eventType, listener)

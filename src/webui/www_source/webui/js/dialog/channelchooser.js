@@ -91,7 +91,7 @@ ChannelChooser = Singleton.create({
   },
 
   setMetaData: function(objectId, dataId, val) {
-    homematic("Interface.setMetadata", {"objectId": objectId, "dataId": dataId, "value": val});
+    homematic.send("Interface.setMetadata", {"objectId": objectId, "dataId": dataId, "value": val});
   },
 
   filterHmIPChannels4ProgramConditions: function(channel, arChannels) {
