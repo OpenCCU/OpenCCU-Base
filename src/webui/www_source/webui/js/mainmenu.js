@@ -26,13 +26,33 @@ MainMenu = Singleton.create({
   {
     this.m_selectedId = null;
     this.m_id         = null;
-    
+    this.m_menu       = null;
+    this.m_isLoaded   = false;
+  },
+  
+  /**
+   * Liefert die Datei mit dem Hauptmenü des Benutzers (null: kein Menü).
+   **/
+  getFile: function()
+  {
     switch (getUPL())
     {
-      case UPL_ADMIN: this.m_menu = eval("(" + HttpLoader.getText(this.MAINMENU_ADMIN_FILE) + ")"); break;
-      case UPL_USER:  this.m_menu = eval("(" + HttpLoader.getText(this.MAINMENU_USER_FILE) + ")"); break;
-      default:        this.m_menu = null; break;
+      case UPL_ADMIN: return this.MAINMENU_ADMIN_FILE;
+      case UPL_USER:  return this.MAINMENU_USER_FILE;
+      default:        return null;
     }
+  },
+  
+  /**
+   * Lädt das Hauptmenü des Benutzers.
+   * WebUI.start() loads the file in advance with HttpLoader.preload()
+   **/
+  m_load: function()
+  {
+    var file = this.getFile();
+    
+    this.m_menu     = (null !== file) ? eval("(" + HttpLoader.getText(file) + ")") : null;
+    this.m_isLoaded = true;
   },
   
   /**
@@ -113,6 +133,8 @@ MainMenu = Singleton.create({
    **/
   create: function(menubar)
   {
+    if (!this.m_isLoaded) { this.m_load(); }
+    
     if (this.m_menu !== null)
     {
       for (var i = 0, len = this.m_menu.length; i < len; i++)

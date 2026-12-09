@@ -230,7 +230,7 @@ function ::CreateFlowMeterTransmitter() {
     WriteLine("resetCounter=function(sysVarId, chnId, unit) {");
       WriteLine("var doIt = confirm(translateKey('msgResetWaterCounter'));");
       WriteLine("if (doIt) {");
-        WriteLine("homematic('SysVar.setFloat', {'name' : sysVarId, 'value' : '0.00 '});");
+        WriteLine("homematic.send('SysVar.setFloat', {'name' : sysVarId, 'value' : '0.00 '});");
         WriteLine("jQuery('#' + chnId + 'waterVolume').text('0.00 ' + unit);");
       WriteLine("}");
     WriteLine("};");

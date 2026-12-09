@@ -989,13 +989,13 @@ proc action_put_page {} {
       stopHmIPServer = function() {
         if( getProduct() < 3 ) {
           InterfaceMonitor.stop();
-          homematic('User.stopHmIPServer' , {} );
+          homematic.send('User.stopHmIPServer' , {} );
         }
       }
 
       startHmIPServer = function() {
         if( getProduct() < 3 ) {
-          homematic('User.startHmIPServer',{});
+          homematic.send('User.startHmIPServer',{});
           InterfaceMonitor.start();
         }
       }

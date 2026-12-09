@@ -141,7 +141,7 @@ iseHmIPServo.prototype = {
   onSliderRampStop: function(val) {
     this.levelServoRampTime = val;
     this.sliderRampInfoElm.val(this.levelServoRampTime).change();
-    homematic("Interface.setMetadata", {"objectId": this.id, "dataId": "rampTime", "value": this.levelServoRampTime});
+    homematic.send("Interface.setMetadata", {"objectId": this.id, "dataId": "rampTime", "value": this.levelServoRampTime});
   },
 
 

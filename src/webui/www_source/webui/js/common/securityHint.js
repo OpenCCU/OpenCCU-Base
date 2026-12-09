@@ -25,7 +25,7 @@ function showSecurityDialog() {
          */
         if (action == 1) {
           jQuery(".Layer0").show();
-          homematic("CCU.setSecurityHint");
+          homematic.send("CCU.setSecurityHint");
           if (getProduct() >= 3) {
             WebUI.enter(StartPage);
             new InstallWizard();

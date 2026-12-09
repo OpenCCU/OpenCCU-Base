@@ -102,7 +102,7 @@ DeviceConfigDialog = Singleton.create({
         if ((this.isVisibilityChanged) && (isVisible)) {
           channel.setVisibility(isVisible);
           if (devIsVisible == "unknown") {
-            homematic("Device.setVisibility", {"id": this.device.id, "isVisible": true});
+            homematic.send("Device.setVisibility", {"id": this.device.id, "isVisible": true});
             devIsVisible = true;
           }
         }
