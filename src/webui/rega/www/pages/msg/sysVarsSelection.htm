@@ -24,11 +24,11 @@
     SetSelectedStyle(colName);  
     if (!bShowAll)
     {
-      new sysVarsPopupLoader('/pages/msg/sysVarsArray.htm',colName,bSecondary);
+      new sysVarsPopupLoader('/pages/msg/sysVarsArray.htm',colName,bSecondary,fltSVS);
     }
     else
     {
-      new sysVarsPopupLoader('/pages/msg/sysVarsArrayAll.htm',colName,bSecondary);
+      new sysVarsPopupLoader('/pages/msg/sysVarsArrayAll.htm',colName,bSecondary,fltSVS);
     }
   }
   SetSelectedStyle = function(colName)

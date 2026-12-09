@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* the system variable selection of programs applies its saved name and unit
+  filters when it is reopened or sorted. Before, the filter buttons
+  were shown in red, but all system variables were listed until the filter
+  was set again. The variable type filter of the selection and of
+  "Einstellungen" - "Systemvariablen" is now kept as well and its button is
+  shown in red while it is active
+  ([#489](https://github.com/OpenCCU/OpenCCU-Base/pull/489), refs
+  [#273](https://github.com/OpenCCU/OpenCCU-Base/pull/273),
+  [OpenCCU/OpenCCU#617](https://github.com/OpenCCU/OpenCCU/issues/617),
+  @MichaelN0815)
 * the valve of a water stop valve (channel type `VALVE_ACTUATOR_RECEIVER`,
   e.g. HmIP-WSS and HmIP-WSS-GB) is shown in "Status und Bedienung" -
   "Geräte" also while the system-internal channels are hidden, with its
