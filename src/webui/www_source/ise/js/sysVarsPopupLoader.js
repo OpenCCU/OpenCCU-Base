@@ -26,6 +26,8 @@ sysVarsPopupLoader.prototype = {
     this.sec = iSec;
     // optional iseFilter, applied to the rows when the table is (re)built
     this.filter = fltObj;
+    // only the latest loader may fill the table, older ones are stale
+    sysVarsPopupLoader.activeLoader = this;
     this.loadPopupsysVars(this.currentIndex);
   },
 
@@ -40,6 +42,7 @@ sysVarsPopupLoader.prototype = {
       postBody: ReGa.encode(pb),
       onComplete: function(transParams)
       {
+        if (sysVarsPopupLoader.activeLoader !== t) { return; }
         transParams.responseText.evalScripts();
         var resp = iseStripAll(transParams.responseText.stripScripts());
         if( resp == "true" )
@@ -95,7 +98,7 @@ sysVarsPopupLoader.prototype = {
 
         tableBody.appendChild(tr);       
         if (this.filter && !this.filter.objPassFilter(arSysVars[i])) {
-          hide(arSysVars[i]['trid']);
+          hide(tr);
         }
       }
       Cursor.set(Cursor.NORMAL);   
