@@ -1,0 +1,158 @@
+#!/usr/bin/env node
+// Tests for homematic.send() in src/webui/www_source/webui/js/homematic.js.
+// It replaces the calls without a callback whose result nobody uses: the
+// request no longer blocks the page, but still arrives in the order of the
+// calls, also in relation to the other requests to the JSON API.
+// Run with: node --test tests/webui/test-homematic-send.js
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const SOURCE = path.join(__dirname, '..', '..', 'src', 'webui', 'www_source', 'webui', 'js', 'homematic.js');
+
+// Loads homematic.js with a jsonrpc() that records the requests: asynchronous
+// ones are answered by answer(index, result, error), synchronous ones at once
+// with the result "sync:<method>". Deferred functions run with run().
+function load() {
+  const requests = [];
+  const deferred = [];
+  const warnings = [];
+  const context = {
+    getSessionId: () => 'SID',
+    console: { warn: (...args) => warnings.push(args), error: (...args) => warnings.push(args) },
+    jsonrpc: (url, method, params, callback) => {
+      requests.push({ method, params: { ...params }, sync: typeof callback === 'undefined', callback });
+      if (typeof callback === 'undefined') { return { result: 'sync:' + method, error: null }; }
+      return true;
+    },
+  };
+  vm.createContext(context);
+  // Object.toJSON() and String#evalJSON() of Prototype
+  vm.runInContext('Object.toJSON = function(value) { return JSON.stringify(value); };'
+    + 'String.prototype.evalJSON = function() { return JSON.parse(this); };', context);
+  vm.runInContext(fs.readFileSync(SOURCE, 'latin1'), context);
+  context.homematic.m_defer = (callback) => { deferred.push(callback); };
+  const run = () => { while (deferred.length > 0) { deferred.shift()(); } };
+  const answer = (index, result, error = null) => requests[index].callback({ result, error });
+  const methods = () => requests.map((request) => (request.sync ? 'sync ' : '') + request.method);
+  return { homematic: context.homematic, requests, answer, run, methods, warnings };
+}
+
+test('requests are sent one after the other, in the order of the calls', () => {
+  const { homematic, requests, answer, run, methods } = load();
+  homematic.send('A.set', { value: 1 });
+  homematic.send('B.set', { value: 2 });
+  homematic.send('C.set');
+  assert.equal(requests.length, 0, 'nothing is sent while the script runs');
+
+  run();
+  assert.deepEqual(methods(), ['A.set']);
+  assert.equal(requests[0].sync, false);
+  assert.deepEqual(requests[0].params, { value: 1, _session_id_: 'SID' });
+  answer(0, true);
+  assert.deepEqual(methods(), ['A.set', 'B.set']);
+  answer(1, true);
+  assert.deepEqual(methods(), ['A.set', 'B.set', 'C.set']);
+  assert.deepEqual(requests[2].params, { _session_id_: 'SID' });
+  answer(2, true);
+
+  homematic.send('D.set');
+  run();
+  assert.deepEqual(methods(), ['A.set', 'B.set', 'C.set', 'D.set'], 'starts again after the queue ran empty');
+});
+
+test('the parameters are taken as they are at the call', () => {
+  const { homematic, requests, run } = load();
+  const params = { value: 1, list: [1, 2] };
+  homematic.send('A.set', params);
+  params.value = 2;
+  params.list.push(3);
+  run();
+  assert.equal(JSON.stringify(requests[0].params), '{"value":1,"list":[1,2],"_session_id_":"SID"}');
+  assert.equal(Object.hasOwn(params, '_session_id_'), false, 'the object of the caller is left alone');
+});
+
+test('the optional callback gets the result and the error', () => {
+  const { homematic, answer, run, warnings } = load();
+  const seen = [];
+  homematic.send('A.set', null, (result, error) => { seen.push([result, error]); });
+  homematic.send('B.set', null, (result, error) => { seen.push([result, error]); });
+  run();
+  answer(0, 'done');
+  answer(1, null, { code: 500, message: 'failed' });
+  assert.deepEqual(seen, [['done', null], [null, { code: 500, message: 'failed' }]]);
+  assert.equal(warnings.length, 1, 'a failed request is reported on the console');
+  assert.match(warnings[0][0], /B\.set/);
+});
+
+test('a failed request or a throwing callback does not stop the queue', () => {
+  const { homematic, answer, run, methods } = load();
+  homematic.send('A.set', null, () => { throw new Error('broken callback'); });
+  homematic.send('B.set');
+  homematic.send('C.set');
+  run();
+  assert.throws(() => answer(0, true), /broken callback/);
+  assert.deepEqual(methods(), ['A.set', 'B.set']);
+  answer(1, null, { code: 500 });
+  assert.deepEqual(methods(), ['A.set', 'B.set', 'C.set']);
+});
+
+test('a synchronous request in the same script sends the waiting requests first', () => {
+  const { homematic, run, methods } = load();
+  const seen = [];
+  homematic.send('A.set', { value: 1 }, (result) => { seen.push(result); });
+  homematic.send('B.set');
+  assert.equal(homematic('A.get'), 'sync:A.get');
+  assert.deepEqual(methods(), ['sync A.set', 'sync B.set', 'sync A.get']);
+  assert.deepEqual(seen, ['sync:A.set']);
+  run();
+  assert.deepEqual(methods(), ['sync A.set', 'sync B.set', 'sync A.get'], 'nothing is sent twice');
+});
+
+test('a synchronous request sends the requests first that wait behind a running one', () => {
+  const { homematic, answer, run, methods } = load();
+  homematic.send('A.set');
+  homematic.send('B.set');
+  run();
+  assert.deepEqual(methods(), ['A.set']);
+  homematic('A.get');
+  assert.deepEqual(methods(), ['A.set', 'sync B.set', 'sync A.get']);
+  answer(0, true);
+  assert.deepEqual(methods(), ['A.set', 'sync B.set', 'sync A.get']);
+});
+
+test('a request with a callback waits behind the requests of send()', () => {
+  const { homematic, answer, run, methods } = load();
+  const seen = [];
+  homematic.send('A.set');
+  assert.equal(homematic('A.get', { id: 1 }, (result, error) => { seen.push([result, error]); }), true);
+  run();
+  assert.deepEqual(methods(), ['A.set']);
+  answer(0, true);
+  assert.deepEqual(methods(), ['A.set', 'A.get']);
+  answer(1, 'value');
+  assert.deepEqual(seen, [['value', null]]);
+
+  homematic('B.get', null, () => {});
+  assert.deepEqual(methods(), ['A.set', 'A.get', 'B.get'], 'sent at once when nothing waits');
+});
+
+test('a request with a callback also waits while a request of send() is running', () => {
+  const { homematic, answer, run, methods } = load();
+  homematic.send('A.set');
+  run();
+  homematic('A.get', null, () => {});
+  assert.deepEqual(methods(), ['A.set']);
+  answer(0, true);
+  assert.deepEqual(methods(), ['A.set', 'A.get']);
+});
+
+test('the callers of the WebUI use send() only where the result is not used', () => {
+  const { scanText } = require('./sync-xhr/scan.js');
+  assert.equal(scanText('homematic.send("A.set", {value: 1});').homematic, 0, 'not counted as synchronous');
+  assert.equal(scanText('homematic("A.set", {value: 1});').homematic, 1);
+});

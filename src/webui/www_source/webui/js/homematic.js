@@ -11,10 +11,22 @@ homematic = function(method, params, callback)
   var _params_ = params;
   if (!_params_) { _params_ = { }; }
   
-  if ((typeof(callback) == "undefined") && (homematic.m_preloadedCount > 0))
+  if (typeof(callback) == "undefined")
   {
-    var key = homematic.m_getKey(method, _params_);
-    if (homematic.m_preloaded.hasOwnProperty(key)) { return homematic.m_preloaded[key]; }
+    // requests of homematic.send() that still wait have to arrive first
+    if (homematic.m_sendQueue.length > 0) { homematic.m_sendFlush(); }
+    
+    if (homematic.m_preloadedCount > 0)
+    {
+      var key = homematic.m_getKey(method, _params_);
+      if (homematic.m_preloaded.hasOwnProperty(key)) { return homematic.m_preloaded[key]; }
+    }
+  }
+  else if (homematic.m_sendActive || (homematic.m_sendQueue.length > 0))
+  {
+    // keeps the order with the requests of homematic.send()
+    homematic.send(method, _params_, callback);
+    return true;
   }
   
   _params_["_session_id_"] = getSessionId();
@@ -110,6 +122,103 @@ homematic.forgetPreloaded = function()
 {
   homematic.m_preloaded = { };
   homematic.m_preloadedCount = 0;
+};
+
+/**
+ * Requests of homematic.send() that are not sent yet, in their order.
+ **/
+homematic.m_sendQueue = [ ];
+homematic.m_sendActive = false;
+homematic.m_sendScheduled = false;
+
+/**
+ * Sends a request without blocking the page, for requests whose result
+ * the caller does not need at once, i.e. requests that write. The
+ * requests arrive in the order of the calls: one is sent when the one
+ * before is answered. A request with a callback that is made in the
+ * meantime waits its turn too, and a synchronous request sends the
+ * waiting ones first. Requests that do not go through this file, like
+ * the reload of a page, do not wait.
+ *
+ * callback: optional, called with the result and the error
+ **/
+homematic.send = function(method, params, callback)
+{
+  var _params_ = { };
+  
+  // the parameters as they are now, the caller may change them afterwards
+  if (params) { _params_ = Object.toJSON(params).evalJSON(); }
+  
+  homematic.m_sendQueue.push({method: method, params: _params_, callback: callback});
+  
+  if (!homematic.m_sendActive && !homematic.m_sendScheduled)
+  {
+    // Starts when the running script is done: a synchronous request that
+    // follows in the same script then finds all its predecessors waiting.
+    homematic.m_sendScheduled = true;
+    homematic.m_defer(function() {
+      homematic.m_sendScheduled = false;
+      homematic.m_sendNext();
+    });
+  }
+};
+
+/**
+ * Calls a function after the running script.
+ **/
+homematic.m_defer = function(callback)
+{
+  if (typeof(Promise) == "function") { Promise.resolve().then(callback); }
+  else { window.setTimeout(callback, 0); }
+};
+
+/**
+ * Passes the answer of a request of homematic.send() on.
+ **/
+homematic.m_sendDone = function(request, response)
+{
+  if ((null !== response.error) && (typeof(console) != "undefined"))
+  {
+    console.warn("homematic.send: " + request.method + " failed", response.error);
+  }
+  
+  if (typeof(request.callback) == "function")
+  {
+    request.callback(homematic._checkResponse(response), response.error);
+  }
+};
+
+/**
+ * Sends the next waiting request of homematic.send().
+ **/
+homematic.m_sendNext = function()
+{
+  if (homematic.m_sendActive || (0 === homematic.m_sendQueue.length)) { return; }
+  
+  var request = homematic.m_sendQueue.shift();
+  
+  homematic.m_sendActive = true;
+  request.params["_session_id_"] = getSessionId();
+  jsonrpc(homematic.URL, request.method, request.params, function(response) {
+    homematic.m_sendActive = false;
+    try     { homematic.m_sendDone(request, response); }
+    finally { homematic.m_sendNext(); }
+  });
+};
+
+/**
+ * Sends the waiting requests of homematic.send() synchronously.
+ **/
+homematic.m_sendFlush = function()
+{
+  while (homematic.m_sendQueue.length > 0)
+  {
+    var request = homematic.m_sendQueue.shift();
+    
+    request.params["_session_id_"] = getSessionId();
+    try { homematic.m_sendDone(request, jsonrpc(homematic.URL, request.method, request.params)); }
+    catch (ex) { if (typeof(console) != "undefined") { console.error(ex); } }
+  }
 };
 
 /**
