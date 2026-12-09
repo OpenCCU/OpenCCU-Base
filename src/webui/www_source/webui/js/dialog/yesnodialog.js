@@ -90,6 +90,8 @@ YesNoDialog = Class.create({
   
   yes: function()
   {
+    // a button disabled by btnYesDisable() does nothing
+    if (this.m_yesDisabled) { return; }
     this.close(YesNoDialog.RESULT_YES);
   },
   
@@ -108,6 +110,17 @@ YesNoDialog = Class.create({
 
   btnYesShow: function() {
     jQuery("#btnYes").removeClass("hidden");
+  },
+
+  // keeps the button visible, greyed out and without function
+  btnYesDisable: function() {
+    this.m_yesDisabled = true;
+    jQuery("#btnYes").addClass("YesNoDialog_buttonDisabled").attr("aria-disabled", "true");
+  },
+
+  btnYesEnable: function() {
+    this.m_yesDisabled = false;
+    jQuery("#btnYes").removeClass("YesNoDialog_buttonDisabled").removeAttr("aria-disabled");
   },
 
   btnTextNo: function(btnTxt) {
