@@ -860,12 +860,13 @@
 
   // Edits the note of the rule rid itself (id == rid) or of one of its conditions or activities.
   // icon: the note icon, its data-note holds the stored note (esp/programs.fn: WriteProgramNoteIcon()).
-  // maxLength: the most characters the CCU stores (esp/programs.fn: ProgramNoteConst()).
+  // maxLength: the most characters the CCU stores (esp/programs.fn: ProgramNoteConst()). The textarea has
+  // no maxlength: the browser would cut pasted text without a hint. A counter shows the characters left or
+  // how far the note is over the limit, then OK is disabled until it is short enough.
   EditProgramNote = function(rid, id, maxLength, icon)
   {
     var editor = document.createElement("textarea");
     editor.className = "ProgramNoteEditor";
-    editor.maxLength = maxLength;
     editor.setAttribute("data-aria-key", "programNoteEdit");
     // The note comes from UriEncode(), unescape() reverses exactly that (see loadChar8859Edit() in newSysVar.htm).
     editor.value = unescape(icon.getAttribute("data-note") || "");
@@ -877,6 +878,21 @@
     }, "html");
     dlg.btnTextYes(translateKey("btnOk"));
     dlg.btnTextNo(translateKey("btnCancel"));
+    var counter = document.createElement("div");
+    counter.setAttribute("aria-live", "polite");
+    var showCounter = function() {
+      var left = maxLength - editor.value.length;
+      if (left >= 0) {
+        counter.className = "ProgramNoteCounter";
+        counter.textContent = translateKey("programNoteCharsLeft").replace(/%s/, left);
+        dlg.btnYesEnable();
+      } else {
+        counter.className = "ProgramNoteCounter ProgramNoteCounterOver";
+        counter.textContent = translateKey("programNoteCharsOver").replace(/%s/, -left).replace(/%s/, maxLength);
+        dlg.btnYesDisable();
+      }
+    };
+    editor.oninput = showCounter;
     // The clear icon only empties the field: the note is removed with OK, Cancel keeps it.
     var clear = document.createElement("img");
     clear.src = "/ise/img/delete.png";
@@ -886,6 +902,7 @@
     clear.setAttribute("data-aria-key", "programNoteClear");
     clear.onclick = function() {
       editor.value = "";
+      showCounter();
       editor.focus();
     };
     var editorBox = document.createElement("div");
@@ -893,6 +910,8 @@
     editorBox.appendChild(editor);
     editorBox.appendChild(clear);
     dlg.contentElement.appendChild(editorBox);
+    dlg.contentElement.appendChild(counter);
+    showCounter();
     applyAriaKeys(editorBox);
     dlg.resetHeight();
     editor.focus();

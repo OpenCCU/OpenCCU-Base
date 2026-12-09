@@ -1044,6 +1044,8 @@ jQuery.extend(true,langJSON, {
     "ruleSortErr_unknown" : "No usable answer from the central unit, please cancel editing",
     "programNoteEdit" : "Edit note",
     "programNoteClear" : "Clear note",
+    "programNoteCharsLeft" : "%s characters left",
+    "programNoteCharsOver" : "%s characters over the limit of %s",
     "programNoteSaveFailed" : "The note could not be saved.",
     "commentPrgRulesEnd" : "***********************************************",
 

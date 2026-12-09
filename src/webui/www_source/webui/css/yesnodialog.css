@@ -96,3 +96,9 @@
   left: 4px;
   width: 100px;
 }
+
+/* OK button without function (YesNoDialog.btnYesDisable()) */
+.YesNoDialog_buttonDisabled {
+  opacity: 0.5;
+  cursor: default;
+}

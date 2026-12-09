@@ -1327,6 +1327,17 @@
 	cursor: pointer;
 }
 
+.ProgramNoteCounter {
+	margin-top: 2px;
+	text-align: right;
+	font-weight: normal;
+}
+
+.ProgramNoteCounterOver {
+	color: $_(red);
+	font-weight: bold;
+}
+
 .CLASS02301 {
 	cursor:pointer;
 }

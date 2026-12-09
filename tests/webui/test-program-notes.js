@@ -23,6 +23,7 @@ const EDITOR_PAGE = read('rega', 'www', 'pages', 'tabs', 'admin', 'views', 'prog
 const PROGRAMS_FN = read('rega', 'www', 'esp', 'programs.fn');
 const RULE_INC = read('rega', 'www', 'esp', 'rule.inc');
 const ESP_PROGRAMS = read('rega', 'www', 'esp', 'programs.htm');
+const YESNO_DIALOG = read('www_source', 'webui', 'js', 'dialog', 'yesnodialog.js');
 
 function loadReGa() {
   const context = { escape: globalThis.escape };
@@ -118,6 +119,9 @@ function loadEditor() {
     this.btnTextYes = (text) => { this.yes = text; };
     this.btnTextNo = (text) => { this.no = text; };
     this.resetHeight = () => { this.resized = true; };
+    this.yesDisabled = false;
+    this.btnYesDisable = () => { this.yesDisabled = true; };
+    this.btnYesEnable = () => { this.yesDisabled = false; };
     dialogs.push(this);
   }
   YesNoDialog.RESULT_NO = 0;
@@ -125,7 +129,10 @@ function loadEditor() {
   const context = {
     document: { createElement: element },
     YesNoDialog,
-    translateKey: (key) => key,
+    translateKey: (key) => ({
+      programNoteCharsLeft: '%s Zeichen \u00fcbrig',
+      programNoteCharsOver: '%s Zeichen \u00fcber dem Limit von %s',
+    })[key] || key,
     applyAriaKeys: (root) => ariaRoots.push(root),
     unescape: globalThis.unescape,
     isePrograms: { SetNote: (rid, id, note) => sent.push({ rid, id, note }) },
@@ -147,18 +154,18 @@ function open(env, stored) {
       .map((b) => (/[A-Za-z0-9]/.test(String.fromCharCode(b)) ? String.fromCharCode(b) : '%' + b.toString(16).toUpperCase().padStart(2, '0')))
       .join(''));
   }
-  env.context.EditProgramNote('1010', '1012', 2000, icon);
+  env.context.EditProgramNote('1010', '1012', 256, icon);
   const dlg = env.dialogs[env.dialogs.length - 1];
   const box = dlg.contentElement.children[0];
-  return { dlg, box, editor: box.children[0], clear: box.children[1] };
+  return { dlg, box, editor: box.children[0], clear: box.children[1], counter: dlg.contentElement.children[1] };
 }
 
-test('the dialog shows the stored note and limits its length', () => {
+test('the dialog shows the stored note', () => {
   const env = loadEditor();
   const stored = 'Licht "aus" & <an>\nZeile 2 äöü';
   const { dlg, editor, clear } = open(env, stored);
   assert.equal(editor.value, stored);
-  assert.equal(editor.maxLength, 2000);
+  assert.equal(editor.maxLength, undefined, 'no maxlength: the browser would cut pasted text');
   assert.equal(editor.className, 'ProgramNoteEditor');
   assert.equal(editor.getAttribute('data-aria-key'), 'programNoteEdit');
   assert.equal(editor.focused, true);
@@ -188,6 +195,86 @@ test('OK saves the note, Cancel saves nothing', () => {
   editor.value = 'neu';
   dlg.callback(1);
   assert.deepEqual(env.sent, [{ rid: '1010', id: '1012', note: 'neu' }]);
+});
+
+test('the counter shows the characters left and disables OK over the limit', () => {
+  const env = loadEditor();
+  const { dlg, editor, clear, counter } = open(env, 'x'.repeat(250));
+  assert.equal(counter.textContent, '6 Zeichen \u00fcbrig');
+  assert.equal(counter.className, 'ProgramNoteCounter');
+  assert.equal(counter.getAttribute('aria-live'), 'polite');
+  assert.equal(dlg.yesDisabled, false);
+  editor.value = 'x'.repeat(256);
+  editor.oninput();
+  assert.equal(counter.textContent, '0 Zeichen \u00fcbrig');
+  assert.equal(dlg.yesDisabled, false);
+  editor.value = 'x'.repeat(300);
+  editor.oninput();
+  assert.equal(counter.textContent, '44 Zeichen \u00fcber dem Limit von 256');
+  assert.equal(counter.className, 'ProgramNoteCounter ProgramNoteCounterOver');
+  assert.equal(dlg.yesDisabled, true);
+  clear.onclick();
+  assert.equal(counter.textContent, '256 Zeichen \u00fcbrig');
+  assert.equal(dlg.yesDisabled, false);
+});
+
+test('a stored note over the limit opens with OK disabled and can be shortened', () => {
+  const env = loadEditor();
+  const { dlg, editor, counter } = open(env, 'y'.repeat(260));
+  assert.equal(editor.value.length, 260);
+  assert.equal(counter.textContent, '4 Zeichen \u00fcber dem Limit von 256');
+  assert.equal(dlg.yesDisabled, true);
+  editor.value = editor.value.slice(0, 256);
+  editor.oninput();
+  assert.equal(dlg.yesDisabled, false);
+  dlg.callback(1);
+  assert.equal(env.sent[0].note.length, 256);
+});
+
+// Loads yesnodialog.js with a minimal DOM and jQuery stub; returns the dialog and its button classes.
+function loadYesNoDialog() {
+  const buttons = { '#btnYes': { classes: new Set(), attrs: {} } };
+  const results = [];
+  function node() { return { appendChild() {}, set className(v) { this.cls = v; }, onclick: null }; }
+  function jq(selector) {
+    const b = buttons[selector] || { classes: new Set(), attrs: {} };
+    const api = {
+      addClass(c) { b.classes.add(c); return api; },
+      removeClass(c) { b.classes.delete(c); return api; },
+      attr(n, v) { b.attrs[n] = v; return api; },
+      removeAttr(n) { delete b.attrs[n]; return api; },
+      height() { return 0; }, css() { return api; }, text() { return api; },
+    };
+    return api;
+  }
+  const context = {
+    Class: { create: (proto) => { const C = function () { this.initialize.apply(this, arguments); }; C.prototype = proto; return C; } },
+    document: { createElement: node, createTextNode: () => ({}) },
+    Layer: { add() {}, remove() {} },
+    Drag: function () {},
+    jQuery: jq,
+    translatePage() {},
+    translateKey: (k) => k,
+    window: { innerHeight: 600 },
+  };
+  vm.createContext(context);
+  vm.runInContext(YESNO_DIALOG, context);
+  const dlg = new context.YesNoDialog('t', 'c', (r) => results.push(r));
+  return { dlg, button: buttons['#btnYes'], results };
+}
+
+test('YesNoDialog: a disabled OK button is greyed out and does nothing', () => {
+  const { dlg, button, results } = loadYesNoDialog();
+  dlg.btnYesDisable();
+  assert.ok(button.classes.has('YesNoDialog_buttonDisabled'));
+  assert.equal(button.attrs['aria-disabled'], 'true');
+  dlg.yes();
+  assert.deepEqual(results, []);
+  dlg.btnYesEnable();
+  assert.ok(!button.classes.has('YesNoDialog_buttonDisabled'));
+  assert.equal(button.attrs['aria-disabled'], undefined);
+  dlg.yes();
+  assert.deepEqual(results, [1]);
 });
 
 test('a note of only blanks and line breaks is saved as no note', () => {
@@ -225,7 +312,7 @@ function regaFunction(name) {
 test('the meta data name and the longest note are defined once', () => {
   const constants = regaFunction('ProgramNoteConst');
   assert.match(constants, /sPNoteKey = "programNote";/);
-  assert.match(constants, /iPNoteMax = \d+;/);
+  assert.match(constants, /iPNoteMax = 256;/);
   assert.equal((PROGRAMS_FN.match(/"programNote"/g) || []).length, 1);
   assert.equal((RULE_INC.match(/programNote/g) || []).length, 0);
 });
@@ -287,8 +374,11 @@ test('the action is dispatched and every entry of a rule gets icon and text', ()
 test('the texts exist in German and English', () => {
   for (const lang of ['de', 'en']) {
     const file = read('www', 'webui', 'js', 'lang', lang, 'translate.lang.js');
-    for (const key of ['programNoteEdit', 'programNoteClear', 'programNoteSaveFailed']) {
+    for (const key of ['programNoteEdit', 'programNoteClear', 'programNoteSaveFailed', 'programNoteCharsLeft', 'programNoteCharsOver']) {
       assert.match(file, new RegExp('"' + key + '" : "[^"]+"'), lang + ' ' + key);
     }
+    // the counter texts get the number of characters, the second one also the limit
+    assert.equal((file.match(/"programNoteCharsLeft" : "([^"]+)"/)[1].match(/%s/g) || []).length, 1, lang);
+    assert.equal((file.match(/"programNoteCharsOver" : "([^"]+)"/)[1].match(/%s/g) || []).length, 2, lang);
   }
 });

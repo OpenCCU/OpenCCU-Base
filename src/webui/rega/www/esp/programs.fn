@@ -1462,7 +1462,7 @@ function ::ShowNonVisiblePrograms()
 function ::ProgramNoteConst()
 {
   sPNoteKey = "programNote";
-  iPNoteMax = 2000;
+  iPNoteMax = 256;
   return;
 }
 

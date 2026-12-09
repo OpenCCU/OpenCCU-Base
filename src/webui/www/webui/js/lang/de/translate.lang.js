@@ -999,6 +999,8 @@ jQuery.extend(true,langJSON, {
     "ruleSortErr_unknown" : "Keine verwertbare Antwort der Zentrale, bitte Bearbeitung abbrechen",
     "programNoteEdit" : "Notiz bearbeiten",
     "programNoteClear" : "Notiz leeren",
+    "programNoteCharsLeft" : "%s Zeichen %FCbrig",
+    "programNoteCharsOver" : "%s Zeichen %FCber dem Limit von %s",
     "programNoteSaveFailed" : "Die Notiz konnte nicht gespeichert werden.",
     "commentPrgRulesEnd" : "***********************************************",
     "commentTimeModule" : "***********************************************",
