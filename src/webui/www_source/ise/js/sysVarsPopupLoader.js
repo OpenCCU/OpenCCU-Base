@@ -18,12 +18,14 @@ sysVarsPopupLoader.prototype = {
    * initState = Creation State 
    */
   
-  initialize: function(path,colName,iSec)
+  initialize: function(path,colName,iSec,fltObj)
   {
     this.currentIndex = 0;
     this.path = path;
     this.colName = colName;
     this.sec = iSec;
+    // optional iseFilter, applied to the rows when the table is (re)built
+    this.filter = fltObj;
     this.loadPopupsysVars(this.currentIndex);
   },
 
@@ -92,6 +94,9 @@ sysVarsPopupLoader.prototype = {
         tr.appendChild(td);
 
         tableBody.appendChild(tr);       
+        if (this.filter && !this.filter.objPassFilter(arSysVars[i])) {
+          hide(arSysVars[i]['trid']);
+        }
       }
       Cursor.set(Cursor.NORMAL);   
    }
