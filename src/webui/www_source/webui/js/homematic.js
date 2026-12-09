@@ -26,6 +26,7 @@ homematic = function(method, params, callback)
   {
     // keeps the order with the requests of homematic.send()
     homematic.send(method, _params_, callback);
+    homematic.m_sendQueue[homematic.m_sendQueue.length - 1].wait = true;
     return true;
   }
   
@@ -132,13 +133,21 @@ homematic.m_sendActive = false;
 homematic.m_sendScheduled = false;
 
 /**
+ * Time in milliseconds after which the next request is sent although the
+ * one before is not answered.
+ **/
+homematic.SEND_TIMEOUT = 30000;
+
+/**
  * Sends a request without blocking the page, for requests whose result
  * the caller does not need at once, i.e. requests that write. The
  * requests arrive in the order of the calls: one is sent when the one
  * before is answered. A request with a callback that is made in the
  * meantime waits its turn too, and a synchronous request sends the
- * waiting ones first. Requests that do not go through this file, like
- * the reload of a page, do not wait.
+ * waiting ones first. It cannot wait for a request that is already on
+ * its way, though, and requests that do not go through this file, like
+ * the reload of a page, do not wait at all: a request whose effect has to
+ * be there for what follows needs the callback.
  *
  * callback: optional, called with the result and the error
  **/
@@ -197,27 +206,61 @@ homematic.m_sendNext = function()
   
   var request = homematic.m_sendQueue.shift();
   
+  var isOpen = true;
+  var timer  = null;
+  var next   = function()
+  {
+    if (!isOpen) { return; }
+    isOpen = false;
+    window.clearTimeout(timer);
+    homematic.m_sendActive = false;
+    homematic.m_sendNext();
+  };
+  
+  // a request that is never answered must not hold up the others
+  timer = window.setTimeout(next, homematic.SEND_TIMEOUT);
+  
   homematic.m_sendActive = true;
   request.params["_session_id_"] = getSessionId();
   jsonrpc(homematic.URL, request.method, request.params, function(response) {
-    homematic.m_sendActive = false;
     try     { homematic.m_sendDone(request, response); }
-    finally { homematic.m_sendNext(); }
+    finally { next(); }
   });
 };
 
 /**
- * Sends the waiting requests of homematic.send() synchronously.
+ * Sends the waiting requests of homematic.send() synchronously. Requests
+ * with a callback that only wait their turn stay asynchronous: they are
+ * sent afterwards.
  **/
 homematic.m_sendFlush = function()
 {
-  while (homematic.m_sendQueue.length > 0)
+  var queue = homematic.m_sendQueue;
+  
+  homematic.m_sendQueue = [ ];
+  for (var i = 0, len = queue.length; i < len; i++)
   {
-    var request = homematic.m_sendQueue.shift();
+    if (queue[i].wait === true) { homematic.m_sendQueue.push(queue[i]); }
+  }
+  
+  for (var j = 0, count = queue.length; j < count; j++)
+  {
+    var request = queue[j];
+    
+    if (request.wait === true) { continue; }
     
     request.params["_session_id_"] = getSessionId();
     try { homematic.m_sendDone(request, jsonrpc(homematic.URL, request.method, request.params)); }
     catch (ex) { if (typeof(console) != "undefined") { console.error(ex); } }
+  }
+  
+  if ((homematic.m_sendQueue.length > 0) && !homematic.m_sendActive && !homematic.m_sendScheduled)
+  {
+    homematic.m_sendScheduled = true;
+    homematic.m_defer(function() {
+      homematic.m_sendScheduled = false;
+      homematic.m_sendNext();
+    });
   }
 };
 

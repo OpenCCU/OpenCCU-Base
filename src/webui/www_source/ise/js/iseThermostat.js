@@ -363,7 +363,7 @@ iseThermostat_2ndGen = Class.create(iseThermostat, {
           var oPartyMode = this.getPartyModeObject();
           conInfo("iseThermostat_2ndGen - oPartyMode: ");
           conInfo(oPartyMode);
-          homematic.send("Interface.putThermParamset",{'interface': self.chn["interface"], 'address' : self.chn["address"], 'set':
+          homematic("Interface.putThermParamset",{'interface': self.chn["interface"], 'address' : self.chn["address"], 'set':
             [
               {name:'PARTY_TEMPERATURE', type: 'string', value: oPartyMode.temp},
               {name:'PARTY_START_TIME', type: 'string', value: oPartyMode.startMinutesSinceMidnight},
@@ -836,7 +836,7 @@ iseThermostatHMIP.prototype = {
 
     var self = event.data.that;
     JControlBtn.pressed(self.btnON);
-    homematic.send("Interface.putParamset",{'interface': self.iface, 'address' : self.chAddress, 'paramsetKey' : 'VALUES', 'set':
+    homematic("Interface.putParamset",{'interface': self.iface, 'address' : self.chAddress, 'paramsetKey' : 'VALUES', 'set':
       [
         {name:'SET_POINT_MODE', type: 'int', value: "1"},
         {name:'CONTROL_MODE', type: 'int', value: "1"},
@@ -853,7 +853,7 @@ iseThermostatHMIP.prototype = {
 
     var self = event.data.that;
     JControlBtn.pressed(self.btnOFF);
-    homematic.send("Interface.putParamset",{'interface': self.iface, 'address' : self.chAddress, 'paramsetKey' : 'VALUES', 'set':
+    homematic("Interface.putParamset",{'interface': self.iface, 'address' : self.chAddress, 'paramsetKey' : 'VALUES', 'set':
       [
         {name:'SET_POINT_MODE', type: 'int', value: "1"},
         {name:'CONTROL_MODE', type: 'int', value: "1"},
@@ -898,7 +898,7 @@ iseThermostatHMIP.prototype = {
 
           conInfo("iseThermostatHMIP - partyTimeStart: " + partyTimeStart + " - partyTimeEnd: " + partyTimeEnd + " - temp: " + oPartyMode.temp);
 
-          homematic.send("Interface.putParamset",{'interface': iface, 'address' : chAddress, 'paramsetKey' : 'VALUES', 'set':
+          homematic("Interface.putParamset",{'interface': iface, 'address' : chAddress, 'paramsetKey' : 'VALUES', 'set':
             [
               {name:'SET_POINT_MODE', type: 'int', value: "2"},
               {name:'SET_POINT_TEMPERATURE', type: 'double', value: oPartyMode.temp},

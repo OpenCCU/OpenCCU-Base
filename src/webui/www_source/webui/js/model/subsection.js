@@ -45,7 +45,7 @@ Subsection = Class.create({
   {
     if (!this.channelIds.ex_contains(channelId))
     {
-      if (writeBack) { homematic.send("Subsection.addChannel", {id: this.id, channelId: channelId}); }
+      if (writeBack) { homematic("Subsection.addChannel", {id: this.id, channelId: channelId}); }
       this.channelIds.push(channelId);
       this.addChannelEvent.fire(this, {channelId: channelId});
     }
@@ -59,7 +59,7 @@ Subsection = Class.create({
   {
     if (this.channelIds.ex_contains(channelId))
     {
-      if (writeBack) { homematic.send("Subsection.removeChannel", {id: this.id, channelId: channelId}); }
+      if (writeBack) { homematic("Subsection.removeChannel", {id: this.id, channelId: channelId}); }
       this.channelIds = this.channelIds.without(channelId);
       this.removeChannelEvent.fire(this, {channelId: channelId});
     }

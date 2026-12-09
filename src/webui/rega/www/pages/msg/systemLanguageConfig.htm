@@ -47,12 +47,17 @@
   </table>
 </div>
 <script type="text/javascript">
+  // no choice and no saving before the current language is shown
+  if ($('cbLang')) { $('cbLang').disabled = true; }
   homematic('CCU.getSystemLanguage', null, function(lang) {
-    if ((lang === 'de' || lang === 'en') && $('cbLang')) {
+    if (!$('cbLang')) { return; }
+    if (lang === 'de' || lang === 'en') {
       $('cbLang').value = lang;
     }
+    $('cbLang').disabled = false;
   });
   doSystemLanguageConfig = function() {
+    if ($("cbLang").disabled) { return; }
     var selValue = $("cbLang")[$("cbLang").selectedIndex].value;
     homematic.send("CCU.setSystemLanguage", {'lang': selValue});
     PopupClose();

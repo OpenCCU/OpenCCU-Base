@@ -59,7 +59,7 @@ function splitArguments(text, start) {
       continue;
     }
     if (c === '\\' && (next === '"' || next === "'")) { quote = next; escaped = true; current += c + next; i++; continue; }
-    if (c === '"' || c === "'") { quote = c; escaped = false; current += c; continue; }
+    if (c === '"' || c === "'" || c === '`') { quote = c; escaped = false; current += c; continue; }
     if ('([{'.includes(c)) { depth++; current += c; continue; }
     if (')]}'.includes(c)) {
       depth--;
@@ -69,7 +69,8 @@ function splitArguments(text, start) {
     if (c === ',' && depth === 1) { args.push(current.trim()); current = ''; continue; }
     current += c;
   }
-  if (args.length > 0 || current.trim() !== '') { args.push(current.trim()); }
+  // nothing after the last comma is a trailing comma, not an argument
+  if (current.trim() !== '') { args.push(current.trim()); }
   return args;
 }
 
@@ -86,7 +87,9 @@ function scanText(text) {
   while ((match = call.exec(text)) !== null) {
     // "homematic = function(method, params, callback)" is its definition.
     if (/=\s*function\s*$/.test(text.slice(Math.max(0, match.index - 20), match.index))) { continue; }
-    if (countArguments(text, call.lastIndex) < 3) { counts.homematic++; }
+    // without a callback, or with "undefined" in its place
+    const args = splitArguments(text, call.lastIndex);
+    if (args.length < 3 || args[2] === 'undefined' || args[2] === 'void 0') { counts.homematic++; }
   }
   counts.prototype = (text.match(/\basynchronous\s*:\s*false\b/g) || []).length;
   counts.jquery = (text.match(/\basync\s*:\s*false\b/g) || []).length;

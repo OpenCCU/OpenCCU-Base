@@ -1413,7 +1413,7 @@ proc action_put_page {} {
       };
 
       restartSSHDaemon = function() {
-        homematic.send("CCU.restartSSHDaemon", {});
+        homematic("CCU.restartSSHDaemon", {});
       };
       showMsgSSHReady = function(result) {
         if (result && result.msg == "noError") {
@@ -1439,12 +1439,12 @@ proc action_put_page {} {
         conInfo("passwd not equal");
         alert(translateKey("dialogSettingsSecuritySSHAlert"));
         } else if (pwd == "noPwdChange") {
-        homematic.send("CCU.setSSH", {"mode": sshActive});
+        homematic("CCU.setSSH", {"mode": sshActive});
         showMsgSSHReady({'msg':'noError'});
         } else {
         showMsgWorkInProgress();
         homematic("CCU.setSSHPassword", {"passwd": pwd}, function(result) {
-          homematic.send("CCU.setSSH", {"mode": sshActive});
+          homematic("CCU.setSSH", {"mode": sshActive});
           hideMsgWorkInProgress();
           showMsgSSHReady(result);
           clearPwdFields();

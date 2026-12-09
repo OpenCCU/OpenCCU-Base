@@ -25,6 +25,10 @@ test('comments within the arguments are ignored', () => {
   assert.equal(scanText('homematic("CCU.getSerial", {} // a, b\n);').homematic, 1);
   assert.equal(scanText('homematic("A.b", {"url": "http://ccu/a,b"});').homematic, 1);
   assert.equal(scanText('homematic("A.b", {}, /* callback */ done);').homematic, 0);
+  assert.equal(scanText('homematic("CCU.getSerial", {},);').homematic, 1, 'trailing comma');
+  assert.equal(scanText('homematic("CCU.getSerial", {}, undefined);').homematic, 1, 'explicit undefined');
+  assert.equal(scanText('xhr.open("GET", `/config/a,b`, false);').xhr, 1, 'comma in a template literal');
+  assert.equal(scanText('xhr.open("GET", `/config/a,b`, true);').xhr, 0);
 });
 
 test('homematic() with a callback is not counted', () => {

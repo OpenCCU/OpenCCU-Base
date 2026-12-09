@@ -36,8 +36,14 @@
  "rega/www/pages/tabs/statusviews/serviceMessages.htm": {
   "homematic": 1
  },
+ "www/config/cp_add_device.cgi": {
+  "homematic": 1
+ },
+ "www/config/cp_maintenance.cgi": {
+  "homematic": 2
+ },
  "www/config/cp_security.cgi": {
-  "homematic": 6
+  "homematic": 9
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_LSC/DISPLAY_INPUT_TRANSMITTER.tcl": {
   "homematic": 1
@@ -142,7 +148,7 @@
   "homematic": 1
  },
  "www/config/easymodes/etc/hmipChannelConfigDialogs.tcl": {
-  "homematic": 18
+  "homematic": 20
  },
  "www/config/easymodes/hmip/CLIMATECONTROL_FLOOR_TRANSCEIVER.tcl": {
   "homematic": 3
@@ -212,7 +218,7 @@
   "homematic": 1
  },
  "www_source/ise/js/iseHmIPUniversalLightReceiver.js": {
-  "homematic": 4
+  "homematic": 5
  },
  "www_source/ise/js/iseHmIPWeeklyProgram.js": {
   "homematic": 4
@@ -227,7 +233,7 @@
   "homematic": 1
  },
  "www_source/ise/js/iseThermostat.js": {
-  "homematic": 5
+  "homematic": 9
  },
  "www_source/ise/js/shutterSelfCalibration.js": {
   "homematic": 4
@@ -296,10 +302,10 @@
   "homematic": 1
  },
  "www_source/webui/js/model/room.js": {
-  "homematic": 1
+  "homematic": 3
  },
  "www_source/webui/js/model/subsection.js": {
-  "homematic": 1
+  "homematic": 3
  },
  "www_source/webui/js/pages/startpage/startpage.js": {
   "homematic": 1

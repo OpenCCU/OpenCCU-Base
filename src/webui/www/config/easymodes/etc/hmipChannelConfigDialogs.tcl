@@ -7404,12 +7404,12 @@ proc getGenericMeasuringTransmitter {chn p descr address} {
       append html "arElmDecPl = jQuery(\"\[name='noOfDecPlaces'\]\");"
       append html "jQuery.each(arElm,function(index, elm) {"
         append html "oChn = DeviceList.getChannelByAddress(elm.dataset.address);"
-        append html "homematic.send('Interface.setMetadata', {'objectId': oChn.id, 'dataId': 'measurementUnit', 'value': jQuery(elm).val()});"
+        append html "homematic('Interface.setMetadata', {'objectId': oChn.id, 'dataId': 'measurementUnit', 'value': jQuery(elm).val()});"
       append html "});"
 
       append html "jQuery.each(arElmDecPl,function(index, elm) {"
         append html "oChn = DeviceList.getChannelByAddress(elm.dataset.address);"
-        append html "homematic.send('Interface.setMetadata', {'objectId': oChn.id, 'dataId': 'measurementUnitDecimalPlaces', 'value': jQuery(elm).val()});"
+        append html "homematic('Interface.setMetadata', {'objectId': oChn.id, 'dataId': 'measurementUnitDecimalPlaces', 'value': jQuery(elm).val()});"
       append html "});"
 
     append html "};"

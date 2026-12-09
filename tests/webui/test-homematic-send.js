@@ -21,7 +21,12 @@ function load() {
   const requests = [];
   const deferred = [];
   const warnings = [];
+  const timers = [];
   const context = {
+    window: {
+      setTimeout: (callback) => { timers.push(callback); return timers.length; },
+      clearTimeout: (id) => { timers[id - 1] = () => {}; },
+    },
     getSessionId: () => 'SID',
     console: { warn: (...args) => warnings.push(args), error: (...args) => warnings.push(args) },
     jsonrpc: (url, method, params, callback) => {
@@ -39,7 +44,7 @@ function load() {
   const run = () => { while (deferred.length > 0) { deferred.shift()(); } };
   const answer = (index, result, error = null) => requests[index].callback({ result, error });
   const methods = () => requests.map((request) => (request.sync ? 'sync ' : '') + request.method);
-  return { homematic: context.homematic, requests, answer, run, methods, warnings };
+  return { homematic: context.homematic, requests, answer, run, methods, warnings, timers };
 }
 
 test('requests are sent one after the other, in the order of the calls', () => {
@@ -149,6 +154,47 @@ test('a request with a callback also waits while a request of send() is running'
   assert.deepEqual(methods(), ['A.set']);
   answer(0, true);
   assert.deepEqual(methods(), ['A.set', 'A.get']);
+});
+
+test('a synchronous request leaves waiting requests with a callback asynchronous', () => {
+  const { homematic, answer, run, methods } = load();
+  const seen = [];
+  homematic.send('A.set');
+  run();
+  homematic('A.poll', null, (result) => { seen.push(result); });
+  homematic.send('B.set');
+  homematic('A.get');
+  assert.deepEqual(methods(), ['A.set', 'sync B.set', 'sync A.get'], 'the request with a callback is not sent synchronously');
+  answer(0, true);
+  assert.deepEqual(methods(), ['A.set', 'sync B.set', 'sync A.get', 'A.poll']);
+  answer(3, 'polled');
+  assert.deepEqual(seen, ['polled']);
+});
+
+test('waiting requests with a callback are sent after a synchronous request when none is running', () => {
+  const { homematic, answer, run, methods } = load();
+  homematic.send('A.set');
+  homematic('A.poll', null, () => {});
+  homematic('A.get');
+  assert.deepEqual(methods(), ['sync A.set', 'sync A.get']);
+  run();
+  assert.deepEqual(methods(), ['sync A.set', 'sync A.get', 'A.poll']);
+  answer(2, true);
+});
+
+test('a request that is never answered does not hold up the others', () => {
+  const { homematic, answer, run, methods, timers } = load();
+  homematic.send('A.set');
+  homematic.send('B.set');
+  homematic.send('C.set');
+  run();
+  assert.deepEqual(methods(), ['A.set']);
+  timers[0]();
+  assert.deepEqual(methods(), ['A.set', 'B.set'], 'the next one is sent after the timeout');
+  answer(0, true);
+  assert.deepEqual(methods(), ['A.set', 'B.set'], 'the late answer does not start a second request');
+  answer(1, true);
+  assert.deepEqual(methods(), ['A.set', 'B.set', 'C.set']);
 });
 
 test('the callers of the WebUI use send() only where the result is not used', () => {

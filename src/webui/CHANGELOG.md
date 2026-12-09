@@ -19,7 +19,7 @@ is published.
   acknowledged hints, the serial number, the interfaces and the colours) are
   loaded in parallel before the page is built. Requests that only write
   and whose answer is not used, e.g. the metadata of a channel, the reset of
-  a counter or an acknowledged hint (220 places in the dialogs, the device
+  a counter or an acknowledged hint (203 places in the dialogs, the device
   settings, the easymodes and "Status und Bedienung"), are sent in the
   background in their order instead of blocking the page each. Where the
   WebUI reads from the CCU, the dialogs, the device settings and the

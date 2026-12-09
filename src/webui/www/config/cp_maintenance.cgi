@@ -942,7 +942,7 @@ proc action_put_page {} {
           MessageBox.show(translateKey("dialogRestartSafeModeTitle"), translateKey("dialogRestartSafeModeContent"), function() {
           window.location.href = "/";
           });
-          homematic.send("SafeMode.enter");
+          homematic("SafeMode.enter");
         }
         });
       }
@@ -954,7 +954,7 @@ proc action_put_page {} {
             MessageBox.show(translateKey("dialogRestartRecoveryModeTitle"), translateKey("dialogRestartRecoveryModeContent"), function() {
               window.location.href = "/";
             });
-            homematic.send("RecoveryMode.enter");
+            homematic("RecoveryMode.enter");
           }
         });
       }

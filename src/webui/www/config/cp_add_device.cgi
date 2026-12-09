@@ -868,7 +868,7 @@ puts "</div>"
       hmip_install_mode_stop = function() {
          var iFace = 'HmIP-RF'
          if(jQuery("body").data("HmIP-RF")) {
-          homematic.send('Interface.setInstallModeHMIP',{
+          homematic('Interface.setInstallModeHMIP',{
             'installMode' : 'STOP',
             'interface': iFace,
             'on': 'false',
