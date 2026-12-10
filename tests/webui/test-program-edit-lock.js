@@ -190,9 +190,12 @@ test('the CCU keeps one lock in the metadata of the program list and checks it',
   const part = (from, to) => fn.slice(fn.indexOf('function ::' + from + '()'), fn.indexOf('function ::' + to + '()'));
   const setProgram = part('SetProgram', 'NewProgram');
   assert.match(setProgram, /Call\( "\/esp\/programs\.fn::CheckProgramEditLock\(\)" \);/);
+  // the lock is written only when the editor was set up
+  assert.match(setProgram, /if\( bF1 && bF2 \) \{ bRet = true; \}\r\n\s*if\( \(bRet\) && \(sEditToken != ""\) \)/);
   assert.match(setProgram, /\(\(\(\(\(\(sEditToken # "\|"\) # oCopyTmp\.ID\(\)\.ToString\(\)\) # "\|"\) # oTmp\.ID\(\)\.ToString\(\)\) # "\|"\) # system\.Date\("%s"\)\)/);
   const newProgram = fn.slice(fn.indexOf('function ::NewProgram()'), fn.indexOf('function ::LoadRule()'));
   assert.match(newProgram, /Call\( "\/esp\/programs\.fn::CheckProgramEditLock\(\)" \);/);
+  assert.match(newProgram, /if\( bF1 && bF2 && bF3 \) \{ bRet = true; \}\r\n\s*if\( \(bRet\) && \(sEditToken != ""\) \)/);
   assert.match(newProgram, /\(\(\(\(\(\(sEditToken # "\|"\) # oTmp\.ID\(\)\.ToString\(\)\) # "\|"\) # oTmp\.ID\(\)\.ToString\(\)\) # "\|"\) # system\.Date\("%s"\)\)/);
   const restore = part('RestoreProgram', 'CopyToNewProgram');
   assert.match(restore, /Call\( "\/esp\/programs\.fn::CheckProgramEditLockOwner\(\)" \);/);

@@ -1095,7 +1095,8 @@ function ::CheckProgramEditLockOwner()
 
 ! [orig], [copy], [token]: with a token (iseProgramEditLock.js) the answer is "lockLost" when
 ! another tab took the editor over (nothing is saved), "copyLost" when the editor copy no longer
-! exists and "ok|<name>" after saving a program. Without token it stays as before.
+! exists, "ok|<name>" after saving an existing program and nothing after saving a new program
+! (edited in place, orig = copy). Without token it stays as before.
 function ::RestoreProgram()
 {
   if( system.IsVar("orig") && system.IsVar("copy") )
@@ -1224,7 +1225,7 @@ function ::SetProgram()
         boolean bF1 = system.SetSessionVar("sessionPRGID", oCopyTmp.ID());
         boolean bF2 = system.SetSessionVar("sessionORIGPRGID", oTmp.ID());
         if( bF1 && bF2 ) { bRet = true; }
-        if( sEditToken != "" )
+        if( (bRet) && (sEditToken != "") )
         {
           string sLockValue = ((((((sEditToken # "|") # oCopyTmp.ID().ToString()) # "|") # oTmp.ID().ToString()) # "|") # system.Date("%s"));
           Call( "/esp/programs.fn::WriteProgramEditLock()" );
@@ -1270,7 +1271,7 @@ function ::NewProgram()
         boolean bF2 = system.SetSessionVar("sessionPRGID", oTmp.ID());
         boolean bF3 = system.SetSessionVar("sessionORIGPRGID", oTmp.ID());
         if( bF1 && bF2 && bF3 ) { bRet = true; }
-        if( sEditToken != "" )
+        if( (bRet) && (sEditToken != "") )
         {
           string sLockValue = ((((((sEditToken # "|") # oTmp.ID().ToString()) # "|") # oTmp.ID().ToString()) # "|") # system.Date("%s"));
           Call( "/esp/programs.fn::WriteProgramEditLock()" );
