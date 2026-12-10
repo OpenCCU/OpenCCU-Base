@@ -338,51 +338,12 @@
   
   EditProgram = function(id)
   {
-    var url = '/esp/programs.htm?sid='+SessionId;
-    var pb = "";
-    pb += 'string action = "SetProgram";';
-    pb += 'string id = "'+id+'";';
-    var opt =
-    {
-      postBody: pb,
-      onComplete: function(t)
-      {
-        if(dbg)alert(t.responseText);
-        if(t.responseText=="true")
-        {
-          loadPrograms();
-        }
-        else
-        {
-          //alert("Programm konnte nicht geladen werden!"+t.responseText);
-        }
-      }
-    };
-    new Ajax.Request(url,opt);
+    iseProgramEditLock.edit(id);
   };
   NewProgram = function()
   {
-    // TWIST-573
-    if (!createNewProgram) {
-      createNewProgram = true;
-      var url = '/esp/programs.htm?sid=' + SessionId;
-      var pb = "";
-      pb += 'string action = "NewProgram";';
-      var opt =
-      {
-        postBody: pb,
-        onComplete: function (t) {
-          if (t.responseText == "true") {
-            loadPrograms();
-          }
-          else {
-            //alert("Programm konnte nicht geladen werden!"+t.responseText);
-          }
-          createNewProgram = false;
-        }
-      };
-      new Ajax.Request(url, opt);
-    }
+    // one new program per click (TWIST-573) is kept by iseProgramEditLock.newProgram()
+    iseProgramEditLock.newProgram();
   };
 
   ShowNonVisiblePrograms = function()

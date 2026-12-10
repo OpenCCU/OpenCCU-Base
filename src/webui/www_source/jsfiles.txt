@@ -143,6 +143,7 @@ webui/js/homematic.com.js
 ise/js/rega.js
 ise/js/iseFunctions.js
 ise/js/iseProgramSort.js
+ise/js/iseProgramEditLock.js
 ise/js/iseRefresher.js
 ise/js/iseMessageBox.js
 ise/js/iseSubMenuControl.js

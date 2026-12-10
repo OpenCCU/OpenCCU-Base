@@ -879,6 +879,14 @@
     return true;
   };
 
+  // Called by the editor page when the CCU refused the saving and the editor stays open (iseProgramEditLock.js):
+  // the editor copy is still edited, sorting is possible again.
+  ruleSort.saveAborted = function () {
+    S.copyEnded = false;
+    S.saveLocked = false;
+    if (S.saveTimer) { win.clearTimeout(S.saveTimer); S.saveTimer = null; }
+  };
+
   // Called by the editor page for the selection "Else..." of the ELSE IF branch behind the rule parentRid
   // (select: its selection box). The CCU turns the branch into the ELSE branch and keeps the following
   // branches (ElseIfToElse in esp/programs.fn). The conditions of the branch are lost, so the user is
