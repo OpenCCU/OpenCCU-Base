@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* only one program editor can be open at a time on a CCU, also across tabs,
+  browsers and users. Opening a program, or creating a new one, while an
+  editor is open elsewhere asks whether to take it over; the other editor can
+  then no longer save and says so. Before, saving a program silently
+  discarded the changes in every other open program editor, and an editor
+  whose changes were lost that way returned to the program list without a
+  message
+  ([#490](https://github.com/OpenCCU/OpenCCU-Base/pull/490),
+  fixes [OpenCCU/OpenCCU#4863](https://github.com/OpenCCU/OpenCCU/issues/4863),
+  @MichaelN0815)
 * the valve of a water stop valve (channel type `VALVE_ACTUATOR_RECEIVER`,
   e.g. HmIP-WSS and HmIP-WSS-GB) is shown in "Status und Bedienung" -
   "Geräte" also while the system-internal channels are hidden, with its

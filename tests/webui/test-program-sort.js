@@ -244,6 +244,18 @@ test('a refused sorting (ERR) changes nothing and does not block saving', () => 
   assert.equal(env.sort.beforeSave(), true);
 });
 
+test('a saving refused by the CCU unlocks sorting again', () => {
+  const env = opened(100);
+  assert.equal(env.sort.beforeSave(), true);
+  env.sort.request(activities(11, 12, 21, 22), [1, 0]);
+  assert.equal(env.requests.length, 0, 'locked while the saving runs');
+  env.sort.saveAborted();
+  assert.equal(env.state.saveLocked, false);
+  assert.equal(env.state.copyEnded, false);
+  env.sort.request(activities(11, 12, 21, 22), [1, 0]);
+  assert.equal(env.requests.length, 1);
+});
+
 test('an unconfirmed sorting (POSTFAIL) blocks sorting and saving', () => {
   const env = opened();
   env.sort.request(activities(11, 12, 21, 22), [1, 0]);
