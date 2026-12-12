@@ -1461,8 +1461,8 @@ function ::getLastTime()
     }
     if( obj.IsTypeOf( OT_DP ) )
     {
-      sLastTime = obj.Timestamp();
-      iSeconds = obj.TimestampSeconds();
+      sLastTime = obj.LastChangeTimestamp();
+      iSeconds = obj.LastChangeTimestampSeconds();
     }
     if( obj.IsTypeOf( OT_PROGRAM ) )
     {
