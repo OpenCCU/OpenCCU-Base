@@ -11,6 +11,46 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0285 (2026-12-12)
+
+* fix a time module with a random offset not being triggered anymore after
+  the list of the timers was built again in the second of one of its trigger
+  times, e.g. at the change of the day with a trigger time of exactly
+  00:00:00 (its regular time plus its random offset), or when a program was
+  saved: the time module got this trigger time again as its next one, which
+  was not added as it is not after the current time, so that the program was
+  not executed anymore (while `Next()` showed a valid next trigger time)
+  until the list was built again, e.g. by saving a program. The list now
+  gets the next trigger time after the current time also for the time
+  modules with a random offset.
+  ([OpenCCU/OpenCCU#4889](https://github.com/OpenCCU/OpenCCU/issues/4889),
+  [#84](https://github.com/OpenCCU/ReGaHss/pull/84))
+* fix the commands of `system.Exec()` executed in the background
+  (`"... &"`) running with all signals blocked: the intermediate process of
+  their double fork blocked all signals instead of only `SIGCHLD`, and the
+  command and its child processes inherited this signal mask. Signals such
+  as `SIGTERM`, `SIGHUP` or `SIGINT` stayed pending and had no effect (e.g.
+  a command started in the background could only be stopped with
+  `kill -9`). Commands executed in the background now start with no signal
+  blocked, like the ones executed in the foreground.
+  ([#86](https://github.com/OpenCCU/ReGaHss/pull/86))
+* fix a `system.Exec()` command possibly not being started and its script
+  waiting until the execution limit (10 seconds) killed it, when several
+  scripts called `system.Exec()` at the same time: until the command was
+  executed, the child process created for it called functions which are not
+  safe after a `fork()` of a multithreaded program (`opendir()`, which
+  allocates memory, to mark the open file descriptors as close-on-exec,
+  `freopen()` and `exit()`). If another thread held a lock of the memory
+  allocator at the time of the `fork()`, the child process blocked forever
+  on it. The C library prepares its own allocator and stdio for `fork()`,
+  so this was only seen with another allocator (AddressSanitizer of GCC 12
+  in the ReGaHss-Test suite). The child process now only uses
+  async-signal-safe calls until the command is executed (`close_range()`,
+  or the `getdents64` system call before Linux 5.11, `open()`/`dup2()` and
+  `_exit()`). The file descriptors of the child processes started for
+  `hm_startup` and `hm_deldev` are marked the same way now.
+  ([#85](https://github.com/OpenCCU/ReGaHss/pull/85))
+
 ## R1.00.0388.0284 (2026-12-08)
 
 * fix a value change right after the start of ReGaHss not triggering the
