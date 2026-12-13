@@ -3,8 +3,6 @@
  **/
 
 //Defines
-BORDER_COLOR = WebUI.getColor("channelBorder");     //Border
-HL_COLOR = WebUI.getColor("channelHighlight");  //Highlight
 BG_COLOR = 'inherit'; //Background
 HL_STROKE = 4;//Background
 //-----
@@ -14,7 +12,7 @@ InitGD = function(jg, size)
   //alert(jg);
   
   ClearCanvas(jg, size);
-    jg.setColor(HL_COLOR);
+    jg.setColor(WebUI.getColor("channelHighlight"));
     jg.setStroke(parseInt(HL_STROKE));
 };
 
@@ -24,7 +22,7 @@ ClearCanvas = function(jg, size)
     jg.setColor(BG_COLOR);
   jg.fillRect(parseInt(0), parseInt(0), parseInt(size), parseInt(size));
   jg.paint();
-    jg.setColor(HL_COLOR);
+    jg.setColor(WebUI.getColor("channelHighlight"));
 };
 
 Draw = function(jg, devtype, size, formname)
@@ -102,10 +100,10 @@ DrawForm = function(jg, formname, devtype, size, x_offset, y_offset)
 
 DrawBorder = function(jg, size)
 {
-  jg.setColor(BORDER_COLOR);
+  jg.setColor(WebUI.getColor("channelBorder"));
   jg.drawRect(parseInt(0), parseInt(0), parseInt(size), parseInt(size));
   jg.paint();
-  jg.setColor(HL_COLOR);
+  jg.setColor(WebUI.getColor("channelHighlight"));
 };
  
 picDivShow = function(jg, devtype, size, formname, divelem)

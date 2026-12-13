@@ -21,7 +21,8 @@ eQ3.HomeMatic.Event = Singleton.create({
 
     this.m_dispatch = this.dispatch.bind(this);
     
-    homematic("Event.subscribe", null);
+    // asynchronous: this runs while webui.js is executed and must not block the page
+    homematic("Event.subscribe", null, function() { });
 
     if ((typeof preventInterfaceCheck == "undefined") || (! preventInterfaceCheck)) {
       this.m_pe = new PeriodicalExecuter(this.m_poll, this.INTERVALL);
@@ -47,7 +48,7 @@ eQ3.HomeMatic.Event = Singleton.create({
   stop: function()
   {
     this.m_pe.stop();
-    homematic("Event.unsubscribe", null);
+    homematic.send("Event.unsubscribe", null);
   },
   
   subscribe: function(eventType, listener)

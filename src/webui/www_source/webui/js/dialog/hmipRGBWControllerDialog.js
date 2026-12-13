@@ -310,7 +310,7 @@ hmipRGBWControllerDialog = Class.create({
 
   setULReffectModePrg: function() {
     this.effectModePrg = (jQuery(this.effectModeChkBox).is(":checked")) ? true : false;
-    homematic("Interface.setMetadata", {"objectId": this.oChannel.id, "dataId": "effectModePrg", "value": this.effectModePrg});
+    homematic.send("Interface.setMetadata", {"objectId": this.oChannel.id, "dataId": "effectModePrg", "value": this.effectModePrg});
   },
 
 
@@ -719,7 +719,7 @@ hmipRGBWControllerDialog = Class.create({
 
     if (effect % 2 == 0) {
       this.effectModePrg = true;
-      homematic("Interface.setMetadata", {"objectId": this.oChannel.id, "dataId": "effectModePrg", "value": this.effectModePrg});
+      homematic.send("Interface.setMetadata", {"objectId": this.oChannel.id, "dataId": "effectModePrg", "value": this.effectModePrg});
       this.effectModeChkBox.prop("checked", true);
       effect =  (effect - 1);
     } else {

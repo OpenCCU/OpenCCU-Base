@@ -9,6 +9,24 @@ is published.
 
 ## Unreleased
 
+* the login page, the start of the WebUI and the pages of its main menu no
+  longer send synchronous requests, which block the page until the CCU has
+  answered and which browsers report as deprecated ("Synchronous
+  XMLHttpRequest on the main thread"): 12 on the login page and 37 or more
+  at the start. The language files are loaded as scripts and each language
+  only once instead of twice at the start; the header, the main menu and the
+  requests of the start (the name and settings of the user, the
+  acknowledged hints, the serial number, the interfaces and the colours) are
+  loaded in parallel before the page is built. Requests that only write
+  and whose answer is not used, e.g. the metadata of a channel, the reset of
+  a counter or an acknowledged hint (203 places in the dialogs, the device
+  settings, the easymodes and "Status und Bedienung"), are sent in the
+  background in their order instead of blocking the page each. Where the
+  WebUI reads from the CCU, the dialogs, the device settings and the
+  easymodes still send synchronous requests. For
+  developers, `localStorage.setItem("webui.debugSyncXHR", "1")` in the
+  console of the browser logs each of them with its caller
+  ([#487](https://github.com/OpenCCU/OpenCCU-Base/pull/487), @jens-maus)
 * the valve of a water stop valve (channel type `VALVE_ACTUATOR_RECEIVER`,
   e.g. HmIP-WSS and HmIP-WSS-GB) is shown in "Status und Bedienung" -
   "Geräte" also while the system-internal channels are hidden, with its

@@ -63,9 +63,11 @@ function getBrowserLang() {
  * For temporary testing it´s possible to set a language by url parameter, e. g. "lang=de"
  * If the given language is not supported the parameter has no effect.
  *
+ * @param {String} [userLang] The language of the user account ("0" = auto, "1" = first available language, ...).
+ *                            Without it the language the WebUI has stored in its header is used.
  * @return {String} The detected language - e. g. "en"
  */
-function getLang() {
+function getLang(userLang) {
 
     var lang,
       defaultLang = getDefaultLang(),
@@ -87,7 +89,7 @@ function getLang() {
     // When only one language is supported uncomment the next line and return the relevant language shorthand symbol.
     // return "de";
 
-    var langID = jQuery("#header").attr("lang");
+    var langID = (userLang != undefined) ? String(userLang) : jQuery("#header").attr("lang");
 
     if (langID == undefined) {
       //Use the browser settings!
@@ -103,9 +105,12 @@ function getLang() {
     return defaultLang;
 }
 
-function loadTextResource() {
-
-  var arResource = [
+/**
+ * The language files of a language, in the order they are executed.
+ * @return {Array} File names
+ */
+function getTextResources() {
+  return [
     "translate.lang.js",
     "translate.lang.extension.js",
     "translate.lang.deviceDescription.js",
@@ -119,23 +124,94 @@ function loadTextResource() {
     "translate.lang.diagram.js",
     "translate.lang.notTranslated.js"
   ];
-  var url = "/webui/js/lang/" + getLang() + "/";
+}
 
-  jQuery.each(arResource, function(index, res){
-    var request = jQuery.ajax({
-      url: url + res,
-      type:  "GET",
-      async: false,
-      contentType: "application/x-www-form-urlencoded;charset=ISO-8859-1"
+/**
+ * Loads the language files of the language of the user, unless they are loaded already.
+ *
+ * The files are loaded as script elements and never with a synchronous request, which would block the page.
+ * While the page is parsed (the call at the end of this file) the script elements are written into the page,
+ * so the texts are available to all scripts following this one. A later call, when the language of the user
+ * is known or was changed, adds the script elements to the page: the texts are then available when callback
+ * is called.
+ *
+ * @param {Function} [callback] Called when the language files are executed (also when one of them failed to load;
+ *                              the next call then loads the language again)
+ * @param {String} [userLang] The language of the user account, see getLang()
+ */
+function loadTextResource(callback, userLang) {
+  var lang = getLang(userLang),
+    url = "/webui/js/lang/" + lang + "/",
+    arResource = getTextResources(),
+    state = loadTextResource.state,
+    script = document.currentScript;
+
+  if (state[lang] === true) {
+    if (typeof callback == "function") { callback(); }
+    return;
+  }
+  if (jQuery.isArray(state[lang])) {
+    // The files of this language are being loaded.
+    if (typeof callback == "function") { state[lang].push(callback); }
+    return;
+  }
+  state[lang] = (typeof callback == "function") ? [callback] : [];
+
+  // document.write() is only safe while the parser runs this script: called later it would replace the page.
+  if ((document.readyState == "loading") && script && (script.async === false) && (script.defer === false)) {
+    var html = "";
+    jQuery.each(arResource, function(index, res) {
+      html += '<script type="text/javascript" src="' + url + res + '" onerror="loadTextResource.failed[\'' + lang + '\'] = true;"><\/script>';
     });
+    html += '<script type="text/javascript">loadTextResource.finished("' + lang + '");<\/script>';
+    document.write(html);
+    return;
+  }
 
-    request.done(function(result) {
-    });
+  var pending = arResource.length,
+    head = document.head || document.getElementsByTagName("head")[0];
 
-    request.fail(function( jqXHR, textStatus ) {
-    });
-
+  jQuery.each(arResource, function(index, res) {
+    var elem = document.createElement("script");
+    elem.type = "text/javascript";
+    elem.async = false; // execute the files in this order
+    elem.onload = elem.onerror = function(event) {
+      elem.onload = elem.onerror = null;
+      if (event && (event.type == "error")) { loadTextResource.failed[lang] = true; }
+      pending--;
+      if (pending === 0) { loadTextResource.finished(lang); }
+    };
+    elem.src = url + res;
+    head.appendChild(elem);
   });
+};
+
+/**
+ * The languages whose files are loaded (true) or being loaded (the callbacks waiting for them).
+ */
+loadTextResource.state = {};
+
+/**
+ * The languages of which a file failed to load.
+ */
+loadTextResource.failed = {};
+
+/**
+ * Called when the language files of a language are executed.
+ * A language of which a file failed to load is not kept as loaded: the next call of loadTextResource() loads it again.
+ * @param {String} lang Language like "de" or "en"
+ */
+loadTextResource.finished = function(lang) {
+  var callbacks = loadTextResource.state[lang];
+  if (loadTextResource.failed[lang] === true) {
+    delete loadTextResource.failed[lang];
+    delete loadTextResource.state[lang];
+  } else {
+    loadTextResource.state[lang] = true;
+  }
+  if (jQuery.isArray(callbacks)) {
+    jQuery.each(callbacks, function(index, callback) { callback(); });
+  }
 };
 
 loadTextResource();

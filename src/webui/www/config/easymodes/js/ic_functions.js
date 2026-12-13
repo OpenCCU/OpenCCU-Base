@@ -2158,7 +2158,7 @@ addHintHeatingGroupDevice = function (address) {
             jQuery.each(group.groupMembers, function (index, groupMember) {
               if ((groupMember.id == address) && (jQuery.inArray(groupMember.memberType.id, allowedGroupMembers) != -1)) {
                 showHint = true;
-                homematic("Interface.setMetadata", {"objectId": devId, "dataId": "inHeatingGroup", "value": "true"});
+                homematic.send("Interface.setMetadata", {"objectId": devId, "dataId": "inHeatingGroup", "value": "true"});
               }
             });
           });
@@ -2219,15 +2219,15 @@ resetChnMetaEnergyCounter = function(chn, opMode) {
       var arDataID = ["","","startValA","startValB","startValC"];
 
       var initialVal = "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0";
-      homematic("Interface.setMetadata", {
+      homematic.send("Interface.setMetadata", {
         "objectId": chn.id,
         "dataId": "energyCounter30Days",
         "value": initialVal
       });
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy0", "value": 0}); // Today
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy1", "value": 0}); // Yesterday
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy7", "value": 0}); // 1 Week
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy30", "value": 0}); // 1 Month
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy0", "value": 0}); // Today
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy1", "value": 0}); // Yesterday
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy7", "value": 0}); // 1 Week
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy30", "value": 0}); // 1 Month
 };
 
 // Resets the history data and the start value of all relevant channels
@@ -2243,33 +2243,33 @@ resetAllMetaEnergyCounter = function(dev, opMode) {
         This is being used to store the values of the last 30 days.
       */
       var initialVal = "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0";
-      homematic("Interface.setMetadata", {
+      homematic.send("Interface.setMetadata", {
         "objectId": chn.id,
         "dataId": "energyCounter30Days",
         "value": initialVal
       });
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy0", "value": 0}); // Today
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy1", "value": 0}); // Yesterday
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy7", "value": 0}); // 1 Week
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy30", "value": 0}); // 1 Month
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "iecPrgFirstStart","value": 1});
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy0", "value": 0}); // Today
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy1", "value": 0}); // Yesterday
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy7", "value": 0}); // 1 Week
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy30", "value": 0}); // 1 Month
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "iecPrgFirstStart","value": 1});
 
       if (opMode < 3) {
-        homematic('Interface.setMetadata', {'objectId': chn.id, 'dataId': arStartDataID[chn.index], 'value': 0}); // Reset start value
-        homematic('SysVar.setFloat', {'name': 'svEnergyCounter_' + chn.id + '_' + chn.address, 'value': 0});
-        homematic('SysVar.setFloat', {'name': 'svEnergyCounterOldVal_' + chn.id, 'value': 0});
-        homematic('Interface.setMetadata', {'objectId': chn.id, 'dataId': arTimeDataID[chn.index], 'value': getEsiStartTime()}); // Reset time stamp
+        homematic.send('Interface.setMetadata', {'objectId': chn.id, 'dataId': arStartDataID[chn.index], 'value': 0}); // Reset start value
+        homematic.send('SysVar.setFloat', {'name': 'svEnergyCounter_' + chn.id + '_' + chn.address, 'value': 0});
+        homematic.send('SysVar.setFloat', {'name': 'svEnergyCounterOldVal_' + chn.id, 'value': 0});
+        homematic.send('Interface.setMetadata', {'objectId': chn.id, 'dataId': arTimeDataID[chn.index], 'value': getEsiStartTime()}); // Reset time stamp
 
       } else {
         var devCounter = homematic("Interface.getValue", {'interface': 'HmIP-RF', 'address' : chn.address, 'valueKey': 'ENERGY_COUNTER'});
 
         //if (devCounter == "") {devCounter = "0.000";}
 
-        homematic('Interface.setMetadata', {'objectId': chn.id, 'dataId': arStartDataID[chn.index], 'value': devCounter}); // Reset start value
-        homematic('SysVar.setFloat', {'name': 'svEnergyCounter_' + chn.id + '_' + chn.address, 'value': devCounter});
-        homematic('SysVar.setFloat', {'name': 'svEnergyCounterOldVal_' + chn.id, 'value': devCounter});
-        homematic('Interface.setMetadata', {'objectId': chn.id, 'dataId': arTimeDataID[chn.index], 'value': getEsiStartTime()}); // Reset time stamp
-        homematic('Interface.setMetadata', {'objectId': chn.id, 'dataId': 'firstStart', 'value' : 1});
+        homematic.send('Interface.setMetadata', {'objectId': chn.id, 'dataId': arStartDataID[chn.index], 'value': devCounter}); // Reset start value
+        homematic.send('SysVar.setFloat', {'name': 'svEnergyCounter_' + chn.id + '_' + chn.address, 'value': devCounter});
+        homematic.send('SysVar.setFloat', {'name': 'svEnergyCounterOldVal_' + chn.id, 'value': devCounter});
+        homematic.send('Interface.setMetadata', {'objectId': chn.id, 'dataId': arTimeDataID[chn.index], 'value': getEsiStartTime()}); // Reset time stamp
+        homematic.send('Interface.setMetadata', {'objectId': chn.id, 'dataId': 'firstStart', 'value' : 1});
       }
     }
   });
@@ -2421,7 +2421,7 @@ storeWSMOutputBehaviour = function(address) {
     outBehaviour_B = jQuery("#outputBehaviour_"+ (chn-1)).val(),
     outBehaviour_C = jQuery("#outputBehaviour_"+ chn).val();
 
-  homematic("Interface.putParamset", {
+  homematic.send("Interface.putParamset", {
     'interface': "HmIP-RF",
     'address': arAddress[0] + ':' + parseInt(arAddress[1] - 2),
     'paramsetKey': 'VALUES',
@@ -2435,7 +2435,7 @@ storeWSMOutputBehaviour = function(address) {
       ]
   });
 
-  homematic("Interface.putParamset", {
+  homematic.send("Interface.putParamset", {
     'interface': "HmIP-RF",
     'address': arAddress[0] + ':' + parseInt(arAddress[1] - 1),
     'paramsetKey': 'VALUES',
@@ -2449,7 +2449,7 @@ storeWSMOutputBehaviour = function(address) {
       ]
   });
 
-  homematic("Interface.putParamset", {
+  homematic.send("Interface.putParamset", {
     'interface': "HmIP-RF",
     'address': arAddress[0] + ':' + parseInt(arAddress[1]),
     'paramsetKey': 'VALUES',
@@ -2467,7 +2467,7 @@ storeWSMOutputBehaviour = function(address) {
 
 storeOptionGasWater = function(elm, chnAddress) {
   var devId = DeviceList.getDeviceByAddress(chnAddress.split(":")[0]).id;
-  homematic("Interface.setMetadata", {"objectId": devId, "dataId": "modeGasWater", "value": elm.val()});
+  homematic.send("Interface.setMetadata", {"objectId": devId, "dataId": "modeGasWater", "value": elm.val()});
 };
 
 getOptionGasWater = function (chnAddress) {

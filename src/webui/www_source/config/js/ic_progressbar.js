@@ -3,9 +3,6 @@
  **/
 
 //Defines
-PROGRESSBAR_HL_COLOR = WebUI.getColor("progressbarHighlight");  //Highlight
-PROGRESSBAR_BG_COLOR = WebUI.getColor("progressbarBackground"); //Background
-PROGRESSBAR_TX_COLOR = WebUI.getColor("progressbarText");       //Text-Color
 PROGRESSBAR_HL_STROKE = 4;//Strichstärke
 PROGRESSBAR_WIDTH = 300;//Breite des Balkens
 PROGRESSBAR_HEIGHT = 20;//Höhe des Balkens
@@ -38,7 +35,7 @@ ProgressBarMsgBox.prototype = Object.extend(new MsgBox(), {
   }
 
   this.AddDivWrapper("id_progressbar_wrapper");
-  $('id_progressbar_wrapper').style.border = "3px solid " +PROGRESSBAR_HL_COLOR;
+  $('id_progressbar_wrapper').style.border = "3px solid " +WebUI.getColor("progressbarHighlight");
   
   this.AddDivWrapper("id_progressbar_head", "id_progressbar_wrapper");
   this.AddDivWrapper("id_progressbar_body", "id_progressbar_wrapper");
@@ -120,14 +117,14 @@ ProgressBarMsgBox.prototype = Object.extend(new MsgBox(), {
   ClearCanvas: function ()
   {
     this.jg_progressbar.clear();
-      this.jg_progressbar.setColor(PROGRESSBAR_BG_COLOR);
+      this.jg_progressbar.setColor(WebUI.getColor("progressbarBackground"));
     this.jg_progressbar.fillRect(parseInt(0), parseInt(0), parseInt(PROGRESSBAR_WIDTH), parseInt(PROGRESSBAR_HEIGHT));
     this.jg_progressbar.paint();
-      this.jg_progressbar.setColor(PROGRESSBAR_HL_COLOR);
+      this.jg_progressbar.setColor(WebUI.getColor("progressbarHighlight"));
   },
 
   InitGD: function () {
-     this.jg_progressbar.setColor(PROGRESSBAR_HL_COLOR);
+     this.jg_progressbar.setColor(WebUI.getColor("progressbarHighlight"));
     this.jg_progressbar.setStroke(parseInt(PROGRESSBAR_HL_STROKE));
   },
 
@@ -162,9 +159,9 @@ ProgressBarMsgBox.prototype = Object.extend(new MsgBox(), {
     this.ClearCanvas();
     this.jg_progressbar.fillRect(parseInt(0), parseInt(0), w, parseInt(PROGRESSBAR_HEIGHT));
 
-    this.jg_progressbar.setColor(PROGRESSBAR_TX_COLOR);
+    this.jg_progressbar.setColor(WebUI.getColor("progressbarText"));
     this.jg_progressbar.drawString(percent + "%", parseInt(PROGRESSBAR_WIDTH/2), 2);
-    this.jg_progressbar.setColor(PROGRESSBAR_HL_COLOR);
+    this.jg_progressbar.setColor(WebUI.getColor("progressbarHighlight"));
 
     this.jg_progressbar.paint();
    }

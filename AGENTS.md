@@ -49,6 +49,10 @@ node --test tests/webui/test-hmip-weekly-program.js     # HmIP weekly editor ast
 node --test tests/webui/test-rega-encode.js            # WebUI ReGa.encode(): characters beyond ISO-8859-1 as "?"
 node --test tests/webui/test-led-brightness.js          # WebUI advanced settings: brightness of the radio LED (Tcl)
 node --test tests/webui/test-extern-libs.js             # WebUI libraries: Prototype keeps Array.prototype.reduce (CodeMirror 6), versions, spectrum keeps its value
+node --test tests/webui/test-sync-xhr.js                # WebUI: no more synchronous XMLHttpRequests than tests/webui/sync-xhr/baseline.json (update: node tests/webui/sync-xhr/scan.js --update)
+node --test tests/webui/test-load-text-resource.js      # WebUI: language files, header and main menu are loaded without synchronous requests
+node --test tests/webui/test-homematic-preload.js       # WebUI: homematic.preload() keeps the results of the requests of the start
+node --test tests/webui/test-homematic-send.js          # WebUI: homematic.send() sends requests that write in order without blocking
 python3 tests/test-hm-scripts.py                       # bin/hm_* equal src/webui/rega/bin/hm_*
 python3 tests/test-devicetypes.py                      # device XMLs parse, devdescr images exist
 python3 tests/test-changelog-links.py                  # changelog link check tests
@@ -135,6 +139,14 @@ what you could and could not test.
   pull request followed by the parenthesis at the end of the entry, so keep
   the links and authors in that final parenthesis.
 - WebUI, Tcl and ReGa code must escape every user-controlled value.
+- **No new synchronous requests in the WebUI.** New code calls
+  `homematic(method, params, callback)` with a callback and sends no
+  `asynchronous: false`/`async: false` request: a synchronous request blocks
+  the page until the CCU has answered. `tests/webui/test-sync-xhr.js` counts
+  them per source file; `tests/webui/sync-xhr/trace.js` shows the ones a
+  browser really sends on a running WebUI, and
+  `localStorage.setItem("webui.debugSyncXHR", "1")` logs them with their
+  caller in the console of the browser.
 - Changes to the closed-source binaries come from eQ-3; do not patch them.
 
 ## Commits, pull requests and comments
