@@ -15,7 +15,7 @@ is published.
   for all of them (except alarm variables), because their value is set once
   at the start. The time is shown once the value changes; writing the same
   value again still updates it, as before.
-  ([#493](https://github.com/OpenCCU/OpenCCU-Base/pull/493), refs
+  ([#494](https://github.com/OpenCCU/OpenCCU-Base/pull/494), refs
   [OpenCCU/OpenCCU#4888](https://github.com/OpenCCU/OpenCCU/issues/4888),
   @jens-maus)
 * the valve of a water stop valve (channel type `VALVE_ACTUATOR_RECEIVER`,
