@@ -1456,6 +1456,17 @@
 	background-color:$_(activeBackground);
 }
 
+/* channel without a status since the start of the CCU (dcCreate()) */
+.StatusPending {
+	display: inline-block;
+	margin: 2px;
+	padding: 1px 4px;
+	color: $_(textColorB);
+	background-color: $_(warnSignal);
+	white-space: nowrap;
+	cursor: help;
+}
+
 .CLASS02521 {
 	width:96px;
 	text-align:left;

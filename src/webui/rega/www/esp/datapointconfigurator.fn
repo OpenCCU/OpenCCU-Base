@@ -53,6 +53,7 @@ function ::dcCreate()
   integer ictCH = 0;
   integer chnId = system.GetVar("cId");
   boolean ctrlReqUpdate = false;
+  boolean bDcPending = false;
   object cObj = dom.GetObject( system.GetVar("cId") );
   
   if( cObj.IsTypeOf( OT_PROGRAM ) )
@@ -209,6 +210,17 @@ function ::dcCreate()
     Call("/esp/functions.fn::getFirmwareVersion()");
 
     ictCH = cObj.ChannelType();
+
+    ! no status of the channel since the start of ReGaHss: the values shown may be default values
+    boolean bChnPending = false;
+    Call("/esp/system.fn::getChnPending()");
+    bDcPending = bChnPending;
+    if( bDcPending )
+    {
+      WriteLine( '<div id="pend'#chnId#'" class="StatusPending">${lblStatusPending}</div>' );
+      WriteLine( '<script type="text/javascript">translateAttribute("#pend'#chnId#'", "title", "hintStatusPending");</script>' );
+    }
+
     WriteLine("<table id='ctrl"#chnId#"tbl' class='ctrlTbl CLASS02520' border='0' >");
     WriteLine("<tr>");
 
@@ -1556,7 +1568,10 @@ function ::dcCreate()
     if( cObj.IsTypeOf( OT_PROGRAM ) ) {
       WriteLine("updateChannelControl(" # chnId # ", '" # sLastTime # cObj.Active() # "');");
     } else {
-      WriteLine("updateChannelControl(" # chnId # ", '" # sLastTime # "');");
+      ! "?" while the channel has no status yet, so that UpdateUI creates the control again when it arrives
+      string sPendMark = "";
+      if( bDcPending ) { sPendMark = "?"; }
+      WriteLine("updateChannelControl(" # chnId # ", '" # sLastTime # sPendMark # "');");
     }    WriteLine("</script>");
   }  
 

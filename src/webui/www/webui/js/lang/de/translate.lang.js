@@ -135,6 +135,8 @@ jQuery.extend(true,langJSON, {
     "thPosition" : "Position",
     "thFunction" : "Funktion",
     "thLastChange" : "Letzte<br/>%C4nderung",
+    "lblStatusPending" : "Status unbekannt",
+    "hintStatusPending" : "Das Ger%E4t hat seit dem Start der Zentrale noch keinen Status gemeldet. Der angezeigte Wert kann veraltet oder ein Standardwert sein.",
     "thState" : "Status",
     "thTime" : "Zeit",
     "thDate" : "Datum",
