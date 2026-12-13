@@ -9,6 +9,15 @@ is published.
 
 ## Unreleased
 
+* the column "Letzte Änderung" in "Status und Bedienung" -
+  "Systemvariablen" stays empty for a system variable whose value has not
+  changed since ReGaHss started. Before, it showed the start time of the CCU
+  for all of them (except alarm variables), because their value is set once
+  at the start. The time is shown once the value changes; writing the same
+  value again still updates it, as before.
+  ([#493](https://github.com/OpenCCU/OpenCCU-Base/pull/493), refs
+  [OpenCCU/OpenCCU#4888](https://github.com/OpenCCU/OpenCCU/issues/4888),
+  @jens-maus)
 * the valve of a water stop valve (channel type `VALVE_ACTUATOR_RECEIVER`,
   e.g. HmIP-WSS and HmIP-WSS-GB) is shown in "Status und Bedienung" -
   "Geräte" also while the system-internal channels are hidden, with its

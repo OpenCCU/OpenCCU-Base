@@ -90,6 +90,8 @@
                 WriteLine( '<td class="tBodyCell">' # o.DPInfo().HtmlEncode().Replace("\r\n", "<br/>").Replace("\r", "<br/>").Replace("\n", "<br/>") # '</td>' );
                 string sTimestamp = o.Timestamp();
                 Call( "/esp/TimeStamp.fn::TimeStampToStringNoBR()" );
+                ! the value set at the start of ReGaHss is no change: show no time until the value has changed
+                if( o.IsTypeOf( OT_VARDP ) && ( o.LastChangeTimestampSeconds() == 0 ) ) { sTimestamp = ""; }
                 WriteLine( '<td class="tBodyCell"><span id="tmc'#o.ID()#'">'#sTimestamp#'</span></td>' );
                 if( oUser.UserLevel() == iulAdmin ) {
                   WriteLine( '<td class="tBodyCell CLASS03905" onclick="{ reloadSysVars = function() { PopupClose(); reloadPage(); } } CreatePopup(ID_EDIT_SYSVAR_VALUE, '#o.ID()#');" onmouseover="this.className=\'tBodyCell DeviceListRow_Highlight\';" onmouseout="this.className=\'tBodyCell CLASS03905\';">' );
