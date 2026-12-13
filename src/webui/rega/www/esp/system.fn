@@ -1461,10 +1461,17 @@ function ::getLastTime()
     }
     if( obj.IsTypeOf( OT_DP ) )
     {
-      sLastTime = obj.Timestamp();
-      iSeconds = obj.TimestampSeconds();
-      ! the value set at the start of ReGaHss is no change: show no time until the value has changed
-      if( obj.IsTypeOf( OT_VARDP ) && ( obj.LastChangeTimestampSeconds() == 0 ) ) { iSeconds = 0; }
+      if( obj.IsTypeOf( OT_VARDP ) )
+      {
+        ! system variables: time of the last value change instead of the time of the last write
+        sLastTime = obj.ValueChangeTimestamp();
+        iSeconds = obj.ValueChangeTimestampSeconds();
+      }
+      else
+      {
+        sLastTime = obj.Timestamp();
+        iSeconds = obj.TimestampSeconds();
+      }
     }
     if( obj.IsTypeOf( OT_PROGRAM ) )
     {

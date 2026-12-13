@@ -10,12 +10,15 @@ is published.
 ## Unreleased
 
 * the column "Letzte Änderung" in "Status und Bedienung" -
-  "Systemvariablen" stays empty for a system variable whose value has not
-  changed since ReGaHss started. Before, it showed the start time of the CCU
-  for all of them (except alarm variables), because their value is set once
-  at the start. The time is shown once the value changes; writing the same
-  value again still updates it, as before.
-  ([#494](https://github.com/OpenCCU/OpenCCU-Base/pull/494), refs
+  "Systemvariablen" shows the time the value of a system variable last
+  changed (`ValueChangeTimestamp()` of ReGaHss). Before, it showed the time
+  the value was last written, so it was updated also when a script or program
+  wrote the same value again, and it showed the start time of the CCU for all
+  system variables (except alarm variables), because their value is set once
+  at the start. It stays empty for a system variable whose value has not
+  changed since ReGaHss started.
+  ([#494](https://github.com/OpenCCU/OpenCCU-Base/pull/494),
+  [#497](https://github.com/OpenCCU/OpenCCU-Base/pull/497), fixes
   [OpenCCU/OpenCCU#4888](https://github.com/OpenCCU/OpenCCU/issues/4888),
   @jens-maus)
 * the valve of a water stop valve (channel type `VALVE_ACTUATOR_RECEIVER`,
