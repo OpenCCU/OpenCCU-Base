@@ -607,7 +607,12 @@ function ::UpdateUI()
             Write( 'recreateControl('#cId#',"'#sLastTime#'");' );
           }
         } else {
-          if ( (sLastTime != "") && ( sTM != sLastTime ) ) {
+          ! the control is created again also when the first status of the channel arrives (see dcCreate())
+          boolean bChnPending = false;
+          Call("/esp/system.fn::getChnPending()");
+          string sPendMark = "";
+          if( bChnPending ) { sPendMark = "?"; }
+          if ( ( (sLastTime != "") || (sTM == "?") ) && ( sTM != sLastTime # sPendMark ) ) {
             Write( 'recreateControl('#cId#',"'#sLastTime#'");' );
           }
         }
@@ -1485,6 +1490,54 @@ function ::getLastTime()
     else
     {
       sLastTime = sLastTime.Format("%d.%m.%Y %H:%M:%S");
+    }
+  }
+}
+
+! [cId] : channelID
+! --> bChnPending: true while no device has reported a status of the channel
+!     since the start of ReGaHss, i.e. the values shown may be default values
+!     the interface returned when they were read
+function ::getChnPending()
+{
+  boolean bChnPending = false;
+  object oPendChn = dom.GetObject( system.GetVar("cId") );
+  if( oPendChn )
+  {
+    if( oPendChn.IsTypeOf( OT_CHANNEL ) && ( oPendChn.ChnNumber() > 0 ) )
+    {
+      object oPendDev = dom.GetObject( oPendChn.Device() );
+      if( oPendDev )
+      {
+        object oPendIface = dom.GetObject( oPendDev.Interface() );
+        if( oPendIface )
+        {
+          string sPendIface = oPendIface.Name();
+          if( ( sPendIface == "BidCos-RF" ) || ( sPendIface == "BidCos-Wired" ) || ( sPendIface == "HmIP-RF" ) )
+          {
+            ! only datapoints the device reports (read and event), e.g. no PRESS_SHORT
+            boolean bPendState = false;
+            boolean bPendEvent = false;
+            string sPendDP;
+            foreach( sPendDP, oPendChn.DPs().EnumUsedIDs() )
+            {
+              object oPendDP = dom.GetObject( sPendDP );
+              if( oPendDP )
+              {
+                if( oPendDP.IsTypeOf( OT_HSSDP ) && ( ( oPendDP.Operations() & OPERATION_READ ) != 0 ) && ( ( oPendDP.Operations() & OPERATION_EVENT ) != 0 ) )
+                {
+                  bPendState = true;
+                  if( oPendDP.EventTimestampSeconds() != 0 )
+                  {
+                    bPendEvent = true;
+                  }
+                }
+              }
+            }
+            bChnPending = ( bPendState && ( !bPendEvent ) );
+          }
+        }
+      }
     }
   }
 }

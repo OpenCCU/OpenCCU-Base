@@ -134,6 +134,8 @@ jQuery.extend(true,langJSON, {
     "thPosition" : "Position",
     "thFunction" : "Function",
     "thLastChange" : "Last<br/>modified",
+    "lblStatusPending" : "Status unknown",
+    "hintStatusPending" : "The device has not reported its status since the start of the CCU. The value shown may be outdated or a default value.",
     "thState" : "Status",
     "thTime" : "Time",
     "thDate" : "Date",

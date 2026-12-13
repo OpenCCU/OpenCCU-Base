@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* a channel of a device (BidCos-RF, BidCos-Wired or HmIP-RF) shows the hint
+  "Status unbekannt" above its control in "Status und Bedienung" and in the
+  favorites as long as the device has not reported a status of the channel
+  since the start of the CCU (`EventTimestamp()` of ReGaHss). Until then, the
+  values shown may be default values of the interface, e.g. a closed window
+  contact. The hint disappears with the first status message of the device,
+  also if it reports the value already shown; the control stays usable.
+  ([#498](https://github.com/OpenCCU/OpenCCU-Base/pull/498), fixes
+  [OpenCCU/OpenCCU#4608](https://github.com/OpenCCU/OpenCCU/issues/4608),
+  @jens-maus)
 * the column "Letzte Änderung" in "Status und Bedienung" -
   "Systemvariablen" shows the time the value of a system variable last
   changed (`ValueChangeTimestamp()` of ReGaHss). Before, it showed the time
