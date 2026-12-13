@@ -11,6 +11,33 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0286 (2026-12-13)
+
+* new datapoint functions `ValueChangeTimestamp()` and
+  `ValueChangeTimestampSeconds()` returning the time of the last change of
+  the value of a datapoint or system variable, i.e. since when it has its
+  current value. Unlike `Timestamp()`, they do not change when the same
+  value is written again (e.g. by cyclic status messages of a device or a
+  script setting a system variable again), and unlike
+  `LastChangeTimestamp()`, which is the time the previous value was last
+  written, they return the time of the change itself. A new value is only a
+  change if the previous value was known: the first value of a datapoint
+  (e.g. the value of a system variable restored at the start of ReGaHss)
+  and, for a device, the first value its interface reports after the start
+  are no change, even if a different value was read before (e.g. by the
+  WebUI after a reboot, which may be a default of the interface). Until the
+  value changes, they return 0 (1970-01-01 00:00:00 UTC). The time is not
+  saved and starts again with each start of ReGaHss.
+  (cf. [OpenCCU/OpenCCU-Base#495](https://github.com/OpenCCU/OpenCCU-Base/issues/495), [OpenCCU/OpenCCU#4888](https://github.com/OpenCCU/OpenCCU/issues/4888))
+* new datapoint functions `EventTimestamp()` and `EventTimestampSeconds()`
+  returning the time of the last value the interface of a device reported
+  (event), also when it is the same value. They return 0 as long as the
+  device has not reported a value since the start of ReGaHss, i.e. while
+  its value is only a default or a value read from the interface, which
+  after a reboot may not be the real state of the device. For system
+  variables they always return 0.
+  (cf. [OpenCCU/OpenCCU#4608](https://github.com/OpenCCU/OpenCCU/issues/4608))
+
 ## R1.00.0388.0285 (2026-12-12)
 
 * fix a time module with a random offset not being triggered anymore after
