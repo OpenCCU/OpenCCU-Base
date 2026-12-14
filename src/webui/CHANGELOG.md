@@ -36,7 +36,7 @@ is published.
   hint as tooltip) about characters the CCU cannot store, like the euro sign
   or an emoji, which saving replaces by `?` (since
   [#474](https://github.com/OpenCCU/OpenCCU-Base/pull/474)), and about `//`
-  and `/*`, which are no comment in ReGa (only `! ` is).
+  and `/*`, which are no comment in ReGa (only `!` is).
   ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815)
 * the script editor became very slow with long scripts: with a few thousand
   lines, every typed character, opening and pasting took seconds. The editor
@@ -49,14 +49,17 @@ is published.
   ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), fixes
   [OpenCCU/OpenCCU#4898](https://github.com/OpenCCU/OpenCCU/issues/4898),
   @MichaelN0815)
-* the script editor takes a `!` where a statement can begin (at the start
-  of the script or behind `;`, `{` or `}`, also on a later line) as the start
-  of a comment also without a following space, as ReGa does: comment lines
-  like `!-----` or `!- https://…` were shown as code, a quote or brace in
-  them disturbed the highlighting of the following lines and the indent
-  guides, and the warnings took a `//` in them for code. A `!` first on a
-  line inside an expression (e.g. behind `||` at the end of the line before)
-  stays the negation.
+* the script editor takes a `!` as the start of a comment where ReGa does:
+  where a statement can begin (at the start of the script or behind `;`, `{`
+  or `}`, also on a later line), with or without a following space.
+  Elsewhere `!` is the negation, also with a space (`if (! b) {`) and first
+  on a line inside an expression (e.g. behind `||` at the end of the line
+  before). Comment lines like `!-----` or `!- https://…` were shown as code,
+  and a negation like `if (! b) {` as a comment; a quote or brace in them
+  disturbed the highlighting of the following lines, the fold markers and
+  the indent guides, and the warnings took a `//` in such a comment for
+  code. Strings in `^…^` and `'…'` are shown as strings, and a `;`, `!` or
+  brace in them no longer counts as code.
   ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815,
   @jens-maus)
 * the HmIP-ESI-IND (inductive sensor for gas and water meters) is shown with

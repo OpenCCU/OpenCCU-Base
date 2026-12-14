@@ -13,7 +13,7 @@ import {bracketMatching, foldCode, foldGutter, foldKeymap, foldService, indentUn
 import {closeBrackets, closeBracketsKeymap, autocompletion, startCompletion, completeAnyWord} from "@codemirror/autocomplete";
 import {highlightSelectionMatches, search, searchKeymap, openSearchPanel} from "@codemirror/search";
 import {forEachDiagnostic, linter, lintGutter, setDiagnostics, setDiagnosticsEffect} from "@codemirror/lint";
-import {findReGaWarnings, isBlank, isCommentStart, startsAt} from "./rega-lint.mjs";
+import {findBracePairs, findReGaWarnings, startsAt} from "./rega-lint.mjs";
 import {lineNumbers, highlightActiveLineGutter} from "@codemirror/view";
 import {StreamLanguage} from "@codemirror/language";
 import {clike} from "@codemirror/legacy-modes/mode/clike";
@@ -29,6 +29,28 @@ function wordSet(value) {
   }
   return out;
 }
+
+// A string up to its delimiter, which may continue on the next lines
+// (state.tokenize carries it there); with escapes, "\" escapes the next
+// character.
+function regaString(delimiter, escapes) {
+  const tokenize = (stream, state) => {
+    let ch;
+    while ((ch = stream.next()) != null) {
+      if (escapes && ch === "\\") {
+        stream.next();
+      } else if (ch === delimiter) {
+        state.tokenize = null;
+        return "string";
+      }
+    }
+    state.tokenize = tokenize;
+    return "string";
+  };
+  return tokenize;
+}
+const QUOTE_STRING = regaString("'", true);
+const CARET_STRING = regaString("^", false);
 
 const REGA_MODE = clike({
   name: "clike",
@@ -123,10 +145,9 @@ const REGA_MODE = clike({
       }
       return "string";
     },
-    "'": function(stream) {
-      stream.eatWhile(/[\w\$_\xa1-\uffff]/);
-      return "atom";
-    },
+    // strings as in scanCode() of rega-lint.mjs, also over several lines
+    "'": QUOTE_STRING,
+    "^": CARET_STRING,
     "=": function(stream) {
       if (stream.eat(">")) {
         return "operator";
@@ -139,19 +160,19 @@ const REGA_MODE = clike({
       }
       return style;
     },
-    // a comment as in isCommentStart(): "!" followed by a space, or where a
-    // statement can begin (at the start of the script or behind ";", "{" or
-    // "}", also on an earlier line; prevToken skips comments). First on a
-    // line behind an operator, "!" is the negation.
+    // a comment as in isCommentStart(): "!" where a statement can begin (at
+    // the start of the script or behind ";", "{" or "}", also on an earlier
+    // line; prevToken skips comments), with or without a space behind it.
+    // Elsewhere "!" is the negation, also with a space ("if (! b)").
     "!": function(stream, state) {
       const statementStart = state.prevToken === null || [";", "{", "}"].includes(state.prevToken);
-      if (stream.peek() !== " " && (stream.peek() === "=" || !statementStart)) {
+      if (stream.peek() === "=" || !statementStart) {
         return false;
       }
       stream.skipToEnd();
       return "comment";
     },
-    // ReGa only knows "! " comments: "/" is always the division operator and
+    // ReGa only knows "!" comments: "/" is always the division operator and
     // never starts a C comment ("//", "/* */") as in clike.
     "/": function() {
       return "operator";
@@ -160,7 +181,7 @@ const REGA_MODE = clike({
 });
 
 // clike announces "//" and "/* */" as comment tokens, which the comment
-// commands of CodeMirror would insert: ReGa only knows the line comment "! "
+// commands of CodeMirror would insert: ReGa only knows the line comment "!"
 // (see toggleReGaComment for Mod-/).
 const REGA_LANGUAGE = StreamLanguage.define({
   ...REGA_MODE,
@@ -191,61 +212,9 @@ function bracePairs(doc) {
     return pairs;
   }
 
-  pairs = [];
-  const text = doc.toString();
-  const stack = [];
-  let stringDelimiter = null;
-  let prev = ""; // last character of code that is no blank, see isCommentStart
-
-  for (let pos = 0; pos < text.length; ++pos) {
-    const ch = text[pos];
-
-    if (stringDelimiter) {
-      if (stringDelimiter === "\"\"\"" && startsAt(text, stringDelimiter, pos)) {
-        stringDelimiter = null;
-        pos += 2;
-      } else if (stringDelimiter === "\"" && ch === "\\") {
-        ++pos;
-      } else if (stringDelimiter === "\"" && ch === stringDelimiter) {
-        stringDelimiter = null;
-      }
-      continue;
-    }
-
-    const before = prev;
-    if (!isBlank(ch)) {
-      prev = ch;
-    }
-    if (isCommentStart(text, pos, before)) {
-      // a comment does not change where a statement can begin; continue
-      // behind it with its line break
-      prev = before;
-      pos = doc.lineAt(pos).to - 1;
-      continue;
-    }
-    if (startsAt(text, "\"\"\"", pos)) {
-      stringDelimiter = "\"\"\"";
-      pos += 2;
-      continue;
-    }
-    if (ch === "\"") {
-      stringDelimiter = ch;
-      continue;
-    }
-    if (ch === "{") {
-      stack.push(pos);
-      continue;
-    }
-    if (ch !== "}" || stack.length === 0) {
-      continue;
-    }
-
-    const open = stack.pop();
-    if (doc.lineAt(open).number !== doc.lineAt(pos).number) {
-      pairs.push({open, close: pos});
-    }
-  }
-
+  // strings and comments as in the warnings, see scanCode() of rega-lint.mjs
+  pairs = findBracePairs(doc.toString())
+    .filter((pair) => doc.lineAt(pair.open).number !== doc.lineAt(pair.close).number);
   pairs.sort((a, b) => a.open - b.open);
   braceCache.set(doc, pairs);
   return pairs;

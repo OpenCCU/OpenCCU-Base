@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Tests for the local warnings of the script editor,
-// scripts/codemirror6/rega-lint.mjs (built into the CodeMirror 6 bundle):
-// characters outside ISO-8859-1 and "//" or "/*", which are no comment in ReGa,
-// outside of strings and "! " comments.
+// Tests for scripts/codemirror6/rega-lint.mjs (built into the CodeMirror 6
+// bundle): how the script editor reads strings and "!" comments of a ReGa
+// script, its local warnings (characters outside ISO-8859-1 and "//" or "/*",
+// which are no comment in ReGa) and the brace pairs of its fold markers.
 // Run with: node --test tests/webui/test-script-lint.js
 'use strict';
 
@@ -15,8 +15,9 @@ const ROOT = path.join(__dirname, '..', '..');
 const LINT = path.join(ROOT, 'scripts', 'codemirror6', 'rega-lint.mjs');
 
 let findReGaWarnings;
+let findBracePairs;
 test.before(async () => {
-  ({ findReGaWarnings } = await import(LINT));
+  ({ findReGaWarnings, findBracePairs } = await import(LINT));
 });
 
 // The warnings as "kind:text" for an easy comparison.
@@ -44,8 +45,11 @@ test('no warning for "//" in strings and "! " comments', () => {
   assert.deepEqual(warnings(script), []);
 });
 
-test('"!" without a space is the negation, not a comment', () => {
+test('"!" inside an expression is the negation, not a comment, also with a space', () => {
+  // checked on ReGaHss: "if (! b)" and "c = ! b;" negate b
   assert.deepEqual(warnings('if (!a) { b = 1; } // c'), ['cComment://']);
+  assert.deepEqual(warnings('if (! a) { b = 1; } // c'), ['cComment://']);
+  assert.deepEqual(warnings('c = ! a; // c'), ['cComment://']);
 });
 
 test('"!" where a statement begins starts a comment also without a space, as ReGaHss reads it', () => {
@@ -87,10 +91,35 @@ test('comment lines do not change where a statement can begin', () => {
     '! with space // ok',
     '!without space // ok',
     'boolean c = false ||',
-    '! with space // ok',
-    '!b; // c1',
+    '! b // c1',
+    '!b; // c2',
   ].join('\n');
-  assert.deepEqual(findReGaWarnings(script).map((w) => script.slice(w.from, w.to + 3)), ['// c1']);
+  assert.deepEqual(findReGaWarnings(script).map((w) => script.slice(w.from, w.to + 3)), ['// c1', '// c2']);
+});
+
+test('";", "!" and braces in ^...^ and \'...\' strings are no code', () => {
+  // checked on ReGaHss: WriteLine(^a;!b}^) and WriteLine('a;!b}') write a;!b}
+  const script = [
+    'if (true) {',
+    '  WriteLine(^a;!b} // x^); WriteLine(\'a;!b} // y\'); // c1',
+    '  WriteLine(\'it\\\'s\'); // c2',
+    '}',
+  ].join('\n');
+  assert.deepEqual(findReGaWarnings(script).map((w) => script.slice(w.from, w.to + 3)), ['// c1', '// c2']);
+  assert.deepEqual(findBracePairs(script), [{open: script.indexOf('{'), close: script.lastIndexOf('}')}]);
+});
+
+test('the brace pairs skip strings and comments like the warnings', () => {
+  const script = [
+    'if (a) { ! comment with }',
+    '  string s = "}" # """{""";',
+    '  if (! b) {',
+    '    WriteLine(s);',
+    '  }',
+    '}',
+  ].join('\n');
+  const line = (pos) => script.slice(0, pos).split('\n').length;
+  assert.deepEqual(findBracePairs(script).map((p) => [line(p.open), line(p.close)]), [[3, 5], [1, 6]]);
 });
 
 test('characters outside ISO-8859-1, everywhere and as one warning per run', () => {
@@ -121,7 +150,7 @@ test('the texts of the warnings exist in both languages', () => {
     }
   }
   const entry = fs.readFileSync(path.join(ROOT, 'scripts', 'codemirror6', 'entry.js'), 'utf8');
-  assert.match(entry, /import \{findReGaWarnings, isBlank, isCommentStart, startsAt\} from "\.\/rega-lint\.mjs";/);
+  assert.match(entry, /import \{findBracePairs, findReGaWarnings, startsAt\} from "\.\/rega-lint\.mjs";/);
   assert.match(entry, /key: "dialogScriptLintNonLatin1"/);
   assert.match(entry, /key: "dialogScriptLintCComment"/);
 });
