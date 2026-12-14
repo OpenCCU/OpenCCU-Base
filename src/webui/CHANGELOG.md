@@ -9,6 +9,59 @@ is published.
 
 ## Unreleased
 
+* the script dialogs ("Skript testen" and the script editor of a program)
+  mark the error that the syntax check reports: the line gets a marker left
+  of its number and is underlined at the reported position, the cursor moves
+  there and the tooltip of the marker shows the error message. Before, the
+  error was only shown in the output. The script editor of a program sends
+  the script to the syntax check encoded like "Skript testen" does, so that
+  the reported position of an error also fits in lines with umlauts.
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), fixes
+  [OpenCCU/OpenCCU#4898](https://github.com/OpenCCU/OpenCCU/issues/4898),
+  replaces [#378](https://github.com/OpenCCU/OpenCCU-Base/pull/378),
+  @MichaelN0815, @unbox-digital-print, @jens-maus)
+* the script dialogs have a help image next to their buttons, which shows
+  the keys of the editor and, in the script editor of a program, what the
+  placeholders `$val$`, `$this$` and `$src$` and their test values do. The
+  fields of the test values show their placeholder again instead of the hint
+  of [#453](https://github.com/OpenCCU/OpenCCU-Base/pull/453), which is too
+  long for them; the hint is now their tooltip.
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815)
+* the script editor shows invisible characters like control characters and
+  the non-breaking space, which looks like a space but is none for ReGa, as
+  a marked placeholder, and highlights the other occurrences of a selected
+  word. ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459),
+  @MichaelN0815)
+* the script editor warns while typing (underlined in yellow, with the
+  hint as tooltip) about characters the CCU cannot store, like the euro sign
+  or an emoji, which saving replaces by `?` (since
+  [#474](https://github.com/OpenCCU/OpenCCU-Base/pull/474)), and about `//`
+  and `/*`, which are no comment in ReGa (only `!` is).
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815)
+* the script editor became very slow with long scripts: with a few thousand
+  lines, every typed character, opening and pasting took seconds. The editor
+  used `startsWith()` with a position, which the Prototype library of the
+  WebUI replaces by a version that ignores the position and searches the
+  whole script. This also broke the detection of `"""` strings and of
+  indented `! ` comments for Ctrl+/. The editor also no longer copies the
+  whole script into its hidden text field after every change, and computes
+  the indent guides anew only after a short pause in typing.
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), fixes
+  [OpenCCU/OpenCCU#4898](https://github.com/OpenCCU/OpenCCU/issues/4898),
+  @MichaelN0815)
+* the script editor takes a `!` as the start of a comment where ReGa does:
+  where a statement can begin (at the start of the script or behind `;`, `{`
+  or `}`, also on a later line), with or without a following space.
+  Elsewhere `!` is the negation, also with a space (`if (! b) {`) and first
+  on a line inside an expression (e.g. behind `||` at the end of the line
+  before). Comment lines like `!-----` or `!- https://…` were shown as code,
+  and a negation like `if (! b) {` as a comment; a quote or brace in them
+  disturbed the highlighting of the following lines, the fold markers and
+  the indent guides, and the warnings took a `//` in such a comment for
+  code. Strings in `^…^` and `'…'` are shown as strings, and a `;`, `!` or
+  brace in them no longer counts as code.
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815,
+  @jens-maus)
 * the HmIP-ESI-IND (inductive sensor for gas and water meters) is shown with
   its picture and its gas/water controls and settings again: since the
   HMIPServer of 3.89.14 the device reports its type as `HmIP-ESI-I` (renamed by
