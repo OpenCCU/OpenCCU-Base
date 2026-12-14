@@ -101,3 +101,11 @@ test('the scanner does not depend on String.prototype.startsWith, which Prototyp
     assert.ok(!/\.startsWith\(/.test(source.replace(/^\s*\/\/.*$/gm, '')), `${file} calls startsWith`);
   }
 });
+
+test('the editor does not write the script back into its textarea after every change', () => {
+  // all callers read the text with getValue(); writing the whole script into
+  // the hidden textarea after every change made typing slow with long scripts
+  const entry = fs.readFileSync(path.join(ROOT, 'scripts', 'codemirror6', 'entry.js'), 'utf8');
+  assert.doesNotMatch(entry, /textarea\.value\s*=/);
+  assert.match(entry, /doc: docFromTextarea\(textarea\)/);
+});

@@ -560,6 +560,9 @@ function asPos(doc, offset) {
   return {line: line.number - 1, ch: offset - line.from};
 }
 
+// The editor takes its text from the textarea once; the textarea is not kept
+// up to date afterwards (writing the whole script into it after every change
+// made typing slow with long scripts). Read the text with getValue().
 function fromTextArea(textarea, options = {}) {
   const host = document.createElement("div");
   host.className = "CodeMirror";
@@ -572,12 +575,6 @@ function fromTextArea(textarea, options = {}) {
     EditorView.updateListener.of((update) => {
       if (update.docChanged) {
         ++generation;
-      }
-    }),
-    // Keep the textarea in sync for code that still reads its value.
-    EditorView.updateListener.of((update) => {
-      if (update.docChanged) {
-        textarea.value = update.state.doc.toString();
       }
     }),
     history(),

@@ -42,7 +42,8 @@ is published.
   used `startsWith()` with a position, which the Prototype library of the
   WebUI replaces by a version that ignores the position and searches the
   whole script. This also broke the detection of `"""` strings and of
-  indented `! ` comments for Ctrl+/.
+  indented `! ` comments for Ctrl+/. The editor also no longer copies the
+  whole script into its hidden text field after every change.
   ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), fixes
   [OpenCCU/OpenCCU#4898](https://github.com/OpenCCU/OpenCCU/issues/4898),
   @MichaelN0815)
