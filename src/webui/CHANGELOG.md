@@ -16,9 +16,10 @@ is published.
   error was only shown in the output. The script editor of a program sends
   the script to the syntax check encoded like "Skript testen" does, so that
   the reported position of an error also fits in lines with umlauts.
-  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), replaces
-  [#378](https://github.com/OpenCCU/OpenCCU-Base/pull/378),
-  @MichaelN0815, @unbox-digital-print)
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), fixes
+  [OpenCCU/OpenCCU#4898](https://github.com/OpenCCU/OpenCCU/issues/4898),
+  replaces [#378](https://github.com/OpenCCU/OpenCCU-Base/pull/378),
+  @MichaelN0815, @unbox-digital-print, @jens-maus)
 * the script dialogs have a help image next to their buttons, which shows
   the keys of the editor and, in the script editor of a program, what the
   placeholders `$val$`, `$this$` and `$src$` and their test values do. The
