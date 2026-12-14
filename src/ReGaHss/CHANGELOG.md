@@ -11,6 +11,30 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0287 (2026-12-14)
+
+* alarm variables (and service messages) start with the value "not
+  triggered" (`false`, or `0` for integer alarms) instead of an empty
+  string, both when they are created and when ReGaHss starts (the value of
+  an alarm is not saved). Before, the first trigger after the start was no
+  value change: `LastValue()`, `LastChangeValue()`,
+  `LastChangeTimestamp()` and `ValueChangeTimestamp()` stayed empty or 0
+  until the alarm was receipted, and scripts got an empty string of type
+  string instead of a boolean.
+  (cf. [OpenCCU/OpenCCU#4901](https://github.com/OpenCCU/OpenCCU/issues/4901))
+* fix ReGaHss using more and more memory with every request of /rega.exe
+  or /tclrega.exe (e.g. polling by mediola, ioBroker, Home Assistant or
+  "Skript testen" of the WebUI) whose script variables hold a long string
+  containing characters that are escaped for the XML response ('<', '>',
+  '&', '"', "'"), e.g. HTML in a system variable: the memory of the
+  unescaped value of such a variable was not freed, which made ReGaHss
+  grow by about the size of the string with each request (since
+  R1.00.0388.0265) until the system ran out of memory. Assigning a longer
+  string to a string which already uses allocated memory no longer loses
+  its previous memory, which also affected other string operations of
+  scripts (e.g. building a long string by '#' in a loop).
+  (cf. [OpenCCU/OpenCCU#4899](https://github.com/OpenCCU/OpenCCU/issues/4899))
+
 ## R1.00.0388.0286 (2026-12-13)
 
 * new datapoint functions `ValueChangeTimestamp()` and
