@@ -15,7 +15,8 @@ is published.
   eQ-3), which the WebUI did not know, so the device appeared as unknown and
   newly paired ones got the system variables of an electricity meter. The
   WebUI now uses the new type name.
-  (fixes [#493](https://github.com/OpenCCU/OpenCCU-Base/issues/493), @jens-maus)
+  ([#499](https://github.com/OpenCCU/OpenCCU-Base/pull/499), fixes
+  [#493](https://github.com/OpenCCU/OpenCCU-Base/issues/493), @jens-maus)
 * a channel of a device (BidCos-RF, BidCos-Wired or HmIP-RF) shows the hint
   "Status unbekannt" above its control in "Status und Bedienung" and in the
   favorites as long as the device has not reported a status of the channel
