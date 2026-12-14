@@ -1107,9 +1107,9 @@ function ::dcCreate()
             isKnownControl = true;
             sLastControlName = CN_POWERMETER_PSM;
 
-            if ((ch.Label() != "HmIP-ESI") && (ch.Label() != "HmIP-ESI-IND")) {
+            if ((ch.Label() != "HmIP-ESI") && (ch.Label() != "HmIP-ESI-I")) {
               Call("/esp/controls/powermeter.fn::CreatePowermeterPSMControl()");
-            } elseif (ch.Label() == "HmIP-ESI-IND") {
+            } elseif (ch.Label() == "HmIP-ESI-I") {
                 if (chnNumber == 1) {
                   Call("/esp/controls/powermeter.fn::CreatePowermeterESIIndControl_1()");
                 }
