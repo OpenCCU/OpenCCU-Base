@@ -13,7 +13,7 @@ import {bracketMatching, foldCode, foldGutter, foldKeymap, foldService, indentUn
 import {closeBrackets, closeBracketsKeymap, autocompletion, startCompletion, completeAnyWord} from "@codemirror/autocomplete";
 import {highlightSelectionMatches, search, searchKeymap, openSearchPanel} from "@codemirror/search";
 import {forEachDiagnostic, linter, lintGutter, setDiagnostics, setDiagnosticsEffect} from "@codemirror/lint";
-import {findReGaWarnings} from "./rega-lint.mjs";
+import {findReGaWarnings, startsAt} from "./rega-lint.mjs";
 import {lineNumbers, highlightActiveLineGutter} from "@codemirror/view";
 import {StreamLanguage} from "@codemirror/language";
 import {clike} from "@codemirror/legacy-modes/mode/clike";
@@ -195,7 +195,7 @@ function bracePairs(doc) {
     const ch = text[pos];
 
     if (stringDelimiter) {
-      if (stringDelimiter === "\"\"\"" && text.startsWith(stringDelimiter, pos)) {
+      if (stringDelimiter === "\"\"\"" && startsAt(text, stringDelimiter, pos)) {
         stringDelimiter = null;
         pos += 2;
       } else if (stringDelimiter === "\"" && ch === "\\") {
@@ -210,7 +210,7 @@ function bracePairs(doc) {
       pos = doc.lineAt(pos).to;
       continue;
     }
-    if (text.startsWith("\"\"\"", pos)) {
+    if (startsAt(text, "\"\"\"", pos)) {
       stringDelimiter = "\"\"\"";
       pos += 2;
       continue;
@@ -380,7 +380,7 @@ function toggleReGaComment(view) {
   // Blank lines are skipped, unless there is nothing else.
   const filled = lines.filter((entry) => !entry.blank);
   const targets = filled.length ? filled : lines;
-  const isComment = (entry) => entry.line.text.startsWith(REGA_COMMENT, entry.indent);
+  const isComment = (entry) => startsAt(entry.line.text, REGA_COMMENT, entry.indent);
 
   let changes;
   if (filled.length && filled.every(isComment)) {

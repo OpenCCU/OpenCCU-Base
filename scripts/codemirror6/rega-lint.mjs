@@ -13,6 +13,14 @@
 // are found in strings and comments too.
 
 const LATIN1_MAX = 0xff;
+
+// Whether text has prefix at pos. Not String.prototype.startsWith(prefix, pos):
+// the WebUI loads Prototype 1.6.1, which replaces it by a function that
+// ignores the position and searches the whole string (indexOf(prefix) === 0),
+// which made the script editor very slow with long scripts and wrong.
+export function startsAt(text, prefix, pos) {
+  return text.substr(pos, prefix.length) === prefix;
+}
 const COMMENT = "! "; // the state of the scanner in a comment, up to the end of its line
 
 export function findReGaWarnings(text) {
@@ -39,7 +47,7 @@ export function findReGaWarnings(text) {
     }
     if (delimiter) {
       if (delimiter === "\"\"\"") {
-        if (text.startsWith(delimiter, pos)) {
+        if (startsAt(text, delimiter, pos)) {
           delimiter = null;
           pos += 2;
         }
@@ -59,7 +67,7 @@ export function findReGaWarnings(text) {
       ++pos;
       continue;
     }
-    if (text.startsWith("\"\"\"", pos)) {
+    if (startsAt(text, "\"\"\"", pos)) {
       delimiter = "\"\"\"";
       pos += 2;
       continue;

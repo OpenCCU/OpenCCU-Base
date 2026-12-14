@@ -37,6 +37,15 @@ is published.
   [#474](https://github.com/OpenCCU/OpenCCU-Base/pull/474)), and about `//`
   and `/*`, which are no comment in ReGa (only `! ` is).
   ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815)
+* the script editor became very slow with long scripts: with a few thousand
+  lines, every typed character, opening and pasting took seconds. The editor
+  used `startsWith()` with a position, which the Prototype library of the
+  WebUI replaces by a version that ignores the position and searches the
+  whole script. This also broke the detection of `"""` strings and of
+  indented `! ` comments for Ctrl+/.
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), fixes
+  [OpenCCU/OpenCCU#4898](https://github.com/OpenCCU/OpenCCU/issues/4898),
+  @MichaelN0815)
 * the HmIP-ESI-IND (inductive sensor for gas and water meters) is shown with
   its picture and its gas/water controls and settings again: since the
   HMIPServer of 3.89.14 the device reports its type as `HmIP-ESI-I` (renamed by

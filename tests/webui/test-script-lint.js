@@ -76,7 +76,28 @@ test('the texts of the warnings exist in both languages', () => {
     }
   }
   const entry = fs.readFileSync(path.join(ROOT, 'scripts', 'codemirror6', 'entry.js'), 'utf8');
-  assert.match(entry, /import \{findReGaWarnings\} from "\.\/rega-lint\.mjs";/);
+  assert.match(entry, /import \{findReGaWarnings, startsAt\} from "\.\/rega-lint\.mjs";/);
   assert.match(entry, /key: "dialogScriptLintNonLatin1"/);
   assert.match(entry, /key: "dialogScriptLintCComment"/);
+});
+
+test('the scanner does not depend on String.prototype.startsWith, which Prototype 1.6.1 replaces', () => {
+  // the startsWith of Prototype 1.6.1, loaded by the WebUI: ignores the position
+  const native = String.prototype.startsWith;
+  // eslint-disable-next-line no-extend-native
+  String.prototype.startsWith = function (pattern) { return this.indexOf(pattern) === 0; };
+  try {
+    assert.deepEqual(warnings('var a = 1;\nstring x = """a // b""";\n// c'), ['cComment://']);
+    // a long script stays fast: with the startsWith of Prototype, each character searched the whole script
+    const long = 'var a = 1; ! comment\nWriteLine("x");\n'.repeat(4000);
+    const start = Date.now();
+    findReGaWarnings(long);
+    assert.ok(Date.now() - start < 1000, `${Date.now() - start} ms`);
+  } finally {
+    String.prototype.startsWith = native;
+  }
+  for (const file of ['entry.js', 'rega-lint.mjs']) {
+    const source = fs.readFileSync(path.join(ROOT, 'scripts', 'codemirror6', file), 'utf8');
+    assert.ok(!/\.startsWith\(/.test(source.replace(/^\s*\/\/.*$/gm, '')), `${file} calls startsWith`);
+  }
 });
