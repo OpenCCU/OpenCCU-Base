@@ -48,6 +48,21 @@ test('"!" without a space is the negation, not a comment', () => {
   assert.deepEqual(warnings('if (!a) { b = 1; } // c'), ['cComment://']);
 });
 
+test('"!" where a statement begins starts a comment also without a space, as ReGaHss reads it', () => {
+  const script = [
+    '!- https://homematic-forum.de/forum/viewtopic.php?p=747141#p747172',
+    '!--------------------------------------------------',
+    '!Comment without space with { and "quote',
+    'boolean b = false;',
+    'if (!b) { WriteLine("x"); } // c1',
+    'WriteLine("ok"); !- comment behind a statement // ok',
+    'b = !b; // c2',
+    '  !indented comment // ok',
+    'if (a != b) { } // c3',
+  ].join('\n');
+  assert.deepEqual(findReGaWarnings(script).map((w) => script.slice(w.from, w.to + 3)), ['// c1', '// c2', '// c3']);
+});
+
 test('characters outside ISO-8859-1, everywhere and as one warning per run', () => {
   assert.deepEqual(warnings('string s = "5 €";\n! “quoted”\nWriteLine("😀😀");'),
     ['nonLatin1:€', 'nonLatin1:“', 'nonLatin1:”', 'nonLatin1:😀😀']);
@@ -76,7 +91,7 @@ test('the texts of the warnings exist in both languages', () => {
     }
   }
   const entry = fs.readFileSync(path.join(ROOT, 'scripts', 'codemirror6', 'entry.js'), 'utf8');
-  assert.match(entry, /import \{findReGaWarnings, startsAt\} from "\.\/rega-lint\.mjs";/);
+  assert.match(entry, /import \{findReGaWarnings, isCommentStart, startsAt\} from "\.\/rega-lint\.mjs";/);
   assert.match(entry, /key: "dialogScriptLintNonLatin1"/);
   assert.match(entry, /key: "dialogScriptLintCComment"/);
 });

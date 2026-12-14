@@ -13,7 +13,7 @@ import {bracketMatching, foldCode, foldGutter, foldKeymap, foldService, indentUn
 import {closeBrackets, closeBracketsKeymap, autocompletion, startCompletion, completeAnyWord} from "@codemirror/autocomplete";
 import {highlightSelectionMatches, search, searchKeymap, openSearchPanel} from "@codemirror/search";
 import {forEachDiagnostic, linter, lintGutter, setDiagnostics, setDiagnosticsEffect} from "@codemirror/lint";
-import {findReGaWarnings, startsAt} from "./rega-lint.mjs";
+import {findReGaWarnings, isCommentStart, startsAt} from "./rega-lint.mjs";
 import {lineNumbers, highlightActiveLineGutter} from "@codemirror/view";
 import {StreamLanguage} from "@codemirror/language";
 import {clike} from "@codemirror/legacy-modes/mode/clike";
@@ -139,8 +139,12 @@ const REGA_MODE = clike({
       }
       return style;
     },
-    "!": function(stream) {
-      if (!stream.eat(" ")) {
+    // a comment as in isCommentStart(): "!" followed by a space, or where a
+    // statement can begin (first on its line, behind ";", "{" or "}")
+    "!": function(stream, state) {
+      const statementStart = stream.column() === stream.indentation() ||
+        state.prevToken === null || [";", "{", "}"].includes(state.prevToken);
+      if (stream.peek() !== " " && (stream.peek() === "=" || !statementStart)) {
         return false;
       }
       stream.skipToEnd();
@@ -190,6 +194,7 @@ function bracePairs(doc) {
   const text = doc.toString();
   const stack = [];
   let stringDelimiter = null;
+  let prev = ""; // last character of code that is no space or tab, see isCommentStart
 
   for (let pos = 0; pos < text.length; ++pos) {
     const ch = text[pos];
@@ -206,8 +211,13 @@ function bracePairs(doc) {
       continue;
     }
 
-    if (ch === "!" && text[pos + 1] === " ") {
-      pos = doc.lineAt(pos).to;
+    const before = prev;
+    if (ch !== " " && ch !== "\t" && ch !== "\r") {
+      prev = ch;
+    }
+    if (isCommentStart(text, pos, before)) {
+      // continue behind the comment with its line break
+      pos = doc.lineAt(pos).to - 1;
       continue;
     }
     if (startsAt(text, "\"\"\"", pos)) {
