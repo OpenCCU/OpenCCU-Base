@@ -42,6 +42,13 @@
   background-repeat: no-repeat;
 }
 
+/* Error of a script check (showError in entry.js): besides the underline and
+   the gutter marker of @codemirror/lint, the line gets a light background. */
+.cm-line:has(.cm-lintRange-error),
+.cm-line:has(.cm-lintPoint-error) {
+  background-color: #fde8e8;
+}
+
 .cm6-fullscreen {
   position: fixed !important;
   top: 0;
