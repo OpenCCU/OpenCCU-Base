@@ -23,14 +23,17 @@ export function startsAt(text, prefix, pos) {
 }
 const COMMENT = "! "; // the state of the scanner in a comment, up to the end of its line
 
-// Characters behind which a statement can begin.
-const STATEMENT_END = "\n;{}";
+// Characters behind which a statement can begin. A line break is none: ReGa
+// reads "!b" at the start of a line as the negation if the line before ends
+// with an operator ("c = a ||" newline "!b;").
+const STATEMENT_END = ";{}";
 
 // Whether the "!" at pos starts a comment up to the end of the line, as
 // ReGaHss reads it: when a space follows ("! text"), or where a statement can
 // begin, also without a space ("!----", "!- see ..."). prev is the last
-// character before pos that is no space or tab ("" at the start of the
-// script). Elsewhere "!" is the negation ("if (!b)", "x = !b;"); "!=" is
+// character of code before pos that is no blank (see isBlank), behind
+// comments ("" at the start of the script). Elsewhere "!" is the negation
+// ("if (!b)", "x = !b;", also first on a line inside an expression); "!=" is
 // the comparison.
 export function isCommentStart(text, pos, prev) {
   if (text[pos] !== "!") {
@@ -40,14 +43,16 @@ export function isCommentStart(text, pos, prev) {
   return next === " " || (next !== "=" && (prev === "" || STATEMENT_END.includes(prev)));
 }
 
-function isBlank(ch) {
-  return ch === " " || ch === "\t" || ch === "\r";
+// Characters that do not change where a statement can begin (see prev of
+// isCommentStart), the line break included.
+export function isBlank(ch) {
+  return ch === " " || ch === "\t" || ch === "\r" || ch === "\n";
 }
 
 export function findReGaWarnings(text) {
   const warnings = [];
   let delimiter = null;
-  let prev = ""; // last character of code that is no space or tab, see isCommentStart
+  let prev = ""; // last character of code that is no blank, see isCommentStart
 
   for (let pos = 0; pos < text.length; ++pos) {
     if (text.charCodeAt(pos) > LATIN1_MAX) {
@@ -67,7 +72,6 @@ export function findReGaWarnings(text) {
     if (delimiter === COMMENT) {
       if (ch === "\n") {
         delimiter = null;
-        prev = ch;
       }
       continue;
     }
@@ -93,6 +97,8 @@ export function findReGaWarnings(text) {
       prev = ch;
     }
     if (isCommentStart(text, pos, before)) {
+      // a comment does not change where a statement can begin
+      prev = before;
       delimiter = COMMENT;
       continue;
     }

@@ -13,7 +13,7 @@ import {bracketMatching, foldCode, foldGutter, foldKeymap, foldService, indentUn
 import {closeBrackets, closeBracketsKeymap, autocompletion, startCompletion, completeAnyWord} from "@codemirror/autocomplete";
 import {highlightSelectionMatches, search, searchKeymap, openSearchPanel} from "@codemirror/search";
 import {forEachDiagnostic, linter, lintGutter, setDiagnostics, setDiagnosticsEffect} from "@codemirror/lint";
-import {findReGaWarnings, isCommentStart, startsAt} from "./rega-lint.mjs";
+import {findReGaWarnings, isBlank, isCommentStart, startsAt} from "./rega-lint.mjs";
 import {lineNumbers, highlightActiveLineGutter} from "@codemirror/view";
 import {StreamLanguage} from "@codemirror/language";
 import {clike} from "@codemirror/legacy-modes/mode/clike";
@@ -140,10 +140,11 @@ const REGA_MODE = clike({
       return style;
     },
     // a comment as in isCommentStart(): "!" followed by a space, or where a
-    // statement can begin (first on its line, behind ";", "{" or "}")
+    // statement can begin (at the start of the script or behind ";", "{" or
+    // "}", also on an earlier line; prevToken skips comments). First on a
+    // line behind an operator, "!" is the negation.
     "!": function(stream, state) {
-      const statementStart = stream.column() === stream.indentation() ||
-        state.prevToken === null || [";", "{", "}"].includes(state.prevToken);
+      const statementStart = state.prevToken === null || [";", "{", "}"].includes(state.prevToken);
       if (stream.peek() !== " " && (stream.peek() === "=" || !statementStart)) {
         return false;
       }
@@ -194,7 +195,7 @@ function bracePairs(doc) {
   const text = doc.toString();
   const stack = [];
   let stringDelimiter = null;
-  let prev = ""; // last character of code that is no space or tab, see isCommentStart
+  let prev = ""; // last character of code that is no blank, see isCommentStart
 
   for (let pos = 0; pos < text.length; ++pos) {
     const ch = text[pos];
@@ -212,11 +213,13 @@ function bracePairs(doc) {
     }
 
     const before = prev;
-    if (ch !== " " && ch !== "\t" && ch !== "\r") {
+    if (!isBlank(ch)) {
       prev = ch;
     }
     if (isCommentStart(text, pos, before)) {
-      // continue behind the comment with its line break
+      // a comment does not change where a statement can begin; continue
+      // behind it with its line break
+      prev = before;
       pos = doc.lineAt(pos).to - 1;
       continue;
     }

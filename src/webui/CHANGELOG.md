@@ -48,13 +48,16 @@ is published.
   ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), fixes
   [OpenCCU/OpenCCU#4898](https://github.com/OpenCCU/OpenCCU/issues/4898),
   @MichaelN0815)
-* the script editor takes a `!` where a statement can begin (first on its
-  line, or behind `;`, `{` or `}`) as the start of a comment also without a
-  following space, as ReGa does: comment lines like `!-----` or
-  `!- https://…` were shown as code, a quote or brace in them disturbed the
-  highlighting of the following lines and the indent guides, and the
-  warnings took a `//` in them for code.
-  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815)
+* the script editor takes a `!` where a statement can begin (at the start
+  of the script or behind `;`, `{` or `}`, also on a later line) as the start
+  of a comment also without a following space, as ReGa does: comment lines
+  like `!-----` or `!- https://…` were shown as code, a quote or brace in
+  them disturbed the highlighting of the following lines and the indent
+  guides, and the warnings took a `//` in them for code. A `!` first on a
+  line inside an expression (e.g. behind `||` at the end of the line before)
+  stays the negation.
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815,
+  @jens-maus)
 * the HmIP-ESI-IND (inductive sensor for gas and water meters) is shown with
   its picture and its gas/water controls and settings again: since the
   HMIPServer of 3.89.14 the device reports its type as `HmIP-ESI-I` (renamed by

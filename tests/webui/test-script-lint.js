@@ -56,11 +56,41 @@ test('"!" where a statement begins starts a comment also without a space, as ReG
     'boolean b = false;',
     'if (!b) { WriteLine("x"); } // c1',
     'WriteLine("ok"); !- comment behind a statement // ok',
-    'b = !b; // c2',
     '  !indented comment // ok',
+    'b = !b; // c2',
     'if (a != b) { } // c3',
   ].join('\n');
   assert.deepEqual(findReGaWarnings(script).map((w) => script.slice(w.from, w.to + 3)), ['// c1', '// c2', '// c3']);
+});
+
+test('"!" first on a line inside an expression is the negation, as ReGaHss reads it', () => {
+  // checked on ReGaHss: "c = false ||" newline "!b;" gives c = true, and a
+  // "!-----" behind "#" or ")" on the line before is a syntax error
+  const script = [
+    'boolean c = false ||',
+    '!b; // c1',
+    'if (true &&',
+    '  !b) { WriteLine("x"); } // c2',
+    's = s #',
+    '!---- // c3',
+    '"b";',
+  ].join('\n');
+  assert.deepEqual(findReGaWarnings(script).map((w) => script.slice(w.from, w.to + 3)), ['// c1', '// c2', '// c3']);
+});
+
+test('comment lines do not change where a statement can begin', () => {
+  const script = [
+    '!first // ok',
+    '!second // ok',
+    'WriteLine(1);',
+    '',
+    '! with space // ok',
+    '!without space // ok',
+    'boolean c = false ||',
+    '! with space // ok',
+    '!b; // c1',
+  ].join('\n');
+  assert.deepEqual(findReGaWarnings(script).map((w) => script.slice(w.from, w.to + 3)), ['// c1']);
 });
 
 test('characters outside ISO-8859-1, everywhere and as one warning per run', () => {
@@ -91,7 +121,7 @@ test('the texts of the warnings exist in both languages', () => {
     }
   }
   const entry = fs.readFileSync(path.join(ROOT, 'scripts', 'codemirror6', 'entry.js'), 'utf8');
-  assert.match(entry, /import \{findReGaWarnings, isCommentStart, startsAt\} from "\.\/rega-lint\.mjs";/);
+  assert.match(entry, /import \{findReGaWarnings, isBlank, isCommentStart, startsAt\} from "\.\/rega-lint\.mjs";/);
   assert.match(entry, /key: "dialogScriptLintNonLatin1"/);
   assert.match(entry, /key: "dialogScriptLintCComment"/);
 });
