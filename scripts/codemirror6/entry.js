@@ -334,15 +334,41 @@ function indentGuideDecorations(view) {
   return Decoration.set(ranges);
 }
 
+// While typing, the guides only move with the text (mapped through the
+// changes, which costs nothing however long the script is); they are computed
+// anew once typing has paused for INDENT_GUIDE_DELAY ms. Until then a new
+// brace or a new line in a block shows its guide only after the pause.
+const INDENT_GUIDE_DELAY = 300;
+const refreshIndentGuides = StateEffect.define();
+
 const regaIndentGuides = ViewPlugin.fromClass(class {
   constructor(view) {
+    this.view = view;
+    this.timer = null;
     this.decorations = indentGuideDecorations(view);
   }
 
   update(update) {
-    if (update.docChanged || update.viewportChanged) {
+    if (update.transactions.some((tr) => tr.effects.some((effect) => effect.is(refreshIndentGuides)))) {
+      this.decorations = indentGuideDecorations(update.view);
+    } else if (update.docChanged) {
+      this.decorations = this.decorations.map(update.changes);
+      this.schedule();
+    } else if (update.viewportChanged && this.timer === null) {
       this.decorations = indentGuideDecorations(update.view);
     }
+  }
+
+  schedule() {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.view.dispatch({effects: refreshIndentGuides.of(null)});
+    }, INDENT_GUIDE_DELAY);
+  }
+
+  destroy() {
+    clearTimeout(this.timer);
   }
 }, {decorations: (plugin) => plugin.decorations});
 

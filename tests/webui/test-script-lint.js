@@ -109,3 +109,11 @@ test('the editor does not write the script back into its textarea after every ch
   assert.doesNotMatch(entry, /textarea\.value\s*=/);
   assert.match(entry, /doc: docFromTextarea\(textarea\)/);
 });
+
+test('the indent guides only move with the text while typing and are computed anew after a pause', () => {
+  const entry = fs.readFileSync(path.join(ROOT, 'scripts', 'codemirror6', 'entry.js'), 'utf8');
+  const plugin = entry.slice(entry.indexOf('const regaIndentGuides'), entry.indexOf('}, {decorations: (plugin) => plugin.decorations});'));
+  assert.match(plugin, /this\.decorations = this\.decorations\.map\(update\.changes\);/);
+  assert.match(plugin, /setTimeout\([\s\S]*INDENT_GUIDE_DELAY\)/);
+  assert.match(plugin, /clearTimeout\(this\.timer\)/);
+});

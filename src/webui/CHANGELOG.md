@@ -43,7 +43,8 @@ is published.
   WebUI replaces by a version that ignores the position and searches the
   whole script. This also broke the detection of `"""` strings and of
   indented `! ` comments for Ctrl+/. The editor also no longer copies the
-  whole script into its hidden text field after every change.
+  whole script into its hidden text field after every change, and computes
+  the indent guides anew only after a short pause in typing.
   ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), fixes
   [OpenCCU/OpenCCU#4898](https://github.com/OpenCCU/OpenCCU/issues/4898),
   @MichaelN0815)
