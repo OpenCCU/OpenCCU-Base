@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* the column "Letzte Änderung" in "Status und Bedienung" -
+  "Systemvariablen" also shows the time of the last value change for alarm
+  variables (`ValueChangeTimestamp()` of ReGaHss), e.g. the time an alarm
+  was triggered or receipted. Before, it showed the time the value was last
+  written, which moved with each repeated trigger of an active alarm.
+  Requires ReGaHss R1.00.0388.0287, whose alarm variables start as "nicht
+  ausgelöst", so that their first trigger after the start is a value change.
+  ([OpenCCU/ReGaHss#89](https://github.com/OpenCCU/ReGaHss/pull/89), fixes
+  [OpenCCU/OpenCCU#4901](https://github.com/OpenCCU/OpenCCU/issues/4901),
+  @jens-maus)
 * the HmIP-ESI-IND (inductive sensor for gas and water meters) is shown with
   its picture and its gas/water controls and settings again: since the
   HMIPServer of 3.89.14 the device reports its type as `HmIP-ESI-I` (renamed by

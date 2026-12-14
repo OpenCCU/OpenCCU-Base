@@ -1466,9 +1466,9 @@ function ::getLastTime()
     }
     if( obj.IsTypeOf( OT_DP ) )
     {
-      if( obj.IsTypeOf( OT_VARDP ) )
+      if( (obj.IsTypeOf( OT_VARDP )) || (obj.IsTypeOf( OT_ALARMDP )) )
       {
-        ! system variables: time of the last value change instead of the time of the last write
+        ! system variables (also alarm variables): time of the last value change instead of the time of the last write
         sLastTime = obj.ValueChangeTimestamp();
         iSeconds = obj.ValueChangeTimestampSeconds();
       }
