@@ -1269,7 +1269,7 @@ function ::getSpecialTranslationPrgCond() {
 
 
   if (oCC.HssType().Find("ENERGIE_METER_TRANSMITTER") != -1) {
-    if ((oCC.Label() == "HmIP-ESI-IND")) {
+    if ((oCC.Label() == "HmIP-ESI-I")) {
       object oDevice = dom.GetObject(oCC.Device());
       integer devMode = oDevice.MetaData("modeGasWater");
 
