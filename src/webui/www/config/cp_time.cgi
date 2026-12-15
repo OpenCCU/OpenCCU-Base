@@ -797,6 +797,7 @@ proc action_put_page {} {
 
   
   division {class="CLASS21500"} {
+    division {class="DialogGrowArea"} {style="max-height:80vh;width:100%;overflow:auto;"} {
     table {class="popupTable"} {border="1"} {
       table_row {class="CLASS21502"} {
         table_data {class="CLASS21503"} {
@@ -1068,6 +1069,7 @@ proc action_put_page {} {
           }
         }
       }
+    }
     }
   }
   division {class="popupControls"} {

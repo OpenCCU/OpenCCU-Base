@@ -185,7 +185,7 @@ cpMessageBox.prototype =
   /* makes the dialog resizable by the grip in its lower right corner if its
      page marks the area that takes the height (its list or long content) with
      the class DialogGrowArea, see enableDialogResize(); the size set by the
-     grip is kept per page, e.g. as "cp_software" */
+     grip is kept per page, e.g. as "cp_software" or "Coupling" */
   enableResize: function(src)
   {
     var t = this, tries = 0;
@@ -212,7 +212,9 @@ cpMessageBox.prototype =
         minHeight: DIALOG_LIST_MIN_HEIGHT,
         growElement: ".DialogGrowArea",
         growElementMinHeight: DIALOG_LIST_AREA_MIN_HEIGHT,
-        storageKey: src.replace(/[?#].*$/, "").replace(/^.*\//, "").replace(/\.cgi$/, ""),
+        // e.g. "cp_software" of /config/cp_software.cgi, "Coupling" of the
+        // page of the HMServer /pages/jpages/system/Coupling/show
+        storageKey: src.replace(/[?#].*$/, "").replace(/\/show$/, "").replace(/^.*\//, "").replace(/\.cgi$/, ""),
         restoreSize: true
       });
       // centered in the size it has now (the size kept or limited to the window)

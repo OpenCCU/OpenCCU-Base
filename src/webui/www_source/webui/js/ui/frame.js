@@ -118,6 +118,65 @@ UI.Frame = Class.create(UI.Container, {
     return this;
   },
   
+  /**
+   * Makes the frame resizable by the grip in its lower right corner (jQuery
+   * UI resizable), as enableDialogResize() does for #messagebox. The content
+   * area takes the size and scrolls if its components need more space.
+   * options:
+   *   minWidth, minHeight  smallest size of the content area (px), by
+   *                        default the size it has now
+   *   onResize             function(contentWidth, contentHeight) laying out
+   *                        the components, also called once here
+   *   storageKey           the size set by the grip is kept under this key
+   *                        and restored, see loadDialogSize()
+   **/
+  setResizable: function(options)
+  {
+    var _this_ = this;
+    var opts = jQuery.extend({
+      minWidth: this.m_contentWidth,
+      minHeight: this.m_contentHeight,
+      onResize: null,
+      storageKey: null
+    }, options);
+    // the frame around the content area: border and title
+    var extraWidth  = 2 * UI.Frame.BORDER_SIZE;
+    var extraHeight = (3 * UI.Frame.BORDER_SIZE) + UI.Frame.TITLE_HEIGHT;
+
+    var applySize = function(width, height) {
+      _this_.setContentSize(width - extraWidth, height - extraHeight);
+      if (typeof opts.onResize == "function") {
+        opts.onResize(_this_.m_contentWidth, _this_.m_contentHeight);
+      }
+    };
+
+    var element = jQuery(this.m_element);
+    element.addClass("DialogResizable " + UI.Frame.CLASS_NAME_RESIZABLE).resizable({
+      handles: "se",
+      minWidth:  opts.minWidth  + extraWidth,
+      minHeight: opts.minHeight + extraHeight,
+      resize: function(event, ui) { applySize(ui.size.width, ui.size.height); },
+      stop: function(event, ui) {
+        applySize(ui.size.width, ui.size.height);
+        if (!opts.storageKey) { return; }
+        try {
+          localStorage.setItem(DIALOG_SIZE_STORAGE_PREFIX + opts.storageKey, _this_.m_width + "x" + _this_.m_height);
+        } catch (e) {}
+      }
+    });
+    // the larger grip icon of the jQuery UI theme, the small one is hard to see
+    element.children(".ui-resizable-se").removeClass("ui-icon-gripsmall-diagonal-se").addClass("ui-icon-grip-diagonal-se");
+
+    var savedSize = opts.storageKey ?
+      loadDialogSize(opts.storageKey, opts.minWidth + extraWidth, opts.minHeight + extraHeight) : null;
+    if (savedSize) {
+      applySize(savedSize.width, savedSize.height);
+    } else {
+      applySize(this.m_width, this.m_height);
+    }
+    return this;
+  },
+
   _enable: function()
   {
     this.m_isEnabled = true;
@@ -147,6 +206,7 @@ UI.Frame.DEFAULT_TITLE = "UI.Frame";
 UI.Frame.TITLE_HEIGHT = 20;
 UI.Frame.BORDER_SIZE = 2;
 UI.Frame.CLASS_NAME    = "UIFrame";
+UI.Frame.CLASS_NAME_RESIZABLE = "UIFrameResizable";
 UI.Frame.TITLE_CLASS   = "UIFrameTitle";
 UI.Frame.CONTENT_CLASS = "UIFrameContent";
 UI.Frame.CLASS_NAME_DISABLED = "UIFrameDisabled";

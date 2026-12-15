@@ -11,6 +11,9 @@
 //   (cpMessageBox, src/webui/www_source/config/js/cp_functions.js) and the
 //   editors of the dialog of the script of a program activity
 //   (src/webui/rega/www/pages/msg/editScript.htm)
+// - UI.Frame.setResizable() (src/webui/www_source/webui/js/ui/frame.js) and
+//   the layout of the firewall dialog resized by it
+//   (src/webui/www_source/webui/js/dialog/firewallconfigdialog.js)
 // - the channel selections (ChannelChooser, MultiChannelChooser), which are
 //   built again from their template on each filter or sort:
 //   enableRebuiltDialogResize() and their CSS
@@ -43,6 +46,13 @@ const CSS_DIR = path.join(__dirname, '..', '..', 'src', 'webui', 'www_source',
 
 const CONFIG_DIR = path.join(__dirname, '..', '..', 'src', 'webui', 'www',
   'config');
+
+const UI_JS_DIR = path.join(__dirname, '..', '..', 'src', 'webui',
+  'www_source', 'webui', 'js', 'ui');
+
+// pages of the HMServer shown in the control panel
+const HMSERVER_PAGES_DIR = path.join(__dirname, '..', '..', 'opt', 'HMServer',
+  'pages');
 
 function read(name, dir) {
   return fs.readFileSync(path.join(dir || JS_DIR, name), 'latin1').replace(/\r\n/g, '\n');
@@ -799,7 +809,10 @@ test('a dialog of the control panel without DialogGrowArea is not resizable', ()
 test('a dialog of the control panel with DialogGrowArea keeps its size per page', () => {
   for (const [src, key] of [['/config/cp_software.cgi', 'cp_software'],
     ['/config/cp_maintenance.cgi?sid=@abc@', 'cp_maintenance'],
-    ['/configapp/cp_add_device.cgi', 'cp_add_device']]) {
+    ['/configapp/cp_add_device.cgi', 'cp_add_device'],
+    // pages of the HMServer, all ending with "show"
+    ['/pages/jpages/system/StorageSettings/show', 'StorageSettings'],
+    ['/pages/jpages/system/Coupling/show?sid=@abc@', 'Coupling']]) {
     const { dialog, calls, run } = loadControlPanel(true, 0);
     dialog.enableResize(src);
     run();
@@ -840,6 +853,25 @@ test('the pages of the control panel mark the area that takes the height', () =>
     'cp_advancedsettings.cgi']) {
     const page = fs.readFileSync(path.join(CONFIG_DIR, name), 'latin1');
     assert.match(page, /division \{class="DialogGrowArea"\} \{style="height:\d+vh;width:100%;overflow:auto;"\} \{/, name);
+  }
+});
+
+test('the pages of the control panel without a scroll area get one that takes the height', () => {
+  // the time and position settings: as high as its content, at most 80% of
+  // the window; the area ends before the buttons
+  const time = read('cp_time.cgi', CONFIG_DIR);
+  const area = slice(time, 'division {class="DialogGrowArea"} {style="max-height:80vh;width:100%;overflow:auto;"} {\n' +
+    '    table {class="popupTable"}', '  division {class="popupControls"}');
+  // the area and the table are closed, then the division around them
+  assert.equal((area.match(/\{/g) || []).length - (area.match(/\}/g) || []).length, -1);
+  assert.match(area, /\n    \}\n    \}\n  \}\n$/);
+
+  // the general settings and the couplings (HMServer)
+  for (const name of ['StorageSettingsDialog.ftl', 'CouplingDialog.ftl']) {
+    const page = read(name, HMSERVER_PAGES_DIR);
+    const part = slice(page, '<div class="CLASS21114 j_translate">', '<div class="popupControls">');
+    assert.match(part, /^<div class="CLASS21114 j_translate">\n\t<div class="DialogGrowArea" style="max-height:80vh;width:100%;overflow:auto;">\n\t<table +class="popupTable"/, name);
+    assert.match(part, /\n\t<\/table>\n\t<\/div>\n<\/div>\n\n$/, name);
   }
 });
 
@@ -1040,4 +1072,195 @@ test('the user account dialog moves up if its size kept does not fit below', () 
   assert.ok(top + 876 <= 900 - margin);
   // just fits: stays at 10%
   assert.equal(placeTop(900 - 90 - 12, 900).top, 90);
+});
+
+// ---------------------------------------------------------------------------
+// UI.Frame.setResizable(): the firewall dialog
+// ---------------------------------------------------------------------------
+
+// Class.create() of Prototype as far as the UI classes need it
+function createClass(parent, methods) {
+  if (!methods) { methods = parent; parent = null; }
+  const klass = function() { this.initialize.apply(this, arguments); };
+  Object.assign(klass.prototype, parent ? parent.prototype : {}, methods);
+  return klass;
+}
+
+function element() {
+  return { style: {}, className: '', children: [], appendChild(child) { this.children.push(child); } };
+}
+
+// a UI.Frame (content 500 x 720) made resizable with the given options and
+// the size kept (null: none); returns the frame, the options of jQuery UI
+// resizable, the sizes passed to onResize and the storage written
+function loadFrame(options, keptSize) {
+  const resizable = {};
+  const classes = [];
+  const sizes = [];
+  const stored = {};
+  const minimums = [];
+  const context = {
+    UI: { Container: createClass({}) },
+    Class: { create: createClass },
+    Element: { setStyle: (el, style) => Object.assign(el.style, style) },
+    Event: { observe: () => {} },
+    document: { createElement: element, createTextNode: (text) => ({ text }) },
+    jQuery: Object.assign(() => ({
+      addClass(names) { classes.push(...names.split(' ')); return this; },
+      resizable(opts) { Object.assign(resizable, opts); return this; },
+      children() { return { removeClass() { return this; }, addClass() { return this; } }; }
+    }), { extend: Object.assign }),
+    DIALOG_SIZE_STORAGE_PREFIX: 'dialogSize_',
+    loadDialogSize: (key, minWidth, minHeight) => { minimums.push([key, minWidth, minHeight]); return keptSize; },
+    localStorage: { setItem: (key, value) => { stored[key] = value; } }
+  };
+  vm.runInNewContext(read('frame.js', UI_JS_DIR), context);
+  const frame = new context.UI.Frame().setContentSize(500, 720);
+  frame.setResizable(Object.assign({
+    minHeight: 300,
+    onResize: (width, height) => sizes.push([width, height])
+  }, options));
+  return { frame, resizable, classes, sizes, stored, minimums };
+}
+
+test('a resizable frame keeps its minimum size and lays out its content once', () => {
+  const { frame, resizable, classes, sizes } = loadFrame({}, null);
+  assert.equal(resizable.handles, 'se');
+  // the minimum of the content area, the width by default the one it has,
+  // plus border and title
+  assert.equal(resizable.minWidth, 500 + 4);
+  assert.equal(resizable.minHeight, 300 + 26);
+  assert.ok(classes.includes('UIFrameResizable'));
+  assert.ok(classes.includes('DialogResizable'));
+  assert.deepEqual(sizes, [[500, 720]]);
+  assert.equal(frame.getWidth(), 504);
+  assert.equal(frame.getHeight(), 746);
+});
+
+test('a resizable frame gives its content area the size set by the grip and keeps it', () => {
+  const { frame, resizable, sizes, stored } = loadFrame({ storageKey: 'test' }, null);
+  resizable.resize(null, { size: { width: 704, height: 846 } });
+  assert.deepEqual(sizes.at(-1), [700, 820]);
+  assert.equal(frame.getContentWidth(), 700);
+  assert.equal(frame.getContentHeight(), 820);
+  assert.deepEqual(stored, {});
+  resizable.stop(null, { size: { width: 604, height: 346 } });
+  assert.deepEqual(sizes.at(-1), [600, 320]);
+  assert.deepEqual(stored, { dialogSize_test: '604x346' });
+});
+
+test('a resizable frame without storageKey keeps no size', () => {
+  const { resizable, stored, minimums } = loadFrame({}, { width: 800, height: 600 });
+  resizable.stop(null, { size: { width: 604, height: 346 } });
+  assert.deepEqual(stored, {});
+  assert.deepEqual(minimums, []);
+});
+
+test('a resizable frame opens in the size kept', () => {
+  const { frame, sizes, minimums } = loadFrame({ storageKey: 'test' }, { width: 804, height: 626 });
+  assert.deepEqual(minimums, [['test', 504, 326]]);
+  assert.deepEqual(sizes, [[800, 600]]);
+  assert.equal(frame.getWidth(), 804);
+  assert.equal(frame.getHeight(), 626);
+});
+
+// a component of the firewall dialog: records its position and size
+function component() {
+  const c = { pos: null, width: null, height: null };
+  return new Proxy(c, {
+    get(target, key, proxy) {
+      if (key in target) { return target[key]; }
+      if (key === 'setPosition') { return (x, y) => { target.pos = [x, y]; return proxy; }; }
+      if (key === 'setWidth') { return (w) => { target.width = w; return proxy; }; }
+      if (key === 'setHeight') { return (h) => { target.height = h; return proxy; }; }
+      if (key === 'getElement') { return () => element(); }
+      return () => proxy;
+    }
+  });
+}
+
+// the firewall dialog with stubs of its components; returns the dialog, the
+// options of setResizable() of its frame and all texts and images
+function loadFirewallDialog() {
+  const made = { Text: [], Image: [] };
+  let resizeOptions = null;
+  const ui = {};
+  for (const name of ['ListBox', 'Textarea', 'Text', 'Image', 'Button']) {
+    ui[name] = function() { const c = component(); if (made[name]) { made[name].push(c); } return c; };
+  }
+  ui.Frame = function() {
+    const frame = component();
+    return new Proxy({}, {
+      get(target, key, proxy) {
+        if (key === 'setResizable') { return (opts) => { resizeOptions = opts; return proxy; }; }
+        if (key === 'add') { return () => proxy; }
+        return (...args) => { const r = frame[key](...args); return r === frame ? proxy : r; };
+      }
+    });
+  };
+  const context = {
+    UI: ui,
+    Class: { create: createClass },
+    WebUI: { getWidth: () => 1400, getHeight: () => 900 },
+    document: { createElement: element },
+    Layer: { add: () => {} },
+    translateKey: (key) => key,
+    homematic: () => null,
+    jQuery: () => ({ data() { return this; }, powerTip() { return this; } })
+  };
+  vm.runInNewContext(read('firewallconfigdialog.js', DIALOG_JS_DIR), context);
+  const dialog = new context.FirewallConfigDialog();
+  return { dialog, resizeOptions, made, c: context };
+}
+
+test('the firewall dialog is resizable and keeps its size', () => {
+  const { resizeOptions, c } = loadFirewallDialog();
+  assert.equal(resizeOptions.minWidth, c.FirewallConfigDialog.CONTENT_WIDTH);
+  assert.equal(resizeOptions.minHeight, 300);
+  assert.equal(resizeOptions.storageKey, 'FirewallConfigDialog');
+  assert.equal(typeof resizeOptions.onResize, 'function');
+});
+
+test('the firewall dialog keeps its layout in its original size', () => {
+  const { dialog, resizeOptions } = loadFirewallDialog();
+  resizeOptions.onResize(500, 720);
+  assert.deepEqual(dialog.m_portListBox.pos, [320, 10]);
+  assert.deepEqual(dialog.m_mediolaListBox.pos, [320, 220]);
+  assert.deepEqual([...dialog.m_helpImages].map((i) => i.pos), [[475, 75], [475, 145], [475, 215]]);
+  assert.deepEqual([...dialog.m_wideTexts].map((t) => t.width), [480, 480, 480, 480]);
+  assert.equal(dialog.m_ipTextArea.width, 480);
+  assert.equal(dialog.m_ipTextArea.height, 100);
+  assert.deepEqual(dialog.m_ipHintText.pos, [10, 630]);
+  assert.deepEqual(dialog.m_cancelButton.pos, [10, 690]);
+  assert.deepEqual(dialog.m_okButton.pos, [340, 690]);
+});
+
+test('the firewall dialog gives the width to its texts and the height to the IP addresses', () => {
+  const { dialog, resizeOptions, made } = loadFirewallDialog();
+  resizeOptions.onResize(700, 820);
+  // the selections, help icons and the OK button at the right edge
+  for (const box of [dialog.m_portListBox, dialog.m_xmlrpcListBox, dialog.m_hmscriptListBox, dialog.m_mediolaListBox]) {
+    assert.equal(box.pos[0], 520);
+  }
+  assert.deepEqual([...dialog.m_helpImages].map((i) => i.pos), [[675, 75], [675, 145], [675, 215]]);
+  // all help icons of the dialog are among them, the hints over the whole width
+  assert.equal(made.Image.length, 3);
+  assert.deepEqual([...dialog.m_wideTexts].map((t) => t.width), [680, 680, 680, 680]);
+  assert.equal(dialog.m_portTextArea.width, 680);
+  assert.equal(dialog.m_portTextArea.height, 100);
+  assert.equal(dialog.m_ipTextArea.width, 680);
+  assert.equal(dialog.m_ipTextArea.height, 200);
+  assert.deepEqual(dialog.m_ipHintText.pos, [10, 730]);
+  assert.equal(dialog.m_ipHintText.width, 680);
+  assert.deepEqual(dialog.m_cancelButton.pos, [10, 790]);
+  assert.deepEqual(dialog.m_okButton.pos, [540, 790]);
+});
+
+test('the firewall dialog smaller than its layout keeps it and scrolls', () => {
+  const { dialog, resizeOptions } = loadFirewallDialog();
+  resizeOptions.onResize(500, 300);
+  assert.deepEqual(dialog.m_okButton.pos, [340, 690]);
+  assert.equal(dialog.m_ipTextArea.height, 100);
+  const css = read('ui.css', CSS_DIR);
+  assert.match(css, /\.UIFrameResizable > \.UIFrameContent \{\n  overflow: auto;\n\}/);
 });
