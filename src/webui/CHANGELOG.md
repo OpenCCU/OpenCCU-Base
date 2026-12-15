@@ -9,6 +9,26 @@ is published.
 
 ## Unreleased
 
+* more dialogs with a list or a long content can be resized by the grip in
+  their lower right corner, as the "Execute script" and user account dialogs
+  already could: editing rooms and functions, the selection of a channel
+  (also of several channels), a system variable or a program, the script of
+  a program activity and the control panel dialogs "Additional software",
+  "Maintenance", "Security", "Time/position settings", "Network",
+  "Configure firewall", "General settings", "Connections" and "Advanced
+  settings", the settings of a device and of a channel, the license
+  agreement of a firmware update and the security hint at the first start.
+  The list or content takes the height (in the firewall dialog the list of
+  IP addresses, its fields also take the width), and the dialog stays
+  within the browser window. The browser keeps the size set by the grip per
+  dialog, also for the user account dialog, and the dialog opens in it the
+  next time. A channel selection keeps its size and place when a filter, the
+  sort order or the virtual channels are changed; a moved one jumped back to
+  the middle before. The buttons on the right of these dialogs ("Show
+  virtual channels" and "Reset filter" of a channel selection, "OK" of the
+  device and channel settings, "Cancel" of the license agreement) moved left
+  of the grip. The other dialogs keep their size
+  ([#479](https://github.com/OpenCCU/OpenCCU-Base/pull/479), @jens-maus)
 * the column "Letzte Änderung" in "Status und Bedienung" -
   "Systemvariablen" also shows the time of the last value change for alarm
   variables (`ValueChangeTimestamp()` of ReGaHss), e.g. the time an alarm
