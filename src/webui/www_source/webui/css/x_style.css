@@ -1456,15 +1456,18 @@
 	background-color:$_(activeBackground);
 }
 
-/* channel without a status since the start of the CCU (dcCreate()) */
+/* hourglass of a channel without a status since the start of the CCU (writeChnPendingIcon(), Device.getPendingIconHTML()) */
 .StatusPending {
-	display: inline-block;
-	margin: 2px;
-	padding: 1px 4px;
-	color: $_(textColorB);
-	background-color: $_(warnSignal);
-	white-space: nowrap;
+	vertical-align: middle;
 	cursor: help;
+}
+
+/* next to the name of the channel (favorites, flat list of devices) */
+.CLASS01807 .StatusPending,
+.CLASS02502 .StatusPending,
+.CLASS02509 .StatusPending,
+.StatusPendingName .StatusPending {
+	margin-left: 4px;
 }
 
 .CLASS02521 {

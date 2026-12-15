@@ -125,7 +125,7 @@
               <td class="DeviceListCell j_chMode" >${channel.mode}</td>
               <td class="DeviceListCell" >{for subsection in channel.subsections}${subsection.name}<br />{forelse}&#160;{/for}</td>
               <td class="DeviceListCell" >{for room in channel.rooms}${room.name}<br />{forelse}&#160;{/for}</td>
-              <td class="DeviceListCell" ></td>
+              <td class="DeviceListCell" id="ChannelStatus${channel.id}" ></td>
               <td class="DeviceListCell"><input type="checkbox" disabled="disabled" readonly="readyonly" {if channel.isVisible}checked="checked"{/if} /></td>
               <td class="DeviceListCell"><input type="checkbox" disabled="disabled" readonly="readyonly" {if channel.isUsable}checked="checked"{/if} /></td>
               <td class="DeviceListCell"><input type="checkbox" disabled="disabled" readonly="readyonly" {if channel.isLogged}checked="checked"{/if} /></td>
@@ -156,7 +156,7 @@
               <td class="DeviceListCell j_chMode" >${channel.mode}</td>
               <td class="DeviceListCell" >{for subsection in channel.subsections}${subsection.name}<br />{forelse}&#160;{/for}</td>
               <td class="DeviceListCell" >{for room in channel.rooms}${room.name}<br />{forelse}&#160;{/for}</td>
-              <td class="DeviceListCell" ></td>
+              <td class="DeviceListCell" id="ChannelStatus${channel.id}" ></td>
               <td class="DeviceListCell"><input type="checkbox" disabled="disabled" readonly="readyonly" {if channel.isVisible}checked="checked"{/if} /></td>
               <td class="DeviceListCell"><input type="checkbox" disabled="disabled" readonly="readyonly" {if channel.isUsable}checked="checked"{/if} /></td>
               <td class="DeviceListCell"><input type="checkbox" disabled="disabled" readonly="readyonly" {if channel.isLogged}checked="checked"{/if} /></td>

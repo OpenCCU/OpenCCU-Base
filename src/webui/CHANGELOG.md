@@ -81,14 +81,20 @@ is published.
   WebUI now uses the new type name.
   ([#499](https://github.com/OpenCCU/OpenCCU-Base/pull/499), fixes
   [#493](https://github.com/OpenCCU/OpenCCU-Base/issues/493), @jens-maus)
-* a channel of a device (BidCos-RF, BidCos-Wired or HmIP-RF) shows the hint
-  "Status unbekannt" above its control in "Status und Bedienung" and in the
-  favorites as long as the device has not reported a status of the channel
-  since the start of the CCU (`EventTimestamp()` of ReGaHss). Until then, the
+* a channel of a device (BidCos-RF, BidCos-Wired or HmIP-RF) shows an
+  hourglass as long as the device has not reported a status of the channel
+  since the start of the CCU (`EventTimestamp()` of ReGaHss): until then, the
   values shown may be default values of the interface, e.g. a closed window
-  contact. The hint disappears with the first status message of the device,
-  also if it reports the value already shown; the control stays usable.
-  ([#498](https://github.com/OpenCCU/OpenCCU-Base/pull/498), fixes
+  contact. In "Status und Bedienung" the hourglass is shown in the column
+  "Letzte Änderung" next to the symbols for "working" and service messages, in
+  the favorites next to the name of the channel, and in "Einstellungen" -
+  "Geräte" in the status column of the channel and of its device (with the
+  number of such channels) and next to the name in the list of channels. Its
+  tooltip explains it. It disappears with the first status message of the
+  device, also if it reports the value already shown (in "Einstellungen" -
+  "Geräte" when the list is shown again); the control stays usable.
+  ([#498](https://github.com/OpenCCU/OpenCCU-Base/pull/498),
+  [#504](https://github.com/OpenCCU/OpenCCU-Base/pull/504), fixes
   [OpenCCU/OpenCCU#4608](https://github.com/OpenCCU/OpenCCU/issues/4608),
   @jens-maus)
 * the column "Letzte Änderung" in "Status und Bedienung" -

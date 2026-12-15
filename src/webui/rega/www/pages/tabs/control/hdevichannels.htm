@@ -282,6 +282,8 @@
             sDisplay = 'none';
             if( chn.ExistServiceMsg() ) { sDisplay = "inline"; }
             Write( '<span id="warn'#cId#'" style="display:'#sDisplay#'"><img name="attention" src="/ise/img/warning.png"/></span>' );
+            integer iPendSize = 30;
+            Call("/esp/system.fn::writeChnPendingIcon()");
             Write( '</td></tr></table>' );
             
             Write("</td>");
@@ -312,6 +314,7 @@
   %>
   <script type="text/javascript">
     Cursor.set(Cursor.NORMAL);
+    translateAttribute("img.StatusPending", "title", "hintStatusPending");
   </script>
 </table>
 <script type="text/javascript">
