@@ -50,7 +50,9 @@
   left: 2px;
   right: 2px;
   height: 50px;
-  background-color: $_(white); /* white */
+  background-color: $_(white); /* white */  /* a narrow dialog scrolls its buttons (see the buttons on the right) */
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .MultiChannelChooserButton {
@@ -78,14 +80,15 @@
   width: 100px;
 }
 
-/* right of the footer, left of the grip */
+/* right of the footer, left of the grip (right: 19px and 224px), but never
+   over the buttons on the left in a narrow dialog */
 #MultiChannelChooserResetFiltersButton {
-  right: 19px;
+  left: max(443px, calc(100% - 221px));
   width: 200px;
 }
 
 #MultiChannelChooserVirtualButton {
-  right: 224px;
+  left: max(216px, calc(100% - 446px));
   width: 220px;
 }
 

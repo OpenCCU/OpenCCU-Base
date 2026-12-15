@@ -1011,7 +1011,8 @@ for (const [file, name, key] of [['channelchooser.js', 'ChannelChooser', 'channe
     const rule = (id) => {
       const match = css.match(new RegExp(`#${id} \\{([^}]*)\\}`));
       assert.ok(match, id);
-      return Object.fromEntries(match[1].split(';').map((p) => p.split(':').map((v) => v.trim())).filter((p) => p[0]));
+      return Object.fromEntries(match[1].replace(/\/\*[\s\S]*?\*\//g, '').split(';')
+        .map((p) => p.split(':').map((v) => v.trim())).filter((p) => p[0]));
     };
     assert.equal(rule(`${name}Dialog`).width, '1000px');
     assert.equal(rule(`${name}Dialog`).height, '600px');
@@ -1025,12 +1026,25 @@ for (const [file, name, key] of [['channelchooser.js', 'ChannelChooser', 'channe
     const content = rule(name + 'Content');
     assert.equal(600 - parseInt(content.top, 10) - parseInt(content.bottom, 10), name === 'ChannelChooser' ? 522 : 520);
     assert.equal(rule(name + 'Footer').bottom, '2px');
-    // the buttons on the right stay left of the grip (16px)
-    for (const button of ['ResetFiltersButton', 'VirtualButton']) {
+    // the buttons on the right stay left of the grip (16px), but never over
+    // the buttons on the left: a narrow dialog scrolls its footer
+    const place = (button) => {
       const r = rule(name + button);
-      assert.equal(r.left, undefined, button);
-      assert.ok(parseInt(r.right, 10) >= 16, button);
-    }
+      const match = /^max\((\d+)px, calc\(100% - (\d+)px\)\)$/.exec(r.left || '');
+      assert.ok(match, `${button}: ${r.left}`);
+      assert.equal(r.right, undefined, button);
+      return { lowest: parseInt(match[1], 10), fromRight: parseInt(match[2], 10), width: parseInt(r.width, 10) + 2 };
+    };
+    const reset = place('ResetFiltersButton'), virtual = place('VirtualButton');
+    assert.ok(reset.fromRight - reset.width >= 16);
+    assert.ok(virtual.fromRight - virtual.width >= reset.fromRight);
+    const leftEnd = name === 'ChannelChooser' ? 4 + 102 : 109 + 102;
+    assert.ok(virtual.lowest > leftEnd);
+    assert.ok(reset.lowest >= virtual.lowest + virtual.width);
+    // in 1000 x 600 (footer 996px) at their former places, right: 224px and 19px
+    assert.equal(996 - Math.max(virtual.lowest, 996 - virtual.fromRight) - virtual.width, 224);
+    assert.equal(996 - Math.max(reset.lowest, 996 - reset.fromRight) - reset.width, 19);
+    assert.equal(rule(name + 'Footer')['overflow-x'], 'auto');
   });
 }
 
@@ -1276,11 +1290,15 @@ function element() {
 }
 
 // a UI.Frame (content 500 x 720) at left/top (default 350/10) in a window of
-// windowWidth x 900, made resizable with the given options and the size kept
-// (null: none); returns the frame, the options of jQuery UI resizable, the
-// sizes passed to onResize and the storage written
-function loadFrame(options, keptSize, left, top, windowWidth) {
+// windowWidth x windowHeight (default 1400 x 900), made resizable with the
+// given options and the size kept (null: none); returns the frame, the
+// options of jQuery UI resizable (also those set later), the sizes passed to
+// onResize, the storage written, the window (its size can be changed) and
+// windowResize(), which sends a resize event of the window
+function loadFrame(options, keptSize, left, top, windowWidth, windowHeight) {
   const resizable = {};
+  const win = { width: windowWidth || 1400, height: windowHeight || 900 };
+  const windowHandlers = [];
   const classes = [];
   const sizes = [];
   const stored = {};
@@ -1291,19 +1309,23 @@ function loadFrame(options, keptSize, left, top, windowWidth) {
     Element: { setStyle: (el, style) => Object.assign(el.style, style) },
     Event: { observe: () => {} },
     document: { createElement: element, createTextNode: (text) => ({ text }) },
-    jQuery: Object.assign(() => ({
+    jQuery: Object.assign((target) => ({
       addClass(names) { classes.push(...names.split(' ')); return this; },
-      resizable(opts) { Object.assign(resizable, opts); return this; },
-      children() { return { removeClass() { return this; }, addClass() { return this; } }; }
-    }), { extend: Object.assign }),
+      resizable(first, second) { Object.assign(resizable, first === 'option' ? second : first); return this; },
+      children() { return { removeClass() { return this; }, addClass() { return this; } }; },
+      on(type, handler) { if (target === context.window) { windowHandlers.push(handler); } return this; },
+      off(type, handler) { const i = windowHandlers.indexOf(handler); if (i >= 0) { windowHandlers.splice(i, 1); } return this; }
+    }), { extend: Object.assign, contains: () => true }),
+    window: {},
     DIALOG_SIZE_STORAGE_PREFIX: 'dialogSize_',
     loadDialogSize: (key, minWidth, minHeight) => { minimums.push([key, minWidth, minHeight]); return keptSize; },
     localStorage: { setItem: (key, value) => { stored[key] = value; } },
-    WebUI: { getWidth: () => windowWidth || 1400, getHeight: () => 900 }
+    WebUI: { getWidth: () => win.width, getHeight: () => win.height }
   };
+  context.document.documentElement = {};
   const functions = read('functions.js');
   vm.runInNewContext(slice(functions, 'DIALOG_VIEWPORT_MARGIN ', 'GROUPASSIGNMENT') +
-    slice(functions, 'getDialogShiftIntoWindow = function', '/**\n * Size of a dialog') +
+    slice(functions, 'getDialogMaxSize = function', '/**\n * Size of a dialog') +
     read('frame.js', UI_JS_DIR), context);
   const frame = new context.UI.Frame().setContentSize(500, 720);
   const frameElement = frame.m_element;
@@ -1318,7 +1340,8 @@ function loadFrame(options, keptSize, left, top, windowWidth) {
     minHeight: 300,
     onResize: (width, height) => sizes.push([width, height])
   }, options));
-  return { frame, resizable, classes, sizes, stored, minimums };
+  const windowResize = () => windowHandlers.slice().forEach((handler) => handler({ target: context.window }));
+  return { frame, resizable, classes, sizes, stored, minimums, win, windowResize };
 }
 
 test('a resizable frame keeps its minimum size and lays out its content once', () => {
@@ -1372,9 +1395,50 @@ test('a resizable frame placed for its size before is moved into the window', ()
   assert.equal(frame.m_element.style.left, (1200 - 12 - 1104) + 'px');
   // (and keeps the margin to the window edge at the top as well)
   assert.equal(frame.m_element.style.top, '12px');
-  // without a size kept it stays where it was placed
+  // without a size kept as well, if a part of it is outside
   const other = loadFrame({ storageKey: 'test' }, null, 1000, 10, 1200).frame;
-  assert.equal(other.m_element.style.left, '1000px');
+  assert.equal(other.m_element.style.left, (1200 - 12 - 504) + 'px');
+});
+
+test('the grip of a resizable frame may not leave the window', () => {
+  // at 350/10 in 1400 x 900: up to 12px from the right edge, and at most
+  // the height of the window less 12px on each side
+  const { resizable } = loadFrame({}, null);
+  resizable.start();
+  assert.equal(resizable.maxWidth, 1400 - 12 - 350);
+  assert.equal(resizable.maxHeight, 900 - 2 * 12);
+  assert.equal(resizable.minWidth, 504);
+  // placed partly outside: moved in, then up to the right edge
+  const near = loadFrame({}, null, 1100, 10);
+  assert.equal(near.frame.m_element.style.left, (1400 - 12 - 504) + 'px');
+  near.resizable.start();
+  assert.equal(near.resizable.maxWidth, 504);
+  assert.equal(near.resizable.minWidth, 504);
+});
+
+test('a resizable frame stays within a smaller window without changing the size kept', () => {
+  const { frame, sizes, stored, win, windowResize } = loadFrame({ storageKey: 'test' }, null, 450, 10);
+  // made 938 x 776 by the grip and kept
+  frame.setContentSize(934, 750);
+  assert.equal(frame.getWidth(), 938);
+  // the window gets smaller: the frame smaller and moved into it
+  win.width = 1000; win.height = 700;
+  windowResize();
+  assert.equal(frame.getWidth(), 938);
+  assert.equal(frame.getHeight(), 700 - 24);
+  assert.deepEqual(sizes.at(-1), [934, 700 - 24 - 26]);
+  assert.equal(frame.m_element.style.left, (1000 - 12 - 938) + 'px');
+  assert.equal(frame.m_element.style.top, '12px');
+  assert.deepEqual(stored, {});
+});
+
+test('a resizable frame higher than the window gets smaller when opened', () => {
+  // the firewall dialog (746px) in a window 700px high
+  const { frame, sizes } = loadFrame({}, null, 350, 10, 1400, 700);
+  assert.equal(frame.getHeight(), 700 - 24);
+  assert.deepEqual(sizes.at(-1), [500, 700 - 24 - 26]);
+  // within the window at its place
+  assert.equal(frame.m_element.style.top, '10px');
 });
 
 // a component of the firewall dialog: records its position and size
