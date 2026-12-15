@@ -11,6 +11,9 @@
 //   (cpMessageBox, src/webui/www_source/config/js/cp_functions.js) and the
 //   editors of the dialog of the script of a program activity
 //   (src/webui/rega/www/pages/msg/editScript.htm)
+// - the settings of a device or channel (DeviceConfigDialog,
+//   ChannelConfigDialog), the license (EulaDialog) and the security hint
+//   (FirstSecurityDialog) on a layer, made resizable as well
 // - UI.Frame.setResizable() (src/webui/www_source/webui/js/ui/frame.js) and
 //   the layout of the firewall dialog resized by it
 //   (src/webui/www_source/webui/js/dialog/firewallconfigdialog.js)
@@ -1030,6 +1033,188 @@ for (const [file, name, key] of [['channelchooser.js', 'ChannelChooser', 'channe
     }
   });
 }
+
+// ---------------------------------------------------------------------------
+// dialogs on a layer: DeviceConfigDialog, ChannelConfigDialog, EulaDialog,
+// FirstSecurityDialog
+// ---------------------------------------------------------------------------
+
+// the properties of the CSS rule of selector in the given file
+function cssRule(file, selector) {
+  const css = fs.readFileSync(path.join(CSS_DIR, file), 'latin1').replace(/\r\n/g, '\n');
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = css.match(new RegExp(`(?:^|\\n)${escaped} \\{([^}]*)\\}`));
+  assert.ok(match, selector);
+  return Object.fromEntries(match[1].replace(/\/\*[^*]*\*\//g, '').split(';')
+    .map((p) => p.split(':').map((v) => v.trim())).filter((p) => p[0]));
+}
+
+// a jQuery stub that accepts every call
+function anyJQuery(calls) {
+  const object = new Proxy({}, {
+    get(target, key) {
+      if (key === 'height') { return () => 100; }
+      if (key === 'is') { return () => false; }
+      if (key === 'length') { return 1; }
+      return (...args) => { if (calls) { calls.push([key, ...args]); } return object; };
+    }
+  });
+  return object;
+}
+
+// show() and close() of DeviceConfigDialog or ChannelConfigDialog
+function loadConfigDialog(file, name) {
+  const calls = [];
+  const context = {
+    Singleton: { create: (proto) => proto },
+    TrimPath: { parseTemplate: () => ({ process: () => 'rendered' }) },
+    CHANNEL_CONFIG_DIALOG_JST: '', DEVICE_CONFIG_DIALOG_JST: '',
+    document: { createElement: () => ({}) },
+    Layer: { add: () => calls.push(['add']), remove: () => calls.push(['remove']) },
+    jQuery: () => anyJQuery(),
+    translateJSTemplate: () => calls.push(['translate']), translatePage() {}, translateKey: (k) => k,
+    isNonCCUDevice: () => false,
+    RoomList: { list: () => ({ ex_sortBy: () => [] }) },
+    SubsectionList: { list: () => ({ ex_sortBy: () => [] }) },
+    disableDialogResize: (element) => { calls.push(['disable', element]); return null; },
+    enableRebuiltDialogResize: (element, rect, options) => calls.push(['enable', element, rect, options]),
+    DIALOG_CONFIG_MIN_WIDTH: 800, DIALOG_CONFIG_MIN_HEIGHT: 300
+  };
+  vm.runInNewContext(read(file, DIALOG_JS_DIR), context);
+  const dialog = context[name];
+  dialog.initialize();
+  return { dialog, calls };
+}
+
+for (const [file, name, key, height, cssFile] of [
+  ['channelconfigdialog.js', 'ChannelConfigDialog', 'channelConfigDialog', 600, 'channelconfigdialog.css'],
+  ['deviceconfigdialog.js', 'DeviceConfigDialog', 'deviceConfigDialog', 470, 'deviceconfigdialog.css']]) {
+  test(`${name}: resizable when shown, the resize ends when it is closed`, () => {
+    const { dialog, calls } = loadConfigDialog(file, name);
+    const item = { typeName: 'HmIP-BROLL', deviceType: { id: 'HmIP-BROLL' }, channels: { each() {} } };
+    dialog.show(item, () => {});
+    const enable = calls.find((call) => call[0] === 'enable');
+    assert.ok(enable);
+    // once its content is there and translated, centered in the size kept
+    assert.ok(calls.indexOf(enable) > calls.findIndex((call) => call[0] === 'translate'));
+    assert.equal(enable[1], `#${name}`);
+    assert.equal(enable[2], null);
+    assert.equal(enable[3].storageKey, key);
+    assert.equal(enable[3].minWidth, 800);
+    assert.equal(enable[3].minHeight, 300);
+
+    calls.length = 0;
+    dialog.close(0);
+    assert.deepEqual(calls, [['disable', `#${name}`], ['remove']]);
+  });
+
+  test(`${name}: its parts follow the size of the dialog`, () => {
+    assert.equal(cssRule(cssFile, `#${name}`).width, '800px');
+    assert.equal(cssRule(cssFile, `#${name}`).height, height + 'px');
+    for (const part of ['Title', 'Content', 'Footer']) {
+      const r = cssRule(cssFile, `#${name}${part}`);
+      assert.equal(r.left, '2px', part);
+      assert.equal(r.right, '2px', part);
+      assert.equal(r.width, undefined, part);
+    }
+    // in its size by default, the content keeps its height, the footer its place
+    const content = cssRule(cssFile, `#${name}Content`);
+    assert.equal(height - parseInt(content.top, 10) - parseInt(content.bottom, 10), height === 600 ? 520 : 391);
+    assert.equal(content.overflow, 'auto');
+    assert.equal(cssRule(cssFile, `#${name}Footer`).bottom, '2px');
+    // the OK button stays left of the grip (16px)
+    const ok = cssRule(cssFile, `#${name}OkButton`);
+    assert.equal(ok.left, undefined);
+    assert.ok(parseInt(ok.right, 10) >= 16);
+    // the main column takes the width, at least its former 480px
+    const main = cssRule(cssFile, `#${name}ContentMain`);
+    assert.equal(main.width, undefined);
+    assert.equal(main['min-width'], '480px');
+    assert.equal(main.right, '16px');
+  });
+}
+
+// a dialog of EulaDialog or FirstSecurityDialog shown and closed, with DOM
+// and jQuery stubs
+function loadEulaDialog(file, name) {
+  const calls = [];
+  const children = {};
+  const element = () => ({ appendChild() {}, style: {} });
+  const context = {
+    Class: { create: createClass },
+    document: { createElement: element, createTextNode: (text) => ({ text }) },
+    Layer: { add() {}, remove: () => calls.push(['remove']) },
+    translateKey: (k) => k,
+    homematic() {},
+    userId: 1,
+    jQuery: (selector) => {
+      if (selector && selector.__dialog === true) {
+        return { children: (sel) => anyJQuery(children[sel] = children[sel] || []) };
+      }
+      return anyJQuery();
+    },
+    disableDialogResize: (element) => { calls.push(['disable', element]); return null; },
+    enableRebuiltDialogResize: (element, rect, options) => calls.push(['enable', element, rect, options]),
+    DIALOG_LIST_MIN_WIDTH: 400, DIALOG_LIST_MIN_HEIGHT: 250
+  };
+  // the dialog element is recognized by the stub of jQuery
+  const createElement = context.document.createElement;
+  context.document.createElement = (tag) => {
+    const e = createElement(tag);
+    Object.defineProperty(e, 'className', { set(v) { if (v === 'EulaDialog') { e.__dialog = true; } }, get() { return ''; } });
+    return e;
+  };
+  vm.runInNewContext(read('euladialog.js', DIALOG_JS_DIR) +
+    (file === 'euladialog.js' ? '' : read(file, DIALOG_JS_DIR)), context);
+  const dialog = new context[name]('title', 'text', () => {});
+  return { dialog, calls, children };
+}
+
+for (const [file, name, key] of [['euladialog.js', 'EulaDialog', 'eulaDialog'],
+  ['firstsecuritydialog.js', 'FirstSecurityDialog', 'firstSecurityDialog']]) {
+  test(`${name}: resizable when shown, its text takes the height`, () => {
+    const { dialog, calls, children } = loadEulaDialog(file, name);
+    const enable = calls.find((call) => call[0] === 'enable');
+    assert.ok(enable);
+    assert.ok(enable[1].children, 'the dialog element');
+    assert.equal(enable[2], null);
+    assert.equal(enable[3].storageKey, key);
+    assert.equal(enable[3].minWidth, 400);
+    assert.equal(enable[3].minHeight, 250);
+    // the height of the text and the place of the footer set when shown are
+    // replaced by the rules of the resizable dialog
+    // (as JSON: the object belongs to the other context)
+    assert.deepEqual(JSON.parse(JSON.stringify(children['.EulaDialogContentWrapper'])), [['css', { height: '', overflow: '' }]]);
+    assert.deepEqual(children['.EulaDialogFooter'], [['css', 'top', '']]);
+
+    calls.length = 0;
+    dialog.close(0);
+    assert.equal(calls[0][0], 'disable');
+    assert.equal(calls[0][1], dialog.m_dialog);
+    assert.equal(calls[1][0], 'remove');
+  });
+}
+
+test('the license and the security hint: their parts follow the size of the dialog', () => {
+  for (const part of ['.EulaDialogTitle', '.EulaDialogContentWrapper', '.EulaDialogFooter']) {
+    const r = cssRule('euladialog.css', part);
+    assert.equal(r.left, '2px', part);
+    assert.equal(r.right, '2px', part);
+    assert.equal(r.width, undefined, part);
+  }
+  // resizable: the text above the footer, which stays at the bottom
+  const footer = cssRule('euladialog.css', '.EulaDialogFooter');
+  const text = cssRule('euladialog.css', '.EulaDialog.DialogResizable > .EulaDialogContentWrapper');
+  assert.equal(parseInt(text.bottom, 10), parseInt(footer.height, 10) + 4);
+  assert.equal(text.overflow, 'auto');
+  const resizableFooter = cssRule('euladialog.css', '.EulaDialog.DialogResizable > .EulaDialogFooter');
+  assert.equal(resizableFooter.top, 'auto');
+  assert.equal(resizableFooter.bottom, '2px');
+  // the button on the right stays left of the grip (16px)
+  const no = cssRule('euladialog.css', '.EulaDialog_noButton');
+  assert.equal(no.left, undefined);
+  assert.ok(parseInt(no.right, 10) >= 16);
+});
 
 // ---------------------------------------------------------------------------
 // iseMessageBox.applyTopInViewport(): the user account dialog
