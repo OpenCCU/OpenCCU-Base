@@ -1275,10 +1275,11 @@ function element() {
   return { style: {}, className: '', children: [], appendChild(child) { this.children.push(child); } };
 }
 
-// a UI.Frame (content 500 x 720) made resizable with the given options and
-// the size kept (null: none); returns the frame, the options of jQuery UI
-// resizable, the sizes passed to onResize and the storage written
-function loadFrame(options, keptSize) {
+// a UI.Frame (content 500 x 720) at left/top (default 350/10) in a window of
+// windowWidth x 900, made resizable with the given options and the size kept
+// (null: none); returns the frame, the options of jQuery UI resizable, the
+// sizes passed to onResize and the storage written
+function loadFrame(options, keptSize, left, top, windowWidth) {
   const resizable = {};
   const classes = [];
   const sizes = [];
@@ -1297,10 +1298,22 @@ function loadFrame(options, keptSize) {
     }), { extend: Object.assign }),
     DIALOG_SIZE_STORAGE_PREFIX: 'dialogSize_',
     loadDialogSize: (key, minWidth, minHeight) => { minimums.push([key, minWidth, minHeight]); return keptSize; },
-    localStorage: { setItem: (key, value) => { stored[key] = value; } }
+    localStorage: { setItem: (key, value) => { stored[key] = value; } },
+    WebUI: { getWidth: () => windowWidth || 1400, getHeight: () => 900 }
   };
-  vm.runInNewContext(read('frame.js', UI_JS_DIR), context);
+  const functions = read('functions.js');
+  vm.runInNewContext(slice(functions, 'DIALOG_VIEWPORT_MARGIN ', 'GROUPASSIGNMENT') +
+    slice(functions, 'getDialogShiftIntoWindow = function', '/**\n * Size of a dialog') +
+    read('frame.js', UI_JS_DIR), context);
   const frame = new context.UI.Frame().setContentSize(500, 720);
+  const frameElement = frame.m_element;
+  frameElement.style.left = (left === undefined ? 350 : left) + 'px';
+  frameElement.style.top = (top === undefined ? 10 : top) + 'px';
+  frameElement.getBoundingClientRect = () => {
+    const l = parseFloat(frameElement.style.left), t = parseFloat(frameElement.style.top);
+    const w = parseFloat(frameElement.style.width), h = parseFloat(frameElement.style.height);
+    return { left: l, top: t, width: w, height: h, right: l + w, bottom: t + h };
+  };
   frame.setResizable(Object.assign({
     minHeight: 300,
     onResize: (width, height) => sizes.push([width, height])
@@ -1347,6 +1360,21 @@ test('a resizable frame opens in the size kept', () => {
   assert.deepEqual(sizes, [[800, 600]]);
   assert.equal(frame.getWidth(), 804);
   assert.equal(frame.getHeight(), 626);
+  // within the window: stays where it was placed
+  assert.equal(frame.m_element.style.left, '350px');
+  assert.equal(frame.m_element.style.top, '10px');
+});
+
+test('a resizable frame placed for its size before is moved into the window', () => {
+  // placed at 350 for 504px in a window 1200px wide, kept 1104px wide
+  const { frame } = loadFrame({ storageKey: 'test' }, { width: 1104, height: 700 }, 350, 10, 1200);
+  assert.equal(frame.getWidth(), 1104);
+  assert.equal(frame.m_element.style.left, (1200 - 12 - 1104) + 'px');
+  // (and keeps the margin to the window edge at the top as well)
+  assert.equal(frame.m_element.style.top, '12px');
+  // without a size kept it stays where it was placed
+  const other = loadFrame({ storageKey: 'test' }, null, 1000, 10, 1200).frame;
+  assert.equal(other.m_element.style.left, '1000px');
 });
 
 // a component of the firewall dialog: records its position and size

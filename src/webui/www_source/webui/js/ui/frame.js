@@ -128,7 +128,8 @@ UI.Frame = Class.create(UI.Container, {
    *   onResize             function(contentWidth, contentHeight) laying out
    *                        the components, also called once here
    *   storageKey           the size set by the grip is kept under this key
-   *                        and restored, see loadDialogSize()
+   *                        and restored, see loadDialogSize(); the frame
+   *                        is then moved into the window if needed
    **/
   setResizable: function(options)
   {
@@ -171,6 +172,17 @@ UI.Frame = Class.create(UI.Container, {
       loadDialogSize(opts.storageKey, opts.minWidth + extraWidth, opts.minHeight + extraHeight) : null;
     if (savedSize) {
       applySize(savedSize.width, savedSize.height);
+      // placed for the size it had before: moved back into the window if a
+      // part of it is outside now
+      var rect = this.m_element.getBoundingClientRect();
+      if ((rect.left < 0) || (rect.top < 0) || (rect.right > WebUI.getWidth()) || (rect.bottom > WebUI.getHeight())) {
+        var dx = getDialogShiftIntoWindow(rect.left, rect.width,  WebUI.getWidth());
+        var dy = getDialogShiftIntoWindow(rect.top,  rect.height, WebUI.getHeight());
+        Element.setStyle(this.m_element, {
+          left: ((parseFloat(this.m_element.style.left) || 0) + dx) + "px",
+          top:  ((parseFloat(this.m_element.style.top)  || 0) + dy) + "px"
+        });
+      }
     } else {
       applySize(this.m_width, this.m_height);
     }
