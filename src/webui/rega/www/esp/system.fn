@@ -607,12 +607,7 @@ function ::UpdateUI()
             Write( 'recreateControl('#cId#',"'#sLastTime#'");' );
           }
         } else {
-          ! the control is created again also when the first status of the channel arrives (see dcCreate())
-          boolean bChnPending = false;
-          Call("/esp/system.fn::getChnPending()");
-          string sPendMark = "";
-          if( bChnPending ) { sPendMark = "?"; }
-          if ( ( (sLastTime != "") || (sTM == "?") ) && ( sTM != sLastTime # sPendMark ) ) {
+          if ( (sLastTime != "") && ( sTM != sLastTime ) ) {
             Write( 'recreateControl('#cId#',"'#sLastTime#'");' );
           }
         }
@@ -1542,6 +1537,60 @@ function ::getChnPending()
   }
 }
 
+! [cId] : channelID, [iPendSize] : width and height of the icon in pixels
+! writes the hourglass shown while the device has not reported a status of the
+! channel since the start (see getChnPending()); writeWarnStateJS() shows or
+! hides it when the WebUI refreshes the channel
+function ::writeChnPendingIcon()
+{
+  object oPendIconChn = dom.GetObject( system.GetVar("cId") );
+  if( oPendIconChn )
+  {
+    if( oPendIconChn.IsTypeOf( OT_CHANNEL ) )
+    {
+      boolean bChnPending = false;
+      Call("/esp/system.fn::getChnPending()");
+      string sPendDisplay = "none";
+      if( bChnPending ) { sPendDisplay = "inline"; }
+      Write( '<span id="pend'#oPendIconChn.ID()#'" style="display:'#sPendDisplay#';"><img class="StatusPending" src="/ise/img/status_pending.svg" width="'#system.GetVar("iPendSize")#'" height="'#system.GetVar("iPendSize")#'" alt="" /></span>' );
+    }
+  }
+}
+
+! --> writes the IDs of all channels whose device has not reported a status
+!     since the start (see getChnPending()), separated by spaces, for the
+!     list of devices (Settings > Devices)
+function ::getPendingChannels()
+{
+  string sPendList = "";
+  string sPendListDevId;
+  foreach( sPendListDevId, root.Devices().EnumUsedIDs() )
+  {
+    object oPendListDev = dom.GetObject( sPendListDevId );
+    if( oPendListDev )
+    {
+      object oPendListIface = dom.GetObject( oPendListDev.Interface() );
+      if( oPendListIface )
+      {
+        string sPendListIface = oPendListIface.Name();
+        if( ( sPendListIface == "BidCos-RF" ) || ( sPendListIface == "BidCos-Wired" ) || ( sPendListIface == "HmIP-RF" ) )
+        {
+          string sPendListChnId;
+          foreach( sPendListChnId, oPendListDev.Channels().EnumUsedIDs() )
+          {
+            integer cId = sPendListChnId;
+            boolean bChnPending = false;
+            Call("/esp/system.fn::getChnPending()");
+            if( bChnPending ) { sPendList = sPendList # sPendListChnId # " "; }
+          }
+        }
+      }
+    }
+  }
+  Write( sPendList );
+  return;
+}
+
 ! [progId], [iStatusOnly]
 function ::writeProgCtrl()
 {
@@ -2020,6 +2069,18 @@ function ::writeWarnStateJS()
     else
     {
       Write( 'hide("warn'#system.GetVar("cId")#'");' );
+    }
+
+    ! hourglass while the device has not reported a status of the channel since the start
+    boolean bChnPending = false;
+    Call("/esp/system.fn::getChnPending()");
+    if( bChnPending )
+    {
+      Write( 'show("pend'#system.GetVar("cId")#'");' );
+    }
+    else
+    {
+      Write( 'hide("pend'#system.GetVar("cId")#'");' );
     }
   }
 }
