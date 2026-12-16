@@ -14,7 +14,7 @@ is published.
   was opened through Home Assistant (ingress, e.g. from the sidebar): the
   upload was rejected because of the path that Home Assistant puts in front
   of the WebUI addresses
-  (fixes [OpenCCU#4864](https://github.com/OpenCCU/OpenCCU/issues/4864), @jens-maus)
+  ([#506](https://github.com/OpenCCU/OpenCCU-Base/pull/506), fixes [OpenCCU#4864](https://github.com/OpenCCU/OpenCCU/issues/4864), @jens-maus)
 * more dialogs with a list or a long content can be resized by the grip in
   their lower right corner, as the "Execute script" and user account dialogs
   already could: editing rooms and functions, the selection of a channel
