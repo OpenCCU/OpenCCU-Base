@@ -1407,13 +1407,15 @@ bool RFDevice::SetBidcosInterface(const std::string& interface_id, bool roaming)
 
 void RFDevice::MigrateBidcosInterface(const std::string& interface_id)
 {
+	// Save the device file once and use the new gateway only if it was written
 	const std::string previous = bidcos_interface_id;
-	SetBidcosInterface(interface_id, roaming);
+	bidcos_interface_id = interface_id;
 	if (Save()) {
+		RFManager::GetSingleton()->GetInterfaceConcentrator()->AddDevice(GetAddress(), bidcos_interface_id, roaming);
 		LOG(Logger::LOG_INFO, "Device %s: gateway assignment migrated from %s to %s",
 		    GetSerial().c_str(), previous.c_str(), interface_id.c_str());
 	} else {
-		SetBidcosInterface(previous, roaming);
+		bidcos_interface_id = previous;
 		LOG(Logger::LOG_ERROR, "Device %s: could not save gateway assignment from %s to %s",
 		    GetSerial().c_str(), previous.c_str(), interface_id.c_str());
 	}

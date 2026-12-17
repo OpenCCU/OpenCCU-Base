@@ -899,7 +899,7 @@ bool RFManager::LoadDeviceList() {
 					delete dev_instance;
 				} else {
 					dev_instances[dev_instance->GetSerial()] = dev_instance;
-				dev_address_map[dev_instance->GetAddress()] = dev_instance;
+					dev_address_map[dev_instance->GetAddress()] = dev_instance;
 					const char* previous = rootNode.getAttribute("bidcos_interface");
 					if (previous) {
 						const auto replacement = replacements.find(previous);
