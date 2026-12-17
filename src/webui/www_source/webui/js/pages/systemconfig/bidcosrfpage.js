@@ -404,31 +404,32 @@ BidcosRfPage =
       return;
     }
 
-    var devices = homematic("Interface.listDevices", { "interface": "BidCos-RF" });
-    if (!Array.isArray(devices)) {
-      MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosGatewayMigrationReadError"));
-      return;
-    }
-    for (var i = 0; i < changes.length; i++) {
-      var change = changes[i];
-      var sources = [change.previous].concat(change.gateway.m_migrationSources || []);
-      for (var j = 0; j < devices.length; j++) {
-        var device = devices[j];
-        if (typeof device.address === "string" && device.address.indexOf(":") === -1 &&
-            sources.indexOf(device["interface"]) !== -1 && !configured[device["interface"]]) {
-          change.count++;
+    var that = this;
+    homematic("Interface.listDevices", { "interface": "BidCos-RF" }, function(devices) {
+      if (!Array.isArray(devices)) {
+        MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosGatewayMigrationReadError"));
+        return;
+      }
+      for (var i = 0; i < changes.length; i++) {
+        var change = changes[i];
+        var sources = [change.previous].concat(change.gateway.m_migrationSources || []);
+        for (var j = 0; j < devices.length; j++) {
+          var device = devices[j];
+          if (typeof device.address === "string" && device.address.indexOf(":") === -1 &&
+              sources.indexOf(device["interface"]) !== -1 && !configured[device["interface"]]) {
+            change.count++;
+          }
         }
       }
-    }
-    changes = changes.filter(function(change) { return change.count > 0; });
-    if (changes.length === 0) {
-      this.saveConfiguration([]);
-      return;
-    }
+      var migrations = changes.filter(function(change) { return change.count > 0; });
+      if (migrations.length === 0) {
+        that.saveConfiguration([]);
+        return;
+      }
 
-    var that = this;
-    new BidcosRfPage.GatewayMigrationDialog(changes, function(migrate) {
-      that.saveConfiguration(migrate ? changes : []);
+      new BidcosRfPage.GatewayMigrationDialog(migrations, function(migrate) {
+        that.saveConfiguration(migrate ? migrations : []);
+      });
     });
   },
 
