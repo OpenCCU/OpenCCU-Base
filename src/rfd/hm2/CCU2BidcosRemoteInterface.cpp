@@ -147,16 +147,27 @@ bool CCU2BidcosRemoteInterface::AddDevice(int address) {
 	LOG(Logger::LOG_ALL, "CCU2BidcosRemoteInterface::AddDevice()");
 	bool done = BidcosInterface::AddDevice(address); 
 	if(done) {
-		done = AddDeviceRemote(address);
+		bool rejected = false;
+		done = AddDeviceRemote(address, NULL, &rejected);
 		if(!done)
 		{
-			BidcosInterface::RemoveDevice(address);
+			if(!rejected && IsRestorePending()) {
+				//Not connected yet: keep the device, republishAllDevices() registers it once the coprocessor is restored
+				LOG(Logger::LOG_INFO, "CCU2BidcosRemoteInterface::AddDevice(): Interface not connected, device 0x%06X is registered when the connection is restored.", address);
+				done = true;
+			}
+			else {
+				BidcosInterface::RemoveDevice(address);
+			}
 		}
 	}
 	return done;
 }
 
-bool CCU2BidcosRemoteInterface::AddDeviceRemote(int address, std::string* authChannels) {
+bool CCU2BidcosRemoteInterface::AddDeviceRemote(int address, std::string* authChannels, bool* rejected) {
+	if(rejected != NULL) {
+		*rejected = false;
+	}
 	int aes_key;
     uint64 aes_channels;
     if(!GetDeviceAesPolicy(address, &aes_key, &aes_channels))return false;
@@ -174,7 +185,7 @@ bool CCU2BidcosRemoteInterface::AddDeviceRemote(int address, std::string* authCh
 	}
 
 	std::string responseData;//number of link peers (2 bytes), channel authentification (uint64)
-	bool done = pCommController->sendBidcosRequest( BIDCOSCMD_ADD_LINK_PEER, addrStr, &responseData);
+	bool done = pCommController->sendBidcosRequest( BIDCOSCMD_ADD_LINK_PEER, addrStr, &responseData, rejected);
 	LOG(Logger::LOG_ALL, "BidcosRemoteInterface::AddDevice(): Added device remotely: %s.", toDebugHexStr(addrStr).c_str() );
 	if(done) {
 		if( (authChannels != NULL) && (responseData.size() == 10) ) {//number of link peers (2 byte) + auth.-channels (8 byte)
@@ -183,7 +194,12 @@ bool CCU2BidcosRemoteInterface::AddDeviceRemote(int address, std::string* authCh
 		}
 	}
 	else {
-		LOG(Logger::LOG_WARNING, "BidcosRemoteInterface::AddDevice(): Adding device remotely failed.");
+		if(IsRestorePending()) {
+			LOG(Logger::LOG_DEBUG, "BidcosRemoteInterface::AddDevice(): Adding device remotely failed, interface not connected.");
+		}
+		else {
+			LOG(Logger::LOG_WARNING, "BidcosRemoteInterface::AddDevice(): Adding device remotely failed.");
+		}
 		return false;
 	}
 	return done;
@@ -198,6 +214,11 @@ bool CCU2BidcosRemoteInterface::RemoveDevice(int address)
 	if(done) {
 		done = BidcosInterface::RemoveDevice(address);//Remove address from map.
 	}
+	else if(IsRestorePending()) {
+		//Not connected: remove it from the list republishAllDevices() registers once the coprocessor is restored
+		LOG(Logger::LOG_INFO, "BidcosRemoteInterface::RemoveDevice(): Interface not connected, device %s is not registered again.", toDebugHexStr(addrStr).c_str() );
+		done = BidcosInterface::RemoveDevice(address);
+	}
 	else {
 		LOG(Logger::LOG_ERROR, "BidcosRemoteInterface::RemoveDevice(): Can't remove device remotely: %s.", toDebugHexStr(addrStr).c_str() );
 	}
@@ -210,7 +231,10 @@ bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uin
 	bool done = BidcosInterface::SetDeviceAesPolicy(address, aes_key, aes_channels);
 	//Get current aes_channels values
 	std::string devChannels;
-	AddDeviceRemote(address, &devChannels);
+	if(!AddDeviceRemote(address, &devChannels) && done && IsRestorePending()) {
+		//Not connected: republishAllDevices() applies the policy stored above once the coprocessor is restored
+		return true;
+	}
 	uint64 devAuthChannels = toUInt64(devChannels);
 	LOG(Logger::LOG_ALL, "CCU2BidcosRemoteInterface::SetDeviceAesPolicy(): dev aes_channels: %ld", devAuthChannels);
 	//Invert bidcos aes_channels value (bidcos 0 is off; device: 1 is off)
@@ -291,7 +315,12 @@ bool CCU2BidcosRemoteInterface::AddDeviceWakeupRequest(int address, bool lazyCon
 	{
 		done = AddDeviceRemote( address );	
 		if(!done) {
-			LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::AddDeviceWakeupRequest(): Failed remotely");
+			if(IsRestorePending()) {
+				done = true;//registered by republishAllDevices() once the coprocessor is restored
+			}
+			else {
+				LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::AddDeviceWakeupRequest(): Failed remotely");
+			}
 		}
 	}
 	else {
@@ -307,7 +336,12 @@ bool CCU2BidcosRemoteInterface::RemoveDeviceWakeupRequest(int address)
 	{
 		done = AddDeviceRemote( address );
 		if(!done) {
-			LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::RemoveDeviceWakeupRequest(): Failed remotely");
+			if(IsRestorePending()) {
+				done = true;//registered by republishAllDevices() once the coprocessor is restored
+			}
+			else {
+				LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::RemoveDeviceWakeupRequest(): Failed remotely");
+			}
 		}
 	}
 	else {
@@ -445,6 +479,11 @@ bool CCU2BidcosRemoteInterface::IsConnected()
 	return pCommController->isDeviceOpen();
 }
 
+bool CCU2BidcosRemoteInterface::IsRestorePending()
+{
+	return !pCommController->isActive();
+}
+
 bool CCU2BidcosRemoteInterface::DonateAddress(unsigned int* native_address, unsigned int* given_address) 
 {
 	std::string noParams, response;
@@ -517,7 +556,8 @@ bool CCU2BidcosRemoteInterface::republishAllDevices()
 	std::vector<int> devices;
 	ListDevices(&devices);
 	for(unsigned int i = 0; i < devices.size(); i++) {
-		bool done = AddDeviceRemote(devices.at(i));
+		bool rejected = false;
+		bool done = AddDeviceRemote(devices.at(i), NULL, &rejected);
 		if(done) {
 			LOG(Logger::LOG_DEBUG, "CCU2BidcosRemoteInterface::republishAllDevices(): Re-added device with address %d(dec)",devices.at(i));
 			//Restore the channel authentication policy, as it is set after adding a device on startup
@@ -526,6 +566,12 @@ bool CCU2BidcosRemoteInterface::republishAllDevices()
 			if(GetDeviceAesPolicy(devices.at(i), &aes_key, &aes_channels)) {
 				SetDeviceAesPolicy(devices.at(i), aes_key, aes_channels);
 			}
+		}
+		else if(rejected) {
+			//Refused by the coprocessor: drop it, as AddDevice() does while the interface is active. Failing the restore
+			//would reconnect and fail again for good, e.g. for a device kept while a LAN gateway was not connected.
+			LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::republishAllDevices(): Coprocessor rejected device with address %d(dec), removed from the interface.",devices.at(i));
+			BidcosInterface::RemoveDevice(devices.at(i));
 		}
 		else {
 			LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::republishAllDevices(): Could not republish device with address %d(dec) to coprocessor.",devices.at(i));

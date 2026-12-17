@@ -52,6 +52,13 @@ public:
 	*/
 	bool isDeviceOpen() const;
 
+	/** \brief Checks if the coprocessor takes requests: connected and initialized or restored.
+	* \details False while the connection is down (e.g. a LAN gateway that is not reachable) and while the
+	* coprocessor is initialized or restored after a (re)connect or reset, which republishes the devices.
+	* \return True if the interface is active.
+	*/
+	bool isActive() const;
+
 	/**\brief Starts the receive thread.
 	*\return True if receiver (receive thread) has been started successfully.
 	*/
@@ -67,9 +74,11 @@ public:
 	* \param bidcosCommand BidcosCommand (command type)
 	* \param param Command data. Content highly depends on command.
 	* \param responseData (Payload)-Data from response. Existence and content depends on command.
+	* \param pRejected Set to true if the coprocessor answered with an error (ERROR or INPUT_WRONG), false otherwise,
+	* e.g. on a timeout or a send error. [out]
 	* \return True, if the command sent successfully and a response with status OK came in.
 	*/
-	bool sendBidcosRequest(const BidcosCommand bidcosCommand, const std::string& param, std::string* responseData = NULL);
+	bool sendBidcosRequest(const BidcosCommand bidcosCommand, const std::string& param, std::string* responseData = NULL, bool* pRejected = NULL);
 
 	/** \brief Sends a bidcos/ homematic telegram to a device
 	*   \details The first response (if any) to this telegram is stored in the BidcosFrame directly.
@@ -129,6 +138,8 @@ protected:
 		CCU2CoprocessorCommand requestCmd;
 		CCU2CoprocessorCommand responseCmd;
 		ResponseStatus responseStatus;
+		/** \brief Status the last request ended with, RESPONSE_IDLE if it could not be sent.*/
+		ResponseStatus lastResponseStatus;
 		RequestInfo();
 	};
 

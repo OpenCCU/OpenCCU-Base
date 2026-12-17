@@ -248,6 +248,10 @@ bool CCU2CommController::isDeviceOpen() const {
 	return pPortWrapper->IsConnected();
 }
 
+bool CCU2CommController::isActive() const {
+	return (interfaceState == IFSTATE_ACTIVE) && isDeviceOpen();
+}
+
 bool CCU2CommController::sendSystemCommand(const SystemCommand systemCommand, const std::string& cmdData, std::string* pResponseValue) {
 	bool returnCode = false;
 	//Create coprocessor command
@@ -923,6 +927,7 @@ CCU2CoprocessorCommand CCU2CommController::internalSendBidcosRequest(CCU2Coproce
 	//LOG(Logger::LOG_DEBUG, "CCU2CommController::sendBidcosRequest() (Internal): Begin");
 	CCU2CoprocessorCommand responseCmd;
 	done = false;
+	requestInfo.lastResponseStatus = RESPONSE_IDLE;
 	//Create serial frame
 	//LOG(Logger::LOG_DEBUG, "CCU2CommController::sendBidcosRequest() (Internal): Assembling command string");
 
@@ -970,6 +975,7 @@ CCU2CoprocessorCommand CCU2CommController::internalSendBidcosRequest(CCU2Coproce
 	}
 
 	//Finish request
+	requestInfo.lastResponseStatus = requestInfo.responseStatus;
 	requestInfo.responseStatus = RESPONSE_IDLE;
 
 	//LOG(Logger::LOG_DEBUG, "CCU2CommController::sendBidcosRequest() (Internal): End");
@@ -978,7 +984,7 @@ CCU2CoprocessorCommand CCU2CommController::internalSendBidcosRequest(CCU2Coproce
 }
 
 
-bool CCU2CommController::sendBidcosRequest(const BidcosCommand bidcosCommand, const std::string& param, std::string* responseData) {
+bool CCU2CommController::sendBidcosRequest(const BidcosCommand bidcosCommand, const std::string& param, std::string* responseData, bool* pRejected) {
 	//LOG(Logger::LOG_DEBUG, "CCU2CommController::sendBidcosRequest(): Begin");
 	bool done = false;
 	//one request at a time, see sendSystemCommand()
@@ -1002,6 +1008,12 @@ bool CCU2CommController::sendBidcosRequest(const BidcosCommand bidcosCommand, co
 	}
 	else {
 		//Maybe log here...
+	}
+	if(pRejected != NULL) {
+		//answered with an error, not a timeout, a busy coprocessor or one that is not initialized
+		const BidcosCommandResponseStatus status = responseCommand.getBidcosCommandResponseStatus();
+		*pRejected = (!done) && (bidcosRequestInfo.lastResponseStatus == RESPONSE_FAIL) &&
+			((status == BIDCOSCMD_RESPONSE_STATUS_ERROR) || (status == BIDCOSCMD_RESPONSE_STATUS_INPUT_WRONG));
 	}
 	pthread_mutex_unlock(&mutexBidcosRequest);
 	pthread_mutex_unlock(&mutexBidcosRequestExchange);
@@ -1065,6 +1077,7 @@ void CCU2CommController::checkedLock(pthread_mutex_t* mutex)
 CCU2CommController::RequestInfo::RequestInfo()
 {
 	responseStatus = RESPONSE_IDLE;
+	lastResponseStatus = RESPONSE_IDLE;
 	//timeout = defaultResponseTimeout;
 }
 
