@@ -16,6 +16,7 @@
 #include <FileIO.h>
 #include <TimeZoneInfo.h>
 #include <RFManager.h>
+#include <set>
 
 
 using namespace HM2;
@@ -231,8 +232,9 @@ bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uin
 	bool done = BidcosInterface::SetDeviceAesPolicy(address, aes_key, aes_channels);
 	//Get current aes_channels values
 	std::string devChannels;
-	if(!AddDeviceRemote(address, &devChannels) && done && IsRestorePending()) {
-		//Not connected: republishAllDevices() applies the policy stored above once the coprocessor is restored
+	if(!AddDeviceRemote(address, &devChannels) && done && !IsConnected()) {
+		//Not connected: republishAllDevices() applies the policy stored above once the coprocessor is restored.
+		//While connected, e.g. during that restore, go on as before.
 		return true;
 	}
 	uint64 devAuthChannels = toUInt64(devChannels);
@@ -552,30 +554,40 @@ bool CCU2BidcosRemoteInterface::republishAllDevices()
 	//Set user keys (workaround for Copro 1.0.11 key problem after (re-)starting app)
 	bool retVal = SetAesKeyUser(aesKeys.currentKeyIndex, aesKeys.currentKey, aesKeys.previousKeyIndex, aesKeys.previousKey);
 
-	//Republish devices
-	std::vector<int> devices;
-	ListDevices(&devices);
-	for(unsigned int i = 0; i < devices.size(); i++) {
-		bool rejected = false;
-		bool done = AddDeviceRemote(devices.at(i), NULL, &rejected);
-		if(done) {
-			LOG(Logger::LOG_DEBUG, "CCU2BidcosRemoteInterface::republishAllDevices(): Re-added device with address %d(dec)",devices.at(i));
-			//Restore the channel authentication policy, as it is set after adding a device on startup
-			int aes_key;
-			uint64 aes_channels;
-			if(GetDeviceAesPolicy(devices.at(i), &aes_key, &aes_channels)) {
-				SetDeviceAesPolicy(devices.at(i), aes_key, aes_channels);
+	//Republish devices. A device added meanwhile (e.g. while rfd loads its devices) can miss the list read here, and
+	//its own request can fail while the coprocessor is restored: read the list again until all were republished.
+	std::set<int> republished;
+	bool listChanged = true;
+	while(listChanged) {
+		listChanged = false;
+		std::vector<int> devices;
+		ListDevices(&devices);
+		for(unsigned int i = 0; i < devices.size(); i++) {
+			if(!republished.insert(devices.at(i)).second) {
+				continue;
 			}
-		}
-		else if(rejected) {
-			//Refused by the coprocessor: drop it, as AddDevice() does while the interface is active. Failing the restore
-			//would reconnect and fail again for good, e.g. for a device kept while a LAN gateway was not connected.
-			LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::republishAllDevices(): Coprocessor rejected device with address %d(dec), removed from the interface.",devices.at(i));
-			BidcosInterface::RemoveDevice(devices.at(i));
-		}
-		else {
-			LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::republishAllDevices(): Could not republish device with address %d(dec) to coprocessor.",devices.at(i));
-			retVal = false;
+			listChanged = true;
+			bool rejected = false;
+			bool done = AddDeviceRemote(devices.at(i), NULL, &rejected);
+			if(done) {
+				LOG(Logger::LOG_DEBUG, "CCU2BidcosRemoteInterface::republishAllDevices(): Re-added device with address %d(dec)",devices.at(i));
+				//Restore the channel authentication policy, as it is set after adding a device on startup
+				int aes_key;
+				uint64 aes_channels;
+				if(GetDeviceAesPolicy(devices.at(i), &aes_key, &aes_channels)) {
+					SetDeviceAesPolicy(devices.at(i), aes_key, aes_channels);
+				}
+			}
+			else if(rejected) {
+				//Refused by the coprocessor: drop it, as AddDevice() does while the interface is active. Failing the restore
+				//would reconnect and fail again for good, e.g. for a device kept while a LAN gateway was not connected.
+				LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::republishAllDevices(): Coprocessor rejected device with address %d(dec), removed from the interface.",devices.at(i));
+				BidcosInterface::RemoveDevice(devices.at(i));
+			}
+			else {
+				LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::republishAllDevices(): Could not republish device with address %d(dec) to coprocessor.",devices.at(i));
+				retVal = false;
+			}
 		}
 	}
 	if(retVal && rfAddress != 0) {
