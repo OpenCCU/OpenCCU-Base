@@ -265,9 +265,12 @@ DeviceList = Singleton.create({
   updateInterfaceDisplayName:function(addr,gwName,serial) {
     var _this_ = this;
     if (serial && this.allBidCosDevsList) {
+      var cached = false;
       for (var i = 0; i < this.allBidCosDevsList.length; i++) {
-        if (this.allBidCosDevsList[i].address === addr) { this.allBidCosDevsList[i]["interface"] = serial; }
+        if (this.allBidCosDevsList[i].address === addr) { this.allBidCosDevsList[i]["interface"] = serial; cached = true; }
       }
+      // a device added after the list was read
+      if (!cached) { this.allBidCosDevsList.push({"address": addr, "interface": serial}); }
     }
     for (var id in _this_.devices) {
       var device = _this_.devices[id];

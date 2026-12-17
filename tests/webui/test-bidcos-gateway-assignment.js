@@ -428,6 +428,17 @@ test('the device list marks a BidCos-RF device of an unknown gateway and keeps i
   };
   list.updateInterfaceDisplayName('DEVICE0002', 'Keller CFG-LAN', 'LOCAL00001');
   assert.deepEqual(JSON.parse(JSON.stringify(updated)), [['BidCos-RF', 'BidCos-RF']]);
+
+  // a device that is not in the list read at the start yet gets its gateway name as well
+  updated.length = 0;
+  list.devices = {
+    1: {
+      interfaceName: 'BidCos-RF', address: 'DEVICE0009',
+      updateInterfaceDisplayName(name, filterName) { updated.push([name, filterName]); },
+    },
+  };
+  list.updateInterfaceDisplayName('DEVICE0009', 'FLGW_Buero', 'CCU2GWBUER');
+  assert.deepEqual(JSON.parse(JSON.stringify(updated)), [['FLGW_Buero', 'FLGW_Buero']]);
 });
 
 test('the interface filter of the device list uses the filter name of a device', () => {
