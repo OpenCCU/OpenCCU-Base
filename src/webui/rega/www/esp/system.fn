@@ -1493,9 +1493,13 @@ function ::getLastTime()
 ! --> bChnPending: true while no device has reported a status of the channel
 !     since the start of ReGaHss, i.e. the values shown may be default values
 !     the interface returned when they were read
+! --> bChnNoChange: true when the device has reported a status of the channel
+!     since the start of ReGaHss, but no value of the channel has changed yet
+!     (LastDPActionTime() of the channel is still 0)
 function ::getChnPending()
 {
   boolean bChnPending = false;
+  boolean bChnNoChange = false;
   object oPendChn = dom.GetObject( system.GetVar("cId") );
   if( oPendChn )
   {
@@ -1530,6 +1534,7 @@ function ::getChnPending()
               }
             }
             bChnPending = ( bPendState && ( !bPendEvent ) );
+            bChnNoChange = ( bPendEvent && ( oPendChn.LastDPActionTimeSeconds() == 0 ) );
           }
         }
       }
@@ -1553,6 +1558,30 @@ function ::writeChnPendingIcon()
       string sPendDisplay = "none";
       if( bChnPending ) { sPendDisplay = "inline"; }
       Write( '<span id="pend'#oPendIconChn.ID()#'" style="display:'#sPendDisplay#';"><img class="StatusPending" src="/ise/img/status_pending.svg" width="'#system.GetVar("iPendSize")#'" height="'#system.GetVar("iPendSize")#'" alt="" /></span>' );
+    }
+  }
+}
+
+! [cId] : channelID
+! writes the hint "no change since start" for the column of the last change,
+! shown while the device has reported a status of the channel since the start,
+! but no value has changed yet (see getChnPending()); writeWarnStateJS() shows
+! or hides it when the WebUI refreshes the channel. The caller writes it into
+! the element of the time of the last change, which recreateControl() replaces
+! by the time once a value has changed.
+function ::writeChnNoChangeText()
+{
+  object oNoChgChn = dom.GetObject( system.GetVar("cId") );
+  if( oNoChgChn )
+  {
+    if( oNoChgChn.IsTypeOf( OT_CHANNEL ) )
+    {
+      boolean bChnPending = false;
+      boolean bChnNoChange = false;
+      Call("/esp/system.fn::getChnPending()");
+      string sNoChgDisplay = "none";
+      if( bChnNoChange ) { sNoChgDisplay = "inline"; }
+      Write( '<span id="nochg'#oNoChgChn.ID()#'" class="StatusNoChange" style="display:'#sNoChgDisplay#';">${lblStatusNoChange}</span>' );
     }
   }
 }
@@ -2073,6 +2102,7 @@ function ::writeWarnStateJS()
 
     ! hourglass while the device has not reported a status of the channel since the start
     boolean bChnPending = false;
+    boolean bChnNoChange = false;
     Call("/esp/system.fn::getChnPending()");
     if( bChnPending )
     {
@@ -2081,6 +2111,16 @@ function ::writeWarnStateJS()
     else
     {
       Write( 'hide("pend'#system.GetVar("cId")#'");' );
+    }
+
+    ! "no change since start" while the device has reported a status, but no value has changed
+    if( bChnNoChange )
+    {
+      Write( 'show("nochg'#system.GetVar("cId")#'");' );
+    }
+    else
+    {
+      Write( 'hide("nochg'#system.GetVar("cId")#'");' );
     }
   }
 }
