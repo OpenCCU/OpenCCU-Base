@@ -16,7 +16,8 @@ OpenCCU-Base release they are part of when it is published.
   the server synchronizes its devices with its clients, some regressions of
   the legacy XML-RPC client handling are fixed, and the jars contain the
   third-party license information (`THIRD-PARTY.txt`, `licenses/`) again
-  ([homematicip#20](https://github.com/homematicip/OpenCCU-Base/pull/20),
+  ([#508](https://github.com/OpenCCU/OpenCCU-Base/pull/508),
+  [homematicip#20](https://github.com/homematicip/OpenCCU-Base/pull/20),
   fixes [#505](https://github.com/OpenCCU/OpenCCU-Base/issues/505),
   fixes [#404](https://github.com/OpenCCU/OpenCCU-Base/issues/404), @cn-eq3).
 * `HMServer.jar`, the server that runs instead of the HmIP server on a CCU
@@ -25,7 +26,8 @@ OpenCCU-Base release they are part of when it is published.
   [#33](https://github.com/OpenCCU/OpenCCU-Base/pull/33) that was kept so
   far because the newer builds did not support HomeMatic-only operation. It
   now runs on the same code base and Java version as `HMIPServer.jar`
-  ([homematicip#20](https://github.com/homematicip/OpenCCU-Base/pull/20),
+  ([#508](https://github.com/OpenCCU/OpenCCU-Base/pull/508),
+  [homematicip#20](https://github.com/homematicip/OpenCCU-Base/pull/20),
   @cn-eq3).
 
 ## 3.89.14 (2026-11-21)
