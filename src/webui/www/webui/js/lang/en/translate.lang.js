@@ -136,6 +136,8 @@ jQuery.extend(true,langJSON, {
     "thLastChange" : "Last<br/>modified",
     "hintStatusPending" : "The device has not reported its status since the start of the CCU. The value shown may be outdated or a default value.",
     "hintStatusPendingDevice" : "Channels without a status since the start of the CCU: %s. The values shown may be outdated or default values.",
+    "lblStatusNoChange" : "unchanged<br/>since start",
+    "hintStatusNoChange" : "The device has reported its status. No change of a value has been detected since the start of the CCU.",
     "thState" : "Status",
     "thTime" : "Time",
     "thDate" : "Date",

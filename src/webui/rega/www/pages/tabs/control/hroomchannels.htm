@@ -208,6 +208,7 @@
             integer iStatusOnly = 0;
             Call("/esp/system.fn::getLastTime()");
             Write(sLastTime);
+            if( sLastTime == "" ) { Call("/esp/system.fn::writeChnNoChangeText()"); }
             
             Write("</div></td></tr>");
             Write( '<tr><td style="text-align:center;" class="CLASS03602">' );
@@ -254,6 +255,7 @@
   <script type="text/javascript">
     Cursor.set(Cursor.NORMAL);
     translateAttribute("img.StatusPending", "title", "hintStatusPending");
+    translateAttribute("span.StatusNoChange", "title", "hintStatusNoChange");
   </script>   
 </table>
 
