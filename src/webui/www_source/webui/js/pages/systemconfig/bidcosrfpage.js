@@ -337,6 +337,8 @@ BidcosRfPage =
     this.create();
     this.loadGateways();
     this.loadDevices();
+    // the gateway states and the interfaces rfd uses, without waiting for the periodical update
+    this.onUpdate();
         
     WebUI.setContent(this.m_page);
   },
