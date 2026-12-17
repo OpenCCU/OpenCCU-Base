@@ -1519,7 +1519,11 @@ BidcosRfPage.Device.prototype =
         "interfaceId": gateway.getAddress(),
         "roaming": roaming
       });
-      if (result !== true) { return false; }
+      if (result !== true) {
+        // e.g. rfd could not write the device file; the device keeps its previous gateway
+        MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosAssignmentSaveError"));
+        return false;
+      }
       //jQuery("."+gateway.getAddress()).attr("class","bidcosrf_tablecell " + gateway.getAddress().replace(/\s+/g,""));
       this.setGateway(gateway.getAddress());
       this.setRoaming(roaming);

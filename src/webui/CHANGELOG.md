@@ -17,7 +17,8 @@ is published.
   then. Assignments to a gateway serial that rfd does not know, also after
   replacing the radio module, are shown as "Standard - Gateway no longer
   available" in the interface assignment and in the device list, and can be
-  corrected for all affected devices in one step
+  corrected for all affected devices in one step. An assignment that rfd
+  could not save is reported instead of being shown as done
   ([#485](https://github.com/OpenCCU/OpenCCU-Base/pull/485), fixes [OpenCCU#4871](https://github.com/OpenCCU/OpenCCU/issues/4871), @virgin09, @jens-maus)
 * the column "Letzte Änderung" in "Status und Bedienung" - "Geräte",
   "Räume" and "Gewerke" shows "unverändert seit Start" (gray, with an

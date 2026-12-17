@@ -1309,7 +1309,14 @@ bool RFManager::SetBidcosInterface(const std::string& device_address,
 		throw XmlRpcException("Unknown interface", -2);
 	}
 	RFDevice* dev = inst->GetDevice();
-	return dev->SetBidcosInterface(interface_id, roaming);
+	//Report success only once the assignment is in the device file: otherwise rfd would use it until
+	//its next start and then return to the previous interface
+	if (!dev->SetBidcosInterfaceSaved(interface_id, roaming)) {
+		LOG(Logger::LOG_ERROR, "Device %s: could not save the assignment to interface %s",
+		    dev->GetSerial().c_str(), interface_id.c_str());
+		return false;
+	}
+	return true;
 }
 
 std::string RFManager::GetDeviceFilesDir() {

@@ -538,3 +538,17 @@ test('Apply decides anew when the gateways were edited during the read', () => {
   pending.shift()([]);
   assert.deepEqual(saves, ['BidCoS_RF.setConfigurationRF', 'BidCoS_Wired.setConfigurationWired']);
 });
+
+test('a gateway assignment rfd could not save keeps the dialog open with a message', () => {
+  const { sandbox, device, dialog } = setup();
+  const messages = [];
+  sandbox.homematic = () => null;
+  sandbox.MessageBox = { show: (title, message) => messages.push(message) };
+  device.setGateway('CCU2GWKELL');
+  dialog.setDevice(device);
+  dialog.m_gatewaysListbox.selectItem(dialog.m_gateways[1]);
+  dialog.ok();
+  assert.deepEqual(messages, ['bidcosAssignmentSaveError']);
+  assert.equal(dialog.closed, undefined, 'the dialog stays open');
+  assert.equal(device.getGatewayAddress(), 'CCU2GWKELL', 'the row keeps the previous gateway');
+});

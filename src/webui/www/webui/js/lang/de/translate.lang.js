@@ -789,6 +789,7 @@ jQuery.extend(true,langJSON, {
     "bidcosUnresolvedAssignmentsPrompt" : "W%E4hlen Sie f%FCr jede nicht mehr vorhandene Gateway-Seriennummer, welchem Interface deren Ger%E4te zugeordnet werden sollen. Die %C4nderung wirkt sofort, das Roaming der Ger%E4te bleibt erhalten.",
     "bidcosUnresolvedAssignmentsKeep" : "Nicht %E4ndern",
     "bidcosUnresolvedAssignmentsFailed" : "Folgende Ger%E4te konnten nicht neu zugeordnet werden:",
+    "bidcosAssignmentSaveError" : "Die Zuordnung konnte nicht gespeichert werden. Das Ger%E4t bleibt dem bisherigen Gateway zugeordnet.",
     "dialogSettingsBidcosRFEnterSecKeyTitle" : "Sicherheitsschl%FCssel: ",
     "dialogSettingsBidcosRFEnterSecKeyContent" : "Geben Sie den Sicherheitsschl%FCssel ein:",
     "dialogSettingsBidcosRFSaveConfigSucceed" : "Konfigurationen %FCbernommen.\nDie %C4nderungen werden mit dem n%E4chsten Start der Zentrale wirksam.",

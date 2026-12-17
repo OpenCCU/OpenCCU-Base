@@ -789,6 +789,7 @@ jQuery.extend(true,langJSON, {
     "bidcosUnresolvedAssignmentsPrompt" : "For each gateway serial number that no longer exists, choose the interface its devices are assigned to. The change takes effect immediately and keeps the roaming setting of the devices.",
     "bidcosUnresolvedAssignmentsKeep" : "Do not change",
     "bidcosUnresolvedAssignmentsFailed" : "The following devices could not be reassigned:",
+    "bidcosAssignmentSaveError" : "The assignment could not be saved. The device stays assigned to its previous gateway.",
     "dialogSettingsBidcosRFEnterSecKeyTitle" : "Security key: ",
     "dialogSettingsBidcosRFEnterSecKeyContent" : "Please enter the security key",
     "dialogSettingsBidcosRFSaveConfigSucceed" : "Configurations applied.\nChanges will become effective when starting your CCU for the next time.",
