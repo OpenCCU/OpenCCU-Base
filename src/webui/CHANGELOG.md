@@ -9,6 +9,15 @@ is published.
 
 ## Unreleased
 
+* the column "Letzte Änderung" in "Status und Bedienung" - "Geräte",
+  "Räume" and "Gewerke" shows "unverändert seit Start" (gray, with an
+  explanation as tooltip) for a channel whose device has reported its status
+  since the start of the CCU, but none of whose values has changed yet
+  (`LastDPActionTime()` of the channel is still 0). The cell was empty in
+  this case after the hourglass for a channel without a status since the
+  start had disappeared, which looked as if something was missing; it now
+  shows the time of the last change as soon as a value changes
+  ([#513](https://github.com/OpenCCU/OpenCCU-Base/pull/513), fixes [#507](https://github.com/OpenCCU/OpenCCU-Base/issues/507), @jens-maus)
 * restoring a system backup, installing additional software, uploading a
   firmware update and uploading an SSL certificate did nothing when the WebUI
   was opened through Home Assistant (ingress, e.g. from the sidebar): the
