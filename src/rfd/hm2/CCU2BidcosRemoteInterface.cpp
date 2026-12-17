@@ -152,7 +152,7 @@ bool CCU2BidcosRemoteInterface::AddDevice(int address) {
 		done = AddDeviceRemote(address, NULL, &rejected);
 		if(!done)
 		{
-			if(!rejected && IsRestorePending()) {
+			if(!rejected && DeferUntilRestored()) {
 				//Not connected yet: keep the device, republishAllDevices() registers it once the coprocessor is restored
 				LOG(Logger::LOG_INFO, "CCU2BidcosRemoteInterface::AddDevice(): Interface not connected, device 0x%06X is registered when the connection is restored.", address);
 				done = true;
@@ -215,7 +215,7 @@ bool CCU2BidcosRemoteInterface::RemoveDevice(int address)
 	if(done) {
 		done = BidcosInterface::RemoveDevice(address);//Remove address from map.
 	}
-	else if(IsRestorePending()) {
+	else if(DeferUntilRestored()) {
 		//Not connected: remove it from the list republishAllDevices() registers once the coprocessor is restored
 		LOG(Logger::LOG_INFO, "BidcosRemoteInterface::RemoveDevice(): Interface not connected, device %s is not registered again.", toDebugHexStr(addrStr).c_str() );
 		done = BidcosInterface::RemoveDevice(address);
@@ -317,7 +317,7 @@ bool CCU2BidcosRemoteInterface::AddDeviceWakeupRequest(int address, bool lazyCon
 	{
 		done = AddDeviceRemote( address );	
 		if(!done) {
-			if(IsRestorePending()) {
+			if(DeferUntilRestored()) {
 				done = true;//registered by republishAllDevices() once the coprocessor is restored
 			}
 			else {
@@ -338,7 +338,7 @@ bool CCU2BidcosRemoteInterface::RemoveDeviceWakeupRequest(int address)
 	{
 		done = AddDeviceRemote( address );
 		if(!done) {
-			if(IsRestorePending()) {
+			if(DeferUntilRestored()) {
 				done = true;//registered by republishAllDevices() once the coprocessor is restored
 			}
 			else {
@@ -484,6 +484,11 @@ bool CCU2BidcosRemoteInterface::IsConnected()
 bool CCU2BidcosRemoteInterface::IsRestorePending()
 {
 	return !pCommController->isActive();
+}
+
+bool CCU2BidcosRemoteInterface::DeferUntilRestored()
+{
+	return pCommController->deferUntilRestored();
 }
 
 bool CCU2BidcosRemoteInterface::DonateAddress(unsigned int* native_address, unsigned int* given_address) 

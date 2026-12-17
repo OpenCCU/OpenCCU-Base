@@ -59,6 +59,14 @@ public:
 	*/
 	bool isActive() const;
 
+	/** \brief Decides whether a failed device request is left to the restore of the coprocessor.
+	* \details True if the interface is not active (see isActive()). The decision is counted under the lock that
+	* restoreConfigToCoprocessor() switches the interface to active with, so a restore that ran meanwhile
+	* republishes the devices again instead of missing the device of this request.
+	* \return True if the request is deferred to the restore.
+	*/
+	bool deferUntilRestored();
+
 	/**\brief Starts the receive thread.
 	*\return True if receiver (receive thread) has been started successfully.
 	*/
@@ -159,6 +167,9 @@ protected:
 
 	/**\brief Current state of interface. Impact on receive thread.*/
 	std::atomic<InterfaceState> interfaceState;
+
+	/** \brief Number of device requests deferred to a restore (deferUntilRestored()), guarded by mutexBidcosTelegramRequest.*/
+	unsigned int deferredRequests;
 
 	/** \brief Receive thread. Responsible for reading and handling incoming messages.*/
 	pthread_t receiveThread;

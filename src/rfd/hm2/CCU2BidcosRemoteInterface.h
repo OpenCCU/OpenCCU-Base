@@ -228,6 +228,9 @@ private:
 	* started) or its coprocessor is not restored yet: a device kept in the local list is then registered with
 	* its AES policy once the coprocessor is restored.*/
 	bool IsRestorePending();
+	/** \brief Like IsRestorePending(), for the decision to leave a failed request to the restore, see
+	* CCU2CommController::deferUntilRestored().*/
+	bool DeferUntilRestored();
 
 	void setupAuthChannelNrDistribution(const uint64& bidcosAuthChannels, const uint64& deviceAuthChannels, std::vector<int>& activeChannels, std::vector<int>& inactiveChannels);
 	

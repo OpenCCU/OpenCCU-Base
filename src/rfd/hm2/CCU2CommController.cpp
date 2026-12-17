@@ -46,6 +46,7 @@ CCU2CommController::CCU2CommController(CCU2BidcosRemoteInterface* bidcosRemoteIn
 : pPortWrapper(NULL)//Will be instantiated in inheriting classes
 , pBidcosRemoteInterfcace(bidcosRemoteInterface)
 , interfaceState(IFSTATE_INACTIVE)
+, deferredRequests(0)
 , receiveThread(0)
 , startCoprocessorAppThread(0)
 , predicateWaitConditionSystemCommandRequest(false)
@@ -250,6 +251,17 @@ bool CCU2CommController::isDeviceOpen() const {
 
 bool CCU2CommController::isActive() const {
 	return (interfaceState == IFSTATE_ACTIVE) && isDeviceOpen();
+}
+
+bool CCU2CommController::deferUntilRestored() {
+	const bool connected = isDeviceOpen();
+	pthread_mutex_lock(&mutexBidcosTelegramRequest);
+	const bool deferred = (!connected) || (interfaceState != IFSTATE_ACTIVE);
+	if(deferred) {
+		deferredRequests++;
+	}
+	pthread_mutex_unlock(&mutexBidcosTelegramRequest);
+	return deferred;
 }
 
 bool CCU2CommController::sendSystemCommand(const SystemCommand systemCommand, const std::string& cmdData, std::string* pResponseValue) {
@@ -721,12 +733,31 @@ bool CCU2CommController::restoreConfigToCoprocessor()
 	bool done = true;
 	done = done && setCSMACAEnabled(false);//FIXME We disable that in any case. If we enable it one day, this should disabled here...
 	done = done && setDutyCycleCheck(false); // Disable DutyCycle check !!!! TODO: Remove this line for production.
-	done = done && pBidcosRemoteInterfcace->republishAllDevices();//In case of init() the list is empty, otherwise we need to republish all devices
-	if(done) {
-		done = pBidcosRemoteInterfcace->SetInterfaceClockBySystemTime();
-	}
-	if(done) {
+	//A device request deferred to the restore while it runs (deferUntilRestored()) may concern a device the republish
+	//did not see any more: republish again until none was deferred meanwhile, then switch to active under the same lock.
+	const unsigned int maxPasses = 5;
+	for(unsigned int pass = 0; done; pass++) {
 		pthread_mutex_lock(&mutexBidcosTelegramRequest);
+		const unsigned int deferredBefore = deferredRequests;
+		pthread_mutex_unlock(&mutexBidcosTelegramRequest);
+		done = pBidcosRemoteInterfcace->republishAllDevices();//In case of init() the list is empty, otherwise we need to republish all devices
+		if(done && pass == 0) {
+			done = pBidcosRemoteInterfcace->SetInterfaceClockBySystemTime();
+		}
+		if(!done) {
+			break;
+		}
+		pthread_mutex_lock(&mutexBidcosTelegramRequest);
+		if(deferredRequests != deferredBefore) {
+			pthread_mutex_unlock(&mutexBidcosTelegramRequest);
+			if(pass + 1 < maxPasses) {
+				LOG(Logger::LOG_DEBUG, "(%s) CCU2CommController::restoreConfigToCoprocessor(): Device requests deferred meanwhile, republishing again.", interfaceSerial.c_str());
+				continue;
+			}
+			LOG(Logger::LOG_WARNING, "(%s) CCU2CommController::restoreConfigToCoprocessor(): Device requests still deferred after %u passes.", interfaceSerial.c_str(), maxPasses);
+			done = false;
+			break;
+		}
 		if(interfaceState == IFSTATE_REINIT) {
 			interfaceState = IFSTATE_ACTIVE;//switch back to active only after successful restore
 		}
@@ -734,6 +765,7 @@ bool CCU2CommController::restoreConfigToCoprocessor()
 			done = false;//A concurrent lifecycle change superseded this restoration
 		}
 		pthread_mutex_unlock(&mutexBidcosTelegramRequest);
+		break;
 	}
 	return done;
 }
