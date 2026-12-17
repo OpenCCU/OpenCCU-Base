@@ -30,7 +30,7 @@ proc save {entries} {
   global cfgPath base
   set args(interfaces) $entries
   set script [readFile [file join $base setconfiguration-rf.tcl]]
-  eval [string map [list /etc/config/rfd.conf $cfgPath] $script]
+  eval [string map [list /etc/config/rfd.conf [list $cfgPath]] $script]
   return $::result
 }
 set out [open $cfgPath w]
@@ -116,13 +116,52 @@ Migrate From = CCU2GWOLD1}
 close $out
 set args(interfaces) [list {type HMLGW2 userName Bureau serialNumber CCU2GWKELL}]
 set script [readFile [file join $base setconfiguration-rf.tcl]]
-eval [string map [list /etc/config/rfd.conf $cfgPath] $script]
+eval [string map [list /etc/config/rfd.conf [list $cfgPath]] $script]
 expect $::result {save failed}
 set current [readFile $cfgPath]
 expect [expr {[string first {#[Interface 0]} $current] >= 0}] {commented local radio section was lost}
 expect [expr {[string first {HM-CFG-USB} $current] < 0}] {commented interface section was written back}
 expect [expr {[string first "\[Interface 1\]\nType = HMLGW2" $current] >= 0}] {gateway section was not renumbered}
 expect [expr {[string first {Migrate From = CCU2GWOLD1} $current] >= 0}] {pending migration of the gateway was lost}
+`;
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'bidcos-gw-test-'));
+  try {
+    const file = path.join(dir, 'test.tcl');
+    fs.writeFileSync(file, script);
+    const run = spawnSync('tclsh', [file, source, dir], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr || run.error?.message);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('an interface section with a comment behind its name is replaced, not kept in the header', () => {
+  const script = String.raw`
+source [file join [lindex $argv 0] eq3 common.tcl]
+set base [file join [lindex $argv 0] methods bidcosrf]
+set cfgPath [file join [lindex $argv 1] rfd.conf]
+proc jsonrpc_response {value} { set ::result $value }
+proc expect {value message} { if {!$value} { error $message } }
+proc readFile {path} {
+  set in [open $path r]
+  set text [read $in]
+  close $in
+  return $text
+}
+set out [open $cfgPath w]
+puts $out {Address = 0x123456
+[Interface 1] # Buero
+Type = HMLGW2
+Name = Bureau
+Serial Number = CCU2GWKELL}
+close $out
+set args(interfaces) [list {type HMLGW2 userName Bureau serialNumber CCU2GWBUER migrateFrom CCU2GWKELL}]
+set script [readFile [file join $base setconfiguration-rf.tcl]]
+eval [string map [list /etc/config/rfd.conf [list $cfgPath]] $script]
+expect $::result {approved replacement of a commented section header was rejected}
+set current [readFile $cfgPath]
+expect [expr {[regexp -all {Serial Number} $current] == 1}] {the old section was kept besides the new one}
+expect [expr {[string first {Migrate From = CCU2GWKELL} $current] >= 0}] {approved replacement was not saved}
 `;
   const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'bidcos-gw-test-'));
   try {

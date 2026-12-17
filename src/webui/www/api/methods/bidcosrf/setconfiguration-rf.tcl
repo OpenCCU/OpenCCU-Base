@@ -17,7 +17,8 @@ if {![catch {
   set oldSources {}
   array set previous {}
   while {[gets $input line] >= 0} {
-    if {[regexp {^\s*\[Interface ([1-9][0-9]*)\]\s*$} $line dummy index]} {
+    # rfd and the getter also accept a comment behind the section name
+    if {[regexp {^\s*\[Interface ([1-9][0-9]*)\]} $line dummy index]} {
       if {$oldSerial ne {}} { set previous($oldSerial) $oldSources }
       set section $index
       set oldSerial {}
