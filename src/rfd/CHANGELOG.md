@@ -12,9 +12,9 @@ version and date with the next version bump (`version.sh` and
 ## Unreleased
 
 * apply approved BidCos-RF gateway serial replacements when starting,
-  retaining each device's roaming setting
-  ([OpenCCU/OpenCCU#4871](https://github.com/OpenCCU/OpenCCU/issues/4871),
-  @virgin09)
+  retaining each device's roaming setting; a device whose file cannot be
+  written keeps its previous gateway
+  ([#485](https://github.com/OpenCCU/OpenCCU-Base/pull/485), fixes [OpenCCU#4871](https://github.com/OpenCCU/OpenCCU/issues/4871), @virgin09, @jens-maus)
 
 ## 2.7.1 (2026-11-18)
 

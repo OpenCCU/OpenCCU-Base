@@ -1,3 +1,7 @@
+// Tests for BidCoS_RF.setConfigurationRF/getConfigurationRF (src/webui/www/api/methods/bidcosrf):
+// approved gateway serial replacements ("Migrate From") and the header of rfd.conf that is kept
+// (OpenCCU/OpenCCU#4871). Needs tclsh.
+// Run with: node --test tests/webui/test-bidcos-gateway-configuration.js
 'use strict';
 
 const assert = require('node:assert/strict');

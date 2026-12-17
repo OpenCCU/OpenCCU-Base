@@ -9,10 +9,16 @@ is published.
 
 ## Unreleased
 
-* offer to carry over BidCos-RF device assignments when a gateway serial
-  changes, and mark unresolved assignments as errors
-  ([OpenCCU/OpenCCU#4871](https://github.com/OpenCCU/OpenCCU/issues/4871),
-  @virgin09)
+* changing the serial number of a LAN gateway left the fixed interface
+  assignments of its BidCos-RF devices on the old serial: rfd reached these
+  devices through the standard interface, while the interface assignment
+  showed the old serial without comment. Saving the new serial now offers
+  to carry the assignments over at the next restart, shown as pending until
+  then. Assignments to a gateway serial that rfd does not know, also after
+  replacing the radio module, are shown as "Standard - Gateway no longer
+  available" in the interface assignment and in the device list, and can be
+  corrected for all affected devices in one step
+  ([#485](https://github.com/OpenCCU/OpenCCU-Base/pull/485), fixes [OpenCCU#4871](https://github.com/OpenCCU/OpenCCU/issues/4871), @virgin09, @jens-maus)
 * restoring a system backup, installing additional software, uploading a
   firmware update and uploading an SSL certificate did nothing when the WebUI
   was opened through Home Assistant (ingress, e.g. from the sidebar): the

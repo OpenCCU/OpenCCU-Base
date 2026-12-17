@@ -1,3 +1,9 @@
+// Tests for the interface assignment of BidCos-RF devices (Settings > Control panel >
+// BidCos-RF configuration), BidcosRfPage in src/webui/www_source/webui/js/pages/systemconfig/bidcosrfpage.js,
+// and the interface names of the device list (model/devicelist.js): assignments to a gateway
+// serial rfd does not know, approved serial changes until the restart, their correction and the
+// devices read for a serial change (OpenCCU/OpenCCU#4871).
+// Run with: node --test tests/webui/test-bidcos-gateway-assignment.js
 'use strict';
 
 const assert = require('node:assert/strict');
