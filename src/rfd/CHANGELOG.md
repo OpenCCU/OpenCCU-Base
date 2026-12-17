@@ -24,7 +24,8 @@ version and date with the next version bump (`version.sh` and
   its devices are registered again after a reconnect or reset is now
   dropped, as when it is added, instead of making rfd reconnect over and
   over without bringing the interface back.
-  (cf. [#383](https://github.com/OpenCCU/OpenCCU-Base/issues/383), @jens-maus)
+  ([#514](https://github.com/OpenCCU/OpenCCU-Base/pull/514),
+  cf. [#383](https://github.com/OpenCCU/OpenCCU-Base/issues/383), @jens-maus)
 
 ## 2.7.1 (2026-11-18)
 
