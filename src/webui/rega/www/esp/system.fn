@@ -1461,8 +1461,17 @@ function ::getLastTime()
     }
     if( obj.IsTypeOf( OT_DP ) )
     {
-      sLastTime = obj.Timestamp();
-      iSeconds = obj.TimestampSeconds();
+      if( (obj.IsTypeOf( OT_VARDP )) || (obj.IsTypeOf( OT_ALARMDP )) )
+      {
+        ! system variables (also alarm variables): time of the last value change instead of the time of the last write
+        sLastTime = obj.ValueChangeTimestamp();
+        iSeconds = obj.ValueChangeTimestampSeconds();
+      }
+      else
+      {
+        sLastTime = obj.Timestamp();
+        iSeconds = obj.TimestampSeconds();
+      }
     }
     if( obj.IsTypeOf( OT_PROGRAM ) )
     {
@@ -1478,6 +1487,108 @@ function ::getLastTime()
       sLastTime = sLastTime.Format("%d.%m.%Y %H:%M:%S");
     }
   }
+}
+
+! [cId] : channelID
+! --> bChnPending: true while no device has reported a status of the channel
+!     since the start of ReGaHss, i.e. the values shown may be default values
+!     the interface returned when they were read
+function ::getChnPending()
+{
+  boolean bChnPending = false;
+  object oPendChn = dom.GetObject( system.GetVar("cId") );
+  if( oPendChn )
+  {
+    if( oPendChn.IsTypeOf( OT_CHANNEL ) && ( oPendChn.ChnNumber() > 0 ) )
+    {
+      object oPendDev = dom.GetObject( oPendChn.Device() );
+      if( oPendDev )
+      {
+        object oPendIface = dom.GetObject( oPendDev.Interface() );
+        if( oPendIface )
+        {
+          string sPendIface = oPendIface.Name();
+          if( ( sPendIface == "BidCos-RF" ) || ( sPendIface == "BidCos-Wired" ) || ( sPendIface == "HmIP-RF" ) )
+          {
+            ! only datapoints the device reports (read and event), e.g. no PRESS_SHORT
+            boolean bPendState = false;
+            boolean bPendEvent = false;
+            string sPendDP;
+            foreach( sPendDP, oPendChn.DPs().EnumUsedIDs() )
+            {
+              object oPendDP = dom.GetObject( sPendDP );
+              if( oPendDP )
+              {
+                if( oPendDP.IsTypeOf( OT_HSSDP ) && ( ( oPendDP.Operations() & OPERATION_READ ) != 0 ) && ( ( oPendDP.Operations() & OPERATION_EVENT ) != 0 ) )
+                {
+                  bPendState = true;
+                  if( oPendDP.EventTimestampSeconds() != 0 )
+                  {
+                    bPendEvent = true;
+                  }
+                }
+              }
+            }
+            bChnPending = ( bPendState && ( !bPendEvent ) );
+          }
+        }
+      }
+    }
+  }
+}
+
+! [cId] : channelID, [iPendSize] : width and height of the icon in pixels
+! writes the hourglass shown while the device has not reported a status of the
+! channel since the start (see getChnPending()); writeWarnStateJS() shows or
+! hides it when the WebUI refreshes the channel
+function ::writeChnPendingIcon()
+{
+  object oPendIconChn = dom.GetObject( system.GetVar("cId") );
+  if( oPendIconChn )
+  {
+    if( oPendIconChn.IsTypeOf( OT_CHANNEL ) )
+    {
+      boolean bChnPending = false;
+      Call("/esp/system.fn::getChnPending()");
+      string sPendDisplay = "none";
+      if( bChnPending ) { sPendDisplay = "inline"; }
+      Write( '<span id="pend'#oPendIconChn.ID()#'" style="display:'#sPendDisplay#';"><img class="StatusPending" src="/ise/img/status_pending.svg" width="'#system.GetVar("iPendSize")#'" height="'#system.GetVar("iPendSize")#'" alt="" /></span>' );
+    }
+  }
+}
+
+! --> writes the IDs of all channels whose device has not reported a status
+!     since the start (see getChnPending()), separated by spaces, for the
+!     list of devices (Settings > Devices)
+function ::getPendingChannels()
+{
+  string sPendList = "";
+  string sPendListDevId;
+  foreach( sPendListDevId, root.Devices().EnumUsedIDs() )
+  {
+    object oPendListDev = dom.GetObject( sPendListDevId );
+    if( oPendListDev )
+    {
+      object oPendListIface = dom.GetObject( oPendListDev.Interface() );
+      if( oPendListIface )
+      {
+        string sPendListIface = oPendListIface.Name();
+        if( ( sPendListIface == "BidCos-RF" ) || ( sPendListIface == "BidCos-Wired" ) || ( sPendListIface == "HmIP-RF" ) )
+        {
+          string sPendListChnId;
+          foreach( sPendListChnId, oPendListDev.Channels().EnumUsedIDs() )
+          {
+            integer cId = sPendListChnId;
+            boolean bChnPending = false;
+            Call("/esp/system.fn::getChnPending()");
+            if( bChnPending ) { sPendList = sPendList # sPendListChnId # " "; }
+          }
+        }
+      }
+    }
+  }
+  Write( sPendList );
+  return;
 }
 
 ! [progId], [iStatusOnly]
@@ -1958,6 +2069,18 @@ function ::writeWarnStateJS()
     else
     {
       Write( 'hide("warn'#system.GetVar("cId")#'");' );
+    }
+
+    ! hourglass while the device has not reported a status of the channel since the start
+    boolean bChnPending = false;
+    Call("/esp/system.fn::getChnPending()");
+    if( bChnPending )
+    {
+      Write( 'show("pend'#system.GetVar("cId")#'");' );
+    }
+    else
+    {
+      Write( 'hide("pend'#system.GetVar("cId")#'");' );
     }
   }
 }

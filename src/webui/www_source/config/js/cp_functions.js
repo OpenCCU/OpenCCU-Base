@@ -175,10 +175,53 @@ cpMessageBox.prototype =
   
   removeMessagebox: function()
   {
+    clearTimeout(this.resizeTimer);
     if ( $('messagebox') )
     {
+      disableDialogResize("#messagebox");
       $('messagebox').remove();
     }
+  },
+  /* makes the dialog resizable by the grip in its lower right corner if its
+     page marks the area that takes the height (its list or long content) with
+     the class DialogGrowArea, see enableDialogResize(); the size set by the
+     grip is kept per page, e.g. as "cp_software" or "Coupling" */
+  enableResize: function(src)
+  {
+    var t = this, tries = 0;
+    // the page loaded before into the dialog (e.g. the step before of an
+    // installation) may have made it resizable
+    clearTimeout(this.resizeTimer);
+    disableDialogResize("#messagebox");
+    if (jQuery("#messagebox .DialogGrowArea").length == 0) { return; }
+
+    // the page shows the dialog once its texts are translated (class
+    // j_translate, see translatePage()), measured only then
+    var enable = function() {
+      var box = jQuery("#messagebox");
+      if ((box.length == 0) || (box.find(".DialogGrowArea").length == 0)) { return; }
+      if (!box.is(":visible")) {
+        if (++tries < DIALOG_SHOW_WAIT_TRIES) { t.resizeTimer = setTimeout(enable, DIALOG_SHOW_WAIT_INTERVAL); }
+        return;
+      }
+      // translated: show() of translatePage() gave the dialog "display: block",
+      // which would replace the column layout of a resizable dialog (dialog.css)
+      box.removeClass("j_translate").css("display", "");
+      enableDialogResize(box, {
+        minWidth: DIALOG_LIST_MIN_WIDTH,
+        minHeight: DIALOG_LIST_MIN_HEIGHT,
+        growElement: ".DialogGrowArea",
+        growElementMinHeight: DIALOG_LIST_AREA_MIN_HEIGHT,
+        // e.g. "cp_software" of /config/cp_software.cgi, "Coupling" of the
+        // page of the HMServer /pages/jpages/system/Coupling/show
+        storageKey: src.replace(/[?#].*$/, "").replace(/\/show$/, "").replace(/^.*\//, "").replace(/\.cgi$/, ""),
+        restoreSize: true
+      });
+      // centered in the size it has now (the size kept or limited to the window)
+      box.css("top", "");
+      centerMessageBox();
+    };
+    enable();
   },
 
    // TODO Es wird zur Zeit nur die Höhe ausgewertet und angepasst, die Breite ist noch nicht implementiert.
@@ -271,6 +314,7 @@ cpMessageBox.prototype =
         }
         centerMessageBox();
         $('messagebox').style.display="";
+        t.enableResize(src);
       },
       onFailure: function(response) {
         showLoadError(response.statusText);

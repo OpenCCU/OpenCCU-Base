@@ -124,7 +124,12 @@
                   Write('<td>');
                   Write('<table cellpadding="0" cellspacing="0" class="CLASS01806">');
                   Write('<tr>');
-                  Write('<td class="CLASS01807">'#dom.GetObject(sid).Name().HtmlEncode()#'</td>');
+                  Write('<td class="CLASS01807">'#dom.GetObject(sid).Name().HtmlEncode());
+                  ! hourglass next to the name while the channel has no status yet
+                  integer cId = oEntry.ID();
+                  integer iPendSize = 16;
+                  Call("/esp/system.fn::writeChnPendingIcon()");
+                  Write('</td>');
                   Write('</tr>');
                   Write('<tr>');
                   object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
@@ -428,6 +433,7 @@
       StartPage.showCurrentFirmware();
       StartPage.showAllDeviceFirmware();
       StartPage.showDutyCycle();
+      translateAttribute("img.StatusPending", "title", "hintStatusPending");
       jQuery("#forceUpdate").remove();
   }
 

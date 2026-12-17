@@ -6,6 +6,30 @@ is only provided as a binary. Newest version first.
 Changes not yet released are collected under `Unreleased` and get the
 OpenCCU-Base release they are part of when it is published.
 
+## Unreleased
+
+* update `HMIPServer.jar` and `ESHBridge.jar` to version 1.5.3 (build 6378
+  of 2026-12-16) from eQ-3. An empty or broken `metaData.conf` (e.g. after a
+  power loss while it was written) no longer leaves the metadata of
+  `HmIP-RF` unset, so reading and writing metadata works again instead of
+  failing until the file is removed. HmIP devices are no longer deleted when
+  the server synchronizes its devices with its clients, some regressions of
+  the legacy XML-RPC client handling are fixed, and the jars contain the
+  third-party license information (`THIRD-PARTY.txt`, `licenses/`) again
+  ([#508](https://github.com/OpenCCU/OpenCCU-Base/pull/508),
+  [homematicip#20](https://github.com/homematicip/OpenCCU-Base/pull/20),
+  fixes [#505](https://github.com/OpenCCU/OpenCCU-Base/issues/505),
+  fixes [#404](https://github.com/OpenCCU/OpenCCU-Base/issues/404), @cn-eq3).
+* `HMServer.jar`, the server that runs instead of the HmIP server on a CCU
+  without a HmIP-capable radio module, is now the 1.5.3 build from eQ-3 as
+  well, instead of the old build of
+  [#33](https://github.com/OpenCCU/OpenCCU-Base/pull/33) that was kept so
+  far because the newer builds did not support HomeMatic-only operation. It
+  now runs on the same code base and Java version as `HMIPServer.jar`
+  ([#508](https://github.com/OpenCCU/OpenCCU-Base/pull/508),
+  [homematicip#20](https://github.com/homematicip/OpenCCU-Base/pull/20),
+  @cn-eq3).
+
 ## 3.89.14 (2026-11-21)
 
 * update `HMIPServer.jar` to the build of 2026-11-19 (build 6182, version

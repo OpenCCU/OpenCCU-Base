@@ -330,6 +330,26 @@ DeviceList = Singleton.create({
   {
     var _this_ = this;
 
+    // channels without a status since the start of the CCU: one request for all devices
+    new Ajax.Request("/esp/system.htm?sid=" + SessionId, {
+      postBody: ReGa.encode("string action = 'getPendingChannels';"),
+      onComplete: function(t) {
+        var response = (t && typeof(t.responseText) === 'string') ? t.responseText : '';
+        // nothing but channel IDs, otherwise (e.g. an error page) no channel is marked
+        if (!/^[0-9\s]*$/.test(response)) { response = ''; }
+        var pendingIds = {};
+        response.split(/\s+/).each(function(chnId) {
+          if (chnId !== '') { pendingIds[chnId] = true; }
+        });
+        for (var id in _this_.devices)
+        {
+          var device = _this_.devices[id];
+          if (device !== null && typeof(device) !== 'undefined')
+            device.updatePending(pendingIds);
+        }
+      }
+    });
+
     homematic("Interface.rssiInfo", {"interface": "BidCos-RF"}, function(rssiInfo) {
       for (var id in _this_.devices)
       {
