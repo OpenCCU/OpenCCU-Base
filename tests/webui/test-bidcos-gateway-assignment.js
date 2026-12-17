@@ -14,19 +14,25 @@ function gateway(address, name, type = 'RF') {
 
 function setup() {
   const calls = [];
-  const page = vm.runInNewContext(source + '\nBidcosRfPage;', {
+  const sandbox = {
     Class: { create: methods => function () { Object.assign(this, methods); } },
     translateKey: key => ({
       lanGatewayLblStandard: '(Standard)',
-      dialogSettingsBidcosRFIFaceAssignmentLblMissing: 'Assignment error: Unknown gateway serial number',
+      dialogSettingsBidcosRFIFaceAssignmentLblStandard: 'Standard',
+      dialogSettingsBidcosRFIFaceAssignmentLblMissing: 'Gateway no longer available',
+      bidcosGatewayMigrationPending: 'takes effect at the next restart',
     })[key] || key,
+    globalGWClasses: { RF: 'RF', Wired: 'Wired' },
     homematic: (method, args) => { calls.push([method, args]); return true; },
     DeviceList: { updateInterfaceDisplayName() {} },
-  });
+  };
+  const page = vm.runInNewContext(source + '\nBidcosRfPage;', sandbox);
   const standard = gateway('LOCAL00001', '');
   const buero = gateway('CCU2GWBUER', 'FLGW_Buero');
   page.m_gateways = [gateway('WIRED00001', '', 'Wired'), buero, gateway('UNNAMED001', '')];
   page.m_defaultGateway = standard;
+  // the interfaces rfd uses (Interface.listBidcosInterfaces)
+  page.m_knownInterfaces = ['LOCAL00001', 'CCU2GWBUER', 'UNNAMED001'];
 
   const device = Object.create(page.Device.prototype);
   device.m_gatewayLabel = {};
@@ -46,7 +52,7 @@ function setup() {
   dialog.close = () => { dialog.closed = true; };
   dialog.setAction(device.saveConfig, device);
 
-  return { device, dialog, calls, buero, standard };
+  return { page, sandbox, device, dialog, calls, buero, standard };
 }
 
 test('the device row keeps the serial separate from the gateway name', () => {
@@ -66,7 +72,10 @@ test('the device row keeps the serial separate from the gateway name', () => {
 test('a stale serial is labelled and can only be replaced by an explicit choice', () => {
   const { device, dialog, calls } = setup();
   device.setGateway('CCU2GWKELL');
-  assert.equal(device.m_gatewayLabel.textContent, 'Assignment error: Unknown gateway serial number: CCU2GWKELL');
+  // rfd reaches a device of an unknown gateway through its default interface
+  assert.equal(device.m_gatewayLabel.textContent, 'Standard - Gateway no longer available: CCU2GWKELL');
+  assert.equal(device.m_gatewayLabel.className, 'bidcosrf_tablecell bidcosrf_assignment_missing');
+  assert.equal(device.getAssignmentState(), 'missing');
   dialog.setDevice(device);
   assert.equal(dialog.m_gatewaysListbox.selected.name, device.m_gatewayLabel.textContent);
   dialog.ok();
@@ -92,12 +101,16 @@ test('Apply prompts once and writes only the expressly selected migrations', () 
   ];
   const page = vm.runInNewContext(source + '\nBidcosRfPage;', {
     Class: { create: () => function () {} },
-    homematic(method, args) {
+    homematic(method, args, callback) {
       if (method === 'BidCoS_RF.getConfigurationRF') return { interfaces: [
         { serialNumber: 'CCU2GWKELL' }, { serialNumber: 'CCU2GWGARA' },
       ] };
       if (method === 'BidCoS_Wired.getConfigurationWired') return null;
-      if (method === 'Interface.listDevices') return devices;
+      if (method === 'Interface.listDevices') {
+        assert.equal(typeof callback, 'function', 'the devices are read asynchronously');
+        callback(devices);
+        return undefined;
+      }
       calls.push({ method, args });
       return true;
     },
@@ -164,4 +177,166 @@ test('Apply prompts once and writes only the expressly selected migrations', () 
   assert.equal(dialog, null, 'an unchanged serial does not prompt');
   assert.equal(messages.pop(), 'dialogSettingsBidcosRFSaveConfigSucceed');
   assert.equal(calls[0].args.interfaces[0].migrateFrom, '');
+});
+
+test('Apply does not save when the devices cannot be read', () => {
+  const calls = [];
+  const messages = [];
+  const page = vm.runInNewContext(source + '\nBidcosRfPage;', {
+    Class: { create: () => function () {} },
+    homematic(method, args, callback) {
+      if (method === 'Interface.listDevices') { callback(null); return undefined; }
+      calls.push(method);
+      return true;
+    },
+    MessageBox: { show(title, message) { messages.push(message); } },
+    translateKey: key => key,
+  });
+  const entry = { getGatewayClass: () => 'RF', getAddress: () => 'CCU2GWBUER', m_savedAddress: 'CCU2GWKELL' };
+  page.m_gateways = [entry];
+  page.m_savedRfSerials = { CCU2GWKELL: true };
+  page.onApply();
+  assert.deepEqual(calls, []);
+  assert.deepEqual(messages, ['bidcosGatewayMigrationReadError']);
+});
+
+test('an approved serial change is shown as pending until rfd uses the new serial', () => {
+  const { page, device, buero } = setup();
+  buero.m_savedAddress = 'CCU2GWBUER';
+  buero.m_migrationSources = ['CCU2GWKELL'];
+
+  // before the restart rfd still uses the old serial
+  page.m_knownInterfaces = ['LOCAL00001', 'CCU2GWKELL'];
+  device.setGateway('CCU2GWKELL');
+  assert.equal(device.m_gatewayLabel.textContent, 'FLGW_Buero (takes effect at the next restart)');
+  assert.equal(device.getAssignmentState(), 'pending');
+  assert.equal(device.m_gatewayLabel.className, 'bidcosrf_tablecell bidcosrf_assignment_pending');
+
+  // rfd uses the new serial but the device was not taken over
+  page.m_knownInterfaces = ['LOCAL00001', 'CCU2GWBUER'];
+  device.setGateway('CCU2GWKELL');
+  assert.equal(device.getAssignmentState(), 'missing');
+});
+
+test('nothing is marked as missing before the interfaces of rfd are known', () => {
+  const { page, device } = setup();
+  page.m_knownInterfaces = null;
+  device.setGateway('CCU2GWKELL');
+  assert.equal(device.m_gatewayLabel.textContent, 'CCU2GWKELL');
+  assert.equal(device.getAssignmentState(), 'gateway');
+  // an interface rfd uses which is not a configured LAN gateway (e.g. a USB interface)
+  page.m_knownInterfaces = ['LOCAL00001', 'USBIF00001'];
+  device.setGateway('USBIF00001');
+  assert.equal(device.m_gatewayLabel.textContent, 'USBIF00001');
+  assert.equal(device.getAssignmentState(), 'gateway');
+});
+
+test('devices of a replaced radio module are reached through the standard interface', () => {
+  const { page, device } = setup();
+  device.setGateway('OLDMODULE1');
+  assert.equal(device.m_gatewayLabel.textContent, 'Standard - Gateway no longer available: OLDMODULE1');
+  page.m_defaultGateway = null;
+  device.setGateway('OLDMODULE1');
+  assert.equal(device.m_gatewayLabel.textContent, 'Gateway no longer available: OLDMODULE1');
+});
+
+test('the interfaces of rfd update the gateway column and the hint only when they change', () => {
+  const { page, device } = setup();
+  page.m_knownInterfaces = null;
+  page.m_knownInterfacesKey = null;
+  page.m_defaultGateway = null;
+  page.Gateway = function () {
+    let address;
+    this.setAddress = value => { address = value; return this; };
+    this.getAddress = () => address;
+  };
+  page.m_devices = [device];
+  page.m_unresolvedHint = { style: { display: 'none' } };
+  page.m_unresolvedHintText = {};
+  device.setGateway('CCU2GWKELL');
+  assert.equal(device.getAssignmentState(), 'gateway');
+
+  page.setKnownInterfaces([
+    { address: 'LOCAL00001', isDefault: true },
+    { address: 'CCU2GWBUER', isDefault: false },
+  ]);
+  assert.equal(page.getDefaultGateway().getAddress(), 'LOCAL00001');
+  assert.equal(device.getAssignmentState(), 'missing');
+  assert.equal(page.m_unresolvedHint.style.display, '');
+  assert.equal(page.m_unresolvedHintText.textContent, 'bidcosUnresolvedAssignmentsHint 1');
+
+  const defaultGateway = page.getDefaultGateway();
+  device.m_gatewayLabel.textContent = 'unchanged';
+  page.setKnownInterfaces([
+    { address: 'CCU2GWBUER', isDefault: false },
+    { address: 'LOCAL00001', isDefault: true },
+  ]);
+  assert.equal(device.m_gatewayLabel.textContent, 'unchanged', 'the same interfaces in another order change nothing');
+  assert.equal(page.getDefaultGateway(), defaultGateway);
+});
+
+test('unresolved assignments are corrected one device after the other and keep their roaming', () => {
+  const { page, sandbox, buero } = setup();
+  buero.m_savedAddress = 'CCU2GWBUER';
+  const pending = [];
+  const names = [];
+  const messages = [];
+  page.m_unresolvedHint = { style: { display: '' } };
+  page.m_unresolvedHintText = {};
+  const makeDevice = (address, name, gatewayAddress, roaming) => {
+    const device = Object.create(page.Device.prototype);
+    device.m_gatewayLabel = {};
+    device.m_address = address;
+    device.m_name = name;
+    device.setRoaming(roaming);
+    device.setGateway(gatewayAddress);
+    return device;
+  };
+  page.m_devices = [
+    makeDevice('DEVICE0001', 'Lamp', 'CCU2GWKELL', true),
+    makeDevice('DEVICE0002', 'Switch', 'CCU2GWKELL', false),
+    makeDevice('DEVICE0003', 'Sensor', 'OLDMODULE1', false),
+    makeDevice('DEVICE0004', 'Other', 'CCU2GWBUER', false),
+  ];
+  const groups = page.getUnresolvedGroups();
+  assert.deepEqual(JSON.parse(JSON.stringify(groups.map(group => [group.address, group.devices.length]))), [['CCU2GWKELL', 2], ['OLDMODULE1', 1]]);
+
+  // the standard interface first, then the gateways rfd uses with their names
+  const targets = page.getAssignmentTargets();
+  assert.deepEqual(JSON.parse(JSON.stringify(targets.map(target => [target.address, target.name, target.displayName]))), [
+    ['LOCAL00001', 'Standard', 'BidCos-RF'],
+    ['CCU2GWBUER', 'FLGW_Buero', 'FLGW_Buero'],
+    ['UNNAMED001', 'UNNAMED001', 'UNNAMED001'],
+  ]);
+
+  // the page resolves these globals in its context
+  sandbox.homematic = (method, args, callback) => { pending.push({ method, args, callback }); };
+  sandbox.DeviceList = { updateInterfaceDisplayName: (address, name, serial) => names.push([address, name, serial]) };
+  sandbox.MessageBox = { show: (title, message) => messages.push(message) };
+
+  page.correctAssignments([
+    { group: groups[0], target: targets[1] },
+    { group: groups[1], target: targets[0] },
+  ]);
+  assert.equal(pending.length, 1, 'only one request at a time');
+  assert.deepEqual(JSON.parse(JSON.stringify(pending[0].args)),
+    { interface: 'BidCos-RF', deviceId: 'DEVICE0001', interfaceId: 'CCU2GWBUER', roaming: true });
+  pending.shift().callback(true);
+  assert.equal(page.m_devices[0].m_gatewayLabel.textContent, 'FLGW_Buero');
+  assert.deepEqual(names.shift(), ['DEVICE0001', 'FLGW_Buero', 'CCU2GWBUER']);
+
+  assert.equal(pending[0].args.deviceId, 'DEVICE0002');
+  assert.equal(pending[0].args.roaming, false);
+  pending.shift().callback(null);
+  assert.equal(page.m_devices[1].getAssignmentState(), 'missing', 'a failed request keeps the assignment');
+
+  assert.equal(pending[0].args.deviceId, 'DEVICE0003');
+  assert.equal(pending[0].args.interfaceId, 'LOCAL00001');
+  pending.shift().callback(true);
+  assert.equal(page.m_devices[2].m_gatewayLabel.textContent, '(Standard)');
+  assert.deepEqual(names.shift(), ['DEVICE0003', 'BidCos-RF', 'LOCAL00001']);
+  assert.equal(pending.length, 0);
+  assert.deepEqual(messages, ['bidcosUnresolvedAssignmentsFailed Switch']);
+  assert.equal(page.m_unresolvedHintText.textContent, 'bidcosUnresolvedAssignmentsHint 1');
+  assert.equal(page.m_unresolvedHint.style.display, '');
 });
