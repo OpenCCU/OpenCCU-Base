@@ -340,3 +340,73 @@ test('unresolved assignments are corrected one device after the other and keep t
   assert.equal(page.m_unresolvedHintText.textContent, 'bidcosUnresolvedAssignmentsHint 1');
   assert.equal(page.m_unresolvedHint.style.display, '');
 });
+
+test('the device list marks a BidCos-RF device of an unknown gateway and keeps it under BidCos-RF in the filter', () => {
+  const listSource = fs.readFileSync(path.join(__dirname, '../../src/webui/www_source/webui/js/model/devicelist.js'), 'latin1');
+  const pendingInterfaces = [];
+  const updated = [];
+  const sandbox = {
+    Singleton: { create: obj => obj },
+    eQ3: { Event: function () {} },
+    translateKey: key => (key === 'dialogSettingsBidcosRFIFaceAssignmentLblMissing' ? 'Gateway no longer available' : key),
+    globalLGWTypes: { HMLGW2: 'HMLGW2' },
+    DeviceListPage: { INTERFACES: [] },
+    homematic(method, args, callback) {
+      if (method === 'Interface.listDevices') {
+        return [
+          { address: 'DEVICE0001', interface: 'CCU2GWBUER' },
+          { address: 'DEVICE0002', interface: 'CCU2GWKELL' },
+          { address: 'DEVICE0003', interface: 'LOCAL00001' },
+        ];
+      }
+      if (method === 'BidCoS_RF.getConfigurationRF') {
+        return { interfaces: [{ type: 'HMLGW2', userName: 'FLGW_Buero', serialNumber: 'CCU2GWBUER' }] };
+      }
+      if (method === 'Interface.listBidcosInterfaces') {
+        assert.equal(typeof callback, 'function', 'the interfaces are read asynchronously');
+        pendingInterfaces.push(callback);
+        return undefined;
+      }
+      throw new Error('unexpected ' + method);
+    },
+  };
+  sandbox.BidcosRfPage = {
+    Gateway: function () {
+      const gateway = this;
+      for (const prop of ['GatewayClass', 'Type', 'Key', 'IP']) { gateway['set' + prop] = () => gateway; }
+      gateway.setUserName = value => { gateway.m_userName = value; return gateway; };
+      gateway.setAddress = value => { gateway.m_address = value; return gateway; };
+    },
+  };
+  const list = vm.runInNewContext('String.prototype.escapeHTML = function() { return String(this); };\n' + listSource + '\nDeviceList;', sandbox);
+  const names = address => JSON.parse(JSON.stringify(list.loadIfNames({ interface: 'BidCos-RF', address })));
+
+  // until rfd reported its interfaces nothing is marked
+  assert.deepEqual(names('DEVICE0002'), { displayName: 'BidCos-RF', filterName: 'BidCos-RF' });
+  assert.deepEqual(names('DEVICE0001'), { displayName: 'FLGW_Buero', filterName: 'FLGW_Buero' });
+
+  list.devices = {
+    1: {
+      interfaceName: 'BidCos-RF', address: 'DEVICE0002', interfaceDisplayName: 'BidCos-RF',
+      updateInterfaceDisplayName(name, filterName) { updated.push([name, filterName]); },
+    },
+  };
+  pendingInterfaces.shift()([{ address: 'LOCAL00001' }, { address: 'CCU2GWBUER' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(updated)),
+    [['BidCos-RF (Gateway no longer available: CCU2GWKELL)', 'BidCos-RF']]);
+  assert.deepEqual(names('DEVICE0003'), { displayName: 'BidCos-RF', filterName: 'BidCos-RF' });
+  assert.deepEqual(names('DEVICE0001'), { displayName: 'FLGW_Buero', filterName: 'FLGW_Buero' });
+
+  // a correction in the gateway configuration is kept for later updates of the device
+  list.devices = {};
+  list.updateInterfaceDisplayName('DEVICE0002', 'FLGW_Buero', 'CCU2GWBUER');
+  assert.deepEqual(names('DEVICE0002'), { displayName: 'FLGW_Buero', filterName: 'FLGW_Buero' });
+});
+
+test('the interface filter of the device list uses the filter name of a device', () => {
+  const pageSource = fs.readFileSync(path.join(__dirname, '../../src/webui/www_source/webui/js/pages/systemconfig/devicelistpage.js'), 'latin1');
+  assert.match(pageSource, /InterfaceFilter\.matchString\(String\(device\.interfaceFilterName \|\| device\.interfaceDisplayName\)\.escapeHTML\(\)\)/);
+  const deviceSource = fs.readFileSync(path.join(__dirname, '../../src/webui/www_source/webui/js/model/device.js'), 'latin1');
+  assert.match(deviceSource, /this\.interfaceFilterName = data\["interface_filtername"\];/);
+  assert.match(deviceSource, /updateInterfaceDisplayName: function\(interfaceDisplayName, filterName\) \{\r\n    this\.interfaceDisplayName = interfaceDisplayName;\r\n    this\.interfaceFilterName = filterName;/);
+});

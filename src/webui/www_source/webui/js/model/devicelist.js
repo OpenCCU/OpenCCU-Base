@@ -42,7 +42,9 @@ DeviceList = Singleton.create({
     {
       var id = data["id"];
       device = this.devices[id];
-      data["interface_displayname"] = this.loadIfDisplayName(data);
+      var interfaceNames = this.loadIfNames(data);
+      data["interface_displayname"] = interfaceNames.displayName;
+      data["interface_filtername"] = interfaceNames.filterName;
 
       if (typeof(device) != "undefined") 
       {
@@ -175,6 +177,14 @@ DeviceList = Singleton.create({
     this.BidCosGatewayFilters = [];
     this.BidCosGateways=[];	   
     this.allBidCosDevsList = allBidCosDevsList;
+    // the interfaces rfd uses show which device assignments refer to a gateway that no longer exists
+    this.BidCosInterfaceSerials = null;
+    var that = this;
+    homematic("Interface.listBidcosInterfaces", {"interface": "BidCos-RF"}, function(interfaces) {
+      if (!Array.isArray(interfaces) || that.allBidCosDevsList !== allBidCosDevsList) { return; }
+      that.BidCosInterfaceSerials = interfaces.map(function(entry) { return entry.address; });
+      that.updateBidCosInterfaceNames();
+    });
     for (var i = 0, len = rfGateways.interfaces.length; i < len; i++) {
       var gateway = rfGateways.interfaces[i];
       if (gateway.type === globalLGWTypes.HMLGW2) {
@@ -204,33 +214,61 @@ DeviceList = Singleton.create({
   
   loadIfDisplayName: function(data) 
   {
+    return this.loadIfNames(data).displayName;
+  },
+  /**
+   * Name of the interface of a device in the device list (displayName) and the entry of the
+   * interface filter it belongs to (filterName). A BidCos-RF device assigned to a gateway that
+   * rfd does not know is shown with that serial number and stays under BidCos-RF in the filter,
+   * as rfd reaches it through its default interface.
+   **/
+  loadIfNames: function(data)
+  {
     if (typeof this.BidCosGateways === 'undefined') { this.loadBidCosGateways(); }
     var dispname = data["interface"];
-    if ( this.allBidCosDevsList && this.BidCosGateways.length > 0 && data["interface"] === "BidCos-RF") {
+    var filtername = dispname;
+    if ( this.allBidCosDevsList && data["interface"] === "BidCos-RF") {
       var idx = this.allBidCosDevsList.findIndex(({ address }) => address === data["address"]);
       if (idx > -1) {
         var _device= this.allBidCosDevsList[idx];
         var gwIdx = this.BidCosGateways.findIndex(({ m_address }) => m_address === _device["interface"]);
         if ( gwIdx > -1 ) {
           dispname = (this.BidCosGateways[gwIdx].m_userName.length > 0) ?  this.BidCosGateways[gwIdx].m_userName : _device["interface"]; 
+          filtername = dispname;
+        } else if (this.BidCosInterfaceSerials && _device["interface"] &&
+                   this.BidCosInterfaceSerials.indexOf(_device["interface"]) === -1) {
+          dispname = data["interface"] + " (" + translateKey("dialogSettingsBidcosRFIFaceAssignmentLblMissing") + ": " + _device["interface"] + ")";
         }
       }
     }
-    return dispname;
+    return { displayName: dispname, filterName: filtername };
+  },
+  // update the interface names of all devices from the loaded gateways and interfaces
+  updateBidCosInterfaceNames: function()
+  {
+    for (var id in this.devices) {
+      var device = this.devices[id];
+      var names = this.loadIfNames({"interface": device.interfaceName, "address": device.address});
+      if (names.displayName !== device.interfaceDisplayName || names.filterName !== device.interfaceFilterName) {
+        device.updateInterfaceDisplayName(names.displayName, names.filterName);
+      }
+    }
   },
   // reload the gateways after their configuration was saved and update the gateway names of the devices
   refreshBidCosGateways: function()
   {
     if (typeof this.BidCosGateways === 'undefined') { return; }
     if (!this.loadBidCosGateways()) { return; }
-    for (var id in this.devices) {
-      var device = this.devices[id];
-      var gwName = this.loadIfDisplayName({"interface": device.interfaceName, "address": device.address});
-      if (gwName !== device.interfaceDisplayName) { device.updateInterfaceDisplayName(gwName); }
-    }
+    this.updateBidCosInterfaceNames();
   },
-  updateInterfaceDisplayName:function(addr,gwName) {
+  // serial: the gateway the device was assigned to, keeps later updates of the device on it
+  updateInterfaceDisplayName:function(addr,gwName,serial) {
     var _this_ = this;
+    if (serial && this.allBidCosDevsList) {
+      for (var i = 0; i < this.allBidCosDevsList.length; i++) {
+        if (this.allBidCosDevsList[i].address === addr) { this.allBidCosDevsList[i]["interface"] = serial; }
+      }
+    }
     for (var id in _this_.devices) {
       var device = _this_.devices[id];
       if (device.address === addr) {
@@ -292,7 +330,9 @@ DeviceList = Singleton.create({
         {
           var id = data["id"];
           var device = self.devices[id];
-          data["interface_displayname"] =  self.loadIfDisplayName(data);
+          var interfaceNames = self.loadIfNames(data);
+          data["interface_displayname"] = interfaceNames.displayName;
+          data["interface_filtername"] = interfaceNames.filterName;
 
           if (typeof(device) != "undefined")
           {
