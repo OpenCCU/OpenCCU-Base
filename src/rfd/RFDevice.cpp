@@ -978,6 +978,15 @@ bool RFDevice::Save()
 	}
 	
 
+#ifndef WIN32
+	// rename() replaces the device file atomically, so a loadable .dev file exists at
+	// every point, also if rfd stops during the save (e.g. a migration at startup)
+	if(rename(new_filename.c_str(), filename.c_str())) {
+		unlink(new_filename.c_str());
+		free(s);
+		return false;
+	}
+#else
 	unlink(bak_filename.c_str());
 
 	const bool backed_up = rename(filename.c_str(), bak_filename.c_str()) == 0;
@@ -988,6 +997,7 @@ bool RFDevice::Save()
 		return false;
 	}
 	unlink(bak_filename.c_str());
+#endif
 	free(s);
 	return true;
 }
