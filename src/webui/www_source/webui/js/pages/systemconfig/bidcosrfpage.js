@@ -55,6 +55,9 @@ BidcosRfPage =
   m_onUpdateHandler: null,
   m_periodicalUpdater: null,
   m_defaultGateway: null,
+  // changes with every edit of the gateway list and when the page is left: a pending
+  // Apply of an older state is dropped
+  m_configGeneration: 0,
 
   m_devices: [],
 
@@ -283,6 +286,8 @@ BidcosRfPage =
   {
     var i, len;
     
+    this.m_configGeneration++;
+
     /* Periodisches Update deaktivieren */
     this.m_periodicalUpdater.stop();
     
@@ -392,6 +397,7 @@ BidcosRfPage =
       
     this.m_gatewayTableBody.appendChild(gateway.getElement());
     this.m_gateways.push(gateway);
+    this.m_configGeneration++;
   },
   
   
@@ -422,7 +428,10 @@ BidcosRfPage =
     }
 
     var that = this;
+    var generation = this.m_configGeneration;
     homematic("Interface.listDevices", { "interface": "BidCos-RF" }, function(devices) {
+      // the page was left or the gateways were edited meanwhile: Apply again decides anew
+      if (generation !== that.m_configGeneration) { return; }
       if (!Array.isArray(devices)) {
         MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosGatewayMigrationReadError"));
         return;
@@ -445,6 +454,7 @@ BidcosRfPage =
       }
 
       new BidcosRfPage.GatewayMigrationDialog(migrations, function(migrate) {
+        if (generation !== that.m_configGeneration) { return; }
         that.saveConfiguration(migrate ? migrations : []);
       });
     });
@@ -717,6 +727,7 @@ BidcosRfPage =
   {
     gateway.destroy();
     this.m_gateways = this.m_gateways.without(gateway);
+    this.m_configGeneration++;
   },
   
   loadDevices: function()
@@ -811,11 +822,13 @@ BidcosRfPage =
       }
     }
     if (!known) { return { state: "gateway", label: address }; }
-    // Until rfd restarts it still uses the old serial and does not know the new one
+    // Until rfd restarts it still uses the old serial and does not know the new one. Once it
+    // no longer uses the old serial either (e.g. the new gateway could not be set up), the
+    // assignment is missing and can be corrected.
     for (i = 0; i < gateways.length; i++) {
       gateway = gateways[i];
       if (gateway.getGatewayClass() === globalGWClasses.RF && gateway.m_savedAddress &&
-          known.indexOf(gateway.m_savedAddress) === -1 &&
+          known.indexOf(address) !== -1 && known.indexOf(gateway.m_savedAddress) === -1 &&
           (gateway.m_migrationSources || []).indexOf(address) !== -1) {
         return {
           state: "pending",
@@ -907,7 +920,7 @@ BidcosRfPage =
     var queue = [];
     for (var i = 0; i < choices.length; i++) {
       for (var j = 0; j < choices[i].group.devices.length; j++) {
-        queue.push({ device: choices[i].group.devices[j], target: choices[i].target });
+        queue.push({ device: choices[i].group.devices[j], source: choices[i].group.address, target: choices[i].target });
       }
     }
     var failed = [];
@@ -921,6 +934,8 @@ BidcosRfPage =
         return;
       }
       var job = queue.shift();
+      // the device was assigned otherwise meanwhile, e.g. with its own editor
+      if (job.device.getGatewayAddress() !== job.source) { next(); return; }
       homematic("Interface.setBidcosInterface", {
         "interface": "BidCos-RF",
         "deviceId": job.device.getAddress(),
@@ -931,7 +946,7 @@ BidcosRfPage =
           job.device.setGateway(job.target.address);
           DeviceList.updateInterfaceDisplayName(job.device.getAddress(), job.target.displayName, job.target.address);
         } else {
-          failed.push(job.device.getName());
+          failed.push(String(job.device.getName()).escapeHTML());
         }
         next();
       });
@@ -1255,6 +1270,7 @@ BidcosRfPage.Gateway.prototype =
     this.setAddress(dialog.getSerial());
     this.setKey(dialog.getKey());
     this.setIP(dialog.getIPAddress());
+    BidcosRfPage.m_configGeneration++;
   },
   
   onChangeKey : function()
@@ -2323,6 +2339,17 @@ BidcosRfPage.EditAssignmentDialog = Class.create({
         this.m_gatewaysListbox.selectItem(gateway);
         return this;
       }
+    }
+
+    // An interface rfd uses which is not in the gateway list stays selectable
+    var known = BidcosRfPage.m_knownInterfaces;
+    if (address && known && known.indexOf(address) !== -1) {
+      var current = {
+        name: address,
+        value: { getAddress: function() { return address; }, getUserName: function() { return ""; } }
+      };
+      this.m_gatewaysListbox.add(current).selectItem(current);
+      return this;
     }
 
     // Do not silently replace an unavailable assignment with Standard.

@@ -272,7 +272,13 @@ DeviceList = Singleton.create({
     for (var id in _this_.devices) {
       var device = _this_.devices[id];
       if (device.address === addr) {
-        device.updateInterfaceDisplayName(gwName);
+        if (serial && this.allBidCosDevsList) {
+          // the same names and filter entry as a reload of the gateways gives
+          var names = this.loadIfNames({"interface": device.interfaceName, "address": device.address});
+          device.updateInterfaceDisplayName(names.displayName, names.filterName);
+        } else {
+          device.updateInterfaceDisplayName(gwName);
+        }
       }
     }
   },

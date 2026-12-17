@@ -14,6 +14,9 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../../src/webui/www_source/webui/js/pages/systemconfig/bidcosrfpage.js'), 'latin1');
 
+// Prototype's String#escapeHTML, which the page uses
+const ESCAPE_HTML = "String.prototype.escapeHTML = function() { return this.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };\n";
+
 function gateway(address, name, type = 'RF') {
   return { getAddress: () => address, getUserName: () => name, getGatewayClass: () => type };
 }
@@ -32,7 +35,7 @@ function setup() {
     homematic: (method, args) => { calls.push([method, args]); return true; },
     DeviceList: { updateInterfaceDisplayName() {} },
   };
-  const page = vm.runInNewContext(source + '\nBidcosRfPage;', sandbox);
+  const page = vm.runInNewContext(ESCAPE_HTML + source + '\nBidcosRfPage;', sandbox);
   const standard = gateway('LOCAL00001', '');
   const buero = gateway('CCU2GWBUER', 'FLGW_Buero');
   page.m_gateways = [gateway('WIRED00001', '', 'Wired'), buero, gateway('UNNAMED001', '')];
@@ -222,6 +225,12 @@ test('an approved serial change is shown as pending until rfd uses the new seria
   page.m_knownInterfaces = ['LOCAL00001', 'CCU2GWBUER'];
   device.setGateway('CCU2GWKELL');
   assert.equal(device.getAssignmentState(), 'missing');
+
+  // rfd restarted but could not set up the new gateway: it uses neither serial, so the
+  // assignment is no longer pending but can be corrected
+  page.m_knownInterfaces = ['LOCAL00001'];
+  device.setGateway('CCU2GWKELL');
+  assert.equal(device.getAssignmentState(), 'missing');
 });
 
 test('nothing is marked as missing before the interfaces of rfd are known', () => {
@@ -333,6 +342,7 @@ test('unresolved assignments are corrected one device after the other and keep t
 
   assert.equal(pending[0].args.deviceId, 'DEVICE0002');
   assert.equal(pending[0].args.roaming, false);
+  page.m_devices[1].m_name = 'Switch <1> & 2';
   pending.shift().callback(null);
   assert.equal(page.m_devices[1].getAssignmentState(), 'missing', 'a failed request keeps the assignment');
 
@@ -342,7 +352,7 @@ test('unresolved assignments are corrected one device after the other and keep t
   assert.equal(page.m_devices[2].m_gatewayLabel.textContent, '(Standard)');
   assert.deepEqual(names.shift(), ['DEVICE0003', 'BidCos-RF', 'LOCAL00001']);
   assert.equal(pending.length, 0);
-  assert.deepEqual(messages, ['bidcosUnresolvedAssignmentsFailed Switch']);
+  assert.deepEqual(messages, ['bidcosUnresolvedAssignmentsFailed Switch &lt;1&gt; &amp; 2'], 'the names are shown as text');
   assert.equal(page.m_unresolvedHintText.textContent, 'bidcosUnresolvedAssignmentsHint 1');
   assert.equal(page.m_unresolvedHint.style.display, '');
 });
@@ -407,6 +417,17 @@ test('the device list marks a BidCos-RF device of an unknown gateway and keeps i
   list.devices = {};
   list.updateInterfaceDisplayName('DEVICE0002', 'FLGW_Buero', 'CCU2GWBUER');
   assert.deepEqual(names('DEVICE0002'), { displayName: 'FLGW_Buero', filterName: 'FLGW_Buero' });
+
+  // a gateway without an own filter entry (e.g. an HM-CFG-LAN) keeps the device under BidCos-RF
+  updated.length = 0;
+  list.devices = {
+    1: {
+      interfaceName: 'BidCos-RF', address: 'DEVICE0002',
+      updateInterfaceDisplayName(name, filterName) { updated.push([name, filterName]); },
+    },
+  };
+  list.updateInterfaceDisplayName('DEVICE0002', 'Keller CFG-LAN', 'LOCAL00001');
+  assert.deepEqual(JSON.parse(JSON.stringify(updated)), [['BidCos-RF', 'BidCos-RF']]);
 });
 
 test('the interface filter of the device list uses the filter name of a device', () => {
@@ -415,4 +436,94 @@ test('the interface filter of the device list uses the filter name of a device',
   const deviceSource = fs.readFileSync(path.join(__dirname, '../../src/webui/www_source/webui/js/model/device.js'), 'latin1');
   assert.match(deviceSource, /this\.interfaceFilterName = data\["interface_filtername"\];/);
   assert.match(deviceSource, /updateInterfaceDisplayName: function\(interfaceDisplayName, filterName\) \{\r\n    this\.interfaceDisplayName = interfaceDisplayName;\r\n    this\.interfaceFilterName = filterName;/);
+});
+
+test('a queued correction skips a device that was assigned otherwise meanwhile', () => {
+  const { page, sandbox } = setup();
+  const pending = [];
+  sandbox.homematic = (method, args, callback) => { pending.push({ args, callback }); };
+  sandbox.DeviceList = { updateInterfaceDisplayName() {} };
+  sandbox.MessageBox = { show() {} };
+  page.m_unresolvedHint = { style: {} };
+  page.m_unresolvedHintText = {};
+  const devices = ['DEVICE0001', 'DEVICE0002'].map(address => {
+    const device = Object.create(page.Device.prototype);
+    device.m_gatewayLabel = {};
+    device.m_address = address;
+    device.m_name = address;
+    device.setRoaming(false);
+    device.setGateway('CCU2GWKELL');
+    return device;
+  });
+  page.m_devices = devices;
+  const [group] = page.getUnresolvedGroups();
+  page.correctAssignments([{ group, target: { address: 'LOCAL00001', displayName: 'BidCos-RF' } }]);
+  // the second device gets another gateway with its own editor before its turn
+  devices[1].setGateway('CCU2GWBUER');
+  pending.shift().callback(true);
+  assert.equal(pending.length, 0, 'the second device is not reassigned');
+  assert.equal(devices[1].getGatewayAddress(), 'CCU2GWBUER');
+});
+
+test('the editor of a device keeps an interface rfd uses that is not in the gateway list', () => {
+  const { page, device, dialog } = setup();
+  page.m_knownInterfaces = ['LOCAL00001', 'CCU2GWBUER', 'USBIF00001'];
+  device.setGateway('USBIF00001');
+  dialog.setDevice(device);
+  assert.equal(dialog.m_gatewaysListbox.selected.name, 'USBIF00001');
+  assert.equal(dialog.getGateway().getAddress(), 'USBIF00001');
+
+  // a serial rfd does not know still needs an explicit choice
+  device.setGateway('CCU2GWKELL');
+  dialog.setDevice(device);
+  assert.equal(dialog.getGateway(), null);
+});
+
+function applySetup() {
+  const pending = [];
+  const saves = [];
+  const sandbox = {
+    Class: { create: () => function () {} },
+    homematic(method, args, callback) {
+      if (method === 'Interface.listDevices') { pending.push(callback); return undefined; }
+      saves.push(method);
+      return true;
+    },
+    MessageBox: { show() {} },
+    translateKey: key => key,
+    DeviceList: { refreshBidCosGateways() {} },
+    WebUI: { enter() {} },
+  };
+  const page = vm.runInNewContext(source + '\nBidcosRfPage;', sandbox);
+  const entry = {
+    getGatewayClass: () => 'RF', getAddress: () => 'CCU2GWBUER', m_savedAddress: 'CCU2GWKELL',
+    getType: () => 'HMLGW2', getUserName: () => 'Bureau', getKey: () => '', getIP: () => '',
+  };
+  page.m_gateways = [entry];
+  page.m_savedRfSerials = { CCU2GWKELL: true };
+  return { page, pending, saves };
+}
+
+test('a late answer to Apply saves nothing once the page was left', () => {
+  const { page, pending, saves } = applySetup();
+  page.onApply();
+  assert.equal(pending.length, 1);
+  // leaving the page empties the gateway list
+  page.m_periodicalUpdater = { stop() {} };
+  page.m_gateways = [];
+  page.m_devices = [];
+  page.m_configGeneration++;
+  pending.shift()([]);
+  assert.deepEqual(saves, [], 'an empty gateway list was saved');
+});
+
+test('Apply decides anew when the gateways were edited during the read', () => {
+  const { page, pending, saves } = applySetup();
+  page.onApply();
+  page.m_configGeneration++;
+  pending.shift()([]);
+  assert.deepEqual(saves, []);
+  page.onApply();
+  pending.shift()([]);
+  assert.deepEqual(saves, ['BidCoS_RF.setConfigurationRF', 'BidCoS_Wired.setConfigurationWired']);
 });
