@@ -22,6 +22,13 @@ if {![catch {
       set section $index
       set oldSerial {}
       set oldSources {}
+    } elseif {[regexp {^\s*#\s*\[Interface [1-9][0-9]*\]} $line]} {
+      # A commented out interface section (e.g. a disabled HM-CFG-USB) ends the
+      # header as before; its lines are not written back.
+      if {$oldSerial ne {}} { set previous($oldSerial) $oldSources }
+      set section -1
+      set oldSerial {}
+      set oldSources {}
     }
     if {!$section} {
       append header $line "\n"
