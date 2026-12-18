@@ -323,6 +323,11 @@ test('the note is encoded for the attribute and for the text', () => {
   assert.match(regaFunction('WriteProgramNoteText'), /'#sPNoteText\.HtmlEncode\(\)#'/);
 });
 
+test('the note text is not translated by translatePage()', () => {
+  // ${key} in a note stays as written (translate.js: isNoTranslateNode()).
+  assert.match(regaFunction('WriteProgramNoteText'), /<div class="ProgramNoteText j_noTranslate">'#sPNoteText\.HtmlEncode\(\)#'<\/div>/);
+});
+
 test('SetProgramNote checks user, ids, length, editor copy and owner of the note', () => {
   const fn = regaFunction('SetProgramNote');
   assert.match(fn, /oUser\.UserLevel\(\) == iulAdmin/);

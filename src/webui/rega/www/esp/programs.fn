@@ -1557,14 +1557,15 @@ function ::WriteProgramNoteIcon()
   return;
 }
 
-! Writes the note of oPNoteObj below the entry, nothing if there is none.
+! Writes the note of oPNoteObj below the entry, nothing if there is none. j_noTranslate keeps
+! translatePage() from translating ${key} placeholders in it (translate.js: isNoTranslateNode()).
 ! Caller declares: object oPNoteObj, string sPNoteKey, integer iPNoteMax, string sPNoteText.
 function ::WriteProgramNoteText()
 {
   Call("/esp/programs.fn::ReadProgramNote()");
   if( sPNoteText != "" )
   {
-    Write( '<div class="ProgramNoteText">'#sPNoteText.HtmlEncode()#'</div>' );
+    Write( '<div class="ProgramNoteText j_noTranslate">'#sPNoteText.HtmlEncode()#'</div>' );
   }
   return;
 }
