@@ -398,6 +398,15 @@
           }
         }
       }
+      ! The print view (programs.fn::LoadRule() with [ruleReadOnly]) does not correct a data point
+      ! that is not among them (see below): it is shown as it is, with its name or as unknown.
+      if( (!bFound) && system.IsVar("ruleReadOnly") )
+      {
+        object oDPRO = dom.GetObject( iDP );
+        string sDPRO = "${unknown}";
+        if( oDPRO ) { sDPRO = oDPRO.Name().HtmlEncode(); }
+        Write( '<option selected>'#sDPRO#'</option>' );
+      }
       Write( '</select> ' );
 
       ! Help for the channel type MOTIONDETECTOR_TRANSCEIVER, config parameter PERMANENT_FULL_RX (SMI55)
@@ -413,7 +422,7 @@
         Write( "<img src=\"/ise/img/help.png\" style=\"cursor: pointer; width:18px; height:18px; position:relative; top:2px\" onclick=\"showParamHelp(translateKey('helpPrgAccessReceiver'), 400, 150)\">" );
       }
 
-      if( (!bFound) && (iFirstID != ID_ERROR) )
+      if( (!bFound) && (iFirstID != ID_ERROR) && (!system.IsVar("ruleReadOnly")) )
       {
         oSD.DestinationDP( iFirstID );
         oSD.DestinationValue( 1 );

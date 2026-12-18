@@ -54,6 +54,7 @@ node --test tests/webui/test-extern-libs.js             # WebUI libraries: Proto
 node --test tests/webui/test-script-check.js           # WebUI script dialogs: syntax check, execution and marker of the reported error
 node --test tests/webui/test-script-lint.js            # WebUI script editor: strings and "!" comments as ReGa reads them, local warnings, brace pairs
 node --test tests/webui/test-program-notes.js           # WebUI program editor: notes of branches, conditions and activities
+node --test tests/webui/test-print.js                   # WebUI print view: script lines, time module lines, ESP actions, texts, print buttons
 python3 tests/test-hm-scripts.py                       # bin/hm_* equal src/webui/rega/bin/hm_*
 python3 tests/test-devicetypes.py                      # device XMLs parse, devdescr images exist
 python3 tests/test-changelog-links.py                  # changelog link check tests

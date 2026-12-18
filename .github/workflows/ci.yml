@@ -273,6 +273,7 @@ jobs:
           tests/webui/test-script-check.js
           tests/webui/test-script-lint.js
           tests/webui/test-program-notes.js
+          tests/webui/test-print.js
 
       - name: Check ReGa scripts in bin/
         run: python3 tests/test-hm-scripts.py -v

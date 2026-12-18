@@ -67,7 +67,8 @@
                       Write( '<img src="/ise/img/delete.png" class="CLASS02301" onclick="isePrograms.DeleteSingleCondition('#oR.ID()#','#oC.ID()#','#oSC.ID()#');" />' );
                       Call("/esp/programs.fn::WriteProgramNoteText()");
                       Write( '</div>' );
-                      if( sSingleIndex > 1 )
+                      ! (not for the print view, which only reads the program: programs.fn::LoadRule())
+                      if( (sSingleIndex > 1) && (!system.IsVar("ruleReadOnly")) )
                       {
                         oSC.OperatorType( oC.CndSingleCondition(0).OperatorType() );
                       }
