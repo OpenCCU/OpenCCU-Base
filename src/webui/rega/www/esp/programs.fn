@@ -1579,8 +1579,10 @@ function ::WriteProgramNoteText()
 }
 
 ! Sets the note of the rule rid itself (id = rid) or of one of its conditions or activities
-! in the editor copy of this session. An empty note removes it.
-! Answers "OK" or "ERR|code" (nothing changed) or "ERR|write" (the stored note differs).
+! in the editor copy of this session. An empty note removes it. An ELSE branch without activities,
+! which was kept for its note (DeleteEmptyElseRule()), is removed with its note.
+! Answers "OK", "removedRule:<parent id>" (the note was removed together with its ELSE branch),
+! "ERR|code" (nothing changed) or "ERR|write" (the stored note differs).
 function ::SetProgramNote()
 {
   object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
@@ -1662,6 +1664,15 @@ function ::SetProgramNote()
       if( sNote != "" ) { oPNoteObj.AddMetaData( sPNoteKey, sNote ); }
       Call("/esp/programs.fn::ReadProgramNote()");
       if( sPNoteText == sNote ) { sResult = "OK"; } else { sResult = "ERR|write"; }
+    }
+    ! Without its note an ELSE branch without activities is removed, as when its last activity is
+    ! deleted. DeleteEmptyElseRule() reads the rule from the request variable rid.
+    if( (sResult == "OK") && (sNote == "") && (sId == sRid) )
+    {
+      integer iElseDestID = oRule.RuleDestination().ID();
+      string sRemovedRuleParentID = "";
+      Call("/esp/programs.fn::DeleteEmptyElseRule()");
+      if( sRemovedRuleParentID != "" ) { sResult = "removedRule:" # sRemovedRuleParentID; }
     }
   }
   Write( sResult );

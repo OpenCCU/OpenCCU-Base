@@ -50,6 +50,7 @@ function loadIseFunctions() {
   const requests = [];
   const reloaded = [];
   const messages = [];
+  const removed = [];
   const ReGa = loadReGa();
   const context = {
     Class: { create: () => function () { if (this.initialize) { this.initialize.apply(this, arguments); } } },
@@ -58,13 +59,14 @@ function loadIseFunctions() {
     MessageBox: { show: (title, text) => messages.push({ title, text }) },
     translateKey: (key) => key,
     ReloadRule: (rid) => reloaded.push(String(rid)),
+    $: (id) => ({ remove: () => removed.push(id) }),
     SessionId: '@test@',
     dbg: false,
   };
   vm.createContext(context);
   vm.runInContext('String.prototype.strip = function () { return this.trim(); };', context);
   vm.runInContext(ISE_FUNCTIONS, context);
-  return { context, requests, reloaded, messages };
+  return { context, requests, reloaded, messages, removed };
 }
 
 test('SetNote sends the action, the ids and the note as ReGa literals', () => {
@@ -84,6 +86,15 @@ test('SetNote reloads the rule after saving', () => {
   const env = loadIseFunctions();
   env.context.isePrograms.SetNote('1010', '1010', 'x');
   env.requests[0].opts.onComplete({ responseText: 'OK\n' });
+  assert.deepEqual(env.reloaded, ['1010']);
+  assert.equal(env.messages.length, 0);
+});
+
+test('SetNote drops an ELSE branch removed with its note and reloads the parent rule', () => {
+  const env = loadIseFunctions();
+  env.context.isePrograms.SetNote('1020', '1020', '');
+  env.requests[0].opts.onComplete({ responseText: 'removedRule:1010\n' });
+  assert.deepEqual(env.removed, ['rule1020']);
   assert.deepEqual(env.reloaded, ['1010']);
   assert.equal(env.messages.length, 0);
 });
@@ -235,7 +246,12 @@ test('a stored note over the limit opens with OK disabled and can be shortened',
 function loadYesNoDialog() {
   const buttons = { '#btnYes': { classes: new Set(), attrs: {} } };
   const results = [];
-  function node() { return { appendChild() {}, set className(v) { this.cls = v; }, onclick: null }; }
+  const nodes = [];
+  function node() {
+    const n = { attrs: {}, appendChild() {}, setAttribute(k, v) { this.attrs[k] = String(v); }, set className(v) { this.cls = v; }, onclick: null };
+    nodes.push(n);
+    return n;
+  }
   function jq(selector) {
     const b = buttons[selector] || { classes: new Set(), attrs: {} };
     const api = {
@@ -260,7 +276,7 @@ function loadYesNoDialog() {
   vm.createContext(context);
   vm.runInContext(YESNO_DIALOG, context);
   const dlg = new context.YesNoDialog('t', 'c', (r) => results.push(r));
-  return { dlg, button: buttons['#btnYes'], results };
+  return { dlg, button: buttons['#btnYes'], results, nodes };
 }
 
 test('YesNoDialog: a disabled OK button is greyed out and does nothing', () => {
@@ -275,6 +291,18 @@ test('YesNoDialog: a disabled OK button is greyed out and does nothing', () => {
   assert.equal(button.attrs['aria-disabled'], undefined);
   dlg.yes();
   assert.deepEqual(results, [1]);
+});
+
+test('YesNoDialog: OK and Cancel can be used with the keyboard', () => {
+  // role="button" and tabindex="0": Enter and Space press them (keyboard block of functions.js)
+  const { nodes } = loadYesNoDialog();
+  for (const id of ['btnYes', 'btnNo']) {
+    const button = nodes.find((n) => n.id === id);
+    assert.ok(button, id);
+    assert.equal(button.attrs.role, 'button', id);
+    assert.equal(button.attrs.tabindex, '0', id);
+    assert.equal(typeof button.onclick, 'function', id);
+  }
 });
 
 test('a note of only blanks and line breaks is saved as no note', () => {
@@ -383,6 +411,16 @@ test('an empty ELSE branch with a note is kept', () => {
   // ElseIfToElse() removes the new ELSE branch only without activities and without a note
   const convert = regaFunction('ElseIfToElse');
   assert.match(convert, /oPNoteObj = oCvLast;\r\n\s*Call\("\/esp\/programs\.fn::ReadProgramNote\(\)"\);\r\n\s*if\( \(sCvNow == ""\) && \(sPNoteText == ""\) \)/);
+});
+
+test('removing the note of an empty ELSE branch removes the branch', () => {
+  const fn = regaFunction('SetProgramNote');
+  const write = fn.indexOf('if( sPNoteText == sNote ) { sResult = "OK"; }');
+  const cleanup = fn.indexOf('Call("/esp/programs.fn::DeleteEmptyElseRule()");');
+  assert.ok(write !== -1 && write < cleanup, 'the branch is only removed after the note');
+  assert.match(fn, /if\( \(sResult == "OK"\) && \(sNote == ""\) && \(sId == sRid\) \)/);
+  assert.match(fn, /integer iElseDestID = oRule\.RuleDestination\(\)\.ID\(\);/);
+  assert.match(fn, /if\( sRemovedRuleParentID != "" \) \{ sResult = "removedRule:" # sRemovedRuleParentID; \}/);
 });
 
 test('the action is dispatched and every entry of a rule gets icon and text', () => {

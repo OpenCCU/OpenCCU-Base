@@ -1057,7 +1057,9 @@ ise.Programs.prototype = {
   },
 
   // Sets the note of the rule rid itself (id == rid) or of one of its
-  // conditions or activities in the editor copy. An empty note removes it.
+  // conditions or activities in the editor copy. An empty note removes it;
+  // an ELSE branch without activities whose note is removed goes as well
+  // (answer "removedRule:<parent id>", see ReloadRuleAfterChange()).
   SetNote: function( rid, id, note )
   {
     var url = "/esp/programs.htm?sid="+SessionId;
@@ -1072,11 +1074,16 @@ ise.Programs.prototype = {
       onComplete:function(t)
       {
         if(dbg){alert( t.responseText );}
-        if (t.responseText.strip() !== "OK")
+        var result = t.responseText.strip();
+        if ((result !== "OK") && (result.indexOf("removedRule:") !== 0))
         {
           MessageBox.show(translateKey("lblError"), translateKey("programNoteSaveFailed"));
+          ReloadRule(rid);
         }
-        ReloadRule(rid);
+        else
+        {
+          isePrograms.ReloadRuleAfterChange(rid, result);
+        }
       }
     };
     new Ajax.Request(url,opts);
