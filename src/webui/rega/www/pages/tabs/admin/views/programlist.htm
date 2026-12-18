@@ -71,7 +71,8 @@
       <td class="thCell CLASS04900" >${thDescription}</td>
       <td class="thCell CLASS04900" >${thCondition}</td>
       <td class="thCell CLASS04900" >${thActivity}</td>
-      <td class="thCell CLASS04900" >${thProgramLastSaved}</td>
+      <%string sCssSaved="Sort"; if(system.GetSessionVar("sessionLS")=="saved"){sCssSaved="SortSelected";} %>
+      <td class="thCell CLASS03302"><div id="saved" class="<%Write(sCssSaved); %>" onclick="IseSort(arItems,'saved',true);">${thProgramLastSaved}</div></td>
       <td class="thCell CLASS04900" >${thAction}</td>
     </tr>
   <tbody>
@@ -147,6 +148,7 @@
               Call( "/esp/programs.fn::WriteDestinationText()" );
               Write(sRet);
               WriteLine( '</td>' );
+              integer iPrgSavedTime = 0;
               Write( '<td id="'#trId#'_saved" class="tBodyCell'#sInactive#'">' );
               Call( "/esp/programs.fn::WriteProgramSavedTime()" );
               WriteLine( '</td>' );
@@ -209,6 +211,7 @@
                 Write("tmp['name'] = '"#o.Name().JsEncode()#"';");
                 Write("tmp['desc'] = '"#o.PrgInfo().JsEncode()#"';");
                 Write("tmp['trid'] = '"#trId#"';");
+                Write("tmp['saved'] = '"#iPrgSavedTime#"';");
                 Write("arItems[arItems.length] = tmp;");
                 Write("Cursor.set(Cursor.NORMAL);");
               Write("</script>");
@@ -251,6 +254,7 @@
                 Call( "/esp/programs.fn::WriteDestinationText()" );
                 Write(sRet);
                 WriteLine( '</td>' );
+                integer iPrgSavedTime = 0;
                 Write( '<td id="'#trId#'_saved" class="tBodyCell'#sInactive#'">' );
                 Call( "/esp/programs.fn::WriteProgramSavedTime()" );
                 WriteLine( '</td>' );
@@ -313,6 +317,7 @@
                   Write("tmp['name'] = '"#o.Name().JsEncode()#"';");
                   Write("tmp['desc'] = '"#o.PrgInfo().JsEncode()#"';");
                   Write("tmp['trid'] = '"#trId#"';");
+                  Write("tmp['saved'] = '"#iPrgSavedTime#"';");
                   Write("arItems[arItems.length] = tmp;");
                   Write("Cursor.set(Cursor.NORMAL);");
                 Write("</script>");

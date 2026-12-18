@@ -985,19 +985,26 @@ function ::MarkProgramSaved()
   return;
 }
 
-! [oPrgID]: ID of the program; writes its last save time or "-"
+! [oPrgID]: ID of the program; writes its last save time or "-" and leaves
+! the time as Unix time (0 if there is none) in iPrgSavedTime, which the
+! program list uses to sort by it
 function ::WriteProgramSavedTime()
 {
   string sPrgSavedTime = "-";
+  integer iPrgSavedTime = 0;
   object oPrgSaved = dom.GetObject( system.GetVar("oPrgID") );
   if( oPrgSaved )
   {
     if( oPrgSaved.MetaData("webuiLastSaved") != null )
     {
-      integer iPrgSavedTime = oPrgSaved.MetaData("webuiLastSaved").ToInteger();
+      iPrgSavedTime = oPrgSaved.MetaData("webuiLastSaved").ToInteger();
       if( iPrgSavedTime > 0 )
       {
         sPrgSavedTime = iPrgSavedTime.ToTime().Format("%d.%m.%Y %H:%M:%S");
+      }
+      else
+      {
+        iPrgSavedTime = 0;
       }
     }
   }
