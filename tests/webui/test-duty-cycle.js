@@ -93,20 +93,32 @@ test('null status uses the original CCU query and never invents carrier sense', 
   assert.equal(calls.length, 2);
 });
 
-test('fallback reads measured Carrier Sense from the local HmIP radio, not an access point', () => {
-  const {calls, element, refresh} = fixture([hap, radio]);
+for (const typeName of ['RPI-RF-MOD', 'HmIP-CCU3', 'HmIP-RFUSB']) {
+  test(`fallback reads measured Carrier Sense from ${typeName}, not an access point`, () => {
+    const {calls, element, refresh} = fixture([hap, {...radio, typeName}]);
+    refresh();
+    calls[0].reply(null, null);
+    calls[1].reply([{type: 'CCU2', isConnected: true, dutyCycle: '3'}], null);
+    assert.equal(element('#dutyCycleVal0').value, '3 %');
+    assert.equal(element('#carrierSenseVal0').value, 'n/a');
+    const {method, interface: iface, address, valueKey} = calls[2];
+    assert.deepEqual({method, iface, address, valueKey}, {
+      method: 'Interface.getValue', iface: 'HmIP-RF', address: 'RADIO:0', valueKey: 'CARRIER_SENSE_LEVEL',
+    });
+    calls[2].reply('0.000000', null);
+    assert.equal(element('#dutyCycleVal0').value, '3 %');
+    assert.equal(element('#carrierSenseVal0').value, '0 %');
+  });
+}
+
+test('fallback does not guess the radio address when the inventory is ambiguous', () => {
+  const {calls, element, refresh} = fixture([radio, {...radio, address: 'OTHER'}]);
   refresh();
   calls[0].reply(null, null);
   calls[1].reply([{type: 'CCU2', isConnected: true, dutyCycle: '3'}], null);
+  assert.equal(calls.length, 2);
   assert.equal(element('#dutyCycleVal0').value, '3 %');
   assert.equal(element('#carrierSenseVal0').value, 'n/a');
-  const {method, interface: iface, address, valueKey} = calls[2];
-  assert.deepEqual({method, iface, address, valueKey}, {
-    method: 'Interface.getValue', iface: 'HmIP-RF', address: 'RADIO:0', valueKey: 'CARRIER_SENSE_LEVEL',
-  });
-  calls[2].reply('0.000000', null);
-  assert.equal(element('#dutyCycleVal0').value, '3 %');
-  assert.equal(element('#carrierSenseVal0').value, '0 %');
 });
 
 test('unavailable Carrier Sense leaves Duty Cycle visible and does not display a guessed value', () => {
