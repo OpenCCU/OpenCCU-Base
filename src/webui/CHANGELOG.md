@@ -9,6 +9,12 @@ is published.
 
 ## Unreleased
 
+* the start page again shows the CCU radio's duty cycle on systems without
+  the OpenCCU status file, using the existing BidCos-RF query. When the
+  status file is available, all gateway and carrier sense rows continue to
+  be shown as before
+  ([#515](https://github.com/OpenCCU/OpenCCU-Base/pull/515),
+  follow-up to [#293](https://github.com/OpenCCU/OpenCCU-Base/pull/293), @MaGeHome)
 * the program list ("Programme") shows when each program was last saved in
   the program editor, also after saving it as a new program, and can be
   sorted by it. The time is kept in the metadata of the program; programs

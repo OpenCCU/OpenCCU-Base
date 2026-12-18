@@ -3069,7 +3069,7 @@ showDutyCycle = function() {
       csAlarm = 19;  // Attention when cs >= 20%
 
     var requestId = ++dutyCycleRequestId;
-    homematic("Interface.getDutyCycle", {}, function(dcArray) {
+    function renderDutyCycle(dcArray) {
       // ignore the response of a request that a newer one has superseded
       if (requestId !== dutyCycleRequestId) { return; }
       if(jQuery.isArray(dcArray)) {
@@ -3166,6 +3166,40 @@ showDutyCycle = function() {
           jQuery("#partingLine0, #partingLine1").hide();
         }
       }
+    }
+
+    homematic("Interface.getDutyCycle", {}, function(dcArray, error) {
+      if (requestId !== dutyCycleRequestId) { return; }
+      if (error) {
+        conError("Interface.getDutyCycle: " + error.message);
+        return;
+      }
+      if (dcArray !== null) {
+        renderDutyCycle(dcArray);
+        return;
+      }
+
+      // Without the OpenCCU status file, use the original CCU duty cycle source.
+      homematic("Interface.listBidcosInterfaces", {interface: ifaceBidCosRF}, function(interfaces, error) {
+        if (requestId !== dutyCycleRequestId) { return; }
+        if (error) {
+          conError("Interface.listBidcosInterfaces: " + error.message);
+          return;
+        }
+        if (!jQuery.isArray(interfaces)) { return; }
+        var rows = [];
+        jQuery.each(interfaces, function(index, iface) {
+          var value = iface.dutyCycle;
+          if (iface.type === "CCU2" && iface.isConnected &&
+              (typeof value === "number" || (typeof value === "string" && value.trim() !== ""))) {
+            var dutyCycle = Number(value);
+            if (dutyCycle >= 0 && dutyCycle <= 100) {
+              rows.push({type: iface.type, dutyCycle: dutyCycle, carrierSense: csNotAvailable});
+            }
+          }
+        });
+        renderDutyCycle(rows);
+      });
     });
   }
 };
