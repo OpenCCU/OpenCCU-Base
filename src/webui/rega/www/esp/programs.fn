@@ -1110,39 +1110,39 @@ function ::PrintTimeModule()
         ! (the weekday of a monthly or yearly pattern and its position in the month)
         string sPrintDay = "";
         if( iPrintWd == 1 ) { sPrintDay = "${timeModuleLblSelSerialPatternMonday}"; }
-        if( iPrintWd == 2 ) { sPrintDay = "${timeModuleLblSelSerialPatternTuesday}"; }
-        if( iPrintWd == 4 ) { sPrintDay = "${timeModuleLblSelSerialPatternWednesday}"; }
-        if( iPrintWd == 8 ) { sPrintDay = "${timeModuleLblSelSerialPatternThursday}"; }
-        if( iPrintWd == 16 ) { sPrintDay = "${timeModuleLblSelSerialPatternFriday}"; }
-        if( iPrintWd == 32 ) { sPrintDay = "${timeModuleLblSelSerialPatternSaturday}"; }
-        if( iPrintWd == 64 ) { sPrintDay = "${timeModuleLblSelSerialPatternSunday}"; }
+        elseif( iPrintWd == 2 ) { sPrintDay = "${timeModuleLblSelSerialPatternTuesday}"; }
+        elseif( iPrintWd == 4 ) { sPrintDay = "${timeModuleLblSelSerialPatternWednesday}"; }
+        elseif( iPrintWd == 8 ) { sPrintDay = "${timeModuleLblSelSerialPatternThursday}"; }
+        elseif( iPrintWd == 16 ) { sPrintDay = "${timeModuleLblSelSerialPatternFriday}"; }
+        elseif( iPrintWd == 32 ) { sPrintDay = "${timeModuleLblSelSerialPatternSaturday}"; }
+        elseif( iPrintWd == 64 ) { sPrintDay = "${timeModuleLblSelSerialPatternSunday}"; }
         string sPrintNth = "";
         if( iPrintPeriod == 1 ) { sPrintNth = "${timeModuleSelectSerialPatternFirst}"; }
-        if( iPrintPeriod == 2 ) { sPrintNth = "${timeModuleSelectSerialPatternSecond}"; }
-        if( iPrintPeriod == 3 ) { sPrintNth = "${timeModuleSelectSerialPatternThird}"; }
-        if( iPrintPeriod == 4 ) { sPrintNth = "${timeModuleSelectSerialPatternFourth}"; }
-        if( iPrintPeriod == 5 ) { sPrintNth = "${timeModuleSelectSerialPatternFifth}"; }
+        elseif( iPrintPeriod == 2 ) { sPrintNth = "${timeModuleSelectSerialPatternSecond}"; }
+        elseif( iPrintPeriod == 3 ) { sPrintNth = "${timeModuleSelectSerialPatternThird}"; }
+        elseif( iPrintPeriod == 4 ) { sPrintNth = "${timeModuleSelectSerialPatternFourth}"; }
+        elseif( iPrintPeriod == 5 ) { sPrintNth = "${timeModuleSelectSerialPatternFifth}"; }
         ! (the month of a yearly pattern)
         string sPrintMonth = "";
         if( iPrintRep == 1 ) { sPrintMonth = "${timeModuleSelectSerialPatternJan}"; }
-        if( iPrintRep == 2 ) { sPrintMonth = "${timeModuleSelectSerialPatternFeb}"; }
-        if( iPrintRep == 3 ) { sPrintMonth = "${timeModuleSelectSerialPatternMar}"; }
-        if( iPrintRep == 4 ) { sPrintMonth = "${timeModuleSelectSerialPatternApr}"; }
-        if( iPrintRep == 5 ) { sPrintMonth = "${timeModuleSelectSerialPatternMay}"; }
-        if( iPrintRep == 6 ) { sPrintMonth = "${timeModuleSelectSerialPatternJun}"; }
-        if( iPrintRep == 7 ) { sPrintMonth = "${timeModuleSelectSerialPatternJul}"; }
-        if( iPrintRep == 8 ) { sPrintMonth = "${timeModuleSelectSerialPatternAug}"; }
-        if( iPrintRep == 9 ) { sPrintMonth = "${timeModuleSelectSerialPatternSep}"; }
-        if( iPrintRep == 10 ) { sPrintMonth = "${timeModuleSelectSerialPatternOct}"; }
-        if( iPrintRep == 11 ) { sPrintMonth = "${timeModuleSelectSerialPatternNov}"; }
-        if( iPrintRep == 12 ) { sPrintMonth = "${timeModuleSelectSerialPatternDec}"; }
+        elseif( iPrintRep == 2 ) { sPrintMonth = "${timeModuleSelectSerialPatternFeb}"; }
+        elseif( iPrintRep == 3 ) { sPrintMonth = "${timeModuleSelectSerialPatternMar}"; }
+        elseif( iPrintRep == 4 ) { sPrintMonth = "${timeModuleSelectSerialPatternApr}"; }
+        elseif( iPrintRep == 5 ) { sPrintMonth = "${timeModuleSelectSerialPatternMay}"; }
+        elseif( iPrintRep == 6 ) { sPrintMonth = "${timeModuleSelectSerialPatternJun}"; }
+        elseif( iPrintRep == 7 ) { sPrintMonth = "${timeModuleSelectSerialPatternJul}"; }
+        elseif( iPrintRep == 8 ) { sPrintMonth = "${timeModuleSelectSerialPatternAug}"; }
+        elseif( iPrintRep == 9 ) { sPrintMonth = "${timeModuleSelectSerialPatternSep}"; }
+        elseif( iPrintRep == 10 ) { sPrintMonth = "${timeModuleSelectSerialPatternOct}"; }
+        elseif( iPrintRep == 11 ) { sPrintMonth = "${timeModuleSelectSerialPatternNov}"; }
+        elseif( iPrintRep == 12 ) { sPrintMonth = "${timeModuleSelectSerialPatternDec}"; }
 
         if( iPrintType == ttCalOnce )
         {
           sPrintDate = oPrintTm.CalRepeatTime();
           Write( "${lblPrintTmOnce}\t"#sPrintDate.Format("%d.%m.%Y") );
         }
-        if( iPrintType == ttPeriodic )
+        elseif( iPrintType == ttPeriodic )
         {
           ! (the interval in hours, minutes or seconds as in the dialog)
           string sPrintUnit = "${timeModuleSelectSerialPatternSeconds}";
@@ -1159,7 +1159,7 @@ function ::PrintTimeModule()
           }
           Write( "${lblPrintTmPeriodic}\t"#iPrintVal#"\t"#sPrintUnit );
         }
-        if( iPrintType == ttCalDaily )
+        elseif( iPrintType == ttCalDaily )
         {
           ! (one of them, as the dialog sets it)
           if( iPrintRep != 0 )
@@ -1176,7 +1176,7 @@ function ::PrintTimeModule()
             }
           }
         }
-        if( iPrintType == ttCalWeekly )
+        elseif( iPrintType == ttCalWeekly )
         {
           ! (without a weekday the time module is due each day, see timemodule.htm)
           integer iPrintDays = iPrintWd;
@@ -1192,12 +1192,12 @@ function ::PrintTimeModule()
           if( iPrintRep != 0 ) { Write( "${lblPrintTmWeeklyEvery}\t"#iPrintRep#"\t"#sPrintDays ); }
           else { Write( "${lblPrintTmWeekly}\t"#sPrintDays ); }
         }
-        if( iPrintType == ttCalMonthly )
+        elseif( iPrintType == ttCalMonthly )
         {
           if( iPrintWd == 0 ) { Write( "${lblPrintTmMonthlyDay}\t"#iPrintPeriod#"\t"#iPrintRep ); }
           else { Write( "${lblPrintTmMonthlyWeekday}\t"#sPrintNth#"\t"#sPrintDay#"\t"#iPrintRep ); }
         }
-        if( iPrintType == ttCalYearly )
+        elseif( iPrintType == ttCalYearly )
         {
           if( iPrintWd == 0 ) { Write( "${lblPrintTmYearlyDay}\t"#iPrintPeriod#"\t"#sPrintMonth ); }
           else { Write( "${lblPrintTmYearlyWeekday}\t"#sPrintNth#"\t"#sPrintDay#"\t"#sPrintMonth ); }
