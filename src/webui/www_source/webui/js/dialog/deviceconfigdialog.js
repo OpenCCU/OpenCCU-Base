@@ -65,6 +65,13 @@ DeviceConfigDialog = Singleton.create({
 	jQuery("#DeviceConfigDialogTestHintImg").attr('title', translateKey("generalDeviceConfigHintTooltip"));
 	jQuery("#DeviceConfigDialogRenameChannelButtonHintImg").attr('title', translateKey("generalDeviceRenameChannelHintTooltip"));
 	jQuery("#DeviceConfigDialogRenameIncludingOwnHintImg").attr('title', translateKey("generalDeviceRenameChannelIncludingOwnHint"));
+
+    // resizable by the grip, centered in the size kept (functions.js)
+    enableRebuiltDialogResize("#DeviceConfigDialog", null, {
+      minWidth: DIALOG_CONFIG_MIN_WIDTH,
+      minHeight: DIALOG_CONFIG_MIN_HEIGHT,
+      storageKey: "deviceConfigDialog"
+    });
   },
 
   __hideFunctionTest: function() {
@@ -81,6 +88,7 @@ DeviceConfigDialog = Singleton.create({
   close: function(result)
   {
     this.m_isTestRunning = false;
+    disableDialogResize("#DeviceConfigDialog");
     Layer.remove(this.layer);
     if (this.callback) { this.callback(result); }
   },

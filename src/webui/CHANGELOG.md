@@ -9,6 +9,52 @@ is published.
 
 ## Unreleased
 
+* changing the serial number of a LAN gateway left the fixed interface
+  assignments of its BidCos-RF devices on the old serial: rfd reached these
+  devices through the standard interface, while the interface assignment
+  showed the old serial without comment. Saving the new serial now offers
+  to carry the assignments over at the next restart, shown as pending until
+  then. Assignments to a gateway serial that rfd does not know, also after
+  replacing the radio module, are shown as "Standard - Gateway no longer
+  available" in the interface assignment and in the device list, and can be
+  corrected for all affected devices in one step. An assignment that rfd
+  could not save is reported instead of being shown as done
+  ([#485](https://github.com/OpenCCU/OpenCCU-Base/pull/485), fixes [OpenCCU#4871](https://github.com/OpenCCU/OpenCCU/issues/4871), @virgin09, @jens-maus)
+* the column "Letzte Änderung" in "Status und Bedienung" - "Geräte",
+  "Räume" and "Gewerke" shows "unverändert seit Start" (gray, with an
+  explanation as tooltip) for a channel whose device has reported its status
+  since the start of the CCU, but none of whose values has changed yet
+  (`LastDPActionTime()` of the channel is still 0). The cell was empty in
+  this case after the hourglass for a channel without a status since the
+  start had disappeared, which looked as if something was missing; it now
+  shows the time of the last change as soon as a value changes
+  ([#513](https://github.com/OpenCCU/OpenCCU-Base/pull/513), fixes [#507](https://github.com/OpenCCU/OpenCCU-Base/issues/507), @jens-maus)
+* restoring a system backup, installing additional software, uploading a
+  firmware update and uploading an SSL certificate did nothing when the WebUI
+  was opened through Home Assistant (ingress, e.g. from the sidebar): the
+  upload was rejected because of the path that Home Assistant puts in front
+  of the WebUI addresses
+  ([#506](https://github.com/OpenCCU/OpenCCU-Base/pull/506), fixes [OpenCCU#4864](https://github.com/OpenCCU/OpenCCU/issues/4864), @jens-maus)
+* more dialogs with a list or a long content can be resized by the grip in
+  their lower right corner, as the "Execute script" and user account dialogs
+  already could: editing rooms and functions, the selection of a channel
+  (also of several channels), a system variable or a program, the script of
+  a program activity and the control panel dialogs "Additional software",
+  "Maintenance", "Security", "Time/position settings", "Network",
+  "Configure firewall", "General settings", "Connections" and "Advanced
+  settings", the settings of a device and of a channel, the license
+  agreement of a firmware update and the security hint at the first start.
+  The list or content takes the height (in the firewall dialog the list of
+  IP addresses, its fields also take the width), and the dialog stays
+  within the browser window. The browser keeps the size set by the grip per
+  dialog, also for the user account dialog, and the dialog opens in it the
+  next time. A channel selection keeps its size and place when a filter, the
+  sort order or the virtual channels are changed; a moved one jumped back to
+  the middle before. The buttons on the right of these dialogs ("Show
+  virtual channels" and "Reset filter" of a channel selection, "OK" of the
+  device and channel settings, "Cancel" of the license agreement) moved left
+  of the grip. The other dialogs keep their size
+  ([#479](https://github.com/OpenCCU/OpenCCU-Base/pull/479), @jens-maus)
 * the column "Letzte Änderung" in "Status und Bedienung" -
   "Systemvariablen" also shows the time of the last value change for alarm
   variables (`ValueChangeTimestamp()` of ReGaHss), e.g. the time an alarm
@@ -81,14 +127,20 @@ is published.
   WebUI now uses the new type name.
   ([#499](https://github.com/OpenCCU/OpenCCU-Base/pull/499), fixes
   [#493](https://github.com/OpenCCU/OpenCCU-Base/issues/493), @jens-maus)
-* a channel of a device (BidCos-RF, BidCos-Wired or HmIP-RF) shows the hint
-  "Status unbekannt" above its control in "Status und Bedienung" and in the
-  favorites as long as the device has not reported a status of the channel
-  since the start of the CCU (`EventTimestamp()` of ReGaHss). Until then, the
+* a channel of a device (BidCos-RF, BidCos-Wired or HmIP-RF) shows an
+  hourglass as long as the device has not reported a status of the channel
+  since the start of the CCU (`EventTimestamp()` of ReGaHss): until then, the
   values shown may be default values of the interface, e.g. a closed window
-  contact. The hint disappears with the first status message of the device,
-  also if it reports the value already shown; the control stays usable.
-  ([#498](https://github.com/OpenCCU/OpenCCU-Base/pull/498), fixes
+  contact. In "Status und Bedienung" the hourglass is shown in the column
+  "Letzte Änderung" next to the symbols for "working" and service messages, in
+  the favorites next to the name of the channel, and in "Einstellungen" -
+  "Geräte" in the status column of the channel and of its device (with the
+  number of such channels) and next to the name in the list of channels. Its
+  tooltip explains it. It disappears with the first status message of the
+  device, also if it reports the value already shown (in "Einstellungen" -
+  "Geräte" when the list is shown again); the control stays usable.
+  ([#498](https://github.com/OpenCCU/OpenCCU-Base/pull/498),
+  [#504](https://github.com/OpenCCU/OpenCCU-Base/pull/504), fixes
   [OpenCCU/OpenCCU#4608](https://github.com/OpenCCU/OpenCCU/issues/4608),
   @jens-maus)
 * the column "Letzte Änderung" in "Status und Bedienung" -

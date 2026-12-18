@@ -2,6 +2,8 @@ function ::dcCreateTable()
 {
   object c2Obj = dom.GetObject( system.GetVar("cId") );
   string sName = c2Obj.Name();
+  ! hourglass next to the name while the channel has no status yet
+  integer iPendSize = 16;
 
   WriteLine('<table cellpadding="0" cellspacing="0" class="CLASS02500">');
 
@@ -9,7 +11,9 @@ function ::dcCreateTable()
   {
     WriteLine('<tr>');
       WriteLine('<td class="CLASS02501">');
-      WriteLine('<div class="CLASS02502">' # sName.HtmlEncode() # '</div>');
+      Write('<div class="CLASS02502">' # sName.HtmlEncode());
+      Call("/esp/system.fn::writeChnPendingIcon()");
+      WriteLine('</div>');
       WriteLine('<td>');
     WriteLine('</tr>');
   
@@ -35,7 +39,9 @@ function ::dcCreateTable()
   
     WriteLine('<tr>');
       WriteLine('<td class="CLASS02507">');
-      WriteLine('<div class="CLASS02509">'#sName#'</div></td>');
+      Write('<div class="CLASS02509">'#sName);
+      Call("/esp/system.fn::writeChnPendingIcon()");
+      WriteLine('</div></td>');
       WriteLine('<td id="dpc'#cId#'" class="CLASS02508">');
         Call("/esp/datapointconfigurator.fn::dcCreate()");
       WriteLine('</td>');
@@ -53,7 +59,6 @@ function ::dcCreate()
   integer ictCH = 0;
   integer chnId = system.GetVar("cId");
   boolean ctrlReqUpdate = false;
-  boolean bDcPending = false;
   object cObj = dom.GetObject( system.GetVar("cId") );
   
   if( cObj.IsTypeOf( OT_PROGRAM ) )
@@ -210,17 +215,6 @@ function ::dcCreate()
     Call("/esp/functions.fn::getFirmwareVersion()");
 
     ictCH = cObj.ChannelType();
-
-    ! no status of the channel since the start of ReGaHss: the values shown may be default values
-    boolean bChnPending = false;
-    Call("/esp/system.fn::getChnPending()");
-    bDcPending = bChnPending;
-    if( bDcPending )
-    {
-      WriteLine( '<div id="pend'#chnId#'" class="StatusPending">${lblStatusPending}</div>' );
-      WriteLine( '<script type="text/javascript">translateAttribute("#pend'#chnId#'", "title", "hintStatusPending");</script>' );
-    }
-
     WriteLine("<table id='ctrl"#chnId#"tbl' class='ctrlTbl CLASS02520' border='0' >");
     WriteLine("<tr>");
 
@@ -1568,10 +1562,7 @@ function ::dcCreate()
     if( cObj.IsTypeOf( OT_PROGRAM ) ) {
       WriteLine("updateChannelControl(" # chnId # ", '" # sLastTime # cObj.Active() # "');");
     } else {
-      ! "?" while the channel has no status yet, so that UpdateUI creates the control again when it arrives
-      string sPendMark = "";
-      if( bDcPending ) { sPendMark = "?"; }
-      WriteLine("updateChannelControl(" # chnId # ", '" # sLastTime # sPendMark # "');");
+      WriteLine("updateChannelControl(" # chnId # ", '" # sLastTime # "');");
     }    WriteLine("</script>");
   }  
 

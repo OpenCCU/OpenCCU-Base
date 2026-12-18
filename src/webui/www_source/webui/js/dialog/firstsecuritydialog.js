@@ -107,6 +107,9 @@ FirstSecurityDialog = Class.create({
 
     jQuery("#yesBtn").hide();
     this.centerDialog();
+    // resizable by the grip, the text takes the height
+    this.m_dialog = dialog;
+    EulaDialog.enableResize(dialog, "firstSecurityDialog");
 
 
 
@@ -114,6 +117,7 @@ FirstSecurityDialog = Class.create({
     
   close: function(result)
   {
+    disableDialogResize(this.m_dialog);
     Layer.remove(this.m_layer);
     if (this.m_callback) { this.m_callback(result); }
   },

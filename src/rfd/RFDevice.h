@@ -320,6 +320,11 @@ public:
      *         Betrieb ge�ndert werden soll.
      */
     bool SetBidcosInterface(const std::string& interface_id, bool roaming);
+    //! Sets the interface like SetBidcosInterface(), but writes the device file before the
+    //! assignment is used. If the file cannot be written the device keeps its previous
+    //! interface and roaming setting and false is returned.
+    bool SetBidcosInterfaceSaved(const std::string& interface_id, bool roaming);
+    void MigrateBidcosInterface(const std::string& interface_id);
 	//! Setzt den RSSI-Wert, der am Ger�t gemessen wurde.
 	/*!
 	 * \param rssi RSSI-Wert, der am Ger�t gemessen wurde.
