@@ -985,28 +985,33 @@ function ::MarkProgramSaved()
   return;
 }
 
-! [oPrgID]: ID of the program; writes its last save time or "-" and leaves
-! the time as Unix time (0 if there is none) in iPrgSavedTime, which the
-! program list uses to sort by it
+! [oPrgID]: ID of the program; writes its last save time or "-"
+! [iPrgSavedTime] (optional): set to the time as Unix time (0 if there is
+! none), which the program list uses to sort by it; the caller declares it
+! (as the variables of TimeStamp.fn)
 function ::WriteProgramSavedTime()
 {
   string sPrgSavedTime = "-";
-  integer iPrgSavedTime = 0;
+  integer iPrgSavedUnix = 0;
   object oPrgSaved = dom.GetObject( system.GetVar("oPrgID") );
   if( oPrgSaved )
   {
     if( oPrgSaved.MetaData("webuiLastSaved") != null )
     {
-      iPrgSavedTime = oPrgSaved.MetaData("webuiLastSaved").ToInteger();
-      if( iPrgSavedTime > 0 )
+      iPrgSavedUnix = oPrgSaved.MetaData("webuiLastSaved").ToInteger();
+      if( iPrgSavedUnix > 0 )
       {
-        sPrgSavedTime = iPrgSavedTime.ToTime().Format("%d.%m.%Y %H:%M:%S");
+        sPrgSavedTime = iPrgSavedUnix.ToTime().Format("%d.%m.%Y %H:%M:%S");
       }
       else
       {
-        iPrgSavedTime = 0;
+        iPrgSavedUnix = 0;
       }
     }
+  }
+  if( system.IsVar("iPrgSavedTime") )
+  {
+    iPrgSavedTime = iPrgSavedUnix;
   }
   Write( sPrgSavedTime );
   return;
@@ -1021,10 +1026,11 @@ function ::RestoreProgram()
     if( oCopy && oOrig )
     {
       boolean isActive = true;
+      boolean bPrgSaved = true;
       if( system.GetVar("copy") != system.GetVar("orig") )
       {
         isActive = oOrig.Active();
-        oCopy.ProgramCopyTo( oOrig.ID() );
+        bPrgSaved = oCopy.ProgramCopyTo( oOrig.ID() );
         dom.DeleteObject( oCopy.ID() );
         oOrig.ProgramCopyID( ID_ERROR );        
         Write( oOrig.Name() );
@@ -1042,8 +1048,15 @@ function ::RestoreProgram()
       }
       oOrig.ProgramUpdate();
       oOrig.Active(isActive);
-      object oPrgSavedID = oOrig.ID();
-      Call( "/esp/programs.fn::MarkProgramSaved()" );
+      ! The time of the last save is set only if the editor copy was taken
+      ! over: ProgramCopyTo() answers false otherwise. ProgramUpdate() gives
+      ! no such answer (false also for a successful save), so a new program,
+      ! which is edited in place, gets the time without a check.
+      if( bPrgSaved )
+      {
+        object oPrgSavedID = oOrig.ID();
+        Call( "/esp/programs.fn::MarkProgramSaved()" );
+      }
     }
   }
   return;

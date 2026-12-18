@@ -87,6 +87,11 @@ test('saving in the program editor and saving as a new program set the time of t
     const mark = body.search(/object oPrgSavedID = o(Orig|Copy)\.ID\(\);\n\s*Call\( "\/esp\/programs\.fn::MarkProgramSaved\(\)" \);/);
     assert.ok(active >= 0 && mark > active, name + '() must set the time after restoring the active state');
   }
+  // (only if the editor copy was taken over; ProgramCopyTo() answers false otherwise)
+  const restore = fnBody('RestoreProgram');
+  assert.match(restore, /boolean bPrgSaved = true;/);
+  assert.match(restore, /bPrgSaved = oCopy\.ProgramCopyTo\( oOrig\.ID\(\) \);/);
+  assert.match(restore, /if\( bPrgSaved \)\s*\{\s*object oPrgSavedID = oOrig\.ID\(\);\s*Call\( "\/esp\/programs\.fn::MarkProgramSaved\(\)" \);\s*\}/);
   // (AddMetaData() keeps the value of an existing key, MetaData(key, value) changes only an existing one)
   assert.match(fnBody('MarkProgramSaved'), /if\( oPrgSaved\.MetaData\("webuiLastSaved"\) == null \)\s*\{\s*oPrgSaved\.AddMetaData\("webuiLastSaved", sPrgSavedTime\);\s*\}\s*else\s*\{\s*oPrgSaved\.MetaData\("webuiLastSaved", sPrgSavedTime\);\s*\}/);
 });
@@ -100,8 +105,16 @@ test('only the two functions of the last save use its metadata key', () => {
 
 test('a program without a valid time of the last save gets the sort key 0', () => {
   const body = fnBody('WriteProgramSavedTime');
-  assert.match(body, /string sPrgSavedTime = "-";\n\s*integer iPrgSavedTime = 0;/);
-  assert.match(body, /if\( iPrgSavedTime > 0 \)\s*\{\s*sPrgSavedTime = iPrgSavedTime\.ToTime\(\)\.Format\("%d\.%m\.%Y %H:%M:%S"\);\s*\}\s*else\s*\{\s*iPrgSavedTime = 0;\s*\}/);
+  assert.match(body, /string sPrgSavedTime = "-";\n\s*integer iPrgSavedUnix = 0;/);
+  assert.match(body, /if\( iPrgSavedUnix > 0 \)\s*\{\s*sPrgSavedTime = iPrgSavedUnix\.ToTime\(\)\.Format\("%d\.%m\.%Y %H:%M:%S"\);\s*\}\s*else\s*\{\s*iPrgSavedUnix = 0;\s*\}/);
+});
+
+test('the time of the last save is handed back in the variable declared by the caller', () => {
+  // (as TimeStamp.fn does: the function does not declare the variable itself,
+  // it sets it only if the caller has one, e.g. not for the print view)
+  const body = fnBody('WriteProgramSavedTime');
+  assert.doesNotMatch(body, /(integer|var|string)\s+iPrgSavedTime\b/);
+  assert.match(body, /if\( system\.IsVar\("iPrgSavedTime"\) \)\s*\{\s*iPrgSavedTime = iPrgSavedUnix;\s*\}\s*Write\( sPrgSavedTime \);/);
 });
 
 test('the sort of the WebUI orders the sort keys of the last save by time', () => {
