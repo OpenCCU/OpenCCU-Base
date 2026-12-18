@@ -9,6 +9,28 @@ is published.
 
 ## Unreleased
 
+* the program editor keeps a note for each branch, condition and activity
+  of a program: the comment icon next to an entry opens a dialog to edit
+  its note (the delete icon in the dialog empties the field, a counter
+  shows the characters left of 256), the note is shown in grey below the
+  entry. The note is the meta data `webuiProgramNote`
+  of the ReGa object itself (rule, single condition, single destination),
+  so it moves with its entry when it is sorted by drag and drop; the note
+  of a branch moves with the branch when whole branches are sorted, and
+  turning an ELSE IF branch into the ELSE branch keeps the note of the
+  former ELSE branch below its own. An ELSE branch without activities is
+  only removed automatically while it has no note, and together with its
+  note when the note is removed. Like
+  every other change in the editor it is written into the editor copy of
+  the program at once (`SetProgramNote` in `esp/programs.fn`, only for an
+  entry of the editor copy of the session), "OK" takes it over with
+  `ProgramCopyTo()` and "Back" discards it. The OK and Cancel buttons of
+  this and the other confirmation dialogs (`YesNoDialog`) can be reached
+  with the Tab key and pressed with Enter or Space.
+  Based on the notes of the EnhancedWebUI add-on
+  ([#480](https://github.com/OpenCCU/OpenCCU-Base/pull/480), replaces
+  [#386](https://github.com/OpenCCU/OpenCCU-Base/pull/386),
+  @unbox-digital-print, @MichaelN0815)
 * the homebrew (HB) devices are shown with a German or English description
   matching the WebUI language instead of the mixed texts of the former
   addon, and their device database entries name the project page of the
