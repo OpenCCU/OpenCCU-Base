@@ -1864,6 +1864,7 @@ body.isePrintPage {
    part hides .FooterButton */
 .isePrintBar .FooterButton {
   display: block;
+  padding: 0;
   width: 120px;
   height: 30px;
   line-height: 30px;

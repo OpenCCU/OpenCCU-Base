@@ -58,6 +58,12 @@ test('an empty or invalid number of script lines shows all lines', () => {
   assert.equal(isePrint.parseLines('abc'), null);
   assert.equal(isePrint.parseLines('0'), 0);
   assert.equal(isePrint.parseLines('5'), 5);
+  // (only a whole number of digits: no sign, fraction or exponent)
+  assert.equal(isePrint.parseLines(' 7 '), 7);
+  assert.equal(isePrint.parseLines('-0.5'), null);
+  assert.equal(isePrint.parseLines('-0'), null);
+  assert.equal(isePrint.parseLines('1e2'), null);
+  assert.equal(isePrint.parseLines('2.5'), null);
 });
 
 test('the lines of a time module insert their values into the text', () => {
@@ -138,4 +144,22 @@ test('elements that the printed page does not show are left out', () => {
   const printPage = PRINT_JS.slice(PRINT_JS.indexOf('function printPage()'));
   assert.ok(printPage.indexOf('markHidden(copy, source)') < printPage.indexOf('convertFields(content, source)'));
   assert.ok(printPage.indexOf('convertFields(content, source)') < printPage.indexOf('removeHidden(content)'));
+});
+
+test('the bar of the print view has buttons, usable with the keyboard', () => {
+  const openWindow = PRINT_JS.slice(PRINT_JS.indexOf('function openWindow('), PRINT_JS.indexOf('function showContent('));
+  assert.match(openWindow, /<button type=\\"button\\" id=\\"isePrintClose\\"/);
+  // (the print button stays disabled until the content is shown)
+  assert.match(openWindow, /<button type=\\"button\\" id=\\"isePrintButton\\"[^;]*disabled=\\"disabled\\"/);
+  assert.ok(!/<div id=\\"isePrint(Close|Button)\\"/.test(openWindow));
+  assert.match(PRINT_JS.slice(PRINT_JS.indexOf('function showContent(')), /printButton\.disabled = false;/);
+});
+
+test('a missing program makes the print incomplete, the description is encoded', () => {
+  const printPrograms = PRINT_JS.slice(PRINT_JS.indexOf('function printPrograms('), PRINT_JS.indexOf('function printPage('));
+  assert.match(printPrograms, /requested = ids\.length;/);
+  assert.match(printPrograms, /programs\.length === requested/);
+  const body = PROGRAMS_FN.slice(PROGRAMS_FN.indexOf('function ::WritePrintPrograms()'), PROGRAMS_FN.indexOf('function ::PrintTimeModule()'));
+  assert.match(body, /oPrintPrg\.PrgInfo\(\)\.HtmlEncode\(\)/);
+  assert.match(body, /oPrintPrg\.Name\(\)\.HtmlEncode\(\)/);
 });

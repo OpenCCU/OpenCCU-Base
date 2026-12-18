@@ -1069,7 +1069,7 @@ function ::WritePrintPrograms()
           Write( '<td class="thCell CLASS04802">${thProgramOptions}</td>' );
           Write( '</tr></thead><tbody><tr class="CLASS04803">' );
           Write( '<td class="tBodyCell'#sPrintInactive#' taCenter">'#oPrintPrg.Name().HtmlEncode()#'</td>' );
-          Write( '<td class="tBodyCell'#sPrintInactive#' taCenter">'#oPrintPrg.PrgInfo()#'</td>' );
+          Write( '<td class="tBodyCell'#sPrintInactive#' taCenter">'#oPrintPrg.PrgInfo().HtmlEncode()#'</td>' );
           string sPrintChecked = ""; if( oPrintPrg.Internal() ) { sPrintChecked = ' checked="checked"'; }
           Write( '<td class="tBodyCell'#sPrintInactive#' isePrintOptions"><input type="checkbox"'#sPrintChecked#' /> ${lblSystemIntern}<br/>' );
           sPrintChecked = ""; if( oPrintPrg.ExecuteOnStartup() ) { sPrintChecked = ' checked="checked"'; }

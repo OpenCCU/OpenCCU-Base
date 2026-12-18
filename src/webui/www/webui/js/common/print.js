@@ -104,10 +104,11 @@ var isePrint = (function () {
     } catch (e) {}
   }
 
-  // null: all lines, else the number of lines (0 or more)
+  // null: all lines (also for an empty or invalid value such as "-1",
+  // "-0.5" or "1e2"), else the number of lines (0 or more)
   function parseLines(value) {
-    var lines = parseInt(value, 10);
-    return (isNaN(lines) || (lines < 0)) ? null : lines;
+    var text = String(value).replace(/^\s+|\s+$/g, "");
+    return /^\d+$/.test(text) ? parseInt(text, 10) : null;
   }
 
   // the lines of a script; a line break at the end starts no line of its own
@@ -140,8 +141,9 @@ var isePrint = (function () {
     }
     html += "</head><body class=\"isePrintPage\">";
     html += "<div class=\"isePrintBar\">";
-    html += "<div id=\"isePrintClose\" class=\"FooterButton\">" + escapeHtml(translateKey("footerBtnPageBack")) + "</div>";
-    html += "<div id=\"isePrintButton\" class=\"FooterButton " + LOADING_CLASS + "\">" + escapeHtml(translateKey("footerBtnPrint")) + "</div>";
+    // (buttons: reachable and operable with the keyboard as well)
+    html += "<button type=\"button\" id=\"isePrintClose\" class=\"FooterButton\">" + escapeHtml(translateKey("footerBtnPageBack")) + "</button>";
+    html += "<button type=\"button\" id=\"isePrintButton\" class=\"FooterButton " + LOADING_CLASS + "\" disabled=\"disabled\">" + escapeHtml(translateKey("footerBtnPrint")) + "</button>";
     if (withLines) {
       html += "<label class=\"isePrintLines\">" + escapeHtml(translateKey("lblPrintScriptLines")) + " ";
       html += "<input type=\"number\" id=\"isePrintLines\" min=\"0\" step=\"1\" placeholder=\"" + escapeHtml(translateKey("lblPrintAllLines")) + "\" /></label>";
@@ -161,7 +163,7 @@ var isePrint = (function () {
     var printButton = doc.getElementById("isePrintButton");
     printButton.onclick = function () {
       // (not before the content is shown)
-      if (printButton.classList.contains(LOADING_CLASS)) {
+      if (printButton.disabled || printButton.classList.contains(LOADING_CLASS)) {
         return;
       }
       win.focus();
@@ -201,7 +203,9 @@ var isePrint = (function () {
       target.appendChild(holder.firstChild);
     }
     showScripts(doc);
-    doc.getElementById("isePrintButton").classList.remove(LOADING_CLASS);
+    var printButton = doc.getElementById("isePrintButton");
+    printButton.classList.remove(LOADING_CLASS);
+    printButton.disabled = false;
   }
 
   // a new print job, replaces the jobs before
@@ -537,6 +541,9 @@ var isePrint = (function () {
 
   // programs: prgIds of the program list or prgId of the program editor
   function printPrograms(prgIds, prgId, origPrgId) {
+    // (the number of programs to print: a program deleted meanwhile is
+    // missing in the answer of PrintPrograms, the print is incomplete then)
+    var requested = 1;
     var win = openWindow(translateKey("submenuPrograms"), true);
     if (!win) {
       return;
@@ -548,7 +555,9 @@ var isePrint = (function () {
       pb += "string origPrgId = \"" + toId(origPrgId) + "\";";
     } else {
       // separated by tabs ("\t" in the ReGa string)
-      pb += "string prgIds = \"" + prgIds.map(toId).filter(function (id) { return id > 0; }).join("\\t") + "\";";
+      var ids = prgIds.map(toId).filter(function (id) { return id > 0; });
+      requested = ids.length;
+      pb += "string prgIds = \"" + ids.join("\\t") + "\";";
     }
     request(pb, function (res) {
       var content = document.createElement("div");
@@ -560,7 +569,7 @@ var isePrint = (function () {
       // the rules of a program one after the other (each answer names the
       // next rule), the programs side by side; their place in content is fixed
       var programs = Array.prototype.slice.call(content.querySelectorAll(".isePrintProgram"));
-      if (programs.length === 0) {
+      if ((programs.length === 0) && (requested === 0)) {
         var none = document.createElement("div");
         none.className = "isePrintNone";
         none.textContent = translateKey("lblPrintNoPrograms");
@@ -579,7 +588,7 @@ var isePrint = (function () {
         removeElements(content);
         removeHandlers(content);
         loadBoxes(requests, function (loaded) {
-          showContent(win, job, content, !(ok && loaded));
+          showContent(win, job, content, !(ok && loaded && (programs.length === requested)));
         });
       });
     });
