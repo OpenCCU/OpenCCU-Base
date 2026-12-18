@@ -56,7 +56,6 @@ ConfigData = Singleton.create({
       // so the color doesn't change to white. The next line prevents that.
       window.setTimeout(function() {jQuery("#PagePath").css('color',"white");},100);
       ConfigData.isPresent = true;
-      if (dutyCycleWaitingForDevices) { showDutyCycle(); }
       if (ConfigData.showMessage) { this.hideMessage(); }
       if (ConfigData.callback) { ConfigData.callback(); }
     });
@@ -126,6 +125,7 @@ ConfigDataLoader = Class.create({
     else
     {
       if (this.m_callback) { this.m_callback(); }
+      if (dutyCycleWaitingForDevices) { showDutyCycle(); }
     }
   },
   

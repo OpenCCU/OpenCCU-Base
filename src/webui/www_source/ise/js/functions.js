@@ -3209,7 +3209,7 @@ showDutyCycle = function() {
             ["RPI-RF-MOD", "HmIP-CCU3", "HmIP-RFUSB"].indexOf(device.typeName) !== -1;
         });
         if (radios.length !== 1) {
-          dutyCycleWaitingForDevices = radios.length === 0 && !ConfigData.isPresent;
+          dutyCycleWaitingForDevices = radios.length === 0;
           return;
         }
 

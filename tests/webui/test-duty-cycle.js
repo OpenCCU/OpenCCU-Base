@@ -16,13 +16,13 @@ assert.ok(start >= 0 && end > start);
 const configFile = path.join(__dirname, '..', '..', 'src', 'webui', 'www_source', 'webui', 'js', 'configdata.js');
 const configSource = fs.readFileSync(configFile, 'latin1');
 const configStart = configSource.indexOf('ConfigData = Singleton.create');
-const configEnd = configSource.indexOf('ConfigDataLoader = Class.create', configStart);
+const configEnd = configSource.indexOf('ConfigDataLoader.CONTENT_WIDTH =', configStart);
 assert.ok(configStart >= 0 && configEnd > configStart);
 
 const radio = {typeName: 'HmIP-CCU3', interfaceName: 'HmIP-RF', address: 'RADIO'};
 const hap = {typeName: 'HmIP-HAP', interfaceName: 'HmIP-RF', address: 'HAP'};
 
-function fixture(devices = [], configPresent = true) {
+function fixture(devices = [], loadMethod) {
   const calls = [];
   const errors = [];
   const elements = new Map();
@@ -52,21 +52,29 @@ function fixture(devices = [], configPresent = true) {
   jQuery.isArray = Array.isArray;
   jQuery.each = (list, iterate) => list.forEach((value, index) => iterate(index, value));
   const context = {
-    DeviceList: {listDevices: () => devices},
+    DeviceList: {
+      listDevices: () => devices,
+      reload: (loader) => { configLoaded = () => loader.ready(); },
+    },
+    RoomList: {reload: (loader) => loader.ready()},
+    SubsectionList: {reload: (loader) => loader.ready()},
     jQuery,
     translateKey: (key) => key,
     conInfo() {},
     conError: (message) => errors.push(message),
     homematic: (method, params, reply) => calls.push({method, ...params, reply}),
     Singleton: {create: (instance) => instance},
-    ConfigDataLoader: function(onReady) { configLoaded = onReady; },
+    Class: {create: (definition) => function(...args) {
+      Object.assign(this, definition);
+      this.initialize(...args);
+    }},
     window: {setTimeout() {}},
   };
   vm.runInNewContext(source.slice(start, end), context);
   vm.runInNewContext(configSource.slice(configStart, configEnd), context);
   context.ConfigData.initialize();
-  context.ConfigData.isPresent = configPresent;
-  if (!configPresent) context.ConfigData.load();
+  context.ConfigData.isPresent = !loadMethod;
+  if (loadMethod) context.ConfigData[loadMethod]();
   return {calls, errors, element: jQuery, refresh: context.showDutyCycle, finishLoading: () => configLoaded()};
 }
 
@@ -159,27 +167,29 @@ test('a late Carrier Sense response cannot replace a newer OpenCCU result', () =
   assert.equal(element('#carrierSenseVal0').value, '5 %');
 });
 
-test('first start page load retries the fallback after the device inventory is ready', () => {
-  const devices = [];
-  const {calls, element, refresh, finishLoading} = fixture(devices, false);
-  const readings = [{type: 'CCU2', isConnected: true, dutyCycle: '3'}];
-  refresh();
-  calls[0].reply(null, null);
-  calls[1].reply(readings, null);
-  assert.equal(calls.length, 2);
-  assert.equal(element('#carrierSenseVal0').value, 'n/a');
-  devices.push(radio);
-  finishLoading();
-  assert.equal(calls[2].method, 'Interface.getDutyCycle');
-  calls[2].reply(null, null);
-  calls[3].reply(readings, null);
-  assert.equal(calls[4].address, 'RADIO:0');
-  calls[4].reply('0', null);
-  assert.equal(element('#carrierSenseVal0').value, '0 %');
-});
+for (const loadMethod of ['load', 'check']) {
+  test(`ConfigData.${loadMethod} retries the fallback after the device inventory is ready`, () => {
+    const devices = [];
+    const {calls, element, refresh, finishLoading} = fixture(devices, loadMethod);
+    const readings = [{type: 'CCU2', isConnected: true, dutyCycle: '3'}];
+    refresh();
+    calls[0].reply(null, null);
+    calls[1].reply(readings, null);
+    assert.equal(calls.length, 2);
+    assert.equal(element('#carrierSenseVal0').value, 'n/a');
+    devices.push(radio);
+    finishLoading();
+    assert.equal(calls[2].method, 'Interface.getDutyCycle');
+    calls[2].reply(null, null);
+    calls[3].reply(readings, null);
+    assert.equal(calls[4].address, 'RADIO:0');
+    calls[4].reply('0', null);
+    assert.equal(element('#carrierSenseVal0').value, '0 %');
+  });
+}
 
 test('config readiness does not repoll when OpenCCU status data is already available', () => {
-  const {calls, refresh, finishLoading} = fixture([], false);
+  const {calls, refresh, finishLoading} = fixture([], 'check');
   refresh();
   calls[0].reply([{type: 'CCU2', dutyCycle: '3', carrierSense: '0'}], null);
   finishLoading();
