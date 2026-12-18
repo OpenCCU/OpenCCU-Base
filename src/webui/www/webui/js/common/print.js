@@ -466,6 +466,10 @@ var isePrint = (function () {
     var pb = "string action = \"LoadRule\";";
     pb += "string pid = \"" + toId(pid) + "\";";
     pb += "string rid = \"" + toId(rid) + "\";";
+    // (the includes of the rules leave out the corrections that the program
+    // editor applies to its copy: the print view renders the stored program
+    // of the program list and must not change it)
+    pb += "string ruleReadOnly = \"1\";";
     request(pb, function (res) {
       var pos = (res === null) ? -1 : res.indexOf("|");
       if (pos === -1) {

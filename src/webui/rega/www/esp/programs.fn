@@ -1365,6 +1365,8 @@ function ::NewProgram()
   return;
 }
 
+! [pid], [rid]; [ruleReadOnly] (print view, print.js): the includes only read the program and
+! leave out their corrections (sico.inc, side.inc, rule.inc), which the editor applies to its copy
 function ::LoadRule()
 {
   if( system.IsVar("pid") && system.IsVar("rid") )

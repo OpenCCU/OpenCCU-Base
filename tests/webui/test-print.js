@@ -163,3 +163,24 @@ test('a missing program makes the print incomplete, the description is encoded',
   assert.match(body, /oPrintPrg\.PrgInfo\(\)\.HtmlEncode\(\)/);
   assert.match(body, /oPrintPrg\.Name\(\)\.HtmlEncode\(\)/);
 });
+
+test('the print view only reads the programs: the rule includes leave out their corrections', () => {
+  // (the print view of the program list renders the stored programs, the editor its copy)
+  const loadRules = PRINT_JS.slice(PRINT_JS.indexOf('function loadRules('), PRINT_JS.indexOf('function runTasks('));
+  assert.match(loadRules, /pb \+= "string ruleReadOnly = \\"1\\";";/);
+  const esp = (file) => read('rega/www/esp/' + file);
+  const guarded = (source, setter) => {
+    // (setter calls only: with an argument)
+    const lines = source.split('\n').filter((line) => line.includes(setter) && !line.includes(setter + ')'));
+    assert.ok(lines.length > 0, setter);
+    for (const line of lines) {
+      assert.match(line, /!system\.IsVar\("ruleReadOnly"\)/, line.trim());
+    }
+  };
+  guarded(esp('sico.inc'), 'oSC.ConditionType(');
+  guarded(esp('sico.inc'), 'oSC.ConditionType2(');
+  assert.match(esp('side.inc'), /if\( \(!bFound\) && \(iFirstID != ID_ERROR\) && \(!system\.IsVar\("ruleReadOnly"\)\) \)\n\s*\{\n\s*oSD\.DestinationDP\( iFirstID \);/);
+  assert.match(esp('rule.inc'), /if\( \(sSingleIndex > 1\) && \(!system\.IsVar\("ruleReadOnly"\)\) \)\n\s*\{\n\s*oSC\.OperatorType\(/);
+  // (the options of the trigger show the value used, not the stored one that is not corrected)
+  assert.ok(!/if\( oSC\.ConditionType2\(\) == /.test(esp('sico.inc')));
+});
