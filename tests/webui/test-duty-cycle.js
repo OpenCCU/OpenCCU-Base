@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+// Run with: node --test tests/webui/test-duty-cycle.js
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const file = path.join(__dirname, '..', '..', 'src', 'webui', 'www_source', 'ise', 'js', 'functions.js');
+const source = fs.readFileSync(file, 'latin1');
+const start = source.indexOf('var dutyCycleRequestId');
+const end = source.indexOf('showDutyCycleHmIP = function', start);
+assert.ok(start >= 0 && end > start);
+
+function fixture() {
+  const calls = [];
+  const errors = [];
+  const elements = new Map();
+  function jQuery(selector) {
+    if (!elements.has(selector)) {
+      elements.set(selector, {
+        value: selector === '#PagePathSpan' ? 'startPage' : '',
+        attributes: {},
+        text(value) {
+          if (value === undefined) return this.value;
+          this.value = value;
+          return this;
+        },
+        css(name, value) { this[name] = value; return this; },
+        attr(name, value) { this.attributes[name] = value; return this; },
+        removeAttr(name) { delete this.attributes[name]; return this; },
+        addClass() { return this; },
+        removeClass() { return this; },
+        show() { this.display = ''; },
+        hide() { this.display = 'none'; },
+        each() {},
+      });
+    }
+    return elements.get(selector);
+  }
+  jQuery.isArray = Array.isArray;
+  jQuery.each = (list, iterate) => list.forEach((value, index) => iterate(index, value));
+  const context = {
+    jQuery,
+    translateKey: (key) => key,
+    conInfo() {},
+    conError: (message) => errors.push(message),
+    homematic: (method, params, reply) => calls.push({method, interface: params.interface, reply}),
+  };
+  vm.runInNewContext(source.slice(start, end), context);
+  return {calls, errors, element: jQuery, refresh: context.showDutyCycle};
+}
+
+test('status data retains multiple gateway rows and carrier sense without using BidCos fallback', () => {
+  const {calls, element, refresh} = fixture();
+  refresh();
+  assert.equal(calls[0].method, 'Interface.getDutyCycle');
+  calls[0].reply([
+    {type: 'CCU2', dutyCycle: '4', carrierSense: '5'},
+    {type: 'HMIP-HAP', name: 'Upstairs', dutyCycle: '8', carrierSense: '12'},
+  ], null);
+  assert.equal(calls.length, 1);
+  assert.equal(element('#dutyCycleVal0').value, '4 %');
+  assert.equal(element('#dutyCycleAddr1').value, 'HAP (Upstairs):');
+  assert.equal(element('#carrierSenseVal1').value, '12 %');
+  refresh();
+  calls[1].reply([], null);
+  assert.equal(calls.length, 2);
+});
+
+test('null status uses the original CCU query and never invents carrier sense', () => {
+  const {calls, element, refresh} = fixture();
+  refresh();
+  calls[0].reply(null, null);
+  assert.equal(calls[1].method, 'Interface.listBidcosInterfaces');
+  assert.equal(calls[1].interface, 'BidCos-RF');
+  calls[1].reply([
+    {type: 'CCU2', isConnected: false, dutyCycle: '72'},
+    {type: 'CCU2', isConnected: true, dutyCycle: ''},
+    {type: 'HM-LGW', isConnected: true, dutyCycle: '62'},
+    {type: 'CCU2', isConnected: true, dutyCycle: '0'},
+  ], null);
+  assert.equal(element('#dutyCycleVal0').value, '0 %');
+  assert.equal(element('#dutyCycleAddr0').value, 'CCU:');
+  assert.equal(element('#carrierSenseVal0').value, 'n/a');
+  assert.equal(element('#dutyCycleVal1').value, '');
+});
+
+test('RPC errors do not trigger a fallback and a superseded fallback cannot overwrite fresh data', () => {
+  const {calls, errors, element, refresh} = fixture();
+  refresh();
+  calls[0].reply(null, {message: 'access denied'});
+  assert.equal(calls.length, 1);
+  assert.match(errors[0], /access denied/);
+
+  refresh();
+  calls[1].reply(null, null);
+  refresh();
+  calls[3].reply([{type: 'CCU2', dutyCycle: '4', carrierSense: '5'}], null);
+  calls[2].reply([{type: 'CCU2', isConnected: true, dutyCycle: '90'}], null);
+  assert.equal(element('#dutyCycleVal0').value, '4 %');
+  assert.equal(element('#carrierSenseVal0').value, '5 %');
+});

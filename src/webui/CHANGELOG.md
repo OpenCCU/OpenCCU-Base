@@ -9,6 +9,12 @@ is published.
 
 ## Unreleased
 
+* the start page again shows the CCU radio's duty cycle on systems without
+  the OpenCCU status file, using the existing BidCos-RF query. When the
+  status file is available, all gateway and carrier sense rows continue to
+  be shown as before
+  (follow-up to [#293](https://github.com/OpenCCU/OpenCCU-Base/pull/293), @MaGeHome)
+
 * changing the serial number of a LAN gateway left the fixed interface
   assignments of its BidCos-RF devices on the old serial: rfd reached these
   devices through the standard interface, while the interface assignment
