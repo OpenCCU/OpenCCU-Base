@@ -3199,6 +3199,32 @@ showDutyCycle = function() {
           }
         });
         renderDutyCycle(rows);
+        if (rows.length !== 1) { return; }
+
+        // The CCU serial is not necessarily the address of the HmIP radio.
+        var radios = DeviceList.listDevices().filter(function(device) {
+          return device && device.interfaceName === ifaceHmIPRF && device.address &&
+            ["RPI-RF-MOD", "HmIP-CCU3", "HmIP-RFUSB"].indexOf(device.typeName) !== -1;
+        });
+        if (radios.length !== 1) { return; }
+
+        homematic("Interface.getValue", {
+          interface: ifaceHmIPRF,
+          address: radios[0].address + ":0",
+          valueKey: "CARRIER_SENSE_LEVEL"
+        }, function(value, error) {
+          if (requestId !== dutyCycleRequestId) { return; }
+          if (error) {
+            conError("Interface.getValue (CARRIER_SENSE_LEVEL): " + error.message);
+            return;
+          }
+          if (typeof value !== "number" && (typeof value !== "string" || value.trim() === "")) { return; }
+          var carrierSense = Number(value);
+          if (carrierSense >= 0 && carrierSense <= 100) {
+            rows[0].carrierSense = carrierSense;
+            renderDutyCycle(rows);
+          }
+        });
       });
     });
   }

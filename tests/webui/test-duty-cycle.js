@@ -14,7 +14,10 @@ const start = source.indexOf('var dutyCycleRequestId');
 const end = source.indexOf('showDutyCycleHmIP = function', start);
 assert.ok(start >= 0 && end > start);
 
-function fixture() {
+const radio = {typeName: 'HmIP-CCU3', interfaceName: 'HmIP-RF', address: 'RADIO'};
+const hap = {typeName: 'HmIP-HAP', interfaceName: 'HmIP-RF', address: 'HAP'};
+
+function fixture(devices = []) {
   const calls = [];
   const errors = [];
   const elements = new Map();
@@ -43,18 +46,19 @@ function fixture() {
   jQuery.isArray = Array.isArray;
   jQuery.each = (list, iterate) => list.forEach((value, index) => iterate(index, value));
   const context = {
+    DeviceList: {listDevices: () => devices},
     jQuery,
     translateKey: (key) => key,
     conInfo() {},
     conError: (message) => errors.push(message),
-    homematic: (method, params, reply) => calls.push({method, interface: params.interface, reply}),
+    homematic: (method, params, reply) => calls.push({method, ...params, reply}),
   };
   vm.runInNewContext(source.slice(start, end), context);
   return {calls, errors, element: jQuery, refresh: context.showDutyCycle};
 }
 
 test('status data retains multiple gateway rows and carrier sense without using BidCos fallback', () => {
-  const {calls, element, refresh} = fixture();
+  const {calls, element, refresh} = fixture([radio]);
   refresh();
   assert.equal(calls[0].method, 'Interface.getDutyCycle');
   calls[0].reply([
@@ -86,6 +90,48 @@ test('null status uses the original CCU query and never invents carrier sense', 
   assert.equal(element('#dutyCycleAddr0').value, 'CCU:');
   assert.equal(element('#carrierSenseVal0').value, 'n/a');
   assert.equal(element('#dutyCycleVal1').value, '');
+  assert.equal(calls.length, 2);
+});
+
+test('fallback reads measured Carrier Sense from the local HmIP radio, not an access point', () => {
+  const {calls, element, refresh} = fixture([hap, radio]);
+  refresh();
+  calls[0].reply(null, null);
+  calls[1].reply([{type: 'CCU2', isConnected: true, dutyCycle: '3'}], null);
+  assert.equal(element('#dutyCycleVal0').value, '3 %');
+  assert.equal(element('#carrierSenseVal0').value, 'n/a');
+  const {method, interface: iface, address, valueKey} = calls[2];
+  assert.deepEqual({method, iface, address, valueKey}, {
+    method: 'Interface.getValue', iface: 'HmIP-RF', address: 'RADIO:0', valueKey: 'CARRIER_SENSE_LEVEL',
+  });
+  calls[2].reply('0.000000', null);
+  assert.equal(element('#dutyCycleVal0').value, '3 %');
+  assert.equal(element('#carrierSenseVal0').value, '0 %');
+});
+
+test('unavailable Carrier Sense leaves Duty Cycle visible and does not display a guessed value', () => {
+  for (const [value, error] of [[null, {message: 'radio disconnected'}], ['', null], ['-1', null]]) {
+    const {calls, errors, element, refresh} = fixture([radio]);
+    refresh();
+    calls[0].reply(null, null);
+    calls[1].reply([{type: 'CCU2', isConnected: true, dutyCycle: '3'}], null);
+    calls[2].reply(value, error);
+    assert.equal(element('#dutyCycleVal0').value, '3 %');
+    assert.equal(element('#carrierSenseVal0').value, 'n/a');
+    if (error) assert.match(errors[0], /radio disconnected/);
+  }
+});
+
+test('a late Carrier Sense response cannot replace a newer OpenCCU result', () => {
+  const {calls, element, refresh} = fixture([radio]);
+  refresh();
+  calls[0].reply(null, null);
+  calls[1].reply([{type: 'CCU2', isConnected: true, dutyCycle: '3'}], null);
+  refresh();
+  calls[3].reply([{type: 'CCU2', dutyCycle: '4', carrierSense: '5'}], null);
+  calls[2].reply('90', null);
+  assert.equal(element('#dutyCycleVal0').value, '4 %');
+  assert.equal(element('#carrierSenseVal0').value, '5 %');
 });
 
 test('RPC errors do not trigger a fallback and a superseded fallback cannot overwrite fresh data', () => {
