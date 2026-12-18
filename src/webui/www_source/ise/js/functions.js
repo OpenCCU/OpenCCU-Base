@@ -3052,8 +3052,10 @@ changeRoomOrSubsection = function(id)
 
 
 var dutyCycleRequestId = 0;
+var dutyCycleWaitingForDevices = false;
 
 showDutyCycle = function() {
+  dutyCycleWaitingForDevices = false;
   if (jQuery("#PagePathSpan").text().endsWith(translateKey("startPage"))) {
     var ifaceBidCosRF = "BidCos-RF",
       ifaceHmIPRF = "HmIP-RF",
@@ -3069,7 +3071,7 @@ showDutyCycle = function() {
       csAlarm = 19;  // Attention when cs >= 20%
 
     var requestId = ++dutyCycleRequestId;
-    homematic("Interface.getDutyCycle", {}, function(dcArray) {
+    function renderDutyCycle(dcArray) {
       // ignore the response of a request that a newer one has superseded
       if (requestId !== dutyCycleRequestId) { return; }
       if(jQuery.isArray(dcArray)) {
@@ -3166,6 +3168,69 @@ showDutyCycle = function() {
           jQuery("#partingLine0, #partingLine1").hide();
         }
       }
+    }
+
+    homematic("Interface.getDutyCycle", {}, function(dcArray, error) {
+      if (requestId !== dutyCycleRequestId) { return; }
+      if (error) {
+        conError("Interface.getDutyCycle: " + error.message);
+        return;
+      }
+      if (dcArray !== null) {
+        renderDutyCycle(dcArray);
+        return;
+      }
+
+      // Without the OpenCCU status file, use the original CCU duty cycle source.
+      homematic("Interface.listBidcosInterfaces", {interface: ifaceBidCosRF}, function(interfaces, error) {
+        if (requestId !== dutyCycleRequestId) { return; }
+        if (error) {
+          conError("Interface.listBidcosInterfaces: " + error.message);
+          return;
+        }
+        if (!jQuery.isArray(interfaces)) { return; }
+        var rows = [];
+        jQuery.each(interfaces, function(index, iface) {
+          var value = iface.dutyCycle;
+          if (iface.type === "CCU2" && iface.isConnected &&
+              (typeof value === "number" || (typeof value === "string" && value.trim() !== ""))) {
+            var dutyCycle = Number(value);
+            if (dutyCycle >= 0 && dutyCycle <= 100) {
+              rows.push({type: iface.type, dutyCycle: dutyCycle, carrierSense: csNotAvailable});
+            }
+          }
+        });
+        renderDutyCycle(rows);
+        if (rows.length !== 1) { return; }
+
+        // The CCU serial is not necessarily the address of the HmIP radio.
+        var radios = DeviceList.listDevices().filter(function(device) {
+          return device && device.interfaceName === ifaceHmIPRF && device.address &&
+            ["RPI-RF-MOD", "HmIP-CCU3", "HmIP-RFUSB"].indexOf(device.typeName) !== -1;
+        });
+        if (radios.length !== 1) {
+          dutyCycleWaitingForDevices = radios.length === 0;
+          return;
+        }
+
+        homematic("Interface.getValue", {
+          interface: ifaceHmIPRF,
+          address: radios[0].address + ":0",
+          valueKey: "CARRIER_SENSE_LEVEL"
+        }, function(value, error) {
+          if (requestId !== dutyCycleRequestId) { return; }
+          if (error) {
+            conError("Interface.getValue (CARRIER_SENSE_LEVEL): " + error.message);
+            return;
+          }
+          if (typeof value !== "number" && (typeof value !== "string" || value.trim() === "")) { return; }
+          var carrierSense = Number(value);
+          if (carrierSense >= 0 && carrierSense <= 100) {
+            rows[0].carrierSense = carrierSense;
+            renderDutyCycle(rows);
+          }
+        });
+      });
     });
   }
 };

@@ -125,6 +125,7 @@ ConfigDataLoader = Class.create({
     else
     {
       if (this.m_callback) { this.m_callback(); }
+      if (dutyCycleWaitingForDevices) { showDutyCycle(); }
     }
   },
   
