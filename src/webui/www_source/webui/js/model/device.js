@@ -50,6 +50,7 @@ Device = Class.create({
       this.isDeletable = deviceType.isDeletable();
       this.isOperateGroupOnly = (data["operateGroupOnly"] == "true") ? true : false;
       this.interfaceDisplayName = data["interface_displayname"];
+      this.interfaceFilterName = data["interface_filtername"];
       this.deviceInputCheck = false;
 
       if (this.typeName.indexOf("-WGS") != -1) {
@@ -377,8 +378,10 @@ Device = Class.create({
     return this.deviceInputCheck;
   },
 
-  updateInterfaceDisplayName: function(interfaceDisplayName) {
+  // filterName: the entry of the interface filter, if it differs from the shown name
+  updateInterfaceDisplayName: function(interfaceDisplayName, filterName) {
     this.interfaceDisplayName = interfaceDisplayName;
+    this.interfaceFilterName = filterName;
     var devInterfaceDisplayNameCell = document.getElementById('DeviceInterfaceDisplayName' + this.id);
     if (devInterfaceDisplayNameCell !== null && typeof(devInterfaceDisplayNameCell) !== 'undefined') {
       devInterfaceDisplayNameCell.innerHTML = String(interfaceDisplayName).escapeHTML();

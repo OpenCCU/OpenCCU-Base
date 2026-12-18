@@ -1161,6 +1161,8 @@ jQuery.extend(true, langJSON, {
     "lblRowSortHandle" : "Drag to reorder",
     "lblRowSortFailed" : "The order could not be saved. The list is reloaded.",
 
+    "thProgramLastSaved" : "Last saved",
+
     "theEnd" : ""
   }
 });

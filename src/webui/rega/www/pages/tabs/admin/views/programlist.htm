@@ -62,6 +62,7 @@
     <col />
     <col />
     <col />
+    <col style="width:165px;" />
     <col style="width:250px;" />
   </colgroup>
     <tr>
@@ -70,6 +71,8 @@
       <td class="thCell CLASS04900" >${thDescription}</td>
       <td class="thCell CLASS04900" >${thCondition}</td>
       <td class="thCell CLASS04900" >${thActivity}</td>
+      <%string sCssSaved="Sort"; if(system.GetSessionVar("sessionLS")=="saved"){sCssSaved="SortSelected";} %>
+      <td class="thCell CLASS03302"><div id="saved" class="<%Write(sCssSaved); %>" onclick="IseSort(arItems,'saved',true);">${thProgramLastSaved}</div></td>
       <td class="thCell CLASS04900" >${thAction}</td>
     </tr>
   <tbody>
@@ -93,6 +96,7 @@
       <td class="CLASS03304"></td>
       <td class="CLASS03304"></td>
       <td class="CLASS03304"></td>
+      <td class="CLASS03304"></td>
     </tr>
     <%
       object oPrograms = dom.GetObject( ID_PROGRAMS );
@@ -113,6 +117,44 @@
             if( sEnable == "1" )
             {
               sEnumPrgIDs = sEnumPrgIDs#"\t"#oPrograms.EnumEnabledInternalIDs();
+              ! The programs in the order of the last sort (the column headers
+              ! keep it in UserTempViewIDs), the programs not in it behind them
+              ! in the order of the program list. Without it, sorting did not
+              ! change the order while the system internal programs are shown.
+              ! (EnumIDs() of the list leaves out the system internal programs,
+              ! GetAt() does not)
+              if( oUser )
+              {
+                string sAllPrgIDs = "\t"#sEnumPrgIDs#"\t";
+                string sSortedPrgIDs = "";
+                string sSortPID;
+                object oSortView = oUser.UserTempViewIDs();
+                integer iSortIdx = 0;
+                while( iSortIdx < oSortView.Count() )
+                {
+                  object oSortPrg = dom.GetObject( oSortView.GetAt(iSortIdx) );
+                  if( oSortPrg )
+                  {
+                    sSortPID = oSortPrg.ID();
+                    if( sAllPrgIDs.Find("\t"#sSortPID#"\t") > -1 )
+                    {
+                      if( sSortedPrgIDs != "" ) { sSortedPrgIDs = sSortedPrgIDs#"\t"; }
+                      sSortedPrgIDs = sSortedPrgIDs#sSortPID;
+                    }
+                  }
+                  iSortIdx = iSortIdx + 1;
+                }
+                foreach( sSortPID, sEnumPrgIDs )
+                {
+                  string sSortedSet = "\t"#sSortedPrgIDs#"\t";
+                  if( (sSortPID != "") && (sSortedSet.Find("\t"#sSortPID#"\t") < 0) )
+                  {
+                    if( sSortedPrgIDs != "" ) { sSortedPrgIDs = sSortedPrgIDs#"\t"; }
+                    sSortedPrgIDs = sSortedPrgIDs#sSortPID;
+                  }
+                }
+                sEnumPrgIDs = sSortedPrgIDs;
+              }
             }
           }
         }
@@ -143,6 +185,10 @@
               string sRet = "";
               Call( "/esp/programs.fn::WriteDestinationText()" );
               Write(sRet);
+              WriteLine( '</td>' );
+              integer iPrgSavedTime = 0;
+              Write( '<td id="'#trId#'_saved" class="tBodyCell'#sInactive#'">' );
+              Call( "/esp/programs.fn::WriteProgramSavedTime()" );
               WriteLine( '</td>' );
               WriteLine( '<td class="tBodyCell CLASS04902" >' );
                 WriteLine( '<table cellpadding="0" cellspacing="0" border="0">' );
@@ -203,6 +249,7 @@
                 Write("tmp['name'] = '"#o.Name().JsEncode()#"';");
                 Write("tmp['desc'] = '"#o.PrgInfo().JsEncode()#"';");
                 Write("tmp['trid'] = '"#trId#"';");
+                Write("tmp['saved'] = '"#iPrgSavedTime#"';");
                 Write("arItems[arItems.length] = tmp;");
                 Write("Cursor.set(Cursor.NORMAL);");
               Write("</script>");
@@ -244,6 +291,10 @@
                 string sRet = "";
                 Call( "/esp/programs.fn::WriteDestinationText()" );
                 Write(sRet);
+                WriteLine( '</td>' );
+                integer iPrgSavedTime = 0;
+                Write( '<td id="'#trId#'_saved" class="tBodyCell'#sInactive#'">' );
+                Call( "/esp/programs.fn::WriteProgramSavedTime()" );
                 WriteLine( '</td>' );
                 WriteLine( '<td class="tBodyCell CLASS04902" >' );
                   WriteLine( '<table cellpadding="0" cellspacing="0" border="0">' );
@@ -304,6 +355,7 @@
                   Write("tmp['name'] = '"#o.Name().JsEncode()#"';");
                   Write("tmp['desc'] = '"#o.PrgInfo().JsEncode()#"';");
                   Write("tmp['trid'] = '"#trId#"';");
+                  Write("tmp['saved'] = '"#iPrgSavedTime#"';");
                   Write("arItems[arItems.length] = tmp;");
                   Write("Cursor.set(Cursor.NORMAL);");
                 Write("</script>");
@@ -478,6 +530,7 @@
     jQuery("#program" + id + "_info").attr("class", "tBodyCell" + state);
     jQuery("#program" + id + "_cond").attr("class", "tBodyCell" + state);
     jQuery("#program" + id + "_dest").attr("class", "tBodyCell" + state);
+    jQuery("#program" + id + "_saved").attr("class", "tBodyCell" + state);
   };
   translatePage("#ProgramListTable");
   jQuery("#ProgramListTable").removeClass("hidden");

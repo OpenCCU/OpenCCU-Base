@@ -200,7 +200,7 @@
             integer cId = chn.ID();
             string sLastTime = "";
             Call("/esp/system.fn::getLastTime()");
-            if (sLastTime == "") { Write("&nbsp;"); }
+            if (sLastTime == "") { Write("&nbsp;"); Call("/esp/system.fn::writeChnNoChangeText()"); }
             else {Write(sLastTime);}
             
             Write("</span></td></tr>");
@@ -250,6 +250,7 @@
   <script type="text/javascript">
     Cursor.set(Cursor.NORMAL);
     translateAttribute("img.StatusPending", "title", "hintStatusPending");
+    translateAttribute("span.StatusNoChange", "title", "hintStatusNoChange");
   </script>
 </table>
 
