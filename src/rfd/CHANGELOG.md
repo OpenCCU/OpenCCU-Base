@@ -11,6 +11,14 @@ version and date with the next version bump (`version.sh` and
 
 ## Unreleased
 
+* apply approved BidCos-RF gateway serial replacements when starting,
+  retaining each device's roaming setting; a device whose file cannot be
+  written keeps its previous gateway. Device files are replaced atomically,
+  so a device is no longer missing at the next start if rfd stopped while
+  saving it. `setBidcosInterface` writes the device file before it reports
+  success; if the file cannot be written it returns an error and the device
+  keeps its previous interface, instead of returning to it at the next start
+  ([#485](https://github.com/OpenCCU/OpenCCU-Base/pull/485), fixes [OpenCCU#4871](https://github.com/OpenCCU/OpenCCU/issues/4871), @virgin09, @jens-maus)
 * fix a LAN gateway (HM-LGW) that is not reachable when rfd starts running
   without the devices assigned to it once it connects: rfd removed a device
   from the gateway's device list when it could not register it with the

@@ -965,22 +965,39 @@ bool RFDevice::Save()
 		free(s);
 		return false;
 	}
-	fprintf(fd, "%s", s);
-	fflush(fd);
+	bool written = fputs(s, fd) != EOF;
+	if (fflush(fd) != 0) written = false;
 #ifndef WIN32
-	fsync(fileno(fd));
+	if (fsync(fileno(fd)) != 0) written = false;
 #endif
-	fclose(fd);
+	if (fclose(fd) != 0) written = false;
+	if (!written) {
+		unlink(new_filename.c_str());
+		free(s);
+		return false;
+	}
 	
 
+#ifndef WIN32
+	// rename() replaces the device file atomically, so a loadable .dev file exists at
+	// every point, also if rfd stops during the save (e.g. a migration at startup)
+	if(rename(new_filename.c_str(), filename.c_str())) {
+		unlink(new_filename.c_str());
+		free(s);
+		return false;
+	}
+#else
 	unlink(bak_filename.c_str());
 
-	rename(filename.c_str(), bak_filename.c_str());
+	const bool backed_up = rename(filename.c_str(), bak_filename.c_str()) == 0;
 	if(rename(new_filename.c_str(), filename.c_str())) {
+		if (backed_up) rename(bak_filename.c_str(), filename.c_str());
+		unlink(new_filename.c_str());
 		free(s);
 		return false;
 	}
 	unlink(bak_filename.c_str());
+#endif
 	free(s);
 	return true;
 }
@@ -1396,6 +1413,35 @@ bool RFDevice::SetBidcosInterface(const std::string& interface_id, bool roaming)
 	RFManager::GetSingleton()->GetInterfaceConcentrator()->AddDevice(GetAddress(), bidcos_interface_id, roaming);
     RequestSave();
     return true;
+}
+
+bool RFDevice::SetBidcosInterfaceSaved(const std::string& interface_id, bool roaming)
+{
+	// Save the device file once and use the new interface only if it was written
+	const std::string previous_interface = bidcos_interface_id;
+	const bool previous_roaming = this->roaming;
+	bidcos_interface_id = interface_id;
+	this->roaming = roaming;
+	if (bidcos_interface_id.empty()) bidcos_interface_id = RFManager::GetSingleton()->GetInterfaceConcentrator()->GetDefaultInterfaceId();
+	if (!Save()) {
+		bidcos_interface_id = previous_interface;
+		this->roaming = previous_roaming;
+		return false;
+	}
+	RFManager::GetSingleton()->GetInterfaceConcentrator()->AddDevice(GetAddress(), bidcos_interface_id, this->roaming);
+	return true;
+}
+
+void RFDevice::MigrateBidcosInterface(const std::string& interface_id)
+{
+	const std::string previous = bidcos_interface_id;
+	if (SetBidcosInterfaceSaved(interface_id, roaming)) {
+		LOG(Logger::LOG_INFO, "Device %s: gateway assignment migrated from %s to %s",
+		    GetSerial().c_str(), previous.c_str(), interface_id.c_str());
+	} else {
+		LOG(Logger::LOG_ERROR, "Device %s: could not save gateway assignment from %s to %s",
+		    GetSerial().c_str(), previous.c_str(), interface_id.c_str());
+	}
 }
 
 void RFDevice::SetDeviceRSSI(int rssi)

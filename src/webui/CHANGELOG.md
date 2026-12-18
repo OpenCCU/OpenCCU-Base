@@ -9,6 +9,17 @@ is published.
 
 ## Unreleased
 
+* changing the serial number of a LAN gateway left the fixed interface
+  assignments of its BidCos-RF devices on the old serial: rfd reached these
+  devices through the standard interface, while the interface assignment
+  showed the old serial without comment. Saving the new serial now offers
+  to carry the assignments over at the next restart, shown as pending until
+  then. Assignments to a gateway serial that rfd does not know, also after
+  replacing the radio module, are shown as "Standard - Gateway no longer
+  available" in the interface assignment and in the device list, and can be
+  corrected for all affected devices in one step. An assignment that rfd
+  could not save is reported instead of being shown as done
+  ([#485](https://github.com/OpenCCU/OpenCCU-Base/pull/485), fixes [OpenCCU#4871](https://github.com/OpenCCU/OpenCCU/issues/4871), @virgin09, @jens-maus)
 * the column "Letzte Änderung" in "Status und Bedienung" - "Geräte",
   "Räume" and "Gewerke" shows "unverändert seit Start" (gray, with an
   explanation as tooltip) for a channel whose device has reported its status
