@@ -41,6 +41,7 @@ jQuery.extend(true,langJSON, {
     "lblChannelNotLinkable" : "no connection possible",
     "lblCheckIpAddress" : "Please check the IP address",
     "lblChnNotAllowedInFunc" : "This channel cannot be assigned to a function!",
+    "lblClose" : "Close",
     "lblChnNotAllowedInRoom" : "This channel cannot be assigned to a room!",
     "lblCode" : "Code",
     "lblCodeReceived" : "Received code",

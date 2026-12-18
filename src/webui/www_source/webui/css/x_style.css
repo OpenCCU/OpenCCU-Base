@@ -1502,6 +1502,26 @@
 	background-color:$_(activeBackground);
 }
 
+/* hourglass of a channel without a status since the start of the CCU (writeChnPendingIcon(), Device.getPendingIconHTML()) */
+.StatusPending {
+	vertical-align: middle;
+	cursor: help;
+}
+
+/* "no change since start" in the column of the last change (writeChnNoChangeText()) */
+.StatusNoChange {
+	color: #707070;
+	cursor: help;
+}
+
+/* next to the name of the channel (favorites, flat list of devices) */
+.CLASS01807 .StatusPending,
+.CLASS02502 .StatusPending,
+.CLASS02509 .StatusPending,
+.StatusPendingName .StatusPending {
+	margin-left: 4px;
+}
+
 .CLASS02521 {
 	width:96px;
 	text-align:left;

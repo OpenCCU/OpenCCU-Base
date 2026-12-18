@@ -72,11 +72,13 @@ iseMessageBox.prototype =
       case ID_ROOMS:
         this.setTitle( translateKey("dialogEditRoom") /*"Raum bearbeiten"*/ );
         this.setWidth75Perc();
+        this.setResizable("rooms", "#tableContainer");
         this.setFile( "/pages/msg/popupPropEditor.htm" );
         break;
       case ID_FUNCTIONS: 
         this.setTitle( translateKey("dialogEditFunction") /*"Gewerk bearbeiten"*/ );
         this.setWidth75Perc();
+        this.setResizable("functions", "#tableContainer");
         this.setFile( "/pages/msg/popupPropEditor.htm" );
         break;
       case ID_TRANSFER_PARAMETERS:
@@ -134,6 +136,20 @@ iseMessageBox.prototype =
         this.setTitle( translateKey("dialogEditScript") /*"Skript bearbeiten"*/ );
         this.setWidth(parseInt(screenWidth * 0.8));
         this.setHeight(parseInt(screenHeight * 0.8));
+        // the size set by the grip last time: the page lays out its editors
+        // for frameHeight, and again by layoutScriptEditors() when resized
+        var scriptSize = loadDialogSize("editScript", DIALOG_EDIT_SCRIPT_MIN_WIDTH, DIALOG_EDIT_SCRIPT_MIN_HEIGHT);
+        if (scriptSize) {
+          this.setWidth(scriptSize.width);
+          this.setHeight(scriptSize.height);
+        }
+        this.setResizable("editScript", null, {
+          minWidth: DIALOG_EDIT_SCRIPT_MIN_WIDTH,
+          minHeight: DIALOG_EDIT_SCRIPT_MIN_HEIGHT,
+          onResize: function(width, height) {
+            if (typeof layoutScriptEditors == "function") { layoutScriptEditors(height); }
+          }
+        });
         this.addToPostBody( 'string sdid = "'+this.type+'";' );
         this.addToPostBody( 'string frameHeight = "'+this.height+'";' );
         this.setFile( "/pages/msg/editScript.htm" );
@@ -170,6 +186,7 @@ iseMessageBox.prototype =
         this.addToPostBody( 'integer iShowAll = ' + this.type + ';' );
         this.addToPostBody( 'integer iSecondary = '+(this.secondary?"1":"0")+';' );
         this.setWidth(1000);
+        this.setResizable("sysVarsSelection", ".CLASS00300");
         this.setFile( "/pages/msg/sysVarsSelection.htm" );
         this.draggable = false; // Scroll bar not working otherwise
         break;
@@ -177,6 +194,7 @@ iseMessageBox.prototype =
         this.setTitle( translateKey("dialogCreateFavChooseProg") /*"Favoritenerstellung - Programmauswahl" */);
         this.addToPostBody( 'integer iSecondary = '+(this.secondary?"1":"0")+';' );
         this.setWidth(1000);
+        this.setResizable("programChooser", ".CLASS01300");
         this.setFile( "/pages/msg/programChooser.htm" );
         break;
       case ID_TIMEMODULE:
@@ -205,7 +223,9 @@ iseMessageBox.prototype =
           minHeight: DIALOG_USER_ACCOUNT_MIN_HEIGHT,
           height: WebUI.getHeight() * DIALOG_USER_ACCOUNT_HEIGHT_PERCENT / 100,
           growElement: "#userSysVarTbl",
-          growElementMinHeight: DIALOG_USER_ACCOUNT_LIST_MIN_HEIGHT
+          growElementMinHeight: DIALOG_USER_ACCOUNT_LIST_MIN_HEIGHT,
+          storageKey: "userAccount",
+          restoreSize: true
         };
         this.setFile( "/pages/msg/userAccountConfigAdmin.htm" );
         break;   
@@ -363,13 +383,31 @@ iseMessageBox.prototype =
      because #centerbox itself starts at 50% (initCenterBox); keeps the margins */
   applyTopInViewport: function()
   {
-    var box = jQuery("#messagebox");
-    var shift = WebUI.getHeight() * this.topPercent / 100 - box[0].getBoundingClientRect().top;
-    box.css("top", ((parseFloat(box.css("top")) || 0) + shift) + "px");
+    var box = jQuery("#messagebox"), rect = box[0].getBoundingClientRect();
+    var top = WebUI.getHeight() * this.topPercent / 100;
+    // higher up if the dialog does not fit below (e.g. in the size kept by the grip)
+    top += getDialogShiftIntoWindow(top, rect.height, WebUI.getHeight());
+    box.css("top", ((parseFloat(box.css("top")) || 0) + top - rect.top) + "px");
   },
   setHeight: function(height)
   {
     this.height = height;
+  },
+  /* makes the dialog resizable by the grip in its lower right corner, see
+     enableDialogResize(): growArea (selector of an element of the page, e.g.
+     its list) takes the height, and the size set by the grip is kept in the
+     browser under storageKey and given to the dialog when opened again;
+     options can replace these settings */
+  setResizable: function(storageKey, growArea, options)
+  {
+    this.resizable = jQuery.extend({
+      minWidth: DIALOG_LIST_MIN_WIDTH,
+      minHeight: DIALOG_LIST_MIN_HEIGHT,
+      growElement: growArea,
+      growElementMinHeight: DIALOG_LIST_AREA_MIN_HEIGHT,
+      storageKey: storageKey,
+      restoreSize: true
+    }, options);
   },
   setLeftMargin: function(left)
   {
@@ -492,6 +530,8 @@ iseMessageBox.prototype =
   },
   
   restorePrevious: function() {
+    // the secondary dialog may be resizable itself
+    disableDialogResize("#messagebox");
     $("messagebox").innerHTML = this.oldMsgHtml;
     $("messagebox").setStyle({width: this.oldMsgWidth + "px"});
     if (this.oldMsgDraggable) {
@@ -511,8 +551,8 @@ iseMessageBox.prototype =
       top:  ((parseFloat(box.css("top"))  || 0) + this.oldMsgRect.top  - rect.top)  + "px"
     });
     if (this.oldMsgResizable) {
-      // keep the size the dialog had, not the one it opened with
-      enableDialogResize("#messagebox", jQuery.extend({}, this.oldMsgResizable, {height: null}));
+      // keep the size the dialog had, not the one it opened with or the one kept
+      enableDialogResize("#messagebox", jQuery.extend({}, this.oldMsgResizable, {height: null, restoreSize: false}));
     }
   },
   

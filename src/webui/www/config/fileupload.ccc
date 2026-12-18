@@ -56,6 +56,13 @@ if [[ -z "${url}" ]] || [[ -z "${action}" ]]; then
   exit 1
 fi
 
+# the Home Assistant ingress proxy (ha-proxy.js) puts its path in front of
+# the url (/api/hassio_ingress/<token>/config/...): strip it, the proxy adds
+# it again to the url in the script below
+case "${url}" in
+  /api/hassio_ingress/*/config/*) url="/config/${url##*/config/}" ;;
+esac
+
 # accept only known values, as they end up in the script below
 case "${url}" in
   /config/cp_maintenance.cgi|/config/cp_network.cgi|/config/cp_security.cgi|/config/cp_software.cgi) ;;

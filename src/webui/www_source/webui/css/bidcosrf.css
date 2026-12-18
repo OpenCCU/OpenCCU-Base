@@ -67,3 +67,24 @@
 .bidcosrf_imagesize {
   width: 55px;
 }
+
+/* gateway column: the assigned gateway no longer exists, rfd uses its default interface */
+.bidcosrf_assignment_missing {
+  color: $_(attention);
+  font-weight: bold;
+}
+
+/* gateway column: an approved serial change takes over the assignment at the next restart */
+.bidcosrf_assignment_pending {
+  font-style: italic;
+}
+
+.bidcosrf_assignment_hint {
+  margin: 0px 0px 10px 0px;
+}
+
+.bidcosrf_hintbutton {
+  display: inline-block;
+  margin-left: 20px;
+  padding: 2px 10px;
+}

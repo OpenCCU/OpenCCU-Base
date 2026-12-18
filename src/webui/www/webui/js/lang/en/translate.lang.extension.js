@@ -319,6 +319,8 @@ jQuery.extend(true, langJSON, {
     "dialogScriptEditHintVal" : "value of the trigger",
     "dialogScriptEditHintThis" : "ID of the program",
     "dialogScriptEditHintSrc" : "ID of the trigger",
+    "dialogScriptLintNonLatin1" : "The CCU cannot store this character: saving replaces it by ?.",
+    "dialogScriptLintCComment" : "ReGa only knows \"! \" as comment: \"//\" and \"/*\" are no comment here.",
     "dialogScriptExecuterBtnClose" : "Close",
     "dialogScriptExecuterHelloWorld" : "Hello world!",
     "deviceAndChannelParamsBtnOpenParamList" : "Open parameter list",
@@ -1158,6 +1160,8 @@ jQuery.extend(true, langJSON, {
 
     "lblRowSortHandle" : "Drag to reorder",
     "lblRowSortFailed" : "The order could not be saved. The list is reloaded.",
+
+    "thProgramLastSaved" : "Last saved",
 
     "theEnd" : ""
   }

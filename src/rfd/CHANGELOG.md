@@ -9,6 +9,32 @@ Changes not yet released are collected under `Unreleased` and get the
 version and date with the next version bump (`version.sh` and
 `generated-rfd-version.h`).
 
+## Unreleased
+
+* apply approved BidCos-RF gateway serial replacements when starting,
+  retaining each device's roaming setting; a device whose file cannot be
+  written keeps its previous gateway. Device files are replaced atomically,
+  so a device is no longer missing at the next start if rfd stopped while
+  saving it. `setBidcosInterface` writes the device file before it reports
+  success; if the file cannot be written it returns an error and the device
+  keeps its previous interface, instead of returning to it at the next start
+  ([#485](https://github.com/OpenCCU/OpenCCU-Base/pull/485), fixes [OpenCCU#4871](https://github.com/OpenCCU/OpenCCU/issues/4871), @virgin09, @jens-maus)
+* fix a LAN gateway (HM-LGW) that is not reachable when rfd starts running
+  without the devices assigned to it once it connects: rfd removed a device
+  from the gateway's device list when it could not register it with the
+  gateway, so the gateway never got the link peer entries and AES channel
+  settings of its devices until rfd was restarted with the gateway
+  reachable. A device deleted or moved to another interface while the
+  gateway was not connected was registered with it again on the next
+  connect. While a gateway is not connected, rfd now keeps its device list
+  up to date and registers the devices with their AES settings once the
+  connection is up. A device that the gateway or radio module refuses when
+  its devices are registered again after a reconnect or reset is now
+  dropped, as when it is added, instead of making rfd reconnect over and
+  over without bringing the interface back.
+  ([#514](https://github.com/OpenCCU/OpenCCU-Base/pull/514),
+  cf. [#383](https://github.com/OpenCCU/OpenCCU-Base/issues/383), @jens-maus)
+
 ## 2.7.1 (2026-11-18)
 
 * fix a LAN gateway (HM-LGW) that is not reachable when rfd starts being

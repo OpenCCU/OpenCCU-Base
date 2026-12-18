@@ -2,7 +2,7 @@
 
 #Typ dieser Beschreibung (Schlüssel)
 #-----------------------------------------------------------------------
-set TYPE "HmIP-ESI-IND"
+set TYPE "HmIP-ESI-I"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------

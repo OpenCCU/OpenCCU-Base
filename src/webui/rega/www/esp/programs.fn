@@ -961,6 +961,62 @@ function ::DeleteProgram()
   return;
 }
 
+! The time of the last save of a program in the program editor is kept as
+! the Unix time in the metadata "webuiLastSaved" of the program, so it is
+! part of the ReGa database and its backups. Only these two functions use
+! the metadata key.
+
+! [oPrgSavedID]: ID of the program that was saved
+function ::MarkProgramSaved()
+{
+  object oPrgSaved = dom.GetObject( system.GetVar("oPrgSavedID") );
+  if( oPrgSaved )
+  {
+    string sPrgSavedTime = system.Date("%s");
+    if( oPrgSaved.MetaData("webuiLastSaved") == null )
+    {
+      oPrgSaved.AddMetaData("webuiLastSaved", sPrgSavedTime);
+    }
+    else
+    {
+      oPrgSaved.MetaData("webuiLastSaved", sPrgSavedTime);
+    }
+  }
+  return;
+}
+
+! [oPrgID]: ID of the program; writes its last save time or "-"
+! [iPrgSavedTime] (optional): set to the time as Unix time (0 if there is
+! none), which the program list uses to sort by it; the caller declares it
+! (as the variables of TimeStamp.fn)
+function ::WriteProgramSavedTime()
+{
+  string sPrgSavedTime = "-";
+  integer iPrgSavedUnix = 0;
+  object oPrgSaved = dom.GetObject( system.GetVar("oPrgID") );
+  if( oPrgSaved )
+  {
+    if( oPrgSaved.MetaData("webuiLastSaved") != null )
+    {
+      iPrgSavedUnix = oPrgSaved.MetaData("webuiLastSaved").ToInteger();
+      if( iPrgSavedUnix > 0 )
+      {
+        sPrgSavedTime = iPrgSavedUnix.ToTime().Format("%d.%m.%Y %H:%M:%S");
+      }
+      else
+      {
+        iPrgSavedUnix = 0;
+      }
+    }
+  }
+  if( system.IsVar("iPrgSavedTime") )
+  {
+    iPrgSavedTime = iPrgSavedUnix;
+  }
+  Write( sPrgSavedTime );
+  return;
+}
+
 function ::RestoreProgram()
 {
   if( system.IsVar("orig") && system.IsVar("copy") )
@@ -970,10 +1026,11 @@ function ::RestoreProgram()
     if( oCopy && oOrig )
     {
       boolean isActive = true;
+      boolean bPrgSaved = true;
       if( system.GetVar("copy") != system.GetVar("orig") )
       {
         isActive = oOrig.Active();
-        oCopy.ProgramCopyTo( oOrig.ID() );
+        bPrgSaved = oCopy.ProgramCopyTo( oOrig.ID() );
         dom.DeleteObject( oCopy.ID() );
         oOrig.ProgramCopyID( ID_ERROR );        
         Write( oOrig.Name() );
@@ -991,6 +1048,15 @@ function ::RestoreProgram()
       }
       oOrig.ProgramUpdate();
       oOrig.Active(isActive);
+      ! The time of the last save is set only if the editor copy was taken
+      ! over: ProgramCopyTo() answers false otherwise. ProgramUpdate() gives
+      ! no such answer (false also for a successful save), so a new program,
+      ! which is edited in place, gets the time without a check.
+      if( bPrgSaved )
+      {
+        object oPrgSavedID = oOrig.ID();
+        Call( "/esp/programs.fn::MarkProgramSaved()" );
+      }
     }
   }
   return;
@@ -1010,6 +1076,8 @@ function ::CopyToNewProgram()
       oCopy.Name( sUniqueName );
       Write( oCopy.ProgramUpdate() );
       oCopy.Active(true);
+      object oPrgSavedID = oCopy.ID();
+      Call( "/esp/programs.fn::MarkProgramSaved()" );
       ! The editing ends here as with RestoreProgram(): the session must no longer take the program,
       ! which is a saved one now, for its editor copy (DnDScopeOk()).
       if( system.GetSessionVar("sessionPRGID").ToString() == oCopy.ID().ToString() )

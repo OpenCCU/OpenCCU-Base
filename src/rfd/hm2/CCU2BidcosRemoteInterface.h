@@ -219,7 +219,18 @@ private:
 	/** \brief Sets given aes key remotely*/
 	bool SetAESKeyRemote(AesKeyType type, int index, const std::string &key);
 
-	bool AddDeviceRemote(int address, std::string* authChannels = NULL);
+	/** \brief Registers a device of the local list with the coprocessor.
+	* \param rejected Set to true if the coprocessor answered with an error, see CCU2CommController::sendBidcosRequest(). [out]*/
+	bool AddDeviceRemote(int address, std::string* authChannels = NULL, bool* rejected = NULL);
+
+	/** \brief Tells if republishAllDevices() will make up for a failed device request to the coprocessor.
+	* \details True while the interface is not connected (e.g. a LAN gateway that was not reachable when rfd
+	* started) or its coprocessor is not restored yet: a device kept in the local list is then registered with
+	* its AES policy once the coprocessor is restored.*/
+	bool IsRestorePending();
+	/** \brief Like IsRestorePending(), for the decision to leave a failed request to the restore, see
+	* CCU2CommController::deferUntilRestored().*/
+	bool DeferUntilRestored();
 
 	void setupAuthChannelNrDistribution(const uint64& bidcosAuthChannels, const uint64& deviceAuthChannels, std::vector<int>& activeChannels, std::vector<int>& inactiveChannels);
 	

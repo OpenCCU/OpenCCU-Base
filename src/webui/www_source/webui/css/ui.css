@@ -69,6 +69,12 @@ application {
   color: $_(textColorB); /* black */
 }
 
+/* a frame made resizable by UI.Frame.setResizable(): its content area
+   scrolls when it is smaller than its components */
+.UIFrameResizable > .UIFrameContent {
+  overflow: auto;
+}
+
 .UILabel {
   position: absolute;
   border: 0 none;
