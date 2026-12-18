@@ -6,7 +6,11 @@ set TYPE "HB-Sw1-TH-SC"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "Schalt-Aktor, Kontaktschnittstelle und Temperatur-/Luftfeuchtemessung"
+set DESCRIPTION "HB-Sw1-TH-SC"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-Sw1-TH-SC"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

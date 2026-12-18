@@ -6,7 +6,11 @@ set TYPE "HB-IBUT-8"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "iButton Control"
+set DESCRIPTION "HB-IBUT-8"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/pa-pa/AskSinPP/tree/master/examples/custom/HB-IBUT-8"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

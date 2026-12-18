@@ -9,6 +9,12 @@ is published.
 
 ## Unreleased
 
+* the homebrew (HB) devices are shown with a German or English description
+  matching the WebUI language instead of the mixed texts of the former
+  addon, and their device database entries name the project page of the
+  device (`PROJECT_URL`), e.g. for the list of supported devices in the
+  OpenCCU wiki
+  ([#517](https://github.com/OpenCCU/OpenCCU-Base/pull/517), @jens-maus)
 * the program list ("Programme") shows when each program was last saved in
   the program editor, also after saving it as a new program, and can be
   sorted by it. The time is kept in the metadata of the program; programs

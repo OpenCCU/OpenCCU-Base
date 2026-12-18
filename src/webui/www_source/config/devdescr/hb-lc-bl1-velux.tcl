@@ -6,7 +6,11 @@ set TYPE "HB-LC-Bl1-Velux"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "battery powered radio-controlled blind actuator 1-channel for Velux"
+set DESCRIPTION "HB-LC-Bl1-Velux"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/pa-pa/AskSinPP/tree/master/examples/custom/HB-LC-Bl1-Velux"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>
