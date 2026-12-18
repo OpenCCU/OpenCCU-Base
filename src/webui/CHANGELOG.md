@@ -19,7 +19,14 @@ is published.
   device list is still loading at login, it refreshes once the list is ready
   ([#516](https://github.com/OpenCCU/OpenCCU-Base/pull/516),
   follow-up to [#515](https://github.com/OpenCCU/OpenCCU-Base/pull/515), @MaGeHome)
-
+* the program list ("Programme") shows when each program was last saved in
+  the program editor, also after saving it as a new program, and can be
+  sorted by it. The time is kept in the metadata of the program; programs
+  not saved since show "-". Sorting the program list, also by name, now
+  changes its order while the system internal programs are shown, too
+  ([#463](https://github.com/OpenCCU/OpenCCU-Base/pull/463),
+  [#373](https://github.com/OpenCCU/OpenCCU-Base/pull/373),
+  @unbox-digital-print, @MichaelN0815).
 * changing the serial number of a LAN gateway left the fixed interface
   assignments of its BidCos-RF devices on the old serial: rfd reached these
   devices through the standard interface, while the interface assignment
