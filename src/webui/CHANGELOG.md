@@ -13,7 +13,7 @@ is published.
   of a program: the comment icon next to an entry opens a dialog to edit
   its note (the delete icon in the dialog empties the field, a counter
   shows the characters left of 256), the note is shown in grey below the
-  entry. The note is the meta data `programNote`
+  entry. The note is the meta data `webuiProgramNote`
   of the ReGa object itself (rule, single condition, single destination),
   so it moves with its entry when it is sorted by drag and drop; the note
   of a branch moves with the branch when whole branches are sorted, and

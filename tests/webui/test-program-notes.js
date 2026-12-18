@@ -311,9 +311,9 @@ function regaFunction(name) {
 
 test('the meta data name and the longest note are defined once', () => {
   const constants = regaFunction('ProgramNoteConst');
-  assert.match(constants, /sPNoteKey = "programNote";/);
+  assert.match(constants, /sPNoteKey = "webuiProgramNote";/);
   assert.match(constants, /iPNoteMax = 256;/);
-  assert.equal((PROGRAMS_FN.match(/"programNote"/g) || []).length, 1);
+  assert.equal((PROGRAMS_FN.match(/"webuiProgramNote"/g) || []).length, 1);
   assert.equal((RULE_INC.match(/programNote/g) || []).length, 0);
 });
 

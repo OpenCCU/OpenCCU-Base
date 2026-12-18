@@ -1525,11 +1525,12 @@ function ::ShowNonVisiblePrograms()
 ! ---------------------------------------------------------------------------
 
 ! Returns the name of the meta data of a note in sPNoteKey and the most
-! characters of a note in iPNoteMax.
+! characters of a note in iPNoteMax. The name starts with "webui", as the
+! meta data "webuiLastSaved" of a program does (MarkProgramSaved()).
 ! Caller declares: string sPNoteKey, integer iPNoteMax.
 function ::ProgramNoteConst()
 {
-  sPNoteKey = "programNote";
+  sPNoteKey = "webuiProgramNote";
   iPNoteMax = 256;
   return;
 }
