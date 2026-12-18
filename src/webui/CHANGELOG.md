@@ -9,6 +9,12 @@ is published.
 
 ## Unreleased
 
+* the homebrew (HB) devices are shown with a German or English description
+  matching the WebUI language instead of the mixed texts of the former
+  addon, and their device database entries name the project page of the
+  device (`PROJECT_URL`), e.g. for the list of supported devices in the
+  OpenCCU wiki
+  ([#517](https://github.com/OpenCCU/OpenCCU-Base/pull/517), @jens-maus)
 * restoring a system backup, installing additional software, uploading a
   firmware update and uploading an SSL certificate did nothing when the WebUI
   was opened through Home Assistant (ingress, e.g. from the sidebar): the
