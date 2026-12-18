@@ -13,7 +13,8 @@ is published.
   the OpenCCU status file, using the existing BidCos-RF query. When the
   status file is available, all gateway and carrier sense rows continue to
   be shown as before
-  (follow-up to [#293](https://github.com/OpenCCU/OpenCCU-Base/pull/293), @MaGeHome)
+  ([#515](https://github.com/OpenCCU/OpenCCU-Base/pull/515),
+  follow-up to [#293](https://github.com/OpenCCU/OpenCCU-Base/pull/293), @MaGeHome)
 
 * changing the serial number of a LAN gateway left the fixed interface
   assignments of its BidCos-RF devices on the old serial: rfd reached these
