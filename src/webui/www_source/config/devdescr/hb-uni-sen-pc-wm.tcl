@@ -6,7 +6,11 @@ set TYPE "HB-UNI-Sen-PC-WM"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "PulseCounter WaterMeter"
+set DESCRIPTION "HB-UNI-Sen-PC-WM"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-UNI-Sen-PC-WM"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

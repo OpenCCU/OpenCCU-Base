@@ -6,7 +6,11 @@ set TYPE "HB-UNI-Sen-DUST"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "NovaFitness SDS011 Feinstaubsensor"
+set DESCRIPTION "HB-UNI-Sen-DUST"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-UNI-Sen-DUST"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

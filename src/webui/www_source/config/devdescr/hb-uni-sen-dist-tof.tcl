@@ -6,7 +6,11 @@ set TYPE "HB-UNI-Sen-DIST-TOF"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "universeller Time-of-Flight Entfernungsmesser"
+set DESCRIPTION "HB-UNI-Sen-DIST-TOF"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-UNI-Sen-DIST-TOF"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

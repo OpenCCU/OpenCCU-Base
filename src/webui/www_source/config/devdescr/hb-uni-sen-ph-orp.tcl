@@ -6,7 +6,11 @@ set TYPE "HB-UNI-Sen-PH-ORP"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "universeller PH- u. ORP-Sensor"
+set DESCRIPTION "HB-UNI-Sen-PH-ORP"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-UNI-Sen-PH-ORP"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

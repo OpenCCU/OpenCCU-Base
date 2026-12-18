@@ -6,7 +6,11 @@ set TYPE "HB-DIS-EP-75BW"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "battery powered ePaper Display 7.5 b/w"
+set DESCRIPTION "HB-DIS-EP-75BW"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-Dis-EP-75BW"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

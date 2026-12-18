@@ -6,7 +6,11 @@ set TYPE "HB-UNI-Sen-LEV-TOF"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "universeller Time-of-Flight F&uuml;llstandsmesser"
+set DESCRIPTION "HB-UNI-Sen-LEV-TOF"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-UNI-Sen-LEV-TOF"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>
