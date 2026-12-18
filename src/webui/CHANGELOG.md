@@ -21,7 +21,15 @@ is published.
   ([#480](https://github.com/OpenCCU/OpenCCU-Base/pull/480)) are printed as
   well, if there are any. The print view uses the stylesheet of hm-print
   ([#484](https://github.com/OpenCCU/OpenCCU-Base/pull/484),
-  [hm-print](https://github.com/homematic-community/hm-print), @MichaelN0815)
+  [hm-print](https://github.com/homematic-community/hm-print), @MichaelN0815,
+  @jens-maus)
+* the message that an addon is not installed because its functions are
+  already part of the firmware no longer says that its devices can be used
+  without it: besides the JP-HB-Devices addon it is now also shown for the
+  addon "Programmedrucken" (hm-print), which has no devices
+  ([#484](https://github.com/OpenCCU/OpenCCU-Base/pull/484),
+  [OpenCCU/OpenCCU#4882](https://github.com/OpenCCU/OpenCCU/issues/4882),
+  @jens-maus)
 * the program editor keeps a note for each branch, condition and activity
   of a program: the comment icon next to an entry opens a dialog to edit
   its note (the delete icon in the dialog empties the field, a counter
