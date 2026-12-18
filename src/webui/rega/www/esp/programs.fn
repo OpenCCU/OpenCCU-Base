@@ -1334,8 +1334,10 @@ function ::DeleteSingleDestination()
 ! Deletes the rule "rid" when it is the terminal ELSE rule of its parent
 ! rule and its destination iElseDestID has no activities left. Such a rule
 ! does nothing; the WebUI shows the ELSE placeholder instead and creates the
-! rule again when an activity is added. On success the ID of the parent rule
-! is returned in sRemovedRuleParentID, which the caller declares.
+! rule again when an activity is added. A rule with a note of the program
+! editor (ReadProgramNote()) is kept, so that the note is not lost. On
+! success the ID of the parent rule is returned in sRemovedRuleParentID,
+! which the caller declares.
 ! ReGa evaluates all operands of &&, so object checks are nested.
 function ::DeleteEmptyElseRule()
 {
@@ -1348,9 +1350,15 @@ function ::DeleteEmptyElseRule()
       object oDest = oRule.RuleDestination();
       if( oDest )
       {
+        ! An ELSE branch with a note is kept: the note would be lost with it (ReadProgramNote()).
+        object oPNoteObj = oRule;
+        string sPNoteKey = "";
+        integer iPNoteMax = 0;
+        string sPNoteText = "";
+        Call("/esp/programs.fn::ReadProgramNote()");
         if( (oDest.ID() == iElseDestID) && (oDest.DestSingleCount() == 0) &&
             (!oRule.ElseIfFlag()) && (!oRule.RuleSubRule()) &&
-            (oRule.RuleConditions().Count() == 0) )
+            (oRule.RuleConditions().Count() == 0) && (sPNoteText == "") )
         {
           object oParent = dom.GetObject( oRule.RuleParentID() );
           if( oParent )
@@ -2497,6 +2505,10 @@ function ::DnDMove()
     string sRemovedRuleParentID = "";
     object oRule;
     object oTRule;
+    object oPNoteObj;
+    string sPNoteKey = "";
+    integer iPNoteMax = 0;
+    string sPNoteText = "";
     object oWork;
     object oEntry;
     object oSrc;
@@ -2791,18 +2803,23 @@ function ::DnDMove()
         {
           if( oSrc.DestSingleCount() < 1 )
           {
-            ! An ELSE branch without activities is removed, as when its last activity is deleted.
-            ! DeleteEmptyElseRule() reads the rule from the request variable rid.
+            ! An ELSE branch without activities is removed, as when its last activity is deleted, unless
+            ! it has a note. DeleteEmptyElseRule() reads the rule from the request variable rid.
             iElseDestID = oSrc.ID();
             Call("/esp/programs.fn::DeleteEmptyElseRule()");
             if( sRemovedRuleParentID != "" ) { sResult = "OK|removed|" # sRid # "|" # sRemovedRuleParentID; }
             else
             {
-              ! Only an ELSE branch is removed, an empty THEN area stays. An ELSE branch still there was
-              ! not removed as expected.
+              ! Only an ELSE branch is removed, an empty THEN area stays. An ELSE branch without a note
+              ! still there was not removed as expected.
               if( !oRule.ElseIfFlag() )
               {
-                if( dom.GetObject( sRid.ToInteger() ) ) { sResult = "POSTFAIL|cleanup"; }
+                if( dom.GetObject( sRid.ToInteger() ) )
+                {
+                  oPNoteObj = oRule;
+                  Call("/esp/programs.fn::ReadProgramNote()");
+                  if( sPNoteText == "" ) { sResult = "POSTFAIL|cleanup"; }
+                }
               }
             }
           }
@@ -2822,9 +2839,9 @@ function ::DnDMove()
 ! branch (DnDBranchPermute()), then it takes over the activities of the former ELSE branch at its end,
 ! loses its conditions and becomes the ELSE branch, with its restart flag. The note of the former ELSE
 ! branch is kept: the branch takes it over, behind its own note with an empty line between them. An ELSE
-! branch without activities is removed, as when its last activity is deleted. Answers "OK" (the editor reloads the
-! program), "ERR|code" (nothing changed) or "POSTFAIL|code" (the result could not be confirmed, the
-! editor copy must be discarded).
+! branch without activities is removed, as when its last activity is deleted, unless it has a note.
+! Answers "OK" (the editor reloads the program), "ERR|code" (nothing changed) or "POSTFAIL|code" (the
+! result could not be confirmed, the editor copy must be discarded).
 function ::ElseIfToElse()
 {
   object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
@@ -3033,9 +3050,12 @@ function ::ElseIfToElse()
       if( bCvOk )
       {
         sResult = "OK";
-        if( sCvNow == "" )
+        ! An ELSE branch without activities is removed, as when its last activity is deleted, unless it
+        ! has a note (DeleteEmptyElseRule()).
+        oPNoteObj = oCvLast;
+        Call("/esp/programs.fn::ReadProgramNote()");
+        if( (sCvNow == "") && (sPNoteText == "") )
         {
-          ! An ELSE branch without activities is removed, as when its last activity is deleted.
           oCvParent = dom.GetObject( oCvLast.RuleParentID() );
           bCvRes = oCvParent.RuleDelSubRule();
           if( oCvParent.RuleSubRule() ) { sResult = "POSTFAIL|cleanup"; }

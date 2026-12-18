@@ -369,6 +369,22 @@ test('turning ELSE IF into ELSE keeps the note of the former ELSE branch', () =>
   assert.match(fn, /if\( sPNoteText != sCvNote \) \{ bCvOk = false; \}/);
 });
 
+test('an empty ELSE branch with a note is kept', () => {
+  // DeleteEmptyElseRule() (restart flag cleared, last activity deleted or moved away) reads the note
+  // and deletes the rule only without one
+  const cleanup = regaFunction('DeleteEmptyElseRule');
+  assert.match(cleanup, /object oPNoteObj = oRule;/);
+  assert.ok(cleanup.indexOf('Call("/esp/programs.fn::ReadProgramNote()");') < cleanup.indexOf('(sPNoteText == "") )'));
+  assert.match(cleanup, /\(oRule\.RuleConditions\(\)\.Count\(\) == 0\) && \(sPNoteText == ""\) \)/);
+  assert.ok(cleanup.indexOf('(sPNoteText == "")') < cleanup.indexOf('oParent.RuleDelSubRule()'));
+  // DnDMove() takes an ELSE branch kept for its note for no failed cleanup
+  const move = regaFunction('DnDMove');
+  assert.match(move, /oPNoteObj = oRule;\r\n\s*Call\("\/esp\/programs\.fn::ReadProgramNote\(\)"\);\r\n\s*if\( sPNoteText == "" \) \{ sResult = "POSTFAIL\|cleanup"; \}/);
+  // ElseIfToElse() removes the new ELSE branch only without activities and without a note
+  const convert = regaFunction('ElseIfToElse');
+  assert.match(convert, /oPNoteObj = oCvLast;\r\n\s*Call\("\/esp\/programs\.fn::ReadProgramNote\(\)"\);\r\n\s*if\( \(sCvNow == ""\) && \(sPNoteText == ""\) \)/);
+});
+
 test('the action is dispatched and every entry of a rule gets icon and text', () => {
   assert.match(ESP_PROGRAMS, /if\( action == "SetProgramNote" \) \{ Call\("programs\.fn::SetProgramNote\(\)"\); \}/);
   // branch in the condition part (IF / ELSE IF), branch ELSE, condition, activity
