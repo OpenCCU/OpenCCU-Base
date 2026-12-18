@@ -3052,8 +3052,10 @@ changeRoomOrSubsection = function(id)
 
 
 var dutyCycleRequestId = 0;
+var dutyCycleWaitingForDevices = false;
 
 showDutyCycle = function() {
+  dutyCycleWaitingForDevices = false;
   if (jQuery("#PagePathSpan").text().endsWith(translateKey("startPage"))) {
     var ifaceBidCosRF = "BidCos-RF",
       ifaceHmIPRF = "HmIP-RF",
@@ -3206,7 +3208,10 @@ showDutyCycle = function() {
           return device && device.interfaceName === ifaceHmIPRF && device.address &&
             ["RPI-RF-MOD", "HmIP-CCU3", "HmIP-RFUSB"].indexOf(device.typeName) !== -1;
         });
-        if (radios.length !== 1) { return; }
+        if (radios.length !== 1) {
+          dutyCycleWaitingForDevices = radios.length === 0 && !ConfigData.isPresent;
+          return;
+        }
 
         homematic("Interface.getValue", {
           interface: ifaceHmIPRF,

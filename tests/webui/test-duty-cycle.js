@@ -13,14 +13,20 @@ const source = fs.readFileSync(file, 'latin1');
 const start = source.indexOf('var dutyCycleRequestId');
 const end = source.indexOf('showDutyCycleHmIP = function', start);
 assert.ok(start >= 0 && end > start);
+const configFile = path.join(__dirname, '..', '..', 'src', 'webui', 'www_source', 'webui', 'js', 'configdata.js');
+const configSource = fs.readFileSync(configFile, 'latin1');
+const configStart = configSource.indexOf('ConfigData = Singleton.create');
+const configEnd = configSource.indexOf('ConfigDataLoader = Class.create', configStart);
+assert.ok(configStart >= 0 && configEnd > configStart);
 
 const radio = {typeName: 'HmIP-CCU3', interfaceName: 'HmIP-RF', address: 'RADIO'};
 const hap = {typeName: 'HmIP-HAP', interfaceName: 'HmIP-RF', address: 'HAP'};
 
-function fixture(devices = []) {
+function fixture(devices = [], configPresent = true) {
   const calls = [];
   const errors = [];
   const elements = new Map();
+  let configLoaded;
   function jQuery(selector) {
     if (!elements.has(selector)) {
       elements.set(selector, {
@@ -52,9 +58,16 @@ function fixture(devices = []) {
     conInfo() {},
     conError: (message) => errors.push(message),
     homematic: (method, params, reply) => calls.push({method, ...params, reply}),
+    Singleton: {create: (instance) => instance},
+    ConfigDataLoader: function(onReady) { configLoaded = onReady; },
+    window: {setTimeout() {}},
   };
   vm.runInNewContext(source.slice(start, end), context);
-  return {calls, errors, element: jQuery, refresh: context.showDutyCycle};
+  vm.runInNewContext(configSource.slice(configStart, configEnd), context);
+  context.ConfigData.initialize();
+  context.ConfigData.isPresent = configPresent;
+  if (!configPresent) context.ConfigData.load();
+  return {calls, errors, element: jQuery, refresh: context.showDutyCycle, finishLoading: () => configLoaded()};
 }
 
 test('status data retains multiple gateway rows and carrier sense without using BidCos fallback', () => {
@@ -144,6 +157,33 @@ test('a late Carrier Sense response cannot replace a newer OpenCCU result', () =
   calls[2].reply('90', null);
   assert.equal(element('#dutyCycleVal0').value, '4 %');
   assert.equal(element('#carrierSenseVal0').value, '5 %');
+});
+
+test('first start page load retries the fallback after the device inventory is ready', () => {
+  const devices = [];
+  const {calls, element, refresh, finishLoading} = fixture(devices, false);
+  const readings = [{type: 'CCU2', isConnected: true, dutyCycle: '3'}];
+  refresh();
+  calls[0].reply(null, null);
+  calls[1].reply(readings, null);
+  assert.equal(calls.length, 2);
+  assert.equal(element('#carrierSenseVal0').value, 'n/a');
+  devices.push(radio);
+  finishLoading();
+  assert.equal(calls[2].method, 'Interface.getDutyCycle');
+  calls[2].reply(null, null);
+  calls[3].reply(readings, null);
+  assert.equal(calls[4].address, 'RADIO:0');
+  calls[4].reply('0', null);
+  assert.equal(element('#carrierSenseVal0').value, '0 %');
+});
+
+test('config readiness does not repoll when OpenCCU status data is already available', () => {
+  const {calls, refresh, finishLoading} = fixture([], false);
+  refresh();
+  calls[0].reply([{type: 'CCU2', dutyCycle: '3', carrierSense: '0'}], null);
+  finishLoading();
+  assert.equal(calls.length, 1);
 });
 
 test('RPC errors do not trigger a fallback and a superseded fallback cannot overwrite fresh data', () => {

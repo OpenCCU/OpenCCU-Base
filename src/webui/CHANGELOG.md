@@ -15,7 +15,8 @@ is published.
   be shown as before
   (follow-up to [#293](https://github.com/OpenCCU/OpenCCU-Base/pull/293), @MaGeHome)
 * when the start page uses the BidCos-RF fallback, it also shows carrier
-  sense from the local HmIP radio if the reading is available
+  sense from the local HmIP radio if the reading is available. If the
+  device list is still loading at login, it refreshes once the list is ready
   (follow-up to [#293](https://github.com/OpenCCU/OpenCCU-Base/pull/293), @MaGeHome)
 
 * changing the serial number of a LAN gateway left the fixed interface
