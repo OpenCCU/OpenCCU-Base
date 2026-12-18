@@ -1168,6 +1168,7 @@ jQuery.extend(true, langJSON, {
     "lblPrintAllLines" : "all",
     "lblPrintMoreScriptLines" : "... %s more lines",
     "lblPrintIncomplete" : "The print view is incomplete: not all data could be loaded.",
+    "lblPrintNoPrograms" : "No programs are shown that could be printed.",
     "lblPrintTmOnce" : "once on: %1",
     "lblPrintTmPeriodic" : "time interval, every %1 %2",
     "lblPrintTmDailyEvery" : "daily, every %1 days",

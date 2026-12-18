@@ -118,3 +118,24 @@ test('the printed pages have a print button', () => {
   }
   assert.ok(read('rega/www/pages/index.htm').includes('<script type="text/javascript" src="/webui/js/common/print.js"></script>'));
 });
+
+test('elements that the printed page does not show are left out', () => {
+  // (a copy of the page and the page: same elements in the same order)
+  const element = (tag, display) => ({tagName: tag, display, attrs: {}, setAttribute(name, value) { this.attrs[name] = value; }});
+  const shown = [element('TD', 'table-cell'), element('TD', 'none'), element('STYLE', 'none'), element('TABLE', 'none')];
+  const copy = shown.map((elem) => element(elem.tagName));
+  const view = {getComputedStyle: (elem) => ({display: elem.display})};
+  const source = {ownerDocument: {defaultView: view}, querySelectorAll: () => shown};
+  const root = {querySelectorAll: () => copy};
+  const markHidden = printFunction('markHidden', {HIDDEN_ATTR: 'data-ise-print-hidden', KEEP_HIDDEN_TAGS: ['STYLE']});
+  markHidden(root, source);
+  assert.deepEqual(copy.map((elem) => 'data-ise-print-hidden' in elem.attrs), [false, true, false, true]);
+  // (a copy that differs from the page is not marked)
+  const other = shown.slice(1).map((elem) => element(elem.tagName));
+  markHidden({querySelectorAll: () => other}, source);
+  assert.ok(other.every((elem) => !('data-ise-print-hidden' in elem.attrs)));
+  // (the page print marks before it converts the fields and removes afterwards)
+  const printPage = PRINT_JS.slice(PRINT_JS.indexOf('function printPage()'));
+  assert.ok(printPage.indexOf('markHidden(copy, source)') < printPage.indexOf('convertFields(content, source)'));
+  assert.ok(printPage.indexOf('convertFields(content, source)') < printPage.indexOf('removeHidden(content)'));
+});

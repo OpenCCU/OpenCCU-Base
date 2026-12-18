@@ -1914,6 +1914,12 @@ body.isePrintPage {
   color: #cc0000;
 }
 
+/* the program list shows no program to print */
+.isePrintNone {
+  margin: 10px 0;
+  color: #000000;
+}
+
 /* each program on a page of its own */
 .isePrintProgram + .isePrintProgram {
   break-before: page;

@@ -65,6 +65,11 @@ var isePrint = (function () {
   var LOADING_CLASS = "isePrintLoading";
   // marks the answer of PrintScript() and PrintTimeModule() for an object found
   var FOUND_MARK = "|";
+  // marks the elements of a printed page that the page does not show (left
+  // out of the print, see markHidden())
+  var HIDDEN_ATTR = "data-ise-print-hidden";
+  // kept although not shown: they show nothing themselves
+  var KEEP_HIDDEN_TAGS = ["STYLE"];
 
   // the print job shown in the print view (a newer one replaces an older one
   // that is still loading) and the scripts of the content shown
@@ -402,6 +407,35 @@ var isePrint = (function () {
     }
   }
 
+  // marks the elements of root (a copy of source) that source does not show,
+  // e.g. by the class "hidden" (webui.css), which the print view does not
+  // load: the expert parameters or the hidden tables of an easymode
+  function markHidden(root, source) {
+    var view = source.ownerDocument && source.ownerDocument.defaultView;
+    if (!view || !view.getComputedStyle) {
+      return;
+    }
+    var elems = root.querySelectorAll("*");
+    var states = source.querySelectorAll("*");
+    if (elems.length !== states.length) {
+      return;
+    }
+    for (var i = 0; i < elems.length; i++) {
+      if ((KEEP_HIDDEN_TAGS.indexOf(states[i].tagName) === -1) && (view.getComputedStyle(states[i]).display === "none")) {
+        elems[i].setAttribute(HIDDEN_ATTR, "");
+      }
+    }
+  }
+
+  function removeHidden(root) {
+    var elems = root.querySelectorAll("[" + HIDDEN_ATTR + "]");
+    for (var i = 0; i < elems.length; i++) {
+      if (elems[i].parentNode) {
+        elems[i].parentNode.removeChild(elems[i]);
+      }
+    }
+  }
+
   function removeElements(root) {
     var elems = root.querySelectorAll(REMOVE_SELECTOR);
     for (var i = 0; i < elems.length; i++) {
@@ -526,6 +560,12 @@ var isePrint = (function () {
       // the rules of a program one after the other (each answer names the
       // next rule), the programs side by side; their place in content is fixed
       var programs = Array.prototype.slice.call(content.querySelectorAll(".isePrintProgram"));
+      if (programs.length === 0) {
+        var none = document.createElement("div");
+        none.className = "isePrintNone";
+        none.textContent = translateKey("lblPrintNoPrograms");
+        content.appendChild(none);
+      }
       runTasks(programs.map(function (program) {
         return function (taskDone) {
           loadRules(program.querySelector(".isePrintRules"), program.getAttribute("data-pid"), program.getAttribute("data-rid"), taskDone);
@@ -562,9 +602,14 @@ var isePrint = (function () {
     }
     var job = newJob();
     var content = document.createElement("div");
-    content.appendChild(source.cloneNode(true));
+    var copy = source.cloneNode(true);
+    content.appendChild(copy);
+    // (before the fields are converted: the copy still has the elements of
+    // source in the same order)
+    markHidden(copy, source);
     showTranslated(content);
     convertFields(content, source);
+    removeHidden(content);
     removeElements(content);
     removeHandlers(content);
     showContent(win, job, content, false);
