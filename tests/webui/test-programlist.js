@@ -118,3 +118,20 @@ test('the sort of the WebUI orders the sort keys of the last save by time', () =
   context.iseSortMultiArray(descending, 'saved', 1, 1);
   assert.deepEqual(descending.map((item) => item.id), ['a', 'd', 'c', 'b', 'e']);
 });
+
+test('the program list keeps the order of the last sort while the system internal programs are shown', () => {
+  const start = SOURCE.indexOf('if( sEnable == "1" )');
+  const end = SOURCE.indexOf('sEnumPrgIDs = sSortedPrgIDs;', start);
+  assert.ok(start >= 0 && end > start, 'order of the last sort not applied');
+  const branch = SOURCE.slice(start, end).split('\n').filter((line) => !/^\s*!/.test(line)).join('\n');
+  assert.match(branch, /sEnumPrgIDs = sEnumPrgIDs#"\\t"#oPrograms\.EnumEnabledInternalIDs\(\);/);
+  // (EnumIDs() of the list leaves out the system internal programs)
+  assert.doesNotMatch(branch, /UserTempViewIDs\(\)\.EnumIDs\(\)/);
+  const sorted = branch.indexOf('while( iSortIdx < oSortView.Count() )');
+  const rest = branch.indexOf('foreach( sSortPID, sEnumPrgIDs )');
+  assert.ok(sorted >= 0 && rest > sorted, 'the programs of the last sort must come first');
+  assert.match(branch, /object oSortPrg = dom\.GetObject\( oSortView\.GetAt\(iSortIdx\) \);/);
+  // only programs of the list, each once
+  assert.match(branch.slice(sorted, rest), /if\( sAllPrgIDs\.Find\("\\t"#sSortPID#"\\t"\) > -1 \)/);
+  assert.match(branch.slice(rest), /if\( \(sSortPID != ""\) && \(sSortedSet\.Find\("\\t"#sSortPID#"\\t"\) < 0\) \)/);
+});

@@ -117,6 +117,44 @@
             if( sEnable == "1" )
             {
               sEnumPrgIDs = sEnumPrgIDs#"\t"#oPrograms.EnumEnabledInternalIDs();
+              ! The programs in the order of the last sort (the column headers
+              ! keep it in UserTempViewIDs), the programs not in it behind them
+              ! in the order of the program list. Without it, sorting did not
+              ! change the order while the system internal programs are shown.
+              ! (EnumIDs() of the list leaves out the system internal programs,
+              ! GetAt() does not)
+              if( oUser )
+              {
+                string sAllPrgIDs = "\t"#sEnumPrgIDs#"\t";
+                string sSortedPrgIDs = "";
+                string sSortPID;
+                object oSortView = oUser.UserTempViewIDs();
+                integer iSortIdx = 0;
+                while( iSortIdx < oSortView.Count() )
+                {
+                  object oSortPrg = dom.GetObject( oSortView.GetAt(iSortIdx) );
+                  if( oSortPrg )
+                  {
+                    sSortPID = oSortPrg.ID();
+                    if( sAllPrgIDs.Find("\t"#sSortPID#"\t") > -1 )
+                    {
+                      if( sSortedPrgIDs != "" ) { sSortedPrgIDs = sSortedPrgIDs#"\t"; }
+                      sSortedPrgIDs = sSortedPrgIDs#sSortPID;
+                    }
+                  }
+                  iSortIdx = iSortIdx + 1;
+                }
+                foreach( sSortPID, sEnumPrgIDs )
+                {
+                  string sSortedSet = "\t"#sSortedPrgIDs#"\t";
+                  if( (sSortPID != "") && (sSortedSet.Find("\t"#sSortPID#"\t") < 0) )
+                  {
+                    if( sSortedPrgIDs != "" ) { sSortedPrgIDs = sSortedPrgIDs#"\t"; }
+                    sSortedPrgIDs = sSortedPrgIDs#sSortPID;
+                  }
+                }
+                sEnumPrgIDs = sSortedPrgIDs;
+              }
             }
           }
         }
