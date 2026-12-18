@@ -6,7 +6,11 @@ set TYPE "HB-RC-12-EP-BW"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "RemoteControl with ePaper b/w"
+set DESCRIPTION "HB-RC-12-EP-BW"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-RC-12-EP"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

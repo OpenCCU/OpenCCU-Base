@@ -6,7 +6,11 @@ set TYPE "HB-RC-4-TOUCH"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "HB Remote Control 4 Touch"
+set DESCRIPTION "HB-RC-4-TOUCH"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-RC-4-TOUCH"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

@@ -6,7 +6,11 @@ set TYPE "HB-UNI-Sen-TEMP-MAX6675-DT"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "MAX6675 Temperatur-Differenzsensor"
+set DESCRIPTION "HB-UNI-Sen-TEMP-MAX6675-DT"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-UNI-Sen-TEMP-MAX6675"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

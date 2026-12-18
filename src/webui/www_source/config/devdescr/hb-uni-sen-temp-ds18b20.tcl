@@ -6,7 +6,11 @@ set TYPE "HB-UNI-Sen-TEMP-DS18B20"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "Universal 1..8x Temperatursensor DS18B20"
+set DESCRIPTION "HB-UNI-Sen-TEMP-DS18B20"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-UNI-Sen-TEMP-DS18B20"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

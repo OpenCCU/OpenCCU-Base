@@ -6,7 +6,11 @@ set TYPE "HB-UNI-RGB-LED-CTRL"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "Adressable RGB LED Controller"
+set DESCRIPTION "HB-UNI-RGB-LED-CTRL"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-UNI-RGB-LED-CTRL"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

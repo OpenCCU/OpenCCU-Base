@@ -6,7 +6,11 @@ set TYPE "HB-OU-RGBW-LED-FX"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "adressable LED FX Controller"
+set DESCRIPTION "HB-OU-RGBW-LED-FX"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-OU-RGBW-LED-FX"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

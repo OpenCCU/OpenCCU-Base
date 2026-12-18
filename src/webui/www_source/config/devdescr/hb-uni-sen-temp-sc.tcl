@@ -6,7 +6,11 @@ set TYPE "HB-UNI-Sen-TEMP-SC"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "Temperatursensor mit Grenzwert-Schliesserkontakt"
+set DESCRIPTION "HB-UNI-Sen-TEMP-SC"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-UNI-Sen-TEMP-SC"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>
