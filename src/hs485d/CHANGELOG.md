@@ -19,7 +19,11 @@ version and date with the next version bump (`version.sh` and
   then stayed without gateway (logged at debug level only) until it was
   restarted, while its RPC server kept answering, so that all Wired devices
   became unreachable. The reconnect now connects to the configured IP
-  address again, as at the start and as rfd does for its LAN gateways.
+  address again, as at the start and as rfd does for its LAN gateways. It
+  accepts only the gateway it was connected to before (by its serial
+  number), gives up a connection attempt after 10 s instead of waiting for
+  the TCP timeout of the system, and shows a failed attempt as the status of
+  that gateway in the WebUI.
   ([#520](https://github.com/OpenCCU/OpenCCU-Base/pull/520),
   cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932), @jens-maus)
 

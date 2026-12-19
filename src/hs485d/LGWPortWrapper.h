@@ -95,6 +95,8 @@ private:
 	std::string encKey;
 
 	std::string serial;
+	/** \brief Serial number reported by the gateway at the last successful connect.*/
+	std::string gatewaySerial;
 
 	/** \brief Blocks communication over send/receive methods if true while reconnecting*/
 	bool blockRXTX;
