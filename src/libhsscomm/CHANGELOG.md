@@ -17,11 +17,13 @@ version and date with the next version bump (`version.sh`).
   device reachable again. Only the latest value of each is sent, and not if
   a newer value was delivered meanwhile. Other events (e.g. key presses) are
   not sent late. Dropped events are logged as an error.
-  (cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932), @jens-maus)
+  ([#521](https://github.com/OpenCCU/OpenCCU-Base/pull/521),
+  cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932), @jens-maus)
 * log the removal of a receiver whose events failed 10 times in a row as an
   error instead of at debug level: it gets no further events until it calls
   `init` again, and is no longer restored after a restart of rfd or hs485d.
-  (cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932), @jens-maus)
+  ([#521](https://github.com/OpenCCU/OpenCCU-Base/pull/521),
+  cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932), @jens-maus)
 
 ## 1.0.0 (2026-11-02)
 

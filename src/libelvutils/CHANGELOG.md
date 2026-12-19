@@ -11,7 +11,8 @@ version and date with the next version bump (`version.sh`).
 * `EQ3::Actor` calls the new virtual method `Dropped()` with the oldest
   message before it drops it from a full queue, so that a derived class can
   note what was lost (used by libhsscomm for the events to a receiver).
-  (cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932), @jens-maus)
+  ([#521](https://github.com/OpenCCU/OpenCCU-Base/pull/521),
+  cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932), @jens-maus)
 
 ## 1.0.0 (2026-11-02)
 
