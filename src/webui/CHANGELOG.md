@@ -24,7 +24,16 @@ is published.
   HTML in it is now shown with its tags as text
   ([#522](https://github.com/OpenCCU/OpenCCU-Base/pull/522), fixes
   [#518](https://github.com/OpenCCU/OpenCCU-Base/issues/518), @jens-maus)
-
+* only one program editor can be open at a time on a CCU, also across tabs,
+  browsers and users. Opening a program, or creating a new one, while an
+  editor is open elsewhere asks whether to take it over; the other editor can
+  then no longer save and says so. Before, saving a program silently
+  discarded the changes in every other open program editor, and an editor
+  whose changes were lost that way returned to the program list without a
+  message
+  ([#490](https://github.com/OpenCCU/OpenCCU-Base/pull/490),
+  fixes [OpenCCU/OpenCCU#4863](https://github.com/OpenCCU/OpenCCU/issues/4863),
+  @MichaelN0815)
 * the system variable selection of programs applies its saved name and unit
   filters when it is reopened or sorted. Before, the filter buttons
   were shown in red, but all system variables were listed until the filter

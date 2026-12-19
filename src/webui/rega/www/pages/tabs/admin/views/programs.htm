@@ -1157,7 +1157,9 @@
   CopyToNewProgram = function(copy)
   {
     if( !iseProgramSort.beforeSave() ) { return; }
-    setTimeout( "isePrograms.CopyToNewProgram("+copy+", '<% Write(prevPage); %>')", 500 );
+    // a new program is edited in place: its editor copy is the program itself
+    var inPlace = ( String(copy) === '<% Write(oOrigPrg.ID()); %>' );
+    setTimeout( "isePrograms.CopyToNewProgram("+copy+", '<% Write(prevPage); %>', "+inPlace+")", 500 );
   };
   AddSubRuleSelectChange = function(idx,rid)
   {
