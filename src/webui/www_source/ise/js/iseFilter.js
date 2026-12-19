@@ -89,8 +89,14 @@ iseFilter.prototype = {
     } catch(e) {
       console.error(e);
     }
+    var varTypes = null;
     try {
-      var varTypes = JSON.parse(localStorage.getItem(VAR_TYPE_FILTER_STORAGE_PREFIX + this.pageID));
+      varTypes = JSON.parse(localStorage.getItem(VAR_TYPE_FILTER_STORAGE_PREFIX + this.pageID));
+    } catch(e) {
+      // a stored value that is no JSON is dropped, so it is not read again
+      try { localStorage.removeItem(VAR_TYPE_FILTER_STORAGE_PREFIX + this.pageID); } catch (e2) {}
+    }
+    try {
       var setBtn = document.querySelector('#btnFilterVarTypeSub .FilterSetButton[onclick*=' + this.pageID + ']');
       if (varTypes && setBtn) {
         Object.keys(VAR_TYPE_FILTER_CHECKBOXES).forEach(function(cbId) {
@@ -633,7 +639,7 @@ setSFilter = function(fltObj, ctrlId, fId)
     var iseFilters = JSON.parse(localStorage.getItem('iseSFilters_' + fltObj.pageID)) || {};
     iseFilters[ctrlId] = $(ctrlId).value;
     localStorage.setItem('iseSFilters_' + fltObj.pageID, JSON.stringify(iseFilters));
-    $(ctrlId).parentElement.previous().style.color = $(ctrlId).value ? 'red' : 'black';
+    $(ctrlId).parentElement.previous().style.color = $(ctrlId).value ? FILTER_BTN_ACTIVE_COLOR : '';
   } catch(e) { console.error(e); }
 };
 
