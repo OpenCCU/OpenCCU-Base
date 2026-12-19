@@ -48,6 +48,9 @@ private:
 	//! Latest lost value per "address|valueKey", sent again after the next delivery
 	//! (the thread of the dispatcher, and the thread adding events for Dropped()).
 	std::map<std::string, LostValue> m_lostValues;
+	//! Highest sequence number of an accepted event per "address|valueKey" of a maintenance
+	//! channel: an older lost value (e.g. enqueued after a newer one) is not sent again.
+	std::map<std::string, uint64_t> m_deliveredSequences;
 	unsigned int m_droppedEvents;
 	pthread_mutex_t m_lostMutex;
 	XmlRpc::XmlRpcClient* m_pClient;

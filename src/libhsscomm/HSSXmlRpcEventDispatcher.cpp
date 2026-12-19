@@ -8,6 +8,7 @@
 
 #include <XmlRpc.h>
 #include <vector>
+#include <algorithm>
 
 #include "HSSXmlRpcEventDispatcher.h"
 #include "HSSXmlRpcEventMessage.h"
@@ -63,9 +64,12 @@ void HSSXmlRpcEventDispatcher::NoteLost(const LostValue& lost)
 	const string key = lost.address + "|" + lost.valueKey;
 	pthread_mutex_lock(&m_lostMutex);
 	//an older value does not replace a newer one, e.g. the value of a call which failed after
-	//a newer value was dropped from the queue while the call was waiting
+	//a newer value was dropped from the queue while the call was waiting, and a value older
+	//than one the receiver accepted is not sent again
+	std::map<std::string, uint64_t>::const_iterator delivered = m_deliveredSequences.find(key);
 	std::map<std::string, LostValue>::iterator found = m_lostValues.find(key);
-	if(found == m_lostValues.end() || found->second.sequence < lost.sequence) {
+	if((delivered == m_deliveredSequences.end() || delivered->second < lost.sequence)
+		&& (found == m_lostValues.end() || found->second.sequence < lost.sequence)) {
 		m_lostValues[key] = lost;
 	}
 	pthread_mutex_unlock(&m_lostMutex);
@@ -89,9 +93,14 @@ void HSSXmlRpcEventDispatcher::NoteDelivered(const HSSXmlRpcEventMessage& messag
 	if(!IsMaintenanceValue(message.GetAddress(), message.GetValueKey())) {
 		return;
 	}
+	const string key = message.GetAddress() + "|" + message.GetValueKey();
 	pthread_mutex_lock(&m_lostMutex);
+	uint64_t& deliveredSequence = m_deliveredSequences[key];
+	if(deliveredSequence < message.GetSequence()) {
+		deliveredSequence = message.GetSequence();
+	}
 	//a newer lost value stays, e.g. one dropped from the queue while this call was waiting
-	std::map<std::string, LostValue>::iterator found = m_lostValues.find(message.GetAddress() + "|" + message.GetValueKey());
+	std::map<std::string, LostValue>::iterator found = m_lostValues.find(key);
 	if(found != m_lostValues.end() && found->second.sequence <= message.GetSequence()) {
 		m_lostValues.erase(found);
 	}
@@ -131,9 +140,18 @@ void HSSXmlRpcEventDispatcher::SendLostValues()
 	std::vector<LostValue> lostValues;
 	size_t remaining = 0;
 	pthread_mutex_lock(&m_lostMutex);
-	while(!m_lostValues.empty() && lostValues.size() < MAX_LOST_VALUES_PER_CALL) {
-		lostValues.push_back(m_lostValues.begin()->second);
-		m_lostValues.erase(m_lostValues.begin());
+	//(the oldest ones first: values lost again and again must not hold back the others)
+	std::vector<std::pair<uint64_t, std::string> > byAge;
+	for (std::map<std::string, LostValue>::const_iterator it = m_lostValues.begin(); it != m_lostValues.end(); ++it)
+	{
+		byAge.push_back(std::make_pair(it->second.sequence, it->first));
+	}
+	std::sort(byAge.begin(), byAge.end());
+	for (size_t i = 0; i < byAge.size() && lostValues.size() < MAX_LOST_VALUES_PER_CALL; ++i)
+	{
+		std::map<std::string, LostValue>::iterator found = m_lostValues.find(byAge[i].second);
+		lostValues.push_back(found->second);
+		m_lostValues.erase(found);
 	}
 	remaining = m_lostValues.size();
 	pthread_mutex_unlock(&m_lostMutex);

@@ -17,7 +17,8 @@ version and date with the next version bump (`version.sh`).
   device reachable again. Only the latest value of each is sent (by the order
   of the events, also when a newer value was dropped from the queue while an
   older one was being sent), and not if a newer value was accepted by the
-  receiver meanwhile. They are sent in calls of at most 50 values, one with
+  receiver meanwhile, nor if it is older than a value the receiver accepted.
+  They are sent in calls of at most 50 values, the oldest first, one with
   each delivery; a value the receiver rejects is not sent again. Other events
   (e.g. key presses) are not sent late. Dropped events are logged as an
   error.
