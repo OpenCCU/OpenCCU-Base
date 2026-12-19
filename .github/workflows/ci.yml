@@ -275,6 +275,7 @@ jobs:
           tests/webui/test-program-notes.js
           tests/webui/test-print.js
           tests/webui/test-sysvar-selection-filter.js
+          tests/webui/test-text-edit.js
 
       - name: Check ReGa scripts in bin/
         run: python3 tests/test-hm-scripts.py -v

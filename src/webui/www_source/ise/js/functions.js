@@ -1923,6 +1923,30 @@ textEdit = function(ctrlId, id, allowEmptyString, callback, callStrFunc)
 };
 */
 
+// Text of a cell to edit with textEdit() or textEditInfo(): the name or
+// description is HTML encoded in the cell, and its input field gets the text
+// as value, not as markup, so that a quote or "<" in a text set by a script
+// stays text (OpenCCU/OpenCCU-Base#518).
+getTextEditValue = function(cell)
+{
+  var sValue = (typeof cell.textContent == "string") ? cell.textContent : cell.innerText;
+  return (sValue || "").replace(/^\s+|\s+$/g, ""); // trim, also &nbsp;
+};
+
+// Input field of textEdit() or textEditInfo() with the text of the cell as
+// its value (and as its default value, which saveEdit()/saveEditInfo()
+// compare it with).
+createTextEditInput = function(ctrlId, sValue, iSize, maxLength)
+{
+  var inp = document.createElement("input");
+  inp.id = ctrlId + "inp";
+  inp.defaultValue = sValue;
+  inp.value = sValue;
+  inp.size = iSize;
+  if (maxLength) inp.maxLength = maxLength;
+  return inp;
+};
+
 textEdit = function(ctrlId, id, allowEmptyString, callback, callStrFunc) 
 {
   bTxtEditMode = true;
@@ -1930,34 +1954,22 @@ textEdit = function(ctrlId, id, allowEmptyString, callback, callStrFunc)
   if (screen.availWidth >= 1024) iSize = 12;
   if (!$(ctrlId+"inp"))  
   {
-    sPrevVal = $(ctrlId).innerHTML;
-    var isEmptyAllowed = false;
-    var s;
-    if ((allowEmptyString !== null) && (allowEmptyString === true))
-    {
-      isEmptyAllowed = true;
-    }
-    var sValue = $(ctrlId).innerHTML;
-    while (sValue.indexOf("<br>") > -1){
-      sValue = sValue.replace("<br>","");
-    }
-    while (sValue.indexOf("<BR>") > -1){
-      sValue = sValue.replace("<BR>","");
-    }
-    sValue = sValue.replace(/^\s+/,""); // Left trim
-    sValue = sValue.replace(/$\s+/,""); // Left trim         
-    sValue = sValue.replace(/<br>/gi, "");
-   // var s = "<input id='"+ctrlId+"inp' value='"+sValue+"' size='"+iSize+"' maxlength='50' onblur='saveEdit(id, "+id+","+isEmptyAllowed+"," + callback +"," + callStrFunc+")' onkeypress='checkkey(id, "+id+","+isEmptyAllowed+"," + callback + "," + callStrFunc + ", event)'/>";
-    if (PLATFORM == "Central") {
-      s = "<input id='"+ctrlId+"inp' value='"+sValue+"' size='"+iSize+"' maxlength='100' onblur='saveEdit(id, "+id+","+isEmptyAllowed+"," + callback +"," + callStrFunc+")' onkeypress='checkkey(id, "+id+","+isEmptyAllowed+"," + callback + "," + callStrFunc + ", event)'/>";
-      s = s+"<input type=hidden id='"+ctrlId+"old' value='"+sValue+"'>";
-    } else {
-      s = "<input id='"+ctrlId+"inp' value='"+sValue+"' size='"+iSize+"' maxlength='100' onblur=\"saveEdit(id, '"+id+"',"+isEmptyAllowed+"," + callback +"," + callStrFunc+")\" onkeypress=\"checkkey(id, '"+id+"',"+isEmptyAllowed+"," + callback + "," + callStrFunc + ", event)\"/>";
-      s = s+"<input type=hidden id='"+ctrlId+"old' value='"+sValue+"'>";
-    }
-    $(ctrlId).innerHTML = s;
-    $(ctrlId+'inp').focus();
-    $(ctrlId+'inp').select();
+    var cell = $(ctrlId);
+    sPrevVal = cell.innerHTML;
+    var isEmptyAllowed = ((allowEmptyString !== null) && (allowEmptyString === true));
+    var sValue = getTextEditValue(cell);
+    var inp = createTextEditInput(ctrlId, sValue, iSize, 100);
+    inp.onblur = function() { saveEdit(this.id, id, isEmptyAllowed, callback, callStrFunc); };
+    inp.onkeypress = function(e) { checkkey(this.id, id, isEmptyAllowed, callback, callStrFunc, e); };
+    var inpOld = document.createElement("input");
+    inpOld.type = "hidden";
+    inpOld.id = ctrlId + "old";
+    inpOld.value = sValue;
+    cell.innerHTML = "";
+    cell.appendChild(inp);
+    cell.appendChild(inpOld);
+    inp.focus();
+    inp.select();
   }
 };
 
@@ -1984,20 +1996,16 @@ textEditInfo = function(ctrlId, id, allowEmptyString)
   if (screen.availWidth >= 1024) iSize = 12;
   if (!$(ctrlId+"inp"))  
   {
-    var isEmptyAllowed = false;
-    if ((allowEmptyString !== null) && (allowEmptyString === true))
-    {
-      isEmptyAllowed = true;
-    }
-    sPrevValInfo = $(ctrlId).innerHTML;
-    var sValue = $(ctrlId).innerHTML;
-    sValue = sValue.replace(/^\s+/,""); // Left trim    
-    sValue = sValue.replace(/$\s+/,""); // Left trim     
-    sValue = sValue.replace(/<br>/gi,"");
-    sValue = sValue.replace(/&nbsp;/gi,"");
-    $(ctrlId).innerHTML = "<input id='"+ctrlId+"inp' value='"+sValue+"' size='"+iSize+"' onblur='saveEditInfo(id, "+id+","+isEmptyAllowed+")' onkeypress='checkKeyInfo(id, "+id+","+isEmptyAllowed+", event)' />";
-    $(ctrlId+'inp').focus();
-    $(ctrlId+'inp').select();
+    var cell = $(ctrlId);
+    var isEmptyAllowed = ((allowEmptyString !== null) && (allowEmptyString === true));
+    sPrevValInfo = cell.innerHTML;
+    var inp = createTextEditInput(ctrlId, getTextEditValue(cell), iSize);
+    inp.onblur = function() { saveEditInfo(this.id, id, isEmptyAllowed); };
+    inp.onkeypress = function(e) { checkKeyInfo(this.id, id, isEmptyAllowed, e); };
+    cell.innerHTML = "";
+    cell.appendChild(inp);
+    inp.focus();
+    inp.select();
   }
 };
 
@@ -2028,6 +2036,14 @@ isTextAllowed = function(text, minLen, suppressAlert)
   }
   
   return !(isForbidden);
+};
+
+// true if the input field of textEdit()/textEditInfo() still has the text it
+// was opened with and isTextAllowed() would reject it (a name or description
+// set by a script): saving then leaves the text as it is, without an alert.
+isUnchangedTextNotAllowed = function(inp, minLen)
+{
+  return (inp.value == inp.defaultValue) && !isTextAllowed(inp.value, minLen, true);
 };
 
 
@@ -2061,7 +2077,11 @@ if (PLATFORM == "Central")
     {
       minLen = 0;
     }
-    if ( isTextAllowed(newVal,minLen) )
+    if ( isUnchangedTextNotAllowed($(ctrlId), minLen) )
+    {
+      $(divId).innerHTML = sPrevVal;
+    }
+    else if ( isTextAllowed(newVal,minLen) )
     {
       if( id !== 0 )
       {
@@ -2099,7 +2119,11 @@ if (PLATFORM == "Central")
     {
       minLen = 0;
     }
-    if ( isTextAllowed(newVal,minLen) )
+    if ( isUnchangedTextNotAllowed($(ctrlId), minLen) )
+    {
+      $(divId).innerHTML = sPrevValInfo;
+    }
+    else if ( isTextAllowed(newVal,minLen) )
     {
       $(divId).innerHTML = newVal;
       if( id !== 0 ) { iseSystem.saveDesc(id, newVal); }
@@ -2135,7 +2159,11 @@ else
     {
       minLen = 0;
     }
-    if ( isTextAllowed(newVal,minLen) )
+    if ( isUnchangedTextNotAllowed($(ctrlId), minLen) )
+    {
+      $(divId).innerHTML = sPrevVal;
+    }
+    else if ( isTextAllowed(newVal,minLen) )
     {
       if( id != 0 )
       {
@@ -2173,7 +2201,11 @@ else
     {
       minLen = 0;
     }
-    if ( isTextAllowed(newVal,minLen) )
+    if ( isUnchangedTextNotAllowed($(ctrlId), minLen) )
+    {
+      $(divId).innerHTML = sPrevValInfo;
+    }
+    else if ( isTextAllowed(newVal,minLen) )
     {
       $(divId).innerHTML = newVal;
       if( id != 0 ) iseSystem.saveDesc(id, newVal);

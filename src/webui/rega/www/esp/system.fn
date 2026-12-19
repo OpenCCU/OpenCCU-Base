@@ -261,7 +261,8 @@ function ::saveName()
       {
         o.Name( system.GetVar("name"), &sNewName, iExId );
       }
-      Write(sNewName);
+      ! the response is set as the content of the name cell (textEdit())
+      Write(sNewName.HtmlEncode());
     }
   }
   return;
@@ -659,7 +660,7 @@ function ::buildPropTable() {
       if (elem) {
         Write("<tr class='popupWhiteCells'>");
         Write("<td id='er"#elem.ID()#"' onclick='bNecc = true;textEdit(id, "#elem.ID()#", false, function() { changeRoomOrSubsection.delay(1, \"" # elem.ID() # "\"); });'>"#elem.Name().HtmlEncode()#"</td>");
-        Write("<td id='cr"#elem.ID()#"' onclick='bNecc = false;textEditInfo(id, "#elem.ID()#", true)' >"#elem.EnumInfo()#"</td>");
+        Write("<td id='cr"#elem.ID()#"' onclick='bNecc = false;textEditInfo(id, "#elem.ID()#", true)' >"#elem.EnumInfo().HtmlEncode()#"</td>");
         Write( '<td><span class="StdButton" onclick="bNecc = true;DeleteObject2('#elem.ID()#');removeRoomOrSubsection(\''#elem.ID()#'\');">${btnRemove}</span></td>' );
         Write("</tr>");
       }
