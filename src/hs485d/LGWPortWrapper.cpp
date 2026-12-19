@@ -35,6 +35,7 @@ LGWPortWrapper::LGWPortWrapper()
 , port(0)
 , blockRXTX(false)
 , activeRXTXOperations(0)
+, hostIPWasAssignedByUser(false)
 {
 	pthread_mutex_init(&mutexBlockRXTX, NULL);
 }
@@ -163,6 +164,11 @@ bool LGWPortWrapper::connect(const std::string& hostIP, const unsigned int port,
 	return connected;
 }
 
+void LGWPortWrapper::setHostIPAssignedByUser(bool assignedByUser)
+{
+	hostIPWasAssignedByUser = assignedByUser;
+}
+
 void LGWPortWrapper::disconnect()
 {
 	if(pCommController != NULL) {
@@ -185,11 +191,16 @@ void LGWPortWrapper::reconnect()
 		LDU::LanDeviceUtils ldUtils;
 		LDU::LanDevice lanDev;
 		const std::string serial = getSerial();
-		bool foundDev = ldUtils.searchDeviceBySerial(serial, lanDev);
+		//An IP address given by the user (e.g. of a gateway in another subnet or VLAN, which the
+		//search by serial number cannot find, as it uses broadcast and multicast) is connected
+		//again as it is, like at the start.
+		bool foundDev = hostIPWasAssignedByUser || ldUtils.searchDeviceBySerial(serial, lanDev);
 
 		if(foundDev) {
-			LOG(Logger::LOG_DEBUG, "LGWPortWrapper::reconnect(): Found device with serial %s.", serial.c_str());
-			foundDev = ldUtils.readRuntimeNetworkConfiguration(lanDev);
+			if(!hostIPWasAssignedByUser) {
+				LOG(Logger::LOG_DEBUG, "LGWPortWrapper::reconnect(): Found device with serial %s.", serial.c_str());
+				foundDev = ldUtils.readRuntimeNetworkConfiguration(lanDev);
+			}
 			if(foundDev) {
 				LOG(Logger::LOG_DEBUG, "LGWPortWrapper::reconnect(): Trying to reconnect.");
 				blockRXTXAndWait();
@@ -197,7 +208,9 @@ void LGWPortWrapper::reconnect()
 				pEncryption = NULL;
 				UnifiedLanCommController* oldController = pCommController;
 				//pCommController->disconnect();
-				hostIP = lanDev.getRuntimeIPConfiguration().getIPAddress();
+				if(!hostIPWasAssignedByUser) {
+					hostIP = lanDev.getRuntimeIPConfiguration().getIPAddress();
+				}
 				pCommController = new UnifiedLanCommController(hostIP, port);
 				pCommController->setEncryptionKey(encKey);
 				delete oldController;
