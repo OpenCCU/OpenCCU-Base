@@ -20,7 +20,8 @@ version and date with the next version bump (`version.sh` and
   restarted, while its RPC server kept answering, so that all Wired devices
   became unreachable. The reconnect now connects to the configured IP
   address again, as at the start and as rfd does for its LAN gateways.
-  (cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932), @jens-maus)
+  ([#520](https://github.com/OpenCCU/OpenCCU-Base/pull/520),
+  cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932), @jens-maus)
 
 ## 1.5.0 (2026-11-16)
 
