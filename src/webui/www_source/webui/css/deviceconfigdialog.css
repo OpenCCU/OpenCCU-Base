@@ -17,11 +17,14 @@
   background-color: $_(black); /* black */
 }
 
+/* the parts of the dialog follow its size when it is resized by the grip
+   (enableRebuiltDialogResize()): 800 x 470 by default; the OK button left of
+   the grip, the main column takes the width */
 #DeviceConfigDialogTitle {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 796px;
+  right: 2px;
   height: 20px;
   background-color: $_(white); /* white */
   text-indent: 5px;
@@ -36,8 +39,8 @@
   position: absolute;
   top: 24px;
   left: 2px;
-  width: 796px;
-  height: 391px;
+  right: 2px;
+  bottom: 55px;
   background-color: $_(white); /* white */
   color: $_(textColorB); /* black */
   overflow: auto;
@@ -45,9 +48,9 @@
 
 #DeviceConfigDialogFooter {
   position: absolute;
-  top: 418px;
+  bottom: 2px;
   left: 2px;
-  width: 796px;
+  right: 2px;
   height: 50px;
   background-color: $_(white); /* white */
 }
@@ -67,7 +70,7 @@
 }
 
 #DeviceConfigDialogOkButton {
-  left: 691px;
+  right: 19px;
   width: 100px;
 }
 
@@ -91,7 +94,8 @@
   margin:10px;
   top:0px;
   left:280px;
-  width:480px;
+  right:16px;
+  min-width:480px;
 }
 
 .DeviceConfigDialogSection {

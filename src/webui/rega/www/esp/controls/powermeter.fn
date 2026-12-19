@@ -1729,7 +1729,7 @@ function ::CreatePowermeterESIControl_ESI_IEC() {
   return;
 }
 
-! HmIP-ESI-IND chn 1
+! HmIP-ESI-I chn 1
 function ::CreatePowermeterESIIndControl_1() {
   !not necessary  object oSelfCal = cObj.DPByControl("POWERMETER_PSM.SELF_CALIBRATION");
   !not necessary object oSelfCalResult = cObj.DPByControl("POWERMETER_PSM.SELF_CALIBRATION_RESULT");
@@ -1820,7 +1820,7 @@ function ::CreatePowermeterESIIndControl_1() {
   WriteLine("</td>");
 }
 
-! HmIP-ESI-IND chn 2
+! HmIP-ESI-I chn 2
 function ::CreatePowermeterESIIndControl_2() {
   string arDeviceState = "${lblOK},${lblUnknown},${lblOverflow}}";
   object oChannel = dom.GetObject(chnId);

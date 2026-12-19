@@ -6,7 +6,11 @@ set TYPE "HB-UNI-Sen-POOL"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "Pool Multidevice"
+set DESCRIPTION "HB-UNI-Sen-POOL"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-UNI-Sen-POOL"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

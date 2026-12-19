@@ -6,7 +6,11 @@ set TYPE "HB-GD-Sw1-TH-TS"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "Garagentor-Aktor, Kontaktschnittstelle und Temperatur-/Luftfeuchtemessung"
+set DESCRIPTION "HB-GD-Sw1-TH-TS"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-GD-Sw1-TH-TS"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

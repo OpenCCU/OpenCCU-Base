@@ -6,7 +6,11 @@ set TYPE "HB-LC-Bl2-RD"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "HB-LC-Bl2-RD, zwei Rolladenaktoren plus Regensensor"
+set DESCRIPTION "HB-LC-Bl2-RD"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/SteMaker/HB-LC-Bl2-RD"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

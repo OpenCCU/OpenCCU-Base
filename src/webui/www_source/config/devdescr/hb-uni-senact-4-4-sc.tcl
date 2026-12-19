@@ -6,7 +6,11 @@ set TYPE "HB-UNI-SenAct-4-4-SC"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "4x Aktor u. 4x Kontakt"
+set DESCRIPTION "HB-UNI-SenAct-4-4-SC"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-UNI-SenAct-4-4"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

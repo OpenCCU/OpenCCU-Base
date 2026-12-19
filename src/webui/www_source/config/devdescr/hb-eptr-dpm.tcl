@@ -6,7 +6,11 @@ set TYPE "HB-EPTR-DPM"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "EPEVER Solar Charger and DPM Power Supply"
+set DESCRIPTION "HB-EPTR-DPM"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL ""
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

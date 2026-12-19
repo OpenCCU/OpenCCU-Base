@@ -32,6 +32,8 @@ node --test tests/webui/test-programs-else-rule.js     # WebUI program editor EL
 node --test tests/webui/test-program-sort.js           # WebUI program editor drag and drop sorting tests
 node --test tests/webui/test-extended-description.js   # WebUI getExtendedDescription() tests
 node --test tests/webui/test-lgw-serial.js             # WebUI LAN gateway serial number check tests
+node --test tests/webui/test-bidcos-gateway-assignment.js    # WebUI BidCos-RF interface assignment: unknown and pending gateways, correction, device list
+node --test tests/webui/test-bidcos-gateway-configuration.js # WebUI BidCos-RF gateway configuration (Tcl): approved serial replacements, rfd.conf header
 node --test tests/webui/test-syslog-server.js          # WebUI syslog server address check tests (JS and Tcl)
 node --test tests/webui/test-file-button.js            # WebUI file upload button markup tests (Tcl)
 node --test tests/webui/test-error-pages.js            # WebUI "please wait" error pages: hint without translation, readiness check
@@ -39,7 +41,7 @@ node --test tests/webui/test-multimode-input.js        # WebUI multi mode input 
 node --test tests/webui/test-edit-script.js            # WebUI script editor: the stored script is HTML encoded into its textarea
 node --test tests/webui/test-linkpeerlist.js           # WebUI list of direct links: merged sender/receiver cells (Tcl)
 node --test tests/webui/test-devicelist-tree.js        # WebUI device list: tree state and its footer button
-node --test tests/webui/test-programlist.js            # WebUI program list: setting to show system internal programs
+node --test tests/webui/test-programlist.js            # WebUI program list: setting to show system internal programs, column of the last save
 node --test tests/webui/test-insert-value.js           # WebUI dialog for the value of a program activity: editor preset with the value
 node --test tests/webui/test-logging-levels.js         # WebUI logging settings: log levels of rfd/hs485d while not running (Tcl)
 node --test tests/webui/test-statusdisplay-defaults.js  # WebUI status display presets of program activities match their dialog
@@ -49,6 +51,10 @@ node --test tests/webui/test-hmip-weekly-program.js     # HmIP weekly editor ast
 node --test tests/webui/test-rega-encode.js            # WebUI ReGa.encode(): characters beyond ISO-8859-1 as "?"
 node --test tests/webui/test-led-brightness.js          # WebUI advanced settings: brightness of the radio LED (Tcl)
 node --test tests/webui/test-extern-libs.js             # WebUI libraries: Prototype keeps Array.prototype.reduce (CodeMirror 6), versions, spectrum keeps its value
+node --test tests/webui/test-script-check.js           # WebUI script dialogs: syntax check, execution and marker of the reported error
+node --test tests/webui/test-script-lint.js            # WebUI script editor: strings and "!" comments as ReGa reads them, local warnings, brace pairs
+node --test tests/webui/test-program-notes.js           # WebUI program editor: notes of branches, conditions and activities
+node --test tests/webui/test-print.js                   # WebUI print view: script lines, time module lines, ESP actions, texts, print buttons
 python3 tests/test-hm-scripts.py                       # bin/hm_* equal src/webui/rega/bin/hm_*
 python3 tests/test-devicetypes.py                      # device XMLs parse, devdescr images exist
 python3 tests/test-changelog-links.py                  # changelog link check tests

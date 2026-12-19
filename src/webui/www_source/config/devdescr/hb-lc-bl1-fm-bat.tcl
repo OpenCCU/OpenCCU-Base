@@ -6,7 +6,11 @@ set TYPE "HB-LC-Bl1-FM-BAT"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "battery powered radio-controlled blind actuator 1-channel (flush-mount)"
+set DESCRIPTION "HB-LC-Bl1-FM-BAT"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL ""
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

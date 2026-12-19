@@ -11,6 +11,97 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0287 (2026-12-14)
+
+* alarm variables (and service messages) start with the value "not
+  triggered" (`false`, or `0` for integer alarms) instead of an empty
+  string, both when they are created and when ReGaHss starts (the value of
+  an alarm is not saved). Before, the first trigger after the start was no
+  value change: `LastValue()`, `LastChangeValue()`,
+  `LastChangeTimestamp()` and `ValueChangeTimestamp()` stayed empty or 0
+  until the alarm was receipted, and scripts got an empty string of type
+  string instead of a boolean.
+  (cf. [OpenCCU/OpenCCU#4901](https://github.com/OpenCCU/OpenCCU/issues/4901))
+* fix ReGaHss using more and more memory with every request of /rega.exe
+  or /tclrega.exe (e.g. polling by mediola, ioBroker, Home Assistant or
+  "Skript testen" of the WebUI) whose script variables hold a long string
+  containing characters that are escaped for the XML response ('<', '>',
+  '&', '"', "'"), e.g. HTML in a system variable: the memory of the
+  unescaped value of such a variable was not freed, which made ReGaHss
+  grow by about the size of the string with each request (since
+  R1.00.0388.0265) until the system ran out of memory. Assigning a longer
+  string to a string which already uses allocated memory no longer loses
+  its previous memory, which also affected other string operations of
+  scripts (e.g. building a long string by '#' in a loop).
+  (cf. [OpenCCU/OpenCCU#4899](https://github.com/OpenCCU/OpenCCU/issues/4899))
+
+## R1.00.0388.0286 (2026-12-13)
+
+* new datapoint functions `ValueChangeTimestamp()` and
+  `ValueChangeTimestampSeconds()` returning the time of the last change of
+  the value of a datapoint or system variable, i.e. since when it has its
+  current value. Unlike `Timestamp()`, they do not change when the same
+  value is written again (e.g. by cyclic status messages of a device or a
+  script setting a system variable again), and unlike
+  `LastChangeTimestamp()`, which is the time the previous value was last
+  written, they return the time of the change itself. A new value is only a
+  change if the previous value was known: the first value of a datapoint
+  (e.g. the value of a system variable restored at the start of ReGaHss)
+  and, for a device, the first value its interface reports after the start
+  are no change, even if a different value was read before (e.g. by the
+  WebUI after a reboot, which may be a default of the interface). Until the
+  value changes, they return 0 (1970-01-01 00:00:00 UTC). The time is not
+  saved and starts again with each start of ReGaHss.
+  (cf. [OpenCCU/OpenCCU-Base#495](https://github.com/OpenCCU/OpenCCU-Base/issues/495), [OpenCCU/OpenCCU#4888](https://github.com/OpenCCU/OpenCCU/issues/4888))
+* new datapoint functions `EventTimestamp()` and `EventTimestampSeconds()`
+  returning the time of the last value the interface of a device reported
+  (event), also when it is the same value. They return 0 as long as the
+  device has not reported a value since the start of ReGaHss, i.e. while
+  its value is only a default or a value read from the interface, which
+  after a reboot may not be the real state of the device. For system
+  variables they always return 0.
+  (cf. [OpenCCU/OpenCCU#4608](https://github.com/OpenCCU/OpenCCU/issues/4608))
+
+## R1.00.0388.0285 (2026-12-12)
+
+* fix a time module with a random offset not being triggered anymore after
+  the list of the timers was built again in the second of one of its trigger
+  times, e.g. at the change of the day with a trigger time of exactly
+  00:00:00 (its regular time plus its random offset), or when a program was
+  saved: the time module got this trigger time again as its next one, which
+  was not added as it is not after the current time, so that the program was
+  not executed anymore (while `Next()` showed a valid next trigger time)
+  until the list was built again, e.g. by saving a program. The list now
+  gets the next trigger time after the current time also for the time
+  modules with a random offset.
+  ([OpenCCU/OpenCCU#4889](https://github.com/OpenCCU/OpenCCU/issues/4889),
+  [#84](https://github.com/OpenCCU/ReGaHss/pull/84))
+* fix the commands of `system.Exec()` executed in the background
+  (`"... &"`) running with all signals blocked: the intermediate process of
+  their double fork blocked all signals instead of only `SIGCHLD`, and the
+  command and its child processes inherited this signal mask. Signals such
+  as `SIGTERM`, `SIGHUP` or `SIGINT` stayed pending and had no effect (e.g.
+  a command started in the background could only be stopped with
+  `kill -9`). Commands executed in the background now start with no signal
+  blocked, like the ones executed in the foreground.
+  ([#86](https://github.com/OpenCCU/ReGaHss/pull/86))
+* fix a `system.Exec()` command possibly not being started and its script
+  waiting until the execution limit (10 seconds) killed it, when several
+  scripts called `system.Exec()` at the same time: until the command was
+  executed, the child process created for it called functions which are not
+  safe after a `fork()` of a multithreaded program (`opendir()`, which
+  allocates memory, to mark the open file descriptors as close-on-exec,
+  `freopen()` and `exit()`). If another thread held a lock of the memory
+  allocator at the time of the `fork()`, the child process blocked forever
+  on it. The C library prepares its own allocator and stdio for `fork()`,
+  so this was only seen with another allocator (AddressSanitizer of GCC 12
+  in the ReGaHss-Test suite). The child process now only uses
+  async-signal-safe calls until the command is executed (`close_range()`,
+  or the `getdents64` system call before Linux 5.11, `open()`/`dup2()` and
+  `_exit()`). The file descriptors of the child processes started for
+  `hm_startup` and `hm_deldev` are marked the same way now.
+  ([#85](https://github.com/OpenCCU/ReGaHss/pull/85))
+
 ## R1.00.0388.0284 (2026-12-08)
 
 * fix a value change right after the start of ReGaHss not triggering the

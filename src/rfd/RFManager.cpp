@@ -19,6 +19,7 @@
 
 #include <Logger.h>
 #include <fstream>
+#include <sstream>
 #include <sys/stat.h>
 #include <errno.h>
 #include <PropertyMap.h>
@@ -823,6 +824,24 @@ void RFManager::ReportReAddedDevice(RFDevice* dev)
 }
 
 bool RFManager::LoadDeviceList() {
+	// The WebUI stores approved replacements alongside the new interfaces.
+	// An old serial which is configured again must never be reassigned.
+	std::map<std::string, std::string> replacements;
+	PropertyMap::StringList sections = config_file.ListSections();
+	for (const auto& section : sections) {
+		if (section.find("Interface ") != 0) continue;
+		config_file.SetCurrentSection(section);
+		const std::string target = config_file.GetStringValue("Serial Number");
+		if (target.empty() || !GetInterfaceConcentrator()->HasInterface(target)) continue;
+		std::istringstream sources(config_file.GetStringValue("Migrate From"));
+		std::string source;
+		while (sources >> source) {
+			if (GetInterfaceConcentrator()->HasInterface(source)) continue;
+			auto entry = replacements.emplace(source, target);
+			if (!entry.second && entry.first->second != target) entry.first->second.clear();
+		}
+	}
+	config_file.SetCurrentSection("");
 //	LOG(Logger::LOG_DEBUG, "LoadDeviceList()");
 	std::string device_files_dir = GetDeviceFilesDir();
 	OSCompat::MakeDirectory(device_files_dir.c_str());
@@ -881,6 +900,13 @@ bool RFManager::LoadDeviceList() {
 				} else {
 					dev_instances[dev_instance->GetSerial()] = dev_instance;
 					dev_address_map[dev_instance->GetAddress()] = dev_instance;
+					const char* previous = rootNode.getAttribute("bidcos_interface");
+					if (previous) {
+						const auto replacement = replacements.find(previous);
+						if (replacement != replacements.end() && !replacement->second.empty()) {
+							dev_instance->MigrateBidcosInterface(replacement->second);
+						}
+					}
 					LOG(Logger::LOG_DEBUG, "Device created: %s",
 							dev_instance->GetSerial().c_str());
 				}
@@ -1283,7 +1309,14 @@ bool RFManager::SetBidcosInterface(const std::string& device_address,
 		throw XmlRpcException("Unknown interface", -2);
 	}
 	RFDevice* dev = inst->GetDevice();
-	return dev->SetBidcosInterface(interface_id, roaming);
+	//Report success only once the assignment is in the device file: otherwise rfd would use it until
+	//its next start and then return to the previous interface
+	if (!dev->SetBidcosInterfaceSaved(interface_id, roaming)) {
+		LOG(Logger::LOG_ERROR, "Device %s: could not save the assignment to interface %s",
+		    dev->GetSerial().c_str(), interface_id.c_str());
+		return false;
+	}
+	return true;
 }
 
 std::string RFManager::GetDeviceFilesDir() {

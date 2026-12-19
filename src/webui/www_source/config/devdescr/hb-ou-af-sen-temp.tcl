@@ -6,7 +6,11 @@ set TYPE "HB-OU-AF-SEN-TEMP"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "AirFlap control with Temperature sensor"
+set DESCRIPTION "HB-OU-AF-SEN-TEMP"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-OU-AF-SEN-TEMP"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

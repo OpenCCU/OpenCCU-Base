@@ -6,7 +6,11 @@ set TYPE "HB-UNI-Sen-LDR-SC"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "LDR-Ger&auml;tesensor mit Schliesserkontakt"
+set DESCRIPTION "HB-UNI-Sen-LDR-SC"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL ""
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>
