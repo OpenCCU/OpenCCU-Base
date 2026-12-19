@@ -202,11 +202,17 @@ test('the CCU keeps one lock in the metadata of the program list and checks it',
   assert.match(restore, /Write\( "lockLost" \);/);
   assert.match(restore, /Write\( "copyLost" \);/);
   assert.match(restore, /if\( sEditToken != "" \) \{ Write\( "ok\|" \); \}\r\n\s*Write\( oOrig\.Name\(\) \);/);
-  assert.match(restore, /if\( !bLockLost \)\r\n\s*\{\r\n\s*oOrig\.ProgramUpdate\(\);/);
+  // the lock is checked before the editor copy: a tab whose editor was taken over gets "lockLost"
+  // also after the other tab saved and so deleted its editor copy
+  assert.match(restore, /string sOwnCopy = system\.GetVar\("copy"\);\r\n\s*boolean bLockLost;\r\n\s*Call\( "\/esp\/programs\.fn::CheckProgramEditLockOwner\(\)" \);\r\n\s*object oCopy = /);
+  assert.match(restore, /if\( bLockLost \)\r\n\s*\{\r\n\s*Write\( "lockLost" \);\r\n\s*\}\r\n\s*elseif\( oCopy && oOrig \)/);
+  assert.ok(restore.indexOf('Write( "lockLost" );') < restore.indexOf('oOrig.ProgramUpdate();'), 'nothing is saved before the lock is checked');
   const copyToNew = part('CopyToNewProgram', 'SetProgram');
   assert.match(copyToNew, /Call\( "\/esp\/programs\.fn::CheckProgramEditLockOwner\(\)" \);/);
   assert.match(copyToNew, /Write\( "lockLost" \);/);
   assert.match(copyToNew, /Write\( "copyLost" \);/);
+  assert.match(copyToNew, /string sOwnCopy = system\.GetVar\("id"\);\r\n\s*boolean bLockLost;\r\n\s*Call\( "\/esp\/programs\.fn::CheckProgramEditLockOwner\(\)" \);\r\n\s*object oCopy = /);
+  assert.match(copyToNew, /if\( bLockLost \)\r\n\s*\{\r\n\s*Write\( "lockLost" \);\r\n\s*\}\r\n\s*elseif\( oCopy \)/);
 });
 
 test('the lock of a new program holds only for the program created for it and at most 12 hours', () => {

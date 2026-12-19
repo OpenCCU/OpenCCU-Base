@@ -1399,26 +1399,28 @@ function ::CheckProgramEditLockOwner()
 ! another tab took the editor over (nothing is saved), "copyLost" when the editor copy no longer
 ! exists, "ok|<name>" after saving an existing program and nothing after saving a new program
 ! (edited in place, orig = copy). Without token it stays as before.
+! The lock is checked before the editor copy: when the tab that took the editor over has saved
+! since, its saving deleted the editor copy of this tab, and "lockLost" tells why.
 function ::RestoreProgram()
 {
   if( system.IsVar("orig") && system.IsVar("copy") )
   {
     string sEditToken;
     Call( "/esp/programs.fn::ReadEditToken()" );
+    string sOwnCopy = system.GetVar("copy");
+    boolean bLockLost;
+    Call( "/esp/programs.fn::CheckProgramEditLockOwner()" );
     object oCopy = dom.GetObject( system.GetVar("copy") );
     object oOrig = dom.GetObject( system.GetVar("orig") );
-    if( oCopy && oOrig )
+    if( bLockLost )
+    {
+      Write( "lockLost" );
+    }
+    elseif( oCopy && oOrig )
     {
       boolean isActive = true;
       boolean bPrgSaved = true;
-      string sOwnCopy = oCopy.ID().ToString();
-      boolean bLockLost;
-      Call( "/esp/programs.fn::CheckProgramEditLockOwner()" );
-      if( bLockLost )
-      {
-        Write( "lockLost" );
-      }
-      elseif( system.GetVar("copy") != system.GetVar("orig") )
+      if( system.GetVar("copy") != system.GetVar("orig") )
       {
         isActive = oOrig.Active();
         bPrgSaved = oCopy.ProgramCopyTo( oOrig.ID() );
@@ -1438,26 +1440,23 @@ function ::RestoreProgram()
           system.SetSessionVar("sessionORIGPRGID", "");
         }
       }
-      if( !bLockLost )
+      oOrig.ProgramUpdate();
+      oOrig.Active(isActive);
+      ! The time of the last save is set only if the editor copy was taken
+      ! over: ProgramCopyTo() answers false otherwise. ProgramUpdate() gives
+      ! no such answer (false also for a successful save), so a new program,
+      ! which is edited in place, gets the time without a check.
+      if( bPrgSaved )
       {
-        oOrig.ProgramUpdate();
-        oOrig.Active(isActive);
-        ! The time of the last save is set only if the editor copy was taken
-        ! over: ProgramCopyTo() answers false otherwise. ProgramUpdate() gives
-        ! no such answer (false also for a successful save), so a new program,
-        ! which is edited in place, gets the time without a check.
-        if( bPrgSaved )
-        {
-          object oPrgSavedID = oOrig.ID();
-          Call( "/esp/programs.fn::MarkProgramSaved()" );
-        }
-        ! a new program is saved now (ReadProgramEditLock())
-        if( oOrig.MetaData("webuiEditNewToken") != null ) { oOrig.RemoveMetaData("webuiEditNewToken"); }
-        if( sEditToken != "" )
-        {
-          string sLockValue = "";
-          Call( "/esp/programs.fn::WriteProgramEditLock()" );
-        }
+        object oPrgSavedID = oOrig.ID();
+        Call( "/esp/programs.fn::MarkProgramSaved()" );
+      }
+      ! a new program is saved now (ReadProgramEditLock())
+      if( oOrig.MetaData("webuiEditNewToken") != null ) { oOrig.RemoveMetaData("webuiEditNewToken"); }
+      if( sEditToken != "" )
+      {
+        string sLockValue = "";
+        Call( "/esp/programs.fn::WriteProgramEditLock()" );
       }
     }
     else
@@ -1467,7 +1466,9 @@ function ::RestoreProgram()
   }
   return;
 }
-! [id], [token]: answers like RestoreProgram() with a token ("lockLost", "copyLost").
+
+! [id], [token]: answers like RestoreProgram() with a token ("lockLost", "copyLost"), the lock is
+! checked first as there.
 function ::CopyToNewProgram()
 {
   object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
@@ -1475,40 +1476,37 @@ function ::CopyToNewProgram()
   {
     string sEditToken;
     Call( "/esp/programs.fn::ReadEditToken()" );
+    string sOwnCopy = system.GetVar("id");
+    boolean bLockLost;
+    Call( "/esp/programs.fn::CheckProgramEditLockOwner()" );
     object oCopy = dom.GetObject( system.GetVar("id") );
-    if( oCopy )
+    if( bLockLost )
     {
-      string sOwnCopy = oCopy.ID().ToString();
-      boolean bLockLost;
-      Call( "/esp/programs.fn::CheckProgramEditLockOwner()" );
-      if( bLockLost )
+      Write( "lockLost" );
+    }
+    elseif( oCopy )
+    {
+      oCopy.ProgramCopyID(ID_ERROR);
+      string sUniqueName;
+      dom.CheckName(oCopy.Name(), &sUniqueName, oCopy.ID() );
+      oCopy.Name( sUniqueName );
+      Write( oCopy.ProgramUpdate() );
+      oCopy.Active(true);
+      object oPrgSavedID = oCopy.ID();
+      Call( "/esp/programs.fn::MarkProgramSaved()" );
+      ! a new program is saved now (ReadProgramEditLock())
+      if( oCopy.MetaData("webuiEditNewToken") != null ) { oCopy.RemoveMetaData("webuiEditNewToken"); }
+      ! The editing ends here as with RestoreProgram(): the session must no longer take the program,
+      ! which is a saved one now, for its editor copy (DnDScopeOk()).
+      if( system.GetSessionVar("sessionPRGID").ToString() == oCopy.ID().ToString() )
       {
-        Write( "lockLost" );
+        system.SetSessionVar("sessionPRGID", "");
+        system.SetSessionVar("sessionORIGPRGID", "");
       }
-      else
+      if( sEditToken != "" )
       {
-        oCopy.ProgramCopyID(ID_ERROR);
-        string sUniqueName;
-        dom.CheckName(oCopy.Name(), &sUniqueName, oCopy.ID() );
-        oCopy.Name( sUniqueName );
-        Write( oCopy.ProgramUpdate() );
-        oCopy.Active(true);
-        object oPrgSavedID = oCopy.ID();
-        Call( "/esp/programs.fn::MarkProgramSaved()" );
-        ! a new program is saved now (ReadProgramEditLock())
-        if( oCopy.MetaData("webuiEditNewToken") != null ) { oCopy.RemoveMetaData("webuiEditNewToken"); }
-        ! The editing ends here as with RestoreProgram(): the session must no longer take the program,
-        ! which is a saved one now, for its editor copy (DnDScopeOk()).
-        if( system.GetSessionVar("sessionPRGID").ToString() == oCopy.ID().ToString() )
-        {
-          system.SetSessionVar("sessionPRGID", "");
-          system.SetSessionVar("sessionORIGPRGID", "");
-        }
-        if( sEditToken != "" )
-        {
-          string sLockValue = "";
-          Call( "/esp/programs.fn::WriteProgramEditLock()" );
-        }
+        string sLockValue = "";
+        Call( "/esp/programs.fn::WriteProgramEditLock()" );
       }
     }
     else
@@ -1518,6 +1516,7 @@ function ::CopyToNewProgram()
   }
   return;
 }
+
 ! [id]: ID of the program, [token]: token of the browser tab, [force]: "true" takes over the editor
 ! lock of another tab. Answers "true" when the editor copy is ready, "locked|<time>|<name>" while
 ! another tab holds the editor (nothing is changed then), otherwise "false".
@@ -1559,6 +1558,7 @@ function ::SetProgram()
   }
   return;
 }
+
 ! [token], [force]: answers like SetProgram().
 function ::NewProgram()
 {
