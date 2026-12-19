@@ -43,6 +43,7 @@ private:
 	void NoteLost(const LostValue& lost);
 	void NoteLost(const class HSSXmlRpcEventMessage& message);
 	void NoteDelivered(const class HSSXmlRpcEventMessage& message);
+	void NoteDelivered(const std::string& key, uint64_t sequence);
 	void LogDroppedEvents();
 	void SendLostValues();
 	//! Latest lost value per "address|valueKey", sent again after the next delivery

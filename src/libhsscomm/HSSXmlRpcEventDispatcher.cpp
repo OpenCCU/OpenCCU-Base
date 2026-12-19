@@ -93,15 +93,19 @@ void HSSXmlRpcEventDispatcher::NoteDelivered(const HSSXmlRpcEventMessage& messag
 	if(!IsMaintenanceValue(message.GetAddress(), message.GetValueKey())) {
 		return;
 	}
-	const string key = message.GetAddress() + "|" + message.GetValueKey();
+	NoteDelivered(message.GetAddress() + "|" + message.GetValueKey(), message.GetSequence());
+}
+
+void HSSXmlRpcEventDispatcher::NoteDelivered(const string& key, uint64_t sequence)
+{
 	pthread_mutex_lock(&m_lostMutex);
 	uint64_t& deliveredSequence = m_deliveredSequences[key];
-	if(deliveredSequence < message.GetSequence()) {
-		deliveredSequence = message.GetSequence();
+	if(deliveredSequence < sequence) {
+		deliveredSequence = sequence;
 	}
 	//a newer lost value stays, e.g. one dropped from the queue while this call was waiting
 	std::map<std::string, LostValue>::iterator found = m_lostValues.find(key);
-	if(found != m_lostValues.end() && found->second.sequence <= message.GetSequence()) {
+	if(found != m_lostValues.end() && found->second.sequence <= sequence) {
 		m_lostValues.erase(found);
 	}
 	pthread_mutex_unlock(&m_lostMutex);
@@ -177,24 +181,24 @@ void HSSXmlRpcEventDispatcher::SendLostValues()
 	if(!executed || m_pClient->isFault()) {
 		LOG(Logger::LOG_ERROR, "XmlRpcClient: could not send the current values of %u maintenance datapoints whose events were lost to %s, retrying with the next delivery", (unsigned int)lostValues.size(), m_url.c_str());
 		//(kept unless a newer value was noted meanwhile)
+		//(a failed resend does not count as a failed call of the receiver, which removes it after
+		//10 of them: only the ordinary calls decide on that, as before)
 		for (size_t i = 0; i < lostValues.size(); ++i)
 		{
 			NoteLost(lostValues[i]);
 		}
-		if(!executed) {
-			m_clientSendFailureCount++;
-			if(m_clientSendFailureCount >= 10) {
-				m_clientUnreachable = true;
-			}
-		}
 		return;
 	}
 	//(a value the receiver rejected is not sent again and again, as the events of an
-	//ordinary call it rejects)
+	//ordinary call it rejects; an accepted one is delivered, so that a value older than it,
+	//e.g. lost while it was resent, is not sent again)
 	unsigned int rejected = 0;
 	for (size_t i = 0; i < lostValues.size(); ++i)
 	{
-		if(!IsAccepted(result, (int)i)) {
+		if(IsAccepted(result, (int)i)) {
+			NoteDelivered(lostValues[i].address + "|" + lostValues[i].valueKey, lostValues[i].sequence);
+		}
+		else {
 			rejected++;
 		}
 	}
@@ -265,14 +269,19 @@ void HSSXmlRpcEventDispatcher::Handle(list<ActorMessage*> const& messages)
 		else
 		{
 			m_clientSendFailureCount = 0;
-			//(only an event the receiver accepted replaces a value lost before)
+			//(only an event the receiver accepted replaces a value lost before, and the lost values
+			//are only sent again once it accepted an event, not while it rejects all of them)
+			bool accepted = false;
 			for (size_t i = 0; i < events.size(); ++i)
 			{
 				if(IsAccepted(result, (int)i)) {
 					NoteDelivered(*events[i]);
+					accepted = true;
 				}
 			}
-			SendLostValues();
+			if(accepted) {
+				SendLostValues();
+			}
 		}
 		LOG(Logger::LOG_DEBUG, "HSSXmlRpcEventDispatcher::Handle send completed");
 	}

@@ -19,7 +19,10 @@ version and date with the next version bump (`version.sh`).
   older one was being sent), and not if a newer value was accepted by the
   receiver meanwhile, nor if it is older than a value the receiver accepted.
   They are sent in calls of at most 50 values, the oldest first, one with
-  each delivery; a value the receiver rejects is not sent again. Other events
+  each delivery to which the receiver accepted an event; a value the
+  receiver rejects is not sent again, and a failed call sending them keeps
+  them for the next delivery without counting towards the removal of the
+  receiver. Other events
   (e.g. key presses) are not sent late. Dropped events are logged as an
   error.
   ([#521](https://github.com/OpenCCU/OpenCCU-Base/pull/521),
