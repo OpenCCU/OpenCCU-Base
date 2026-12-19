@@ -1480,8 +1480,16 @@ function ::RestoreProgram()
       if( oOrig.MetaData("webuiEditNewToken") != null ) { oOrig.RemoveMetaData("webuiEditNewToken"); }
       if( sEditToken != "" )
       {
-        string sLockValue = "";
-        Call( "/esp/programs.fn::WriteProgramEditLock()" );
+        ! The lock is cleared only while it is still the one of this tab. ReGaHss executes the
+        ! requests of the WebUI pages one after another only while its code cache is on (default,
+        ! system.CacheMode()); otherwise a tab could take the editor over during the saving, and it
+        ! keeps its lock then.
+        Call( "/esp/programs.fn::CheckProgramEditLockOwner()" );
+        if( !bLockLost )
+        {
+          string sLockValue = "";
+          Call( "/esp/programs.fn::WriteProgramEditLock()" );
+        }
       }
     }
     else
@@ -1530,8 +1538,16 @@ function ::CopyToNewProgram()
       }
       if( sEditToken != "" )
       {
-        string sLockValue = "";
-        Call( "/esp/programs.fn::WriteProgramEditLock()" );
+        ! The lock is cleared only while it is still the one of this tab. ReGaHss executes the
+        ! requests of the WebUI pages one after another only while its code cache is on (default,
+        ! system.CacheMode()); otherwise a tab could take the editor over during the saving, and it
+        ! keeps its lock then.
+        Call( "/esp/programs.fn::CheckProgramEditLockOwner()" );
+        if( !bLockLost )
+        {
+          string sLockValue = "";
+          Call( "/esp/programs.fn::WriteProgramEditLock()" );
+        }
       }
     }
     else

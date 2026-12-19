@@ -210,12 +210,16 @@ test('the CCU keeps one lock in the metadata of the program list and checks it',
   assert.match(restore, /string sOwnCopy = system\.GetVar\("copy"\);\r\n\s*boolean bLockLost;\r\n\s*Call\( "\/esp\/programs\.fn::CheckProgramEditLockOwner\(\)" \);\r\n\s*object oCopy = /);
   assert.match(restore, /if\( bLockLost \)\r\n\s*\{\r\n\s*Write\( "lockLost" \);\r\n\s*\}\r\n\s*elseif\( oCopy && oOrig \)/);
   assert.ok(restore.indexOf('Write( "lockLost" );') < restore.indexOf('oOrig.ProgramUpdate();'), 'nothing is saved before the lock is checked');
+  // after the saving the lock is cleared only while it is still the one of this tab
+  const clearOwn = /if\( sEditToken != "" \)\r\n\s*\{\r\n(\s*!.*\r\n)*\s*Call\( "\/esp\/programs\.fn::CheckProgramEditLockOwner\(\)" \);\r\n\s*if\( !bLockLost \)\r\n\s*\{\r\n\s*string sLockValue = "";\r\n\s*Call\( "\/esp\/programs\.fn::WriteProgramEditLock\(\)" \);/;
+  assert.match(restore, clearOwn);
   const copyToNew = part('CopyToNewProgram', 'SetProgram');
   assert.match(copyToNew, /Call\( "\/esp\/programs\.fn::CheckProgramEditLockOwner\(\)" \);/);
   assert.match(copyToNew, /Write\( "lockLost" \);/);
   assert.match(copyToNew, /Write\( "copyLost" \);/);
   assert.match(copyToNew, /string sOwnCopy = system\.GetVar\("id"\);\r\n\s*boolean bLockLost;\r\n\s*Call\( "\/esp\/programs\.fn::CheckProgramEditLockOwner\(\)" \);\r\n\s*object oCopy = /);
   assert.match(copyToNew, /if\( bLockLost \)\r\n\s*\{\r\n\s*Write\( "lockLost" \);\r\n\s*\}\r\n\s*elseif\( oCopy \)/);
+  assert.match(copyToNew, clearOwn);
 });
 
 test('Back deletes a new program only for the tab that holds the lock', () => {
