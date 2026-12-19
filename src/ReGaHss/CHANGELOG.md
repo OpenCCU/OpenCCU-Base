@@ -11,6 +11,81 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0288 (2026-12-19)
+
+* log as a warning when the XML-RPC server of ReGaHss is slow for the
+  interface processes: it executes their calls (`event`, `newDevices`,
+  `listDevices`, ...) one at a time, so that the events of all interfaces
+  wait while one call takes long, and rfd and hs485d give up sending their
+  events after 2 × 10 s and drop ReGaHss as a receiver after 10 such calls.
+  ReGaHss now logs
+  - a call of an interface process which took 5 s or longer, with its
+    method and interface (`XML-RPC method 'newDevices' of
+    interface=HmIP-RF took 10015 ms: ...`),
+  - when its XML-RPC server answered a request of its own, sent every 5 s
+    like an event of an interface, only after 5 s or longer, with the call
+    it was executing then (`XML-RPC server answered only after 7026 ms,
+    executing 'newDevices' of interface=HmIP-RF for 2989 ms at the
+    request: ...`), or not within 60 s (as an error),
+  - when ReGaHss itself did not run for a while, e.g. while the process was
+    stopped or the system or virtual machine suspended (`ReGaHss did not
+    run for at least 15 s ...`).
+  (cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932))
+
+* fix ReGaHss no longer getting any event of the devices of an interface
+  (e.g. BidCos-Wired) until it was restarted, once the interface process
+  forgot its registration: ReGaHss registered at the interface processes
+  (`init`) only at its start, but rfd and hs485d give it up after 10 failed
+  attempts to send their events to ReGaHss (e.g. while ReGaHss did not
+  answer for about 3 minutes), and then no longer restore it after their
+  own restart either (`/var/RFD.handlers`, `/var/HS485D.handlers`). Service
+  messages such as "communication disturbed" then stayed although the
+  device was reachable again, and the states of the devices in the WebUI
+  and in programs did not change any more, while setting the devices still
+  worked. ReGaHss now checks the interface processes every
+  `InterfaceCheckInterval` seconds (new setting of `rega.conf`, default 60,
+  0: no check) with `ping`, which they answer with a PONG event, and
+  registers again at an interface process that did not answer, as soon as
+  it answers again (e.g. after its restart), or that stopped sending the
+  PONG events to its pings (after 2 pings without PONG), as well as at one
+  where the registration at the start failed (e.g. not running yet). An
+  interface process that does not support `ping` or never sends a PONG
+  event is only checked for answering. The new registrations are logged.
+  After a new registration ReGaHss reads the values of the maintenance
+  channels (`:0`, e.g. `UNREACH`, `CONFIG_PENDING`, `LOWBAT`) of the
+  devices of that interface again and takes the ones which changed while it
+  was not registered like events, so that e.g. the service message of a
+  device reachable again disappears (the interface processes only send the
+  service messages still active when ReGaHss registers). The other values
+  of the devices are taken from their next events.
+  (cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932))
+* `dp.ValueName(value)` also returns the name of a logic value (system
+  variables and data points of type bool): `ValueName(false)` the name of
+  `false` (`ValueName0()`), `ValueName(true)` the name of `true`
+  (`ValueName1()`), e.g. `sv.ValueName(sv.LastChangeValue())`. A number is
+  taken as logic value (0 is `false`), a text as well if it is `true`,
+  `false` or a number; any other text and no value (e.g.
+  `LastChangeValue()` before the first change) return an empty string.
+  Before, `ValueName(value)` returned the entry of a value list only and an
+  empty string for logic values.
+  (cf. [OpenCCU/OpenCCU#4904](https://github.com/OpenCCU/OpenCCU/issues/4904))
+* `ProgramCopyTo(id)` of a program only copies the program into another
+  program and returns `false` for any other object, which it leaves
+  unchanged. Before, it treated any existing object as a program: ReGaHss
+  crashed for e.g. `ID_PROGRAMS`, `ID_SYSTEM_VARIABLES`, a device or a
+  channel, did not answer any more for a room, and for e.g. a system
+  variable or a data point it returned `true` after writing to the object
+  as if it were a program.
+  (cf. [OpenCCU/OpenCCU-Base#463](https://github.com/OpenCCU/OpenCCU-Base/pull/463))
+* `EnumCopyTo(id)` of e.g. a favorite, room or function only copies it
+  into an object of the same type and the same enumeration type, and
+  returns `false` for any other object, which it leaves unchanged. Before,
+  it returned `true` for any existing object: an object of another type
+  (e.g. a favorite, a device, a system variable or a program) took the
+  name of the copied enumeration, an enumeration of another enumeration
+  type its name, members and enumeration type as well, e.g. a function
+  copied into `ID_ROOMS` replaced the list of all rooms.
+
 ## R1.00.0388.0287 (2026-12-14)
 
 * alarm variables (and service messages) start with the value "not
