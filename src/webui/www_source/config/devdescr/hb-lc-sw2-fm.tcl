@@ -6,7 +6,11 @@ set TYPE "HB-LC-Sw2-FM"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "HM-LC-Sw2-FM mit alternativer FW"
+set DESCRIPTION "HB-LC-Sw2-FM"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/stan23/HB-LC-SwX-FM"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

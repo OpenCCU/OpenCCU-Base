@@ -6,7 +6,11 @@ set TYPE "HB-UNI-Sen-TEMP-IR"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "Universal Infrarot Temperatursensor"
+set DESCRIPTION "HB-UNI-Sen-TEMP-IR"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-UNI-Sen-TEMP-IR"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

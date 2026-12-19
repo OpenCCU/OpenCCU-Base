@@ -77,6 +77,7 @@ foreach sectionName [array names config] {
       set interface(serialNumber)  [array_getValue section {Serial Number}]
       set interface(encryptionKey) [array_getValue section {Encryption Key}]
       set interface(ipAddress)     [array_getValue section {IP Address}]
+      set interface(migrationSources) [array_getValue section {Migrate From}]
       
       lappend interfaces [array get interface]
       
@@ -107,7 +108,8 @@ foreach _interface_ $interfaces {
     append result "\"userName\": [json_toString $interface(userName)],"
     append result "\"serialNumber\": [json_toString $interface(serialNumber)],"
     append result "\"encryptionKey\": [json_toString $interface(encryptionKey)],"
-    append result "\"ipAddress\": [json_toString $interface(ipAddress)]"
+    append result "\"ipAddress\": [json_toString $interface(ipAddress)],"
+    append result "\"migrationSources\": [json_toString $interface(migrationSources)]"
     append result "\}"
   
     array_clear interface

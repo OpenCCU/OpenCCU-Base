@@ -6,7 +6,11 @@ set TYPE "HB-ES-PMSw1-USB"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "homebrew power meter switch actuator 1-channel for USB"
+set DESCRIPTION "HB-ES-PMSw1-USB"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-ES-PMSw1-USB"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

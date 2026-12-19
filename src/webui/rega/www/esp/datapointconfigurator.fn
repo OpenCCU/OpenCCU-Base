@@ -2,6 +2,8 @@ function ::dcCreateTable()
 {
   object c2Obj = dom.GetObject( system.GetVar("cId") );
   string sName = c2Obj.Name();
+  ! hourglass next to the name while the channel has no status yet
+  integer iPendSize = 16;
 
   WriteLine('<table cellpadding="0" cellspacing="0" class="CLASS02500">');
 
@@ -9,7 +11,9 @@ function ::dcCreateTable()
   {
     WriteLine('<tr>');
       WriteLine('<td class="CLASS02501">');
-      WriteLine('<div class="CLASS02502">' # sName.HtmlEncode() # '</div>');
+      Write('<div class="CLASS02502">' # sName.HtmlEncode());
+      Call("/esp/system.fn::writeChnPendingIcon()");
+      WriteLine('</div>');
       WriteLine('<td>');
     WriteLine('</tr>');
   
@@ -35,7 +39,9 @@ function ::dcCreateTable()
   
     WriteLine('<tr>');
       WriteLine('<td class="CLASS02507">');
-      WriteLine('<div class="CLASS02509">'#sName#'</div></td>');
+      Write('<div class="CLASS02509">'#sName);
+      Call("/esp/system.fn::writeChnPendingIcon()");
+      WriteLine('</div></td>');
       WriteLine('<td id="dpc'#cId#'" class="CLASS02508">');
         Call("/esp/datapointconfigurator.fn::dcCreate()");
       WriteLine('</td>');
@@ -1095,9 +1101,9 @@ function ::dcCreate()
             isKnownControl = true;
             sLastControlName = CN_POWERMETER_PSM;
 
-            if ((ch.Label() != "HmIP-ESI") && (ch.Label() != "HmIP-ESI-IND")) {
+            if ((ch.Label() != "HmIP-ESI") && (ch.Label() != "HmIP-ESI-I")) {
               Call("/esp/controls/powermeter.fn::CreatePowermeterPSMControl()");
-            } elseif (ch.Label() == "HmIP-ESI-IND") {
+            } elseif (ch.Label() == "HmIP-ESI-I") {
                 if (chnNumber == 1) {
                   Call("/esp/controls/powermeter.fn::CreatePowermeterESIIndControl_1()");
                 }

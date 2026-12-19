@@ -398,7 +398,8 @@
 
         if( (iCT1 != 5) && (iCT1 != 6) && (iCT1 != 8) && (iCT1 != 9) && (iCT1 != 10) && (iCT1 != 11) && (iCT1 != 12) && (iCT1 != 16) )
         {
-          oSC.ConditionType(6);
+          ! (not for the print view, which only reads the program: programs.fn::LoadRule())
+          if( !system.IsVar("ruleReadOnly") ) { oSC.ConditionType(6); }
           iCT1 = 6;
         }
 
@@ -430,20 +431,22 @@
       boolean bAction = ( oLV.ValueSubType() == istAction );
       if( !bAction )
       {
-        if( (oSC.ConditionType2() != 15) && (oSC.ConditionType2() != 13) && (oSC.ConditionType2() != 4) )
+        if( (iCT2 != 15) && (iCT2 != 13) && (iCT2 != 4) )
         {
-          oSC.ConditionType2(4);
+          ! (not for the print view, see above)
+          if( !system.IsVar("ruleReadOnly") ) { oSC.ConditionType2(4); }
+          iCT2 = 4;
         }
 
         Write( '&nbsp;<select class="SelectBox" onchange="iseSingleCondition.SetConditionType2('#oSC.ID()#',this.value);">' );
         string sSelected = "";
-        if( oSC.ConditionType2() == 13 ) { sSelected = " selected"; } else { sSelected = ""; }
+        if( iCT2 == 13 ) { sSelected = " selected"; } else { sSelected = ""; }
         !Write( '<option'#sSelected#' value="DP_VALUE_CHECK_UPDATE">auslösen auf Aktualisierung</option>' );
         Write( '<option'#sSelected#' value="DP_VALUE_CHECK_UPDATE">${ruleConditionSelectTriggerWhenUpdated}</option>' );
-        if( oSC.ConditionType2() == 15 ) { sSelected = " selected"; } else { sSelected = ""; }
+        if( iCT2 == 15 ) { sSelected = " selected"; } else { sSelected = ""; }
         !Write( '<option'#sSelected#' value="DP_VALUE_CHECK_ONLY">nur prüfen</option>' );
         Write( '<option'#sSelected#' value="DP_VALUE_CHECK_ONLY">${ruleConditionSelectCheckOnly}</option>' );
-        if( oSC.ConditionType2() == 4 ) { sSelected = " selected"; } else { sSelected = ""; }
+        if( iCT2 == 4 ) { sSelected = " selected"; } else { sSelected = ""; }
         !Write( '<option'#sSelected#' value="DP_VALUE_CHECK_CHANGE">auslösen auf Änderung</option>' );
         Write( '<option'#sSelected#' value="DP_VALUE_CHECK_CHANGE">${ruleConditionSelectWhenChanged}</option>' );
         Write( '</select>' );
@@ -461,16 +464,18 @@
       Write(sTm);
       Write( '</b> ' );
 
-      if( (oSC.ConditionType2() != 15) && (oSC.ConditionType2() != 13) )
+      if( (iCT2 != 15) && (iCT2 != 13) )
       {
-        oSC.ConditionType2(13);
+        ! (not for the print view, see above)
+        if( !system.IsVar("ruleReadOnly") ) { oSC.ConditionType2(13); }
+        iCT2 = 13;
       }
       Write( '&nbsp;<select class="SelectBox" onchange="iseSingleCondition.SetConditionType2('#oSC.ID()#',this.value);">' );
       string sSelected = "";
-      if( oSC.ConditionType2() == 13 ) { sSelected = " selected"; } else { sSelected = ""; }
+      if( iCT2 == 13 ) { sSelected = " selected"; } else { sSelected = ""; }
       !Write( '<option'#sSelected#' value="DP_VALUE_CHECK_UPDATE">auslösen zu Zeitpunkten</option>' );
       Write( '<option'#sSelected#' value="DP_VALUE_CHECK_UPDATE">${ruleConditionSelectTriggerOnTime}</option>' );
-      if( oSC.ConditionType2() == 15 ) { sSelected = " selected"; } else { sSelected = ""; }
+      if( iCT2 == 15 ) { sSelected = " selected"; } else { sSelected = ""; }
       !Write( '<option'#sSelected#' value="DP_VALUE_CHECK_ONLY">nur prüfen</option>' );
       Write( '<option'#sSelected#' value="DP_VALUE_CHECK_ONLY">${ruleConditionSelectCheckOnly}</option>' );
       Write( '</select> ' );

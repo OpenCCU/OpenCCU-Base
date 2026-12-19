@@ -67,6 +67,13 @@ ChannelConfigDialog = Singleton.create({
     jQuery("#generalChannelConfigLblSender").val(translateKey("generalChannelConfigLblSender"));
     jQuery("#generalChannelConfigLblReceiver").val(translateKey("generalChannelConfigLblReceiver"));
     jQuery("#generalChannelConfigLblNone").val(translateKey("generalChannelConfigLblNone"));
+
+    // resizable by the grip, centered in the size kept (functions.js)
+    enableRebuiltDialogResize("#ChannelConfigDialog", null, {
+      minWidth: DIALOG_CONFIG_MIN_WIDTH,
+      minHeight: DIALOG_CONFIG_MIN_HEIGHT,
+      storageKey: "channelConfigDialog"
+    });
   },
 
   __hideFunctionTest: function() {
@@ -87,6 +94,7 @@ ChannelConfigDialog = Singleton.create({
   close: function(result)
   {
     this.m_isTestRunning = false;
+    disableDialogResize("#ChannelConfigDialog");
     Layer.remove(this.layer);
     if (this.callback) { this.callback(result); }
   },

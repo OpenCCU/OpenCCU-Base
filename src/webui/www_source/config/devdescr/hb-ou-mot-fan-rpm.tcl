@@ -6,7 +6,11 @@ set TYPE "HB-OU-MOT-FAN-RPM"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "PWM fan control with rpm monitoring"
+set DESCRIPTION "HB-OU-MOT-FAN-RPM"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-OU-MOT-FAN"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

@@ -6,7 +6,11 @@ set TYPE "HB-LC-SwX-TP"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "radio-controlled switch actuator X-channel, with time profile"
+set DESCRIPTION "HB-LC-SwX-TP"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-LC-SwX-TP"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

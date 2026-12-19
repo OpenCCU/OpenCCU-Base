@@ -19,6 +19,220 @@ is published.
   ([#490](https://github.com/OpenCCU/OpenCCU-Base/pull/490),
   fixes [OpenCCU/OpenCCU#4863](https://github.com/OpenCCU/OpenCCU/issues/4863),
   @MichaelN0815)
+* the system variable selection of programs applies its saved name and unit
+  filters when it is reopened or sorted. Before, the filter buttons
+  were shown in red, but all system variables were listed until the filter
+  was set again. Sorting the selection again while it is still loading
+  no longer lists system variables twice. The variable type filter of the
+  selection and of "Einstellungen" - "Systemvariablen" is now kept as well
+  and its button is shown in red while it is active
+  ([#489](https://github.com/OpenCCU/OpenCCU-Base/pull/489), refs
+  [#273](https://github.com/OpenCCU/OpenCCU-Base/pull/273),
+  [OpenCCU/OpenCCU#617](https://github.com/OpenCCU/OpenCCU/issues/617),
+  @MichaelN0815)
+* the WebUI prints programs, direct links and device parameters itself, as
+  the addon "Programmedrucken" (hm-print) did so far: a button "Drucken" in
+  the program list (the programs shown, in their order), the program editor,
+  the list of direct links, the profile settings of a direct link and the
+  device parameters opens a print view in a tab of its own. Programs are
+  printed each on a page of their own with the time of their last save,
+  their scripts in full or with the number of lines chosen in the print
+  view and their time modules with serial pattern and validity. Notes of
+  branches, conditions and activities
+  ([#480](https://github.com/OpenCCU/OpenCCU-Base/pull/480)) are printed as
+  well, if there are any. The print view uses the stylesheet of hm-print
+  ([#484](https://github.com/OpenCCU/OpenCCU-Base/pull/484),
+  [hm-print](https://github.com/homematic-community/hm-print), @MichaelN0815,
+  @jens-maus)
+* the message that an addon is not installed because its functions are
+  already part of the firmware no longer says that its devices can be used
+  without it: besides the JP-HB-Devices addon it is now also shown for the
+  addon "Programmedrucken" (hm-print), which has no devices
+  ([#484](https://github.com/OpenCCU/OpenCCU-Base/pull/484),
+  [OpenCCU/OpenCCU#4882](https://github.com/OpenCCU/OpenCCU/issues/4882),
+  @jens-maus)
+* the program editor keeps a note for each branch, condition and activity
+  of a program: the comment icon next to an entry opens a dialog to edit
+  its note (the delete icon in the dialog empties the field, a counter
+  shows the characters left of 256), the note is shown in grey below the
+  entry. The note is the meta data `webuiProgramNote`
+  of the ReGa object itself (rule, single condition, single destination),
+  so it moves with its entry when it is sorted by drag and drop; the note
+  of a branch moves with the branch when whole branches are sorted, and
+  turning an ELSE IF branch into the ELSE branch keeps the note of the
+  former ELSE branch below its own. An ELSE branch without activities is
+  only removed automatically while it has no note, and together with its
+  note when the note is removed. Like
+  every other change in the editor it is written into the editor copy of
+  the program at once (`SetProgramNote` in `esp/programs.fn`, only for an
+  entry of the editor copy of the session), "OK" takes it over with
+  `ProgramCopyTo()` and "Back" discards it. The OK and Cancel buttons of
+  this and the other confirmation dialogs (`YesNoDialog`) can be reached
+  with the Tab key and pressed with Enter or Space.
+  Based on the notes of the EnhancedWebUI add-on
+  ([#480](https://github.com/OpenCCU/OpenCCU-Base/pull/480), replaces
+  [#386](https://github.com/OpenCCU/OpenCCU-Base/pull/386),
+  @unbox-digital-print, @MichaelN0815)
+* the homebrew (HB) devices are shown with a German or English description
+  matching the WebUI language instead of the mixed texts of the former
+  addon, and their device database entries name the project page of the
+  device (`PROJECT_URL`), e.g. for the list of supported devices in the
+  OpenCCU wiki
+  ([#517](https://github.com/OpenCCU/OpenCCU-Base/pull/517), @jens-maus)
+* the program list ("Programme") shows when each program was last saved in
+  the program editor, also after saving it as a new program, and can be
+  sorted by it. The time is kept in the metadata of the program; programs
+  not saved since show "-". Sorting the program list, also by name, now
+  changes its order while the system internal programs are shown, too
+  ([#463](https://github.com/OpenCCU/OpenCCU-Base/pull/463),
+  [#373](https://github.com/OpenCCU/OpenCCU-Base/pull/373),
+  @unbox-digital-print, @MichaelN0815).
+* changing the serial number of a LAN gateway left the fixed interface
+  assignments of its BidCos-RF devices on the old serial: rfd reached these
+  devices through the standard interface, while the interface assignment
+  showed the old serial without comment. Saving the new serial now offers
+  to carry the assignments over at the next restart, shown as pending until
+  then. Assignments to a gateway serial that rfd does not know, also after
+  replacing the radio module, are shown as "Standard - Gateway no longer
+  available" in the interface assignment and in the device list, and can be
+  corrected for all affected devices in one step. An assignment that rfd
+  could not save is reported instead of being shown as done
+  ([#485](https://github.com/OpenCCU/OpenCCU-Base/pull/485), fixes [OpenCCU#4871](https://github.com/OpenCCU/OpenCCU/issues/4871), @virgin09, @jens-maus)
+* the column "Letzte Änderung" in "Status und Bedienung" - "Geräte",
+  "Räume" and "Gewerke" shows "unverändert seit Start" (gray, with an
+  explanation as tooltip) for a channel whose device has reported its status
+  since the start of the CCU, but none of whose values has changed yet
+  (`LastDPActionTime()` of the channel is still 0). The cell was empty in
+  this case after the hourglass for a channel without a status since the
+  start had disappeared, which looked as if something was missing; it now
+  shows the time of the last change as soon as a value changes
+  ([#513](https://github.com/OpenCCU/OpenCCU-Base/pull/513), fixes [#507](https://github.com/OpenCCU/OpenCCU-Base/issues/507), @jens-maus)
+* restoring a system backup, installing additional software, uploading a
+  firmware update and uploading an SSL certificate did nothing when the WebUI
+  was opened through Home Assistant (ingress, e.g. from the sidebar): the
+  upload was rejected because of the path that Home Assistant puts in front
+  of the WebUI addresses
+  ([#506](https://github.com/OpenCCU/OpenCCU-Base/pull/506), fixes [OpenCCU#4864](https://github.com/OpenCCU/OpenCCU/issues/4864), @jens-maus)
+* more dialogs with a list or a long content can be resized by the grip in
+  their lower right corner, as the "Execute script" and user account dialogs
+  already could: editing rooms and functions, the selection of a channel
+  (also of several channels), a system variable or a program, the script of
+  a program activity and the control panel dialogs "Additional software",
+  "Maintenance", "Security", "Time/position settings", "Network",
+  "Configure firewall", "General settings", "Connections" and "Advanced
+  settings", the settings of a device and of a channel, the license
+  agreement of a firmware update and the security hint at the first start.
+  The list or content takes the height (in the firewall dialog the list of
+  IP addresses, its fields also take the width), and the dialog stays
+  within the browser window. The browser keeps the size set by the grip per
+  dialog, also for the user account dialog, and the dialog opens in it the
+  next time. A channel selection keeps its size and place when a filter, the
+  sort order or the virtual channels are changed; a moved one jumped back to
+  the middle before. The buttons on the right of these dialogs ("Show
+  virtual channels" and "Reset filter" of a channel selection, "OK" of the
+  device and channel settings, "Cancel" of the license agreement) moved left
+  of the grip. The other dialogs keep their size
+  ([#479](https://github.com/OpenCCU/OpenCCU-Base/pull/479), @jens-maus)
+* the column "Letzte Änderung" in "Status und Bedienung" -
+  "Systemvariablen" also shows the time of the last value change for alarm
+  variables (`ValueChangeTimestamp()` of ReGaHss), e.g. the time an alarm
+  was triggered or receipted. Before, it showed the time the value was last
+  written, which moved with each repeated trigger of an active alarm.
+  Requires ReGaHss R1.00.0388.0287, whose alarm variables start as "nicht
+  ausgelöst", so that their first trigger after the start is a value change.
+  ([#502](https://github.com/OpenCCU/OpenCCU-Base/pull/502),
+  [OpenCCU/ReGaHss#89](https://github.com/OpenCCU/ReGaHss/pull/89), fixes
+  [OpenCCU/OpenCCU#4901](https://github.com/OpenCCU/OpenCCU/issues/4901),
+  @jens-maus)
+* the script dialogs ("Skript testen" and the script editor of a program)
+  mark the error that the syntax check reports: the line gets a marker left
+  of its number and is underlined at the reported position, the cursor moves
+  there and the tooltip of the marker shows the error message. Before, the
+  error was only shown in the output. The script editor of a program sends
+  the script to the syntax check encoded like "Skript testen" does, so that
+  the reported position of an error also fits in lines with umlauts.
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), fixes
+  [OpenCCU/OpenCCU#4898](https://github.com/OpenCCU/OpenCCU/issues/4898),
+  replaces [#378](https://github.com/OpenCCU/OpenCCU-Base/pull/378),
+  @MichaelN0815, @unbox-digital-print, @jens-maus)
+* the script dialogs have a help image next to their buttons, which shows
+  the keys of the editor and, in the script editor of a program, what the
+  placeholders `$val$`, `$this$` and `$src$` and their test values do. The
+  fields of the test values show their placeholder again instead of the hint
+  of [#453](https://github.com/OpenCCU/OpenCCU-Base/pull/453), which is too
+  long for them; the hint is now their tooltip.
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815)
+* the script editor shows invisible characters like control characters and
+  the non-breaking space, which looks like a space but is none for ReGa, as
+  a marked placeholder, and highlights the other occurrences of a selected
+  word. ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459),
+  @MichaelN0815)
+* the script editor warns while typing (underlined in yellow, with the
+  hint as tooltip) about characters the CCU cannot store, like the euro sign
+  or an emoji, which saving replaces by `?` (since
+  [#474](https://github.com/OpenCCU/OpenCCU-Base/pull/474)), and about `//`
+  and `/*`, which are no comment in ReGa (only `!` is).
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815)
+* the script editor became very slow with long scripts: with a few thousand
+  lines, every typed character, opening and pasting took seconds. The editor
+  used `startsWith()` with a position, which the Prototype library of the
+  WebUI replaces by a version that ignores the position and searches the
+  whole script. This also broke the detection of `"""` strings and of
+  indented `! ` comments for Ctrl+/. The editor also no longer copies the
+  whole script into its hidden text field after every change, and computes
+  the indent guides anew only after a short pause in typing.
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), fixes
+  [OpenCCU/OpenCCU#4898](https://github.com/OpenCCU/OpenCCU/issues/4898),
+  @MichaelN0815)
+* the script editor takes a `!` as the start of a comment where ReGa does:
+  where a statement can begin (at the start of the script or behind `;`, `{`
+  or `}`, also on a later line), with or without a following space.
+  Elsewhere `!` is the negation, also with a space (`if (! b) {`) and first
+  on a line inside an expression (e.g. behind `||` at the end of the line
+  before). Comment lines like `!-----` or `!- https://…` were shown as code,
+  and a negation like `if (! b) {` as a comment; a quote or brace in them
+  disturbed the highlighting of the following lines, the fold markers and
+  the indent guides, and the warnings took a `//` in such a comment for
+  code. Strings in `^…^` and `'…'` are shown as strings, and a `;`, `!` or
+  brace in them no longer counts as code.
+  ([#459](https://github.com/OpenCCU/OpenCCU-Base/pull/459), @MichaelN0815,
+  @jens-maus)
+* the HmIP-ESI-IND (inductive sensor for gas and water meters) is shown with
+  its picture and its gas/water controls and settings again: since the
+  HMIPServer of 3.89.14 the device reports its type as `HmIP-ESI-I` (renamed by
+  eQ-3), which the WebUI did not know, so the device appeared as unknown and
+  newly paired ones got the system variables of an electricity meter. The
+  WebUI now uses the new type name.
+  ([#499](https://github.com/OpenCCU/OpenCCU-Base/pull/499), fixes
+  [#493](https://github.com/OpenCCU/OpenCCU-Base/issues/493), @jens-maus)
+* a channel of a device (BidCos-RF, BidCos-Wired or HmIP-RF) shows an
+  hourglass as long as the device has not reported a status of the channel
+  since the start of the CCU (`EventTimestamp()` of ReGaHss): until then, the
+  values shown may be default values of the interface, e.g. a closed window
+  contact. In "Status und Bedienung" the hourglass is shown in the column
+  "Letzte Änderung" next to the symbols for "working" and service messages, in
+  the favorites next to the name of the channel, and in "Einstellungen" -
+  "Geräte" in the status column of the channel and of its device (with the
+  number of such channels) and next to the name in the list of channels. Its
+  tooltip explains it. It disappears with the first status message of the
+  device, also if it reports the value already shown (in "Einstellungen" -
+  "Geräte" when the list is shown again); the control stays usable.
+  ([#498](https://github.com/OpenCCU/OpenCCU-Base/pull/498),
+  [#504](https://github.com/OpenCCU/OpenCCU-Base/pull/504), fixes
+  [OpenCCU/OpenCCU#4608](https://github.com/OpenCCU/OpenCCU/issues/4608),
+  @jens-maus)
+* the column "Letzte Änderung" in "Status und Bedienung" -
+  "Systemvariablen" shows the time the value of a system variable last
+  changed (`ValueChangeTimestamp()` of ReGaHss). Before, it showed the time
+  the value was last written, so it was updated also when a script or program
+  wrote the same value again, and it showed the start time of the CCU for all
+  system variables (except alarm variables), because their value is set once
+  at the start. It stays empty for a system variable whose value has not
+  changed since ReGaHss started.
+  ([#494](https://github.com/OpenCCU/OpenCCU-Base/pull/494),
+  [#497](https://github.com/OpenCCU/OpenCCU-Base/pull/497), fixes
+  [OpenCCU/OpenCCU#4888](https://github.com/OpenCCU/OpenCCU/issues/4888),
+  @jens-maus)
 * the valve of a water stop valve (channel type `VALVE_ACTUATOR_RECEIVER`,
   e.g. HmIP-WSS and HmIP-WSS-GB) is shown in "Status und Bedienung" -
   "Geräte" also while the system-internal channels are hidden, with its

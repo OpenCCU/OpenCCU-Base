@@ -1,5 +1,5 @@
-import {EditorState, Prec} from "@codemirror/state";
-import {Decoration, EditorView, ViewPlugin, keymap} from "@codemirror/view";
+import {EditorState, Prec, StateEffect, StateField} from "@codemirror/state";
+import {Decoration, EditorView, ViewPlugin, highlightSpecialChars, keymap} from "@codemirror/view";
 import {
   defaultKeymap,
   history,
@@ -11,7 +11,9 @@ import {
 } from "@codemirror/commands";
 import {bracketMatching, foldCode, foldGutter, foldKeymap, foldService, indentUnit, syntaxHighlighting, defaultHighlightStyle, HighlightStyle} from "@codemirror/language";
 import {closeBrackets, closeBracketsKeymap, autocompletion, startCompletion, completeAnyWord} from "@codemirror/autocomplete";
-import {search, searchKeymap, openSearchPanel} from "@codemirror/search";
+import {highlightSelectionMatches, search, searchKeymap, openSearchPanel} from "@codemirror/search";
+import {forEachDiagnostic, linter, lintGutter, setDiagnostics, setDiagnosticsEffect} from "@codemirror/lint";
+import {findBracePairs, findReGaWarnings, startsAt} from "./rega-lint.mjs";
 import {lineNumbers, highlightActiveLineGutter} from "@codemirror/view";
 import {StreamLanguage} from "@codemirror/language";
 import {clike} from "@codemirror/legacy-modes/mode/clike";
@@ -27,6 +29,28 @@ function wordSet(value) {
   }
   return out;
 }
+
+// A string up to its delimiter, which may continue on the next lines
+// (state.tokenize carries it there); with escapes, "\" escapes the next
+// character.
+function regaString(delimiter, escapes) {
+  const tokenize = (stream, state) => {
+    let ch;
+    while ((ch = stream.next()) != null) {
+      if (escapes && ch === "\\") {
+        stream.next();
+      } else if (ch === delimiter) {
+        state.tokenize = null;
+        return "string";
+      }
+    }
+    state.tokenize = tokenize;
+    return "string";
+  };
+  return tokenize;
+}
+const QUOTE_STRING = regaString("'", true);
+const CARET_STRING = regaString("^", false);
 
 const REGA_MODE = clike({
   name: "clike",
@@ -121,10 +145,9 @@ const REGA_MODE = clike({
       }
       return "string";
     },
-    "'": function(stream) {
-      stream.eatWhile(/[\w\$_\xa1-\uffff]/);
-      return "atom";
-    },
+    // strings as in scanCode() of rega-lint.mjs, also over several lines
+    "'": QUOTE_STRING,
+    "^": CARET_STRING,
     "=": function(stream) {
       if (stream.eat(">")) {
         return "operator";
@@ -137,14 +160,19 @@ const REGA_MODE = clike({
       }
       return style;
     },
-    "!": function(stream) {
-      if (!stream.eat(" ")) {
+    // a comment as in isCommentStart(): "!" where a statement can begin (at
+    // the start of the script or behind ";", "{" or "}", also on an earlier
+    // line; prevToken skips comments), with or without a space behind it.
+    // Elsewhere "!" is the negation, also with a space ("if (! b)").
+    "!": function(stream, state) {
+      const statementStart = state.prevToken === null || [";", "{", "}"].includes(state.prevToken);
+      if (stream.peek() === "=" || !statementStart) {
         return false;
       }
       stream.skipToEnd();
       return "comment";
     },
-    // ReGa only knows "! " comments: "/" is always the division operator and
+    // ReGa only knows "!" comments: "/" is always the division operator and
     // never starts a C comment ("//", "/* */") as in clike.
     "/": function() {
       return "operator";
@@ -153,12 +181,17 @@ const REGA_MODE = clike({
 });
 
 // clike announces "//" and "/* */" as comment tokens, which the comment
-// commands of CodeMirror would insert: ReGa only knows the line comment "! "
+// commands of CodeMirror would insert: ReGa only knows the line comment "!"
 // (see toggleReGaComment for Mod-/).
 const REGA_LANGUAGE = StreamLanguage.define({
   ...REGA_MODE,
   languageData: {...REGA_MODE.languageData, commentTokens: {line: "!"}}
 });
+
+// Characters that a ReGa script shows as a placeholder besides the invisible
+// ones of highlightSpecialChars(): the non-breaking space, which looks like a
+// space but is none (e.g. in a script copied from a web page).
+const REGA_SPECIAL_CHARS = /\u00a0/;
 
 const FULLSCREEN_CLASS = "cm6-fullscreen";
 const REGA_HIGHLIGHT_STYLE = HighlightStyle.define([
@@ -179,53 +212,9 @@ function bracePairs(doc) {
     return pairs;
   }
 
-  pairs = [];
-  const text = doc.toString();
-  const stack = [];
-  let stringDelimiter = null;
-
-  for (let pos = 0; pos < text.length; ++pos) {
-    const ch = text[pos];
-
-    if (stringDelimiter) {
-      if (stringDelimiter === "\"\"\"" && text.startsWith(stringDelimiter, pos)) {
-        stringDelimiter = null;
-        pos += 2;
-      } else if (stringDelimiter === "\"" && ch === "\\") {
-        ++pos;
-      } else if (stringDelimiter === "\"" && ch === stringDelimiter) {
-        stringDelimiter = null;
-      }
-      continue;
-    }
-
-    if (ch === "!" && text[pos + 1] === " ") {
-      pos = doc.lineAt(pos).to;
-      continue;
-    }
-    if (text.startsWith("\"\"\"", pos)) {
-      stringDelimiter = "\"\"\"";
-      pos += 2;
-      continue;
-    }
-    if (ch === "\"") {
-      stringDelimiter = ch;
-      continue;
-    }
-    if (ch === "{") {
-      stack.push(pos);
-      continue;
-    }
-    if (ch !== "}" || stack.length === 0) {
-      continue;
-    }
-
-    const open = stack.pop();
-    if (doc.lineAt(open).number !== doc.lineAt(pos).number) {
-      pairs.push({open, close: pos});
-    }
-  }
-
+  // strings and comments as in the warnings, see scanCode() of rega-lint.mjs
+  pairs = findBracePairs(doc.toString())
+    .filter((pair) => doc.lineAt(pair.open).number !== doc.lineAt(pair.close).number);
   pairs.sort((a, b) => a.open - b.open);
   braceCache.set(doc, pairs);
   return pairs;
@@ -327,15 +316,41 @@ function indentGuideDecorations(view) {
   return Decoration.set(ranges);
 }
 
+// While typing, the guides only move with the text (mapped through the
+// changes, which costs nothing however long the script is); they are computed
+// anew once typing has paused for INDENT_GUIDE_DELAY ms. Until then a new
+// brace or a new line in a block shows its guide only after the pause.
+const INDENT_GUIDE_DELAY = 300;
+const refreshIndentGuides = StateEffect.define();
+
 const regaIndentGuides = ViewPlugin.fromClass(class {
   constructor(view) {
+    this.view = view;
+    this.timer = null;
     this.decorations = indentGuideDecorations(view);
   }
 
   update(update) {
-    if (update.docChanged || update.viewportChanged) {
+    if (update.transactions.some((tr) => tr.effects.some((effect) => effect.is(refreshIndentGuides)))) {
+      this.decorations = indentGuideDecorations(update.view);
+    } else if (update.docChanged) {
+      this.decorations = this.decorations.map(update.changes);
+      this.schedule();
+    } else if (update.viewportChanged && this.timer === null) {
       this.decorations = indentGuideDecorations(update.view);
     }
+  }
+
+  schedule() {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.view.dispatch({effects: refreshIndentGuides.of(null)});
+    }, INDENT_GUIDE_DELAY);
+  }
+
+  destroy() {
+    clearTimeout(this.timer);
   }
 }, {decorations: (plugin) => plugin.decorations});
 
@@ -373,7 +388,7 @@ function toggleReGaComment(view) {
   // Blank lines are skipped, unless there is nothing else.
   const filled = lines.filter((entry) => !entry.blank);
   const targets = filled.length ? filled : lines;
-  const isComment = (entry) => entry.line.text.startsWith(REGA_COMMENT, entry.indent);
+  const isComment = (entry) => startsAt(entry.line.text, REGA_COMMENT, entry.indent);
 
   let changes;
   if (filled.length && filled.every(isComment)) {
@@ -395,6 +410,99 @@ function toggleReGaComment(view) {
     userEvent: "input.comment"
   }));
   return true;
+}
+
+// Range of the error a script check reports at offset (see showError): from
+// there to the end of the word, at least one character. A position at the end
+// of a line marks the last character of that line, as ReGa often reports an
+// error only behind the token that caused it. On an empty line the range is
+// empty, which @codemirror/lint shows as a point.
+const ERROR_WORD_CHAR = /\w/;
+
+function errorRange(doc, offset) {
+  const line = doc.lineAt(offset);
+  let from = offset;
+  if (from >= line.to && line.length > 0) {
+    from = line.to - 1;
+  }
+  let to = from;
+  while (to < line.to && ERROR_WORD_CHAR.test(doc.sliceString(to, to + 1))) {
+    ++to;
+  }
+  if (to === from && from < line.to) {
+    ++to;
+  }
+  return {from, to};
+}
+
+// The gutter marker of @codemirror/lint keeps its own position, the start of
+// its line, while the marked range follows the text. A line break typed in
+// front of the error would move the underline to the next line and leave the
+// marker behind. So every change sets the error again at its mapped range,
+// which places the marker on the line the range is on now.
+const followErrorMarker = EditorState.transactionExtender.of((tr) => {
+  if (!tr.docChanged) {
+    return null;
+  }
+  const moved = [];
+  forEachDiagnostic(tr.startState, (diagnostic, from, to) => {
+    const newFrom = tr.changes.mapPos(from, 1);
+    const newTo = Math.max(newFrom, tr.changes.mapPos(to, -1));
+    moved.push(Object.assign({}, diagnostic, {from: newFrom, to: newTo}));
+  });
+  return moved.length ? {effects: setDiagnosticsEffect.of(moved)} : null;
+});
+
+// The error of the last syntax check (showError), kept apart from the
+// diagnostics: the linter of a ReGa script sets the diagnostics anew after
+// each change and adds it to its warnings. It follows the text like the
+// diagnostics in followErrorMarker.
+const setScriptError = StateEffect.define();
+const scriptErrorField = StateField.define({
+  create() {
+    return null;
+  },
+  update(error, tr) {
+    for (const effect of tr.effects) {
+      if (effect.is(setScriptError)) {
+        return effect.value;
+      }
+    }
+    if (!error || !tr.docChanged) {
+      return error;
+    }
+    const from = tr.changes.mapPos(error.from, 1);
+    return Object.assign({}, error, {from, to: Math.max(from, tr.changes.mapPos(error.to, -1))});
+  }
+});
+
+// Text of a warning of findReGaWarnings() in the language of the WebUI (its
+// translateKey(), see translate.lang.extension.js), else in English.
+const REGA_WARNING_TEXTS = {
+  nonLatin1: {key: "dialogScriptLintNonLatin1",
+              text: "The CCU cannot store this character: saving replaces it by ?."},
+  cComment: {key: "dialogScriptLintCComment",
+             text: "ReGa only knows \"! \" as comment: \"//\" and \"/*\" are no comment here."}
+};
+
+function regaWarningText(kind) {
+  const entry = REGA_WARNING_TEXTS[kind];
+  if (typeof window.translateKey === "function") {
+    const text = window.translateKey(entry.key);
+    if (text && text !== entry.key) {
+      return text;
+    }
+  }
+  return entry.text;
+}
+
+function regaWarnings(state) {
+  return findReGaWarnings(state.doc.toString()).map((warning) => ({
+    from: warning.from,
+    to: warning.to,
+    severity: "warning",
+    message: regaWarningText(warning.kind)
+  }));
 }
 
 // CodeMirror 5 key names that CodeMirror 6 spells differently.
@@ -460,17 +568,21 @@ function asPos(doc, offset) {
   return {line: line.number - 1, ch: offset - line.from};
 }
 
+// The editor takes its text from the textarea once; the textarea is not kept
+// up to date afterwards (writing the whole script into it after every change
+// made typing slow with long scripts). Read the text with getValue().
 function fromTextArea(textarea, options = {}) {
   const host = document.createElement("div");
   host.className = "CodeMirror";
   textarea.style.display = "none";
   textarea.parentNode.insertBefore(host, textarea.nextSibling);
 
+  // changes of the text so far, see changeGeneration()
+  let generation = 0;
   const extensions = [
-    // Keep the textarea in sync for code that still reads its value.
     EditorView.updateListener.of((update) => {
       if (update.docChanged) {
-        textarea.value = update.state.doc.toString();
+        ++generation;
       }
     }),
     history(),
@@ -492,7 +604,8 @@ function fromTextArea(textarea, options = {}) {
   ];
 
   if (options.lineNumbers !== false) {
-    extensions.push(lineNumbers(), highlightActiveLineGutter());
+    // markers of showError, left of the line numbers
+    extensions.push(lintGutter(), followErrorMarker, lineNumbers(), highlightActiveLineGutter());
   }
   if (options.foldGutter) {
     extensions.push(foldGutter());
@@ -500,8 +613,19 @@ function fromTextArea(textarea, options = {}) {
   if (options.readOnly) {
     extensions.push(EditorState.readOnly.of(true), EditorView.editable.of(false));
   }
+  // the warnings of a ReGa script, found while typing (see regaWarnings)
+  const localWarnings = options.mode === "text/x-rega" ? regaWarnings : () => [];
+  const diagnostics = (state) => {
+    const error = state.field(scriptErrorField);
+    return error ? localWarnings(state).concat([error]) : localWarnings(state);
+  };
+  extensions.push(scriptErrorField);
+
   if (options.mode === "text/x-rega") {
-    extensions.push(REGA_LANGUAGE, foldService.of(foldReGaBraces), regaIndentGuides);
+    extensions.push(linter((view) => diagnostics(view.state)));
+    // other occurrences of a selected word only as whole words (not the "a" in "var")
+    extensions.push(REGA_LANGUAGE, foldService.of(foldReGaBraces), regaIndentGuides,
+      highlightSpecialChars({addSpecialChars: REGA_SPECIAL_CHARS}), highlightSelectionMatches({wholeWords: true}));
   }
 
   let adapter = null;
@@ -554,6 +678,13 @@ function fromTextArea(textarea, options = {}) {
     getSelection() {
       return view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to);
     },
+    lineCount() {
+      return view.state.doc.lines;
+    },
+    // like CodeMirror 5: a number that changes with every change of the text
+    changeGeneration() {
+      return generation;
+    },
     getLine(lineNumber) {
       return view.state.doc.line(lineNumber + 1).text;
     },
@@ -598,6 +729,25 @@ function fromTextArea(textarea, options = {}) {
       if (name === "fullScreen") {
         host.classList.toggle(FULLSCREEN_CLASS, !!value);
       }
+    },
+    // Marks the error of a script check at pos ({line, ch} like getCursor),
+    // with message as its tooltip, and moves the cursor there. The mark
+    // follows edits and stays until the next showError or clearError.
+    showError(pos, message) {
+      const range = errorRange(view.state.doc, asOffset(view.state.doc, pos));
+      const error = {from: range.from, to: range.to, severity: "error", message: String(message)};
+      view.dispatch({effects: setScriptError.of(error)});
+      view.dispatch(Object.assign(setDiagnostics(view.state, diagnostics(view.state)), {
+        selection: {anchor: range.from},
+        scrollIntoView: true
+      }));
+    },
+    clearError() {
+      view.dispatch({effects: setScriptError.of(null)});
+      view.dispatch(setDiagnostics(view.state, diagnostics(view.state)));
+    },
+    focus() {
+      view.focus();
     },
     getOption(name) {
       if (name === "fullScreen") {

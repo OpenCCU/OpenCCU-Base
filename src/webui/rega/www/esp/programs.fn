@@ -961,6 +961,292 @@ function ::DeleteProgram()
   return;
 }
 
+! The time of the last save of a program in the program editor is kept as
+! the Unix time in the metadata "webuiLastSaved" of the program, so it is
+! part of the ReGa database and its backups. Only these two functions use
+! the metadata key.
+
+! [oPrgSavedID]: ID of the program that was saved
+function ::MarkProgramSaved()
+{
+  object oPrgSaved = dom.GetObject( system.GetVar("oPrgSavedID") );
+  if( oPrgSaved )
+  {
+    string sPrgSavedTime = system.Date("%s");
+    if( oPrgSaved.MetaData("webuiLastSaved") == null )
+    {
+      oPrgSaved.AddMetaData("webuiLastSaved", sPrgSavedTime);
+    }
+    else
+    {
+      oPrgSaved.MetaData("webuiLastSaved", sPrgSavedTime);
+    }
+  }
+  return;
+}
+
+! [oPrgID]: ID of the program; writes its last save time or "-"
+! [iPrgSavedTime] (optional): set to the time as Unix time (0 if there is
+! none), which the program list uses to sort by it; the caller declares it
+! (as the variables of TimeStamp.fn)
+function ::WriteProgramSavedTime()
+{
+  string sPrgSavedTime = "-";
+  integer iPrgSavedUnix = 0;
+  object oPrgSaved = dom.GetObject( system.GetVar("oPrgID") );
+  if( oPrgSaved )
+  {
+    if( oPrgSaved.MetaData("webuiLastSaved") != null )
+    {
+      iPrgSavedUnix = oPrgSaved.MetaData("webuiLastSaved").ToInteger();
+      if( iPrgSavedUnix > 0 )
+      {
+        sPrgSavedTime = iPrgSavedUnix.ToTime().Format("%d.%m.%Y %H:%M:%S");
+      }
+      else
+      {
+        iPrgSavedUnix = 0;
+      }
+    }
+  }
+  if( system.IsVar("iPrgSavedTime") )
+  {
+    iPrgSavedTime = iPrgSavedUnix;
+  }
+  Write( sPrgSavedTime );
+  return;
+}
+
+! Print view (isePrint in /webui/js/common/print.js): writes each program to
+! print as a table (name, description, options) with an empty container for its
+! rules, which the print view fills with LoadRule() of the program in data-pid
+! from its first rule in data-rid.
+! [prgIds]: the programs of the program list, separated by tabs, in the order
+! of the list; or [prgId]: the program of the program editor (its editor copy)
+! with [origPrgId]: the program saved from it, for the time of its last save.
+function ::WritePrintPrograms()
+{
+  string sPrintPrgIDs = "";
+  boolean bPrintList = true;
+  if( system.IsVar("prgId") )
+  {
+    sPrintPrgIDs = system.GetVar("prgId");
+    bPrintList = false;
+  }
+  else
+  {
+    if( system.IsVar("prgIds") ) { sPrintPrgIDs = system.GetVar("prgIds"); }
+  }
+
+  string sPrintPrgID;
+  foreach( sPrintPrgID, sPrintPrgIDs )
+  {
+    object oPrintPrg = dom.GetObject( sPrintPrgID );
+    if( oPrintPrg )
+    {
+      if( oPrintPrg.IsTypeOf( OT_PROGRAM ) )
+      {
+        boolean bPrintPrg = true;
+        ! [oPrgID]: program of WriteProgramSavedTime()
+        string oPrgID = oPrintPrg.ID().ToString();
+        if( bPrintList )
+        {
+          if( oPrintPrg.ProgramCopyID() != ID_ERROR ) { bPrintPrg = false; }
+        }
+        else
+        {
+          oPrgID = "";
+          if( system.IsVar("origPrgId") ) { oPrgID = system.GetVar("origPrgId"); }
+        }
+        if( bPrintPrg )
+        {
+          string sPrintInactive = ""; if( !oPrintPrg.Active() ) { sPrintInactive = "Inactive"; }
+          Write( '<div class="isePrintProgram" data-pid="'#oPrintPrg.ID()#'" data-rid="'#oPrintPrg.Rule().ID()#'">' );
+          Write( '<table class="filterTable tTable" border="0" cellpadding="0" cellspacing="0">' );
+          Write( '<thead><tr>' );
+          Write( '<td class="thCell CLASS04802">${thName}</td>' );
+          Write( '<td class="thCell CLASS04802">${thDescription}</td>' );
+          Write( '<td class="thCell CLASS04802">${thProgramOptions}</td>' );
+          Write( '</tr></thead><tbody><tr class="CLASS04803">' );
+          Write( '<td class="tBodyCell'#sPrintInactive#' taCenter">'#oPrintPrg.Name().HtmlEncode()#'</td>' );
+          Write( '<td class="tBodyCell'#sPrintInactive#' taCenter">'#oPrintPrg.PrgInfo().HtmlEncode()#'</td>' );
+          string sPrintChecked = ""; if( oPrintPrg.Internal() ) { sPrintChecked = ' checked="checked"'; }
+          Write( '<td class="tBodyCell'#sPrintInactive#' isePrintOptions"><input type="checkbox"'#sPrintChecked#' /> ${lblSystemIntern}<br/>' );
+          sPrintChecked = ""; if( oPrintPrg.ExecuteOnStartup() ) { sPrintChecked = ' checked="checked"'; }
+          Write( '<input type="checkbox"'#sPrintChecked#' /> ${lblExecuteOnStartup}<br/>' );
+          Write( '${thProgramLastSaved}: ' );
+          Call( "/esp/programs.fn::WriteProgramSavedTime()" );
+          Write( '</td></tr>' );
+          Write( '<tr><td colspan="3"><div class="isePrintRules"></div></td></tr>' );
+          WriteLine( '</tbody></table></div>' );
+        }
+      }
+    }
+  }
+  return;
+}
+
+! Print view: [tmid]: ID of a time module; writes its serial pattern and its
+! validity in two lines as the former addon hm-print printed them, behind a
+! "|"; nothing for other objects. The text of the condition
+! (system.fn::TmToString()) is printed above it. Each line is a text key with %1, %2, ... and its values,
+! separated by tabs; a value can be a text key too (isePrint inserts them).
+function ::PrintTimeModule()
+{
+  if( system.IsVar("tmid") )
+  {
+    object oPrintTm = dom.GetObject( system.GetVar("tmid") );
+    if( oPrintTm )
+    {
+      if( oPrintTm.Type() == OT_CALENDARDP )
+      {
+        Write( "|" );
+        integer iPrintType = oPrintTm.TimerType();
+        integer iPrintPeriod = oPrintTm.Period();
+        integer iPrintRep = oPrintTm.CalRepetitionValue();
+        integer iPrintWd = oPrintTm.Weekdays();
+        string sPrintDate = "";
+
+        ! (the weekday of a monthly or yearly pattern and its position in the month)
+        string sPrintDay = "";
+        if( iPrintWd == 1 ) { sPrintDay = "${timeModuleLblSelSerialPatternMonday}"; }
+        elseif( iPrintWd == 2 ) { sPrintDay = "${timeModuleLblSelSerialPatternTuesday}"; }
+        elseif( iPrintWd == 4 ) { sPrintDay = "${timeModuleLblSelSerialPatternWednesday}"; }
+        elseif( iPrintWd == 8 ) { sPrintDay = "${timeModuleLblSelSerialPatternThursday}"; }
+        elseif( iPrintWd == 16 ) { sPrintDay = "${timeModuleLblSelSerialPatternFriday}"; }
+        elseif( iPrintWd == 32 ) { sPrintDay = "${timeModuleLblSelSerialPatternSaturday}"; }
+        elseif( iPrintWd == 64 ) { sPrintDay = "${timeModuleLblSelSerialPatternSunday}"; }
+        string sPrintNth = "";
+        if( iPrintPeriod == 1 ) { sPrintNth = "${timeModuleSelectSerialPatternFirst}"; }
+        elseif( iPrintPeriod == 2 ) { sPrintNth = "${timeModuleSelectSerialPatternSecond}"; }
+        elseif( iPrintPeriod == 3 ) { sPrintNth = "${timeModuleSelectSerialPatternThird}"; }
+        elseif( iPrintPeriod == 4 ) { sPrintNth = "${timeModuleSelectSerialPatternFourth}"; }
+        elseif( iPrintPeriod == 5 ) { sPrintNth = "${timeModuleSelectSerialPatternFifth}"; }
+        ! (the month of a yearly pattern)
+        string sPrintMonth = "";
+        if( iPrintRep == 1 ) { sPrintMonth = "${timeModuleSelectSerialPatternJan}"; }
+        elseif( iPrintRep == 2 ) { sPrintMonth = "${timeModuleSelectSerialPatternFeb}"; }
+        elseif( iPrintRep == 3 ) { sPrintMonth = "${timeModuleSelectSerialPatternMar}"; }
+        elseif( iPrintRep == 4 ) { sPrintMonth = "${timeModuleSelectSerialPatternApr}"; }
+        elseif( iPrintRep == 5 ) { sPrintMonth = "${timeModuleSelectSerialPatternMay}"; }
+        elseif( iPrintRep == 6 ) { sPrintMonth = "${timeModuleSelectSerialPatternJun}"; }
+        elseif( iPrintRep == 7 ) { sPrintMonth = "${timeModuleSelectSerialPatternJul}"; }
+        elseif( iPrintRep == 8 ) { sPrintMonth = "${timeModuleSelectSerialPatternAug}"; }
+        elseif( iPrintRep == 9 ) { sPrintMonth = "${timeModuleSelectSerialPatternSep}"; }
+        elseif( iPrintRep == 10 ) { sPrintMonth = "${timeModuleSelectSerialPatternOct}"; }
+        elseif( iPrintRep == 11 ) { sPrintMonth = "${timeModuleSelectSerialPatternNov}"; }
+        elseif( iPrintRep == 12 ) { sPrintMonth = "${timeModuleSelectSerialPatternDec}"; }
+
+        if( iPrintType == ttCalOnce )
+        {
+          sPrintDate = oPrintTm.CalRepeatTime();
+          Write( "${lblPrintTmOnce}\t"#sPrintDate.Format("%d.%m.%Y") );
+        }
+        elseif( iPrintType == ttPeriodic )
+        {
+          ! (the interval in hours, minutes or seconds as in the dialog)
+          string sPrintUnit = "${timeModuleSelectSerialPatternSeconds}";
+          integer iPrintVal = iPrintPeriod;
+          if( (iPrintPeriod >= 60) && ((iPrintPeriod % 60) == 0) )
+          {
+            sPrintUnit = "${timeModuleSelectSerialPatternMinutes}";
+            iPrintVal = (iPrintPeriod / 60);
+          }
+          if( (iPrintPeriod >= 3600) && ((iPrintPeriod % 3600) == 0) )
+          {
+            sPrintUnit = "${timeModuleSelectSerialPatternHours}";
+            iPrintVal = (iPrintPeriod / 3600);
+          }
+          Write( "${lblPrintTmPeriodic}\t"#iPrintVal#"\t"#sPrintUnit );
+        }
+        elseif( iPrintType == ttCalDaily )
+        {
+          ! (one of them, as the dialog sets it)
+          if( iPrintRep != 0 )
+          {
+            Write( "${lblPrintTmDailyEvery}\t"#iPrintRep );
+          }
+          else
+          {
+            if( iPrintWd == 0 ) { Write( "${lblPrintTmDaily}" ); }
+            else
+            {
+              if( iPrintWd == 96 ) { Write( "${lblPrintTmDailyWeekend}" ); }
+              else { Write( "${lblPrintTmDailyWorkdays}" ); }
+            }
+          }
+        }
+        elseif( iPrintType == ttCalWeekly )
+        {
+          ! (without a weekday the time module is due each day, see timemodule.htm)
+          integer iPrintDays = iPrintWd;
+          if( (iPrintDays & 127) == 0 ) { iPrintDays = 127; }
+          string sPrintDays = "";
+          if( (iPrintDays & 1) != 0 ) { sPrintDays = sPrintDays#" ${timeModuleLblSelSerialPatternMonday}"; }
+          if( (iPrintDays & 2) != 0 ) { sPrintDays = sPrintDays#" ${timeModuleLblSelSerialPatternTuesday}"; }
+          if( (iPrintDays & 4) != 0 ) { sPrintDays = sPrintDays#" ${timeModuleLblSelSerialPatternWednesday}"; }
+          if( (iPrintDays & 8) != 0 ) { sPrintDays = sPrintDays#" ${timeModuleLblSelSerialPatternThursday}"; }
+          if( (iPrintDays & 16) != 0 ) { sPrintDays = sPrintDays#" ${timeModuleLblSelSerialPatternFriday}"; }
+          if( (iPrintDays & 32) != 0 ) { sPrintDays = sPrintDays#" ${timeModuleLblSelSerialPatternSaturday}"; }
+          if( (iPrintDays & 64) != 0 ) { sPrintDays = sPrintDays#" ${timeModuleLblSelSerialPatternSunday}"; }
+          if( iPrintRep != 0 ) { Write( "${lblPrintTmWeeklyEvery}\t"#iPrintRep#"\t"#sPrintDays ); }
+          else { Write( "${lblPrintTmWeekly}\t"#sPrintDays ); }
+        }
+        elseif( iPrintType == ttCalMonthly )
+        {
+          if( iPrintWd == 0 ) { Write( "${lblPrintTmMonthlyDay}\t"#iPrintPeriod#"\t"#iPrintRep ); }
+          else { Write( "${lblPrintTmMonthlyWeekday}\t"#sPrintNth#"\t"#sPrintDay#"\t"#iPrintRep ); }
+        }
+        elseif( iPrintType == ttCalYearly )
+        {
+          if( iPrintWd == 0 ) { Write( "${lblPrintTmYearlyDay}\t"#iPrintPeriod#"\t"#sPrintMonth ); }
+          else { Write( "${lblPrintTmYearlyWeekday}\t"#sPrintNth#"\t"#sPrintDay#"\t"#sPrintMonth ); }
+        }
+
+        sPrintDate = oPrintTm.Begin();
+        string sPrintBegin = sPrintDate.Format("%d.%m.%Y");
+        integer iPrintCount = oPrintTm.CalRepetitionCount();
+        if( (iPrintCount == 0) && (oPrintTm.EndSeconds() == 0) )
+        {
+          Write( "\n${lblPrintTmValidNoEnd}\t"#sPrintBegin );
+        }
+        else
+        {
+          if( iPrintCount == 0 )
+          {
+            sPrintDate = oPrintTm.End();
+            Write( "\n${lblPrintTmValidEndDate}\t"#sPrintBegin#"\t"#sPrintDate.Format("%d.%m.%Y") );
+          }
+          else
+          {
+            Write( "\n${lblPrintTmValidEndCount}\t"#sPrintBegin#"\t"#iPrintCount );
+          }
+        }
+      }
+    }
+  }
+  return;
+}
+
+! Print view: [sdid]: ID of a program activity; writes "|" and its script
+! as plain text (as editScript.htm reads it), nothing for other objects
+! (also when the activity is gone, e.g. its editor copy was discarded).
+function ::PrintScript()
+{
+  if( system.IsVar("sdid") )
+  {
+    object oPrintSD = dom.GetObject( system.GetVar("sdid") );
+    if( oPrintSD )
+    {
+      if( (oPrintSD.DestinationParam() == ivtString) && (oPrintSD.DestinationValueType() == ivtString) )
+      {
+        Write( "|"#oPrintSD.DestinationValue().ToString() );
+      }
+    }
+  }
+  return;
+}
+
 ! Editor lock (OpenCCU/OpenCCU#4863): only one program editor at a time on the CCU, also across
 ! tabs, browsers and sessions. Saving a program (ProgramUpdate()) deletes the editor copies of all
 ! programs, so every other open editor would lose its changes. SetProgram() and NewProgram() keep
@@ -1108,6 +1394,7 @@ function ::RestoreProgram()
     if( oCopy && oOrig )
     {
       boolean isActive = true;
+      boolean bPrgSaved = true;
       string sOwnCopy = oCopy.ID().ToString();
       boolean bLockLost;
       Call( "/esp/programs.fn::CheckProgramEditLockOwner()" );
@@ -1118,7 +1405,7 @@ function ::RestoreProgram()
       elseif( system.GetVar("copy") != system.GetVar("orig") )
       {
         isActive = oOrig.Active();
-        oCopy.ProgramCopyTo( oOrig.ID() );
+        bPrgSaved = oCopy.ProgramCopyTo( oOrig.ID() );
         dom.DeleteObject( oCopy.ID() );
         oOrig.ProgramCopyID( ID_ERROR );        
         if( sEditToken != "" ) { Write( "ok|" ); }
@@ -1139,6 +1426,15 @@ function ::RestoreProgram()
       {
         oOrig.ProgramUpdate();
         oOrig.Active(isActive);
+        ! The time of the last save is set only if the editor copy was taken
+        ! over: ProgramCopyTo() answers false otherwise. ProgramUpdate() gives
+        ! no such answer (false also for a successful save), so a new program,
+        ! which is edited in place, gets the time without a check.
+        if( bPrgSaved )
+        {
+          object oPrgSavedID = oOrig.ID();
+          Call( "/esp/programs.fn::MarkProgramSaved()" );
+        }
         if( sEditToken != "" )
         {
           string sLockValue = "";
@@ -1153,7 +1449,6 @@ function ::RestoreProgram()
   }
   return;
 }
-
 ! [id], [token]: answers like RestoreProgram() with a token ("lockLost", "copyLost").
 function ::CopyToNewProgram()
 {
@@ -1180,6 +1475,8 @@ function ::CopyToNewProgram()
         oCopy.Name( sUniqueName );
         Write( oCopy.ProgramUpdate() );
         oCopy.Active(true);
+        object oPrgSavedID = oCopy.ID();
+        Call( "/esp/programs.fn::MarkProgramSaved()" );
         ! The editing ends here as with RestoreProgram(): the session must no longer take the program,
         ! which is a saved one now, for its editor copy (DnDScopeOk()).
         if( system.GetSessionVar("sessionPRGID").ToString() == oCopy.ID().ToString() )
@@ -1201,7 +1498,6 @@ function ::CopyToNewProgram()
   }
   return;
 }
-
 ! [id]: ID of the program, [token]: token of the browser tab, [force]: "true" takes over the editor
 ! lock of another tab. Answers "true" when the editor copy is ready, "locked|<time>|<name>" while
 ! another tab holds the editor (nothing is changed then), otherwise "false".
@@ -1243,7 +1539,6 @@ function ::SetProgram()
   }
   return;
 }
-
 ! [token], [force]: answers like SetProgram().
 function ::NewProgram()
 {
@@ -1283,6 +1578,8 @@ function ::NewProgram()
   return;
 }
 
+! [pid], [rid]; [ruleReadOnly] (print view, print.js): the includes only read the program and
+! leave out their corrections (sico.inc, side.inc, rule.inc), which the editor applies to its copy
 function ::LoadRule()
 {
   if( system.IsVar("pid") && system.IsVar("rid") )
@@ -1482,8 +1779,10 @@ function ::DeleteSingleDestination()
 ! Deletes the rule "rid" when it is the terminal ELSE rule of its parent
 ! rule and its destination iElseDestID has no activities left. Such a rule
 ! does nothing; the WebUI shows the ELSE placeholder instead and creates the
-! rule again when an activity is added. On success the ID of the parent rule
-! is returned in sRemovedRuleParentID, which the caller declares.
+! rule again when an activity is added. A rule with a note of the program
+! editor (ReadProgramNote()) is kept, so that the note is not lost. On
+! success the ID of the parent rule is returned in sRemovedRuleParentID,
+! which the caller declares.
 ! ReGa evaluates all operands of &&, so object checks are nested.
 function ::DeleteEmptyElseRule()
 {
@@ -1496,9 +1795,15 @@ function ::DeleteEmptyElseRule()
       object oDest = oRule.RuleDestination();
       if( oDest )
       {
+        ! An ELSE branch with a note is kept: the note would be lost with it (ReadProgramNote()).
+        object oPNoteObj = oRule;
+        string sPNoteKey = "";
+        integer iPNoteMax = 0;
+        string sPNoteText = "";
+        Call("/esp/programs.fn::ReadProgramNote()");
         if( (oDest.ID() == iElseDestID) && (oDest.DestSingleCount() == 0) &&
             (!oRule.ElseIfFlag()) && (!oRule.RuleSubRule()) &&
-            (oRule.RuleConditions().Count() == 0) )
+            (oRule.RuleConditions().Count() == 0) && (sPNoteText == "") )
         {
           object oParent = dom.GetObject( oRule.RuleParentID() );
           if( oParent )
@@ -1660,6 +1965,163 @@ function ::ShowNonVisiblePrograms()
   {
     system.SetSessionVar("sessionSNVPRG","1");
   }
+}
+
+! ---------------------------------------------------------------------------
+! Notes in the program editor.
+! A branch (rule), condition or activity of a program can have a note. It is
+! stored as meta data of the object itself: it stays with the object when it
+! is moved and ProgramCopyTo() takes it into the editor copy and back.
+! ReGa functions take no parameters: the caller declares the variables a
+! helper function uses. All helper variables are prefixed with sPNote /
+! iPNote / oPNote.
+! ---------------------------------------------------------------------------
+
+! Returns the name of the meta data of a note in sPNoteKey and the most
+! characters of a note in iPNoteMax. The name starts with "webui", as the
+! meta data "webuiLastSaved" of a program does (MarkProgramSaved()).
+! Caller declares: string sPNoteKey, integer iPNoteMax.
+function ::ProgramNoteConst()
+{
+  sPNoteKey = "webuiProgramNote";
+  iPNoteMax = 256;
+  return;
+}
+
+! Returns the note of oPNoteObj in sPNoteText, "" if there is none.
+! Caller declares: object oPNoteObj, string sPNoteKey, integer iPNoteMax, string sPNoteText.
+function ::ReadProgramNote()
+{
+  Call("/esp/programs.fn::ProgramNoteConst()");
+  sPNoteText = "";
+  if( oPNoteObj.MetaData( sPNoteKey ) != null ) { sPNoteText = oPNoteObj.MetaData( sPNoteKey ); }
+  return;
+}
+
+! Writes the icon (jQuery UI ui-icon-comment) that edits the note of oPNoteObj, the rule sPNoteRid itself or one of its
+! conditions or activities. data-note holds the stored note for EditProgramNote() of the
+! editor page (pages/tabs/admin/views/programs.htm).
+! Caller declares: object oPNoteObj, string sPNoteRid, string sPNoteKey, integer iPNoteMax,
+! string sPNoteText.
+function ::WriteProgramNoteIcon()
+{
+  Call("/esp/programs.fn::ReadProgramNote()");
+  Write( '<span class="ui-icon ui-icon-comment CLASS02301 ProgramNoteIcon" role="button" tabindex="0" data-aria-key="programNoteEdit" data-note="'#sPNoteText.UriEncode()#'" onclick="EditProgramNote('#sPNoteRid#','#oPNoteObj.ID()#','#iPNoteMax#',this);"></span>' );
+  return;
+}
+
+! Writes the note of oPNoteObj below the entry, nothing if there is none. j_noTranslate keeps
+! translatePage() from translating ${key} placeholders in it (translate.js: isNoTranslateNode()).
+! Caller declares: object oPNoteObj, string sPNoteKey, integer iPNoteMax, string sPNoteText.
+function ::WriteProgramNoteText()
+{
+  Call("/esp/programs.fn::ReadProgramNote()");
+  if( sPNoteText != "" )
+  {
+    Write( '<div class="ProgramNoteText j_noTranslate">'#sPNoteText.HtmlEncode()#'</div>' );
+  }
+  return;
+}
+
+! Sets the note of the rule rid itself (id = rid) or of one of its conditions or activities
+! in the editor copy of this session. An empty note removes it. An ELSE branch without activities,
+! which was kept for its note (DeleteEmptyElseRule()), is removed with its note.
+! Answers "OK", "removedRule:<parent id>" (the note was removed together with its ELSE branch),
+! "ERR|code" (nothing changed) or "ERR|write" (the stored note differs).
+function ::SetProgramNote()
+{
+  object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
+  string sResult = "ERR|invalid";
+  if( (oUser.UserLevel() == iulAdmin) && (system.IsVar("rid")) && (system.IsVar("id")) && (system.IsVar("note")) )
+  {
+    string sRid = system.GetVar("rid");
+    string sId = system.GetVar("id");
+    string sNote = system.GetVar("note");
+    string sPNoteKey = "";
+    integer iPNoteMax = 0;
+    string sPNoteText = "";
+    object oPNoteObj;
+    boolean bValid = true;
+    boolean bFound = false;
+    boolean bDnDScope = false;
+    string sPNoteGroups = "";
+    string sPNoteGroup;
+    string sPNoteIds = "";
+    string sPNoteTok;
+    object oRule;
+    object oWork;
+    object oDest;
+
+    Call("/esp/programs.fn::ProgramNoteConst()");
+    if( (sRid.ToInteger().ToString() != sRid) || (sId.ToInteger().ToString() != sId) ) { bValid = false; }
+    if( sNote.Length() > iPNoteMax ) { bValid = false; sResult = "ERR|length"; }
+
+    ! The rule must belong to the editor copy of this session.
+    if( bValid )
+    {
+      oRule = dom.GetObject( sRid.ToInteger() );
+      if( !oRule ) { bValid = false; }
+    }
+    if( bValid )
+    {
+      if( !oRule.IsTypeOf( OT_RULE ) ) { bValid = false; }
+    }
+    if( bValid )
+    {
+      oWork = dom.GetObject( oRule.RuleProgramID() );
+      Call("/esp/programs.fn::DnDScopeOk()");
+      if( !bDnDScope ) { bValid = false; sResult = "ERR|scope"; }
+    }
+
+    ! The note belongs to the rule itself or to one of its conditions or activities.
+    if( bValid )
+    {
+      if( sId == sRid ) { bFound = true; }
+      sPNoteGroups = oRule.RuleConditions().EnumIDs();
+      foreach( sPNoteGroup, sPNoteGroups )
+      {
+        sPNoteIds = dom.GetObject( sPNoteGroup.ToInteger() ).CndSingleConditions().EnumIDs();
+        foreach( sPNoteTok, sPNoteIds )
+        {
+          if( sPNoteTok == sId ) { bFound = true; }
+        }
+      }
+      oDest = oRule.RuleDestination();
+      if( oDest )
+      {
+        sPNoteIds = oDest.DestSingleDestinations().EnumIDs();
+        foreach( sPNoteTok, sPNoteIds )
+        {
+          if( sPNoteTok == sId ) { bFound = true; }
+        }
+      }
+      if( !bFound ) { bValid = false; sResult = "ERR|scope"; }
+    }
+    if( bValid )
+    {
+      oPNoteObj = dom.GetObject( sId.ToInteger() );
+      if( !oPNoteObj ) { bValid = false; }
+    }
+
+    if( bValid )
+    {
+      oPNoteObj.RemoveMetaData( sPNoteKey );
+      if( sNote != "" ) { oPNoteObj.AddMetaData( sPNoteKey, sNote ); }
+      Call("/esp/programs.fn::ReadProgramNote()");
+      if( sPNoteText == sNote ) { sResult = "OK"; } else { sResult = "ERR|write"; }
+    }
+    ! Without its note an ELSE branch without activities is removed, as when its last activity is
+    ! deleted. DeleteEmptyElseRule() reads the rule from the request variable rid.
+    if( (sResult == "OK") && (sNote == "") && (sId == sRid) )
+    {
+      integer iElseDestID = oRule.RuleDestination().ID();
+      string sRemovedRuleParentID = "";
+      Call("/esp/programs.fn::DeleteEmptyElseRule()");
+      if( sRemovedRuleParentID != "" ) { sResult = "removedRule:" # sRemovedRuleParentID; }
+    }
+  }
+  Write( sResult );
+  return;
 }
 
 ! ---------------------------------------------------------------------------
@@ -1918,11 +2380,13 @@ function ::DnDRuleLists()
 
 ! Record of rule number iDnDIdx (0-based) of the chain starting at oDnDChainStart in sDnDRec: the IDs
 ! of its condition groups with the IDs of their conditions and the IDs of its activities, each in
-! their order, its restart flag and whether it is a conditional branch. "NONE" when the chain has no
-! such rule. The entries of a branch keep their IDs when they move, so two equal records stand for
-! the same branch contents.
+! their order, its restart flag, whether it is a conditional branch and its note (ReadProgramNote(),
+! with its length in front, so any text is unambiguous). "NONE" when the chain has no such rule. The
+! entries of a branch keep their IDs when they move, so two equal records stand for the same branch
+! contents.
 ! Caller declares: object oDnDChainStart, integer iDnDIdx, object oDnDNth, string sDnDRec,
-! string sDnDEnumIn, string sDnDEnumOut.
+! string sDnDEnumIn, string sDnDEnumOut, object oPNoteObj, string sPNoteKey, integer iPNoteMax,
+! string sPNoteText.
 function ::DnDBranchRecord()
 {
   string sDnDRTok;
@@ -1947,6 +2411,9 @@ function ::DnDBranchRecord()
     sDnDEnumIn = oDnDNth.RuleDestination().DestSingleDestinations().EnumIDs();
     Call("/esp/programs.fn::DnDEnumToCsv()");
     sDnDRec = sDnDRec # " A" # sDnDEnumOut # " B" # oDnDNth.RuleDestination().BreakOnRestart().ToString() # " E" # oDnDNth.ElseIfFlag().ToString();
+    oPNoteObj = oDnDNth;
+    Call("/esp/programs.fn::ReadProgramNote()");
+    sDnDRec = sDnDRec # " N" # sPNoteText.Length().ToString() # ":" # sPNoteText;
   }
   return;
 }
@@ -2182,8 +2649,9 @@ function ::DnDReorderBranches()
 ! caller that uses one of them (ElseIfToElse(): oWork, bDnDScope) must not rely on its value afterwards.
 ! Note for changes: only the condition groups and activities move. Properties of the rule or of its
 ! destination stay at the position in the chain, so each of them must be carried over explicitly, as
-! BreakOnRestart is (records sRecB, mode "bor"), and be part of DnDBranchRecord() to be checked. A property
-! that ReGaHss adds to rules or destinations later is not moved and not checked until it is added here.
+! BreakOnRestart is (records sRecB, mode "bor") and the note of the branch is (meta data of the rule,
+! ProgramNoteConst()), and be part of DnDBranchRecord() to be checked. A property that ReGaHss adds to
+! rules or destinations later is not moved and not checked until it is added here.
 function ::DnDBranchPermute()
 {
   string sDnDIds = "";
@@ -2219,6 +2687,12 @@ function ::DnDBranchPermute()
   boolean bValid = true;
   boolean bDnDScope = false;
   string sBorTok = "";
+  object oPNoteObj;
+  string sPNoteKey = "";
+  integer iPNoteMax = 0;
+  string sPNoteText = "";
+  string sPNoteMoveKey = "";
+  object oPNoteSrc;
 
   sDnDIds = sRids;
   sDnDPerm = sPerm;
@@ -2365,6 +2839,47 @@ function ::DnDBranchPermute()
       Call("/esp/programs.fn::DnDRuleLists()");
       iI = iI + 1;
     }
+    ! The notes of the branches are meta data of the rules and are carried over after the entries: each
+    ! rule keeps its note under a temporary key, branch k takes the note kept by old branch perm[k], then
+    ! the temporary keys are removed. A note can hold any text, so it is not put into a list.
+    Call("/esp/programs.fn::ProgramNoteConst()");
+    sPNoteMoveKey = sPNoteKey # "Moving";
+    iI = 0;
+    while( iI < iN )
+    {
+      oDnDChainStart = oWork.Rule();
+      iDnDIdx = iI;
+      Call("/esp/programs.fn::DnDNthRule()");
+      oPNoteObj = oDnDNth;
+      Call("/esp/programs.fn::ReadProgramNote()");
+      oPNoteObj.RemoveMetaData( sPNoteMoveKey );
+      if( sPNoteText != "" ) { oPNoteObj.AddMetaData( sPNoteMoveKey, sPNoteText ); }
+      iI = iI + 1;
+    }
+    iI = 0;
+    foreach( sBorTok, sPerm.Split(",") )
+    {
+      oDnDChainStart = oWork.Rule();
+      iDnDIdx = sBorTok.ToInteger();
+      Call("/esp/programs.fn::DnDNthRule()");
+      oPNoteSrc = oDnDNth;
+      sPNoteText = "";
+      if( oPNoteSrc.MetaData( sPNoteMoveKey ) != null ) { sPNoteText = oPNoteSrc.MetaData( sPNoteMoveKey ); }
+      iDnDIdx = iI;
+      Call("/esp/programs.fn::DnDNthRule()");
+      oDnDNth.RemoveMetaData( sPNoteKey );
+      if( sPNoteText != "" ) { oDnDNth.AddMetaData( sPNoteKey, sPNoteText ); }
+      iI = iI + 1;
+    }
+    iI = 0;
+    while( iI < iN )
+    {
+      oDnDChainStart = oWork.Rule();
+      iDnDIdx = iI;
+      Call("/esp/programs.fn::DnDNthRule()");
+      oDnDNth.RemoveMetaData( sPNoteMoveKey );
+      iI = iI + 1;
+    }
     ! Every branch must equal the old branch it stands for.
     iI = 0;
     while( iI <= iN )
@@ -2446,6 +2961,10 @@ function ::DnDMove()
     string sRemovedRuleParentID = "";
     object oRule;
     object oTRule;
+    object oPNoteObj;
+    string sPNoteKey = "";
+    integer iPNoteMax = 0;
+    string sPNoteText = "";
     object oWork;
     object oEntry;
     object oSrc;
@@ -2740,18 +3259,23 @@ function ::DnDMove()
         {
           if( oSrc.DestSingleCount() < 1 )
           {
-            ! An ELSE branch without activities is removed, as when its last activity is deleted.
-            ! DeleteEmptyElseRule() reads the rule from the request variable rid.
+            ! An ELSE branch without activities is removed, as when its last activity is deleted, unless
+            ! it has a note. DeleteEmptyElseRule() reads the rule from the request variable rid.
             iElseDestID = oSrc.ID();
             Call("/esp/programs.fn::DeleteEmptyElseRule()");
             if( sRemovedRuleParentID != "" ) { sResult = "OK|removed|" # sRid # "|" # sRemovedRuleParentID; }
             else
             {
-              ! Only an ELSE branch is removed, an empty THEN area stays. An ELSE branch still there was
-              ! not removed as expected.
+              ! Only an ELSE branch is removed, an empty THEN area stays. An ELSE branch without a note
+              ! still there was not removed as expected.
               if( !oRule.ElseIfFlag() )
               {
-                if( dom.GetObject( sRid.ToInteger() ) ) { sResult = "POSTFAIL|cleanup"; }
+                if( dom.GetObject( sRid.ToInteger() ) )
+                {
+                  oPNoteObj = oRule;
+                  Call("/esp/programs.fn::ReadProgramNote()");
+                  if( sPNoteText == "" ) { sResult = "POSTFAIL|cleanup"; }
+                }
               }
             }
           }
@@ -2769,10 +3293,11 @@ function ::DnDMove()
 ! refused with "ERR|stale" when the CCU holds another branch there, e.g. after a sorting in a second view.
 ! Unlike DeleteSubRule() the following branches are kept: the branch first moves behind the last ELSE IF
 ! branch (DnDBranchPermute()), then it takes over the activities of the former ELSE branch at its end,
-! loses its conditions and becomes the ELSE branch, with its restart flag. An ELSE branch without
-! activities is removed, as when its last activity is deleted. Answers "OK" (the editor reloads the
-! program), "ERR|code" (nothing changed) or "POSTFAIL|code" (the result could not be confirmed, the
-! editor copy must be discarded).
+! loses its conditions and becomes the ELSE branch, with its restart flag. The note of the former ELSE
+! branch is kept: the branch takes it over, behind its own note with an empty line between them. An ELSE
+! branch without activities is removed, as when its last activity is deleted, unless it has a note.
+! Answers "OK" (the editor reloads the program), "ERR|code" (nothing changed) or "POSTFAIL|code" (the
+! result could not be confirmed, the editor copy must be discarded).
 function ::ElseIfToElse()
 {
   object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
@@ -2809,6 +3334,12 @@ function ::ElseIfToElse()
     boolean bCvWalk = true;
     boolean bCvOk = true;
     boolean bCvRes;
+    object oPNoteObj;
+    string sPNoteKey = "";
+    integer iPNoteMax = 0;
+    string sPNoteText = "";
+    string sCvElseNote = "";
+    string sCvNote = "";
 
     if( sCvRid.ToInteger().ToString() != sCvRid ) { bCvValid = false; }
     if( bCvValid )
@@ -2935,6 +3466,23 @@ function ::ElseIfToElse()
           bCvRes = oCvLast.RuleDestination().DestMoveSingle( sCvTok.ToInteger() );
           if( !bCvRes ) { bCvOk = false; }
         }
+        ! The note of the former ELSE branch would be deleted with its rule: the branch takes it over.
+        ! DnDBranchPermute() declares the note variables itself, so the constants are read here.
+        Call("/esp/programs.fn::ProgramNoteConst()");
+        oPNoteObj = oCvElse;
+        Call("/esp/programs.fn::ReadProgramNote()");
+        sCvElseNote = sPNoteText;
+        if( sCvElseNote != "" )
+        {
+          oPNoteObj = oCvLast;
+          Call("/esp/programs.fn::ReadProgramNote()");
+          if( sPNoteText != "" ) { sCvNote = sPNoteText # "\n\n" # sCvElseNote; }
+          else { sCvNote = sCvElseNote; }
+          oCvLast.RemoveMetaData( sPNoteKey );
+          oCvLast.AddMetaData( sPNoteKey, sCvNote );
+          Call("/esp/programs.fn::ReadProgramNote()");
+          if( sPNoteText != sCvNote ) { bCvOk = false; }
+        }
         bCvRes = oCvLast.RuleDelSubRule();
         if( !bCvRes ) { bCvOk = false; }
       }
@@ -2958,9 +3506,12 @@ function ::ElseIfToElse()
       if( bCvOk )
       {
         sResult = "OK";
-        if( sCvNow == "" )
+        ! An ELSE branch without activities is removed, as when its last activity is deleted, unless it
+        ! has a note (DeleteEmptyElseRule()).
+        oPNoteObj = oCvLast;
+        Call("/esp/programs.fn::ReadProgramNote()");
+        if( (sCvNow == "") && (sPNoteText == "") )
         {
-          ! An ELSE branch without activities is removed, as when its last activity is deleted.
           oCvParent = dom.GetObject( oCvLast.RuleParentID() );
           bCvRes = oCvParent.RuleDelSubRule();
           if( oCvParent.RuleSubRule() ) { sResult = "POSTFAIL|cleanup"; }

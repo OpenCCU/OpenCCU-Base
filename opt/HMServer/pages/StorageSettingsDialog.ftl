@@ -193,6 +193,7 @@
 </script>
 <div class="popupTitle">${"$"}{dialogSettingsGeneralSettingsTitle}</div>
 <div class="CLASS21114 j_translate">
+	<div class="DialogGrowArea" style="max-height:80vh;width:100%;overflow:auto;">
 	<table  class="popupTable" border=1 width="100%">
 
     <!-- Micro SD CARD -->
@@ -363,6 +364,7 @@
     </tr>
 
 	</table>
+	</div>
 </div>
 
 <div class="popupControls">

@@ -63,7 +63,7 @@
   <tbody>
     {for channel in channels}
       <tr class="DeviceListRow" id="${PREFIX}${channel.Id}"  onclick="DeviceListPage.selectChannel('${channel.id}');" onmouseover="this.className = 'DeviceListRow_Highlight';" onmouseout="this.className = 'DeviceListRow';">
-        <td class="DeviceListCell">${channel.name}</td>
+        <td class="DeviceListCell">${channel.name}<span id="ChannelStatus${channel.id}" class="StatusPendingName"></span></td>
         <td class="DeviceListCell">${channel.typeName}</td>
         <td class="DeviceListThumbnail"><div class="thumbnail" onmouseover="picDivShow(jg_250, '${channel.device.deviceType.id}', 250, '${channel.index}', this);" onmouseout="picDivHide(jg_250);">${channel.thumbnailHTML}</div></td>
         <td class="DeviceListCell" name="${channel.typeDescription}" >${channel.typeDescription}</td>
