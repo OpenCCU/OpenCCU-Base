@@ -10,6 +10,8 @@
 #define _LIBHSSCOMM_HSSXMLRPCEVENTDISPACHER_H_
 
 #include <string>
+#include <map>
+#include <pthread.h>
 #include <XmlRpc.h>
 #include "Actor.h"
 
@@ -25,7 +27,23 @@ public:
 	bool isClientUnreachable() const;
 protected:
 	virtual void Handle(list<EQ3::ActorMessage*> const& messages);
+	virtual void Dropped(EQ3::ActorMessage const& message);
 private:
+	//! A value of a maintenance channel (address "<device>:0") whose event was lost.
+	struct LostValue {
+		std::string address;
+		std::string valueKey;
+		XmlRpc::XmlRpcValue value;
+	};
+	static bool IsMaintenanceValue(const std::string& address, const std::string& valueKey);
+	void NoteLost(const std::string& address, const std::string& valueKey, const XmlRpc::XmlRpcValue& value);
+	void NoteDelivered(const std::string& address, const std::string& valueKey);
+	void SendLostValues();
+	//! Latest lost value per "address|valueKey", sent again after the next delivery
+	//! (the thread of the dispatcher, and the thread adding events for Dropped()).
+	std::map<std::string, LostValue> m_lostValues;
+	unsigned int m_droppedEvents;
+	pthread_mutex_t m_lostMutex;
 	XmlRpc::XmlRpcClient* m_pClient;
 	std::string m_url;
 	std::string m_id;

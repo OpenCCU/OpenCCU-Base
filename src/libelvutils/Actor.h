@@ -28,6 +28,9 @@ namespace EQ3
 	protected:
 		void Stop();
 		virtual void Handle(list<ActorMessage*> const& messages);
+		//! Called with the oldest message before it is dropped because the queue is full
+		//! (the thread adding a message, with the queue locked: must not add messages).
+		virtual void Dropped(ActorMessage const& message);
 	private:
 		void Run();
 		void Delete(list<ActorMessage*> *messages);

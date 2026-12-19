@@ -6,6 +6,23 @@ rfd and hs485d. Newest version first.
 Changes not yet released are collected under `Unreleased` and get the
 version and date with the next version bump (`version.sh`).
 
+## Unreleased
+
+* send the values of the maintenance channels (`<device>:0`, e.g. `UNREACH`,
+  `STICKY_UNREACH`, `CONFIG_PENDING`, `LOWBAT`) whose events to a receiver
+  (e.g. ReGaHss) were lost again once it gets events again: an event was
+  lost when the call failed twice (the receiver did not answer within 10 s)
+  or when it was dropped from the full queue of the receiver (200 events),
+  and the receiver kept e.g. `UNREACH=true` and its service message of a
+  device reachable again. Only the latest value of each is sent, and not if
+  a newer value was delivered meanwhile. Other events (e.g. key presses) are
+  not sent late. Dropped events are logged as an error.
+  (cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932), @jens-maus)
+* log the removal of a receiver whose events failed 10 times in a row as an
+  error instead of at debug level: it gets no further events until it calls
+  `init` again, and is no longer restored after a restart of rfd or hs485d.
+  (cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932), @jens-maus)
+
 ## 1.0.0 (2026-11-02)
 
 * first version with a version string (`version.sh`), returned by

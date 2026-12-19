@@ -6,6 +6,13 @@ threads, hex files) of the OpenCCU-Base programs. Newest version first.
 Changes not yet released are collected under `Unreleased` and get the
 version and date with the next version bump (`version.sh`).
 
+## Unreleased
+
+* `EQ3::Actor` calls the new virtual method `Dropped()` with the oldest
+  message before it drops it from a full queue, so that a derived class can
+  note what was lost (used by libhsscomm for the events to a receiver).
+  (cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932), @jens-maus)
+
 ## 1.0.0 (2026-11-02)
 
 * first version with a version string (`version.sh`), returned by
