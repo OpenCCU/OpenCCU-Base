@@ -57,6 +57,7 @@ node --test tests/webui/test-script-lint.js            # WebUI script editor: st
 node --test tests/webui/test-program-notes.js           # WebUI program editor: notes of branches, conditions and activities
 node --test tests/webui/test-print.js                   # WebUI print view: script lines, time module lines, ESP actions, texts, print buttons
 node --test tests/webui/test-sysvar-selection-filter.js # WebUI system variable selection: saved filters applied while loading, variable type filter kept
+node --test tests/webui/test-text-edit.js               # WebUI names and descriptions edited by a click: HTML encoded output, input fields with the text as value
 python3 tests/test-hm-scripts.py                       # bin/hm_* equal src/webui/rega/bin/hm_*
 python3 tests/test-devicetypes.py                      # device XMLs parse, devdescr images exist
 python3 tests/test-changelog-links.py                  # changelog link check tests

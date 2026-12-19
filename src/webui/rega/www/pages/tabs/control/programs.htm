@@ -101,7 +101,7 @@ setPath("<span onclick='WebUI.enter(ControlPage);'>"+translateKey('menuControlPa
                   } else {
                     WriteLine( '<td class="tBodyCell">'#o.Name().HtmlEncode()#'</td>' );
                   }
-                  WriteLine( '<td class="tBodyCell">'#o.PrgInfo()#'</td>' );
+                  WriteLine( '<td class="tBodyCell">'#o.PrgInfo().HtmlEncode()#'</td>' );
                   object oPrgID = o.ID();
                   WriteLine( '<td class="tBodyCell">' );
                   string sRet = "";

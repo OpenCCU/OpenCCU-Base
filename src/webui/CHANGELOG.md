@@ -9,6 +9,21 @@ is published.
 
 ## Unreleased
 
+* the descriptions of programs, rooms, functions and favorites are shown as
+  text in the program list, the program editor, "Status und Bedienung" -
+  "Programme", the favorite editor and the dialog to edit rooms and
+  functions. The WebUI itself does not accept markup in a description, but a
+  description set by a script (e.g. with "Skript testen" or an addon) was
+  inserted as HTML, so its event handlers ran in the WebUI. Clicking a name
+  or a description to edit it puts its text into the input field as it is:
+  before, a quote ended the input field early, which also ran event handlers
+  and saved the text cut off at the quote when the field was confirmed. An
+  unchanged name or description with characters the WebUI does not accept
+  is now left as it is when the field is left, without the message about
+  the forbidden characters. A description that was set by a script with
+  HTML in it is now shown with its tags as text
+  ([#522](https://github.com/OpenCCU/OpenCCU-Base/pull/522), fixes
+  [#518](https://github.com/OpenCCU/OpenCCU-Base/issues/518), @jens-maus)
 * only one program editor can be open at a time on a CCU, also across tabs,
   browsers and users. Opening a program, or creating a new one, while an
   editor is open elsewhere asks whether to take it over; the other editor can
