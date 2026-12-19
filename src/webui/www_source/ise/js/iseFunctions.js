@@ -1424,13 +1424,18 @@ ise.Programs.prototype = {
     var pb = '';
     pb += 'string action = "DeleteProgram";';
     pb += 'string id = "'+id+'";';
+    // a new program is deleted only by the tab that still holds the editor lock (iseProgramEditLock.js)
+    pb += 'string token = "'+iseProgramEditLock.token()+'";';
     var opts =
     {
       postBody: ReGa.encode(pb),
       onComplete:function(t)
       {
         if(dbg){alert( t.responseText );}
-        WebUI.enter(( prevPage && prevPage === 'control/programs' ) ? ControlProgramsPage : ProgramListPage);
+        var leave = function() { WebUI.enter(( prevPage && prevPage === 'control/programs' ) ? ControlProgramsPage : ProgramListPage); };
+        // nothing deleted because of the editor lock (iseProgramEditLock.js)
+        if( iseProgramEditLock.backRefused(t.responseText, leave) ) { return; }
+        leave();
       }
     };
     new Ajax.Request(url,opts);
@@ -1442,30 +1447,39 @@ ise.Programs.prototype = {
     pb += 'string action = "RestoreProgram";';
     pb += 'string orig = "'+orig+'";';
     pb += 'string copy = "'+copy+'";';
+    pb += 'string token = "'+iseProgramEditLock.token()+'";';
     var opts =
     {
       postBody: ReGa.encode(pb),
       onComplete:function(t)
       {
         if(dbg){alert( t.responseText );}
-        WebUI.enter(( prevPage && prevPage === 'control/programs' ) ? ControlProgramsPage : ProgramListPage);
+        var leave = function() { WebUI.enter(( prevPage && prevPage === 'control/programs' ) ? ControlProgramsPage : ProgramListPage); };
+        // not saved because of the editor lock (iseProgramEditLock.js)
+        if( iseProgramEditLock.saveRefused(t.responseText, leave, String(orig) === String(copy)) ) { return; }
+        leave();
       }
     };
     new Ajax.Request(url,opts);
   },
-  CopyToNewProgram: function(id,prevPage)
+  // inPlace: id is a new program edited in place (no editor copy)
+  CopyToNewProgram: function(id,prevPage,inPlace)
   {
     var url = "/esp/programs.htm?sid="+SessionId;
     var pb = '';
     pb += 'string action = "CopyToNewProgram";';
     pb += 'string id = "'+id+'";';
+    pb += 'string token = "'+iseProgramEditLock.token()+'";';
     var opts =
     {
       postBody: ReGa.encode(pb),
       onComplete:function(t)
       {
         if(dbg){alert( t.responseText );}
-        WebUI.enter(( prevPage && prevPage === 'control/programs' ) ? ControlProgramsPage : ProgramListPage);
+        var leave = function() { WebUI.enter(( prevPage && prevPage === 'control/programs' ) ? ControlProgramsPage : ProgramListPage); };
+        // not saved because of the editor lock (iseProgramEditLock.js)
+        if( iseProgramEditLock.saveRefused(t.responseText, leave, inPlace === true) ) { return; }
+        leave();
       }
     };
     new Ajax.Request(url,opts);

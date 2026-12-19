@@ -238,6 +238,7 @@ jobs:
           tests/webui/test-easymode-translate.js
           tests/webui/test-programs-else-rule.js
           tests/webui/test-program-sort.js
+          tests/webui/test-program-edit-lock.js
           tests/webui/test-sysvar-html.js
           tests/webui/test-keyboard-buttons.js
           tests/webui/test-sysvar-string-dialog.js
