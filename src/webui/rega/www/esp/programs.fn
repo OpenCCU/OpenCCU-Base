@@ -1255,8 +1255,11 @@ function ::PrintScript()
 ! browser tab (iseProgramEditLock.js). The lock holds while its editor copy exists and is still a
 ! copy of its program: OK, Back, "Save as new program", saving any program and a restart of
 ! ReGaHss end the editor copies, so a lock left behind ends with them. A new program is edited in
-! place (editor copy = program) and holds the lock while it exists. The tab of the lock opens an
-! editor again without asking, and only this tab saves. An empty value means that no editor is open.
+! place (editor copy = program): it holds the lock while it carries the token of the lock in its
+! metadata "webuiEditNewToken" (ReGaHss gives the ID of a deleted program, e.g. after Back, to the
+! next new object) and for at most 12 hours, as a new program left without OK or Back stays in
+! the program list, also after a restart. The tab of the lock opens an editor again without
+! asking, and only this tab saves. An empty value means that no editor is open.
 
 ! [token]: token of the browser tab; answers it in sEditToken, "" if it is missing or not valid.
 ! Caller declares: string sEditToken.
@@ -1275,7 +1278,9 @@ function ::ReadEditToken()
 }
 
 ! Reads the editor lock into sLockToken, sLockCopy, sLockPrg and sLockTime (all "" without a lock).
-! bLockValid answers whether the lock still holds the editor.
+! bLockValid answers whether the lock still holds the editor: its editor copy is still a copy of
+! its program and the program exists, or the new program edited in place still carries the token
+! of the lock and the lock is younger than 12 hours.
 ! Caller declares: string sLockToken, string sLockCopy, string sLockPrg, string sLockTime,
 ! boolean bLockValid.
 function ::ReadProgramEditLock()
@@ -1306,11 +1311,22 @@ function ::ReadProgramEditLock()
       {
         if( sLockCopy == sLockPrg )
         {
-          bLockValid = true;
+          if( oLockCopy.MetaData("webuiEditNewToken") != null )
+          {
+            if( oLockCopy.MetaData("webuiEditNewToken").ToString() == sLockToken )
+            {
+              integer iLockAge = system.Date("%s").ToInteger() - sLockTime.ToInteger();
+              if( iLockAge < 43200 ) { bLockValid = true; }
+            }
+          }
         }
         else
         {
-          if( oLockCopy.ProgramCopyID().ToString() == sLockPrg ) { bLockValid = true; }
+          if( oLockCopy.ProgramCopyID().ToString() == sLockPrg )
+          {
+            object oLockPrg = dom.GetObject( sLockPrg );
+            if( oLockPrg ) { bLockValid = true; }
+          }
         }
       }
     }
@@ -1435,6 +1451,8 @@ function ::RestoreProgram()
           object oPrgSavedID = oOrig.ID();
           Call( "/esp/programs.fn::MarkProgramSaved()" );
         }
+        ! a new program is saved now (ReadProgramEditLock())
+        if( oOrig.MetaData("webuiEditNewToken") != null ) { oOrig.RemoveMetaData("webuiEditNewToken"); }
         if( sEditToken != "" )
         {
           string sLockValue = "";
@@ -1477,6 +1495,8 @@ function ::CopyToNewProgram()
         oCopy.Active(true);
         object oPrgSavedID = oCopy.ID();
         Call( "/esp/programs.fn::MarkProgramSaved()" );
+        ! a new program is saved now (ReadProgramEditLock())
+        if( oCopy.MetaData("webuiEditNewToken") != null ) { oCopy.RemoveMetaData("webuiEditNewToken"); }
         ! The editing ends here as with RestoreProgram(): the session must no longer take the program,
         ! which is a saved one now, for its editor copy (DnDScopeOk()).
         if( system.GetSessionVar("sessionPRGID").ToString() == oCopy.ID().ToString() )
@@ -1570,6 +1590,8 @@ function ::NewProgram()
         {
           string sLockValue = ((((((sEditToken # "|") # oTmp.ID().ToString()) # "|") # oTmp.ID().ToString()) # "|") # system.Date("%s"));
           Call( "/esp/programs.fn::WriteProgramEditLock()" );
+          ! marks the program as the one of this lock (ReadProgramEditLock())
+          oTmp.AddMetaData("webuiEditNewToken", sEditToken);
         }
       }
       Write( bRet );

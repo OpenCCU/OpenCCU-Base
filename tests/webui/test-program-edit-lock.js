@@ -208,3 +208,23 @@ test('the CCU keeps one lock in the metadata of the program list and checks it',
   assert.match(copyToNew, /Write\( "lockLost" \);/);
   assert.match(copyToNew, /Write\( "copyLost" \);/);
 });
+
+test('the lock of a new program holds only for the program created for it and at most 12 hours', () => {
+  const fn = read('rega', 'www', 'esp', 'programs.fn');
+  const part = (from, to) => fn.slice(fn.indexOf('function ::' + from + '()'), fn.indexOf('function ::' + to + '()'));
+  const readLock = part('ReadProgramEditLock', 'WriteProgramEditLock');
+  // a new program edited in place: its mark carries the token of the lock (an ID of a deleted
+  // program is given to the next new object) and the lock ends after 12 hours
+  assert.match(readLock, /if\( sLockCopy == sLockPrg \)\r\n\s*\{\r\n\s*if\( oLockCopy\.MetaData\("webuiEditNewToken"\) != null \)/);
+  assert.match(readLock, /if\( oLockCopy\.MetaData\("webuiEditNewToken"\)\.ToString\(\) == sLockToken \)/);
+  assert.match(readLock, /integer iLockAge = system\.Date\("%s"\)\.ToInteger\(\) - sLockTime\.ToInteger\(\);\r\n\s*if\( iLockAge < 43200 \) \{ bLockValid = true; \}/);
+  // an editor copy holds the lock only while its program exists
+  assert.match(readLock, /if\( oLockCopy\.ProgramCopyID\(\)\.ToString\(\) == sLockPrg \)\r\n\s*\{\r\n\s*object oLockPrg = dom\.GetObject\( sLockPrg \);\r\n\s*if\( oLockPrg \) \{ bLockValid = true; \}/);
+  const newProgram = fn.slice(fn.indexOf('function ::NewProgram()'), fn.indexOf('function ::LoadRule()'));
+  assert.match(newProgram, /Call\( "\/esp\/programs\.fn::WriteProgramEditLock\(\)" \);\r\n(\s*!.*\r\n)?\s*oTmp\.AddMetaData\("webuiEditNewToken", sEditToken\);/);
+  // saving ends the mark
+  assert.match(part('RestoreProgram', 'CopyToNewProgram'),
+    /if\( oOrig\.MetaData\("webuiEditNewToken"\) != null \) \{ oOrig\.RemoveMetaData\("webuiEditNewToken"\); \}/);
+  assert.match(part('CopyToNewProgram', 'SetProgram'),
+    /if\( oCopy\.MetaData\("webuiEditNewToken"\) != null \) \{ oCopy\.RemoveMetaData\("webuiEditNewToken"\); \}/);
+});
