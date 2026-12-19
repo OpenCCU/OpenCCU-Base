@@ -1935,13 +1935,14 @@ getTextEditValue = function(cell)
 
 // Input field of textEdit() or textEditInfo() with the text of the cell as
 // its value (and as its default value, which saveEdit()/saveEditInfo()
-// compare it with).
+// compare it with). The default value is taken from the value, which the
+// input field has already normalized (it drops line breaks).
 createTextEditInput = function(ctrlId, sValue, iSize, maxLength)
 {
   var inp = document.createElement("input");
   inp.id = ctrlId + "inp";
-  inp.defaultValue = sValue;
   inp.value = sValue;
+  inp.defaultValue = inp.value;
   inp.size = iSize;
   if (maxLength) inp.maxLength = maxLength;
   return inp;

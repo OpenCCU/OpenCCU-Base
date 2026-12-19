@@ -46,12 +46,22 @@ class Element {
     this.tagName = tagName.toUpperCase();
     this.id = '';
     this.type = '';
-    this.value = '';
+    this.rawValue = '';
     this.defaultValue = '';
     this.textContent = '';
     this.childNodes = [];
     this.htmlWrites = [];
     this.html = '';
+  }
+
+  // a text input drops line breaks from its value (value sanitization), not
+  // from its default value (the value attribute)
+  get value() {
+    return this.tagName === 'INPUT' && this.type !== 'hidden' ? this.rawValue.replace(/[\r\n]/g, '') : this.rawValue;
+  }
+
+  set value(value) {
+    this.rawValue = String(value);
   }
 
   get innerHTML() {
@@ -168,6 +178,21 @@ for (const platform of ['Central', 'Konfigtool']) {
     assert.deepEqual(ctx.saved, [], 'nothing is saved');
     assert.deepEqual(ctx.alerts, [], 'no alert');
     assert.equal(cell.innerHTML, ATTACK_HTML, 'the cell shows the text again');
+  });
+
+  test(`${platform}: saveEditInfo() leaves an unchanged description with a line break as it is`, () => {
+    // the input field drops the line break from its value: the text it was
+    // opened with is the normalized value, not the text of the cell
+    const ctx = load(platform);
+    const cell = ctx.cell('prg10desc', 'A\n& B', 'A\n&amp; B');
+    ctx.textEditInfo('prg10desc', 10, true);
+    const inp = cell.childNodes[0];
+    assert.equal(inp.value, 'A& B');
+    assert.equal(inp.defaultValue, 'A& B');
+    inp.onblur.call(inp);
+    assert.deepEqual(ctx.saved, []);
+    assert.deepEqual(ctx.alerts, [], 'no alert');
+    assert.equal(cell.innerHTML, 'A\n&amp; B');
   });
 
   test(`${platform}: saveEditInfo() still rejects a changed text with forbidden characters`, () => {
