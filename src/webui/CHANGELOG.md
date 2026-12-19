@@ -9,6 +9,17 @@ is published.
 
 ## Unreleased
 
+* the system variable selection of programs applies its saved name and unit
+  filters when it is reopened or sorted. Before, the filter buttons
+  were shown in red, but all system variables were listed until the filter
+  was set again. Sorting the selection again while it is still loading
+  no longer lists system variables twice. The variable type filter of the
+  selection and of "Einstellungen" - "Systemvariablen" is now kept as well
+  and its button is shown in red while it is active
+  ([#489](https://github.com/OpenCCU/OpenCCU-Base/pull/489), refs
+  [#273](https://github.com/OpenCCU/OpenCCU-Base/pull/273),
+  [OpenCCU/OpenCCU#617](https://github.com/OpenCCU/OpenCCU/issues/617),
+  @MichaelN0815)
 * the WebUI prints programs, direct links and device parameters itself, as
   the addon "Programmedrucken" (hm-print) did so far: a button "Drucken" in
   the program list (the programs shown, in their order), the program editor,
