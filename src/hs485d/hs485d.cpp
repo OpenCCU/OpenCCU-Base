@@ -232,6 +232,7 @@ int main(int argc, char* argv[])
 			if(!encryptionKey.empty()) {
 				encryptionKey = calculateMD5(encryptionKey);
 			}
+			pLGWPortWrapper->setHostIPAssignedByUser();
 			bool done = pLGWPortWrapper->connect(host, port, encryptionKey, "");
 			if(!done) {
 				LOG(Logger::LOG_FATAL_ERROR, "Unable to open network connection to HomeMatic Wired Lan Gateway.");
@@ -327,6 +328,7 @@ int main(int argc, char* argv[])
 
 				}
 				else {//IP address overridden in webui -> don't search it by serial
+					pLGWPortWrapper->setHostIPAssignedByUser(); //neither when reconnecting
 					done = false;
 					while(!done) {
 						done = pLGWPortWrapper->connect(lgwIPAddress, 1000, encryptionKey, lgwSerialNumber);
