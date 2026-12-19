@@ -944,6 +944,12 @@ function ::SetExecuteOnStartup()
   return;
 }
 
+! [id], [token]: Back in the program editor (isePrograms.Delete()) sends the token and deletes the
+! editor copy, or a new program edited in place (no editor copy, ProgramCopyID() = ID_ERROR). Such
+! a program is deleted only for the tab named in the editor lock with it: once another tab took
+! the editor over, that tab can have opened and saved the program (OpenCCU/OpenCCU#4863). It is
+! kept then, as when the editor is left via the menu, and the answer is "lockLost". Without token
+! (program list) it stays as before.
 function ::DeleteProgram()
 {
   object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
@@ -954,7 +960,25 @@ function ::DeleteProgram()
     {
       if( !oTmp.Unerasable() )
       {
-        Write( dom.DeleteObject( oTmp.ID() ) );
+        string sEditToken;
+        Call( "/esp/programs.fn::ReadEditToken()" );
+        boolean bLockLost = false;
+        if( (sEditToken != "") && oTmp.IsTypeOf( OT_PROGRAM ) )
+        {
+          if( oTmp.ProgramCopyID() == ID_ERROR )
+          {
+            string sOwnCopy = oTmp.ID().ToString();
+            Call( "/esp/programs.fn::CheckProgramEditLockOwner()" );
+          }
+        }
+        if( bLockLost )
+        {
+          Write( "lockLost" );
+        }
+        else
+        {
+          Write( dom.DeleteObject( oTmp.ID() ) );
+        }
       }
     }
   }
@@ -1259,7 +1283,8 @@ function ::PrintScript()
 ! metadata "webuiEditNewToken" (ReGaHss gives the ID of a deleted program, e.g. after Back, to the
 ! next new object) and for at most 12 hours, as a new program left without OK or Back stays in
 ! the program list, also after a restart. The tab of the lock opens an editor again without
-! asking, and only this tab saves. An empty value means that no editor is open.
+! asking, and only this tab saves, or deletes a new program with Back (DeleteProgram()). An empty
+! value means that no editor is open.
 
 ! [token]: token of the browser tab; answers it in sEditToken, "" if it is missing or not valid.
 ! Caller declares: string sEditToken.

@@ -1424,6 +1424,8 @@ ise.Programs.prototype = {
     var pb = '';
     pb += 'string action = "DeleteProgram";';
     pb += 'string id = "'+id+'";';
+    // a new program is deleted only by the tab that still holds the editor lock (iseProgramEditLock.js)
+    pb += 'string token = "'+iseProgramEditLock.token()+'";';
     var opts =
     {
       postBody: ReGa.encode(pb),
