@@ -420,6 +420,7 @@ jQuery.extend(true,langJSON, {
     "programEditLocked" : "Der Programmeditor ist seit %s an anderer Stelle ge%F6ffnet (Programm %22%s%22). Dort kann dann nicht mehr gespeichert werden. Trotzdem hier %F6ffnen?",
     "programEditLockLost" : "Die Bearbeitung wurde an anderer Stelle %FCbernommen. Die %C4nderungen k%F6nnen nicht gespeichert werden.",
     "programEditCopyLost" : "Die Bearbeitungskopie existiert nicht mehr. Die %C4nderungen konnten nicht gespeichert werden.",
+    "programEditBackKept" : "Die Bearbeitung wurde an anderer Stelle %FCbernommen. Das Programm bleibt erhalten.",
     "dialogQuestionRemoveLink" : "M%F6chten Sie die Verkn%FCpfung '%s' wirklich l%F6schen?",
     "dialogQuestionRemoveUser" : "M%F6chten Sie den Benutzer '%s' wirklich l%F6schen?",
     "dialogQuestionRemoveSysVar" : "M%F6chten Sie die Systemvariable '%s' wirklich l%F6schen?",

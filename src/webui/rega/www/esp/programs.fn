@@ -948,8 +948,10 @@ function ::SetExecuteOnStartup()
 ! editor copy, or a new program edited in place (no editor copy, ProgramCopyID() = ID_ERROR). Such
 ! a program is deleted only for the tab named in the editor lock with it: once another tab took
 ! the editor over, that tab can have opened and saved the program (OpenCCU/OpenCCU#4863). It is
-! kept then, as when the editor is left via the menu, and the answer is "lockLost". Without token
-! (program list) it stays as before.
+! kept then, as when the editor is left via the menu, and the answer is "lockLost". An editor copy
+! is not deleted while the lock names it for another tab: the tabs of one session share its editor
+! pointers (sessionPRGID), so a tab can show the editor of the tab that took the editor over
+! ("lockLost" too). Without token (program list) it stays as before.
 function ::DeleteProgram()
 {
   object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
@@ -965,10 +967,20 @@ function ::DeleteProgram()
         boolean bLockLost = false;
         if( (sEditToken != "") && oTmp.IsTypeOf( OT_PROGRAM ) )
         {
+          string sOwnCopy = oTmp.ID().ToString();
           if( oTmp.ProgramCopyID() == ID_ERROR )
           {
-            string sOwnCopy = oTmp.ID().ToString();
             Call( "/esp/programs.fn::CheckProgramEditLockOwner()" );
+          }
+          else
+          {
+            string sLockToken;
+            string sLockCopy;
+            string sLockPrg;
+            string sLockTime;
+            boolean bLockValid;
+            Call( "/esp/programs.fn::ReadProgramEditLock()" );
+            if( (sLockCopy == sOwnCopy) && (sLockToken != sEditToken) ) { bLockLost = true; }
           }
         }
         if( bLockLost )

@@ -142,4 +142,15 @@
     }
     return false;
   };
+
+  // Answers true when Back (DeleteProgram()) deleted nothing because another tab took the editor
+  // over ("lockLost"): the program, or the editor copy of that tab, is kept. leave() is called after
+  // the message.
+  editLock.backRefused = function (answer, leave) {
+    if (String(answer).trim() === ANSWER_LOCK_LOST) {
+      showMessage('programEditBackKept', leave);
+      return true;
+    }
+    return false;
+  };
 })(window);

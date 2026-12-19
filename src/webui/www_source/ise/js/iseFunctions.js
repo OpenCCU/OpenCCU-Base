@@ -1432,7 +1432,10 @@ ise.Programs.prototype = {
       onComplete:function(t)
       {
         if(dbg){alert( t.responseText );}
-        WebUI.enter(( prevPage && prevPage === 'control/programs' ) ? ControlProgramsPage : ProgramListPage);
+        var leave = function() { WebUI.enter(( prevPage && prevPage === 'control/programs' ) ? ControlProgramsPage : ProgramListPage); };
+        // nothing deleted because of the editor lock (iseProgramEditLock.js)
+        if( iseProgramEditLock.backRefused(t.responseText, leave) ) { return; }
+        leave();
       }
     };
     new Ajax.Request(url,opts);

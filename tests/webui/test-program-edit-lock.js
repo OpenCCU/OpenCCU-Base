@@ -181,6 +181,28 @@ test('the pages open the editor through the lock', () => {
   assert.match(del, /'string action = "DeleteProgram";'/);
   assert.match(del, /'string token = "'\+iseProgramEditLock\.token\(\)\+'";'/);
   assert.equal(functions.match(/iseProgramEditLock\.saveRefused\(t\.responseText, leave\)/g).length, 2);
+  // Back reports a refused deletion
+  assert.match(del, /if\( iseProgramEditLock\.backRefused\(t\.responseText, leave\) \) \{ return; \}/);
+  for (const lang of ['de', 'en']) {
+    assert.match(read('www', 'webui', 'js', 'lang', lang, 'translate.lang.js'), /"programEditBackKept" : "[^"]+",/);
+  }
+});
+
+test('Back that deleted nothing for the lock tells the user and leaves the editor', () => {
+  const env = load();
+  let left = 0;
+  const leave = () => { left++; };
+  assert.equal(env.lock.backRefused('true', leave), false);
+  assert.equal(env.lock.backRefused('', leave), false);
+  assert.equal(env.dialogs.length, 0);
+  assert.equal(env.lock.backRefused('lockLost\r\n', leave), true);
+  assert.equal(env.dialogs.length, 1);
+  assert.equal(env.dialogs[0].title, 'dialogHint');
+  assert.equal(env.dialogs[0].text, 'programEditBackKept');
+  assert.equal(env.dialogs[0].single, true);
+  assert.equal(left, 0);
+  env.dialogs[0].callback(env.window.YesNoDialog.RESULT_YES);
+  assert.equal(left, 1);
 });
 
 test('the CCU keeps one lock in the metadata of the program list and checks it', () => {
@@ -228,8 +250,11 @@ test('Back deletes a new program only for the tab that holds the lock', () => {
   assert.match(del, /Call\( "\/esp\/programs\.fn::ReadEditToken\(\)" \);/);
   // only a program that is no editor copy (a new program edited in place) is checked, and only
   // with a token (Back in the editor); the program list deletes without token as before
-  assert.match(del, /if\( \(sEditToken != ""\) && oTmp\.IsTypeOf\( OT_PROGRAM \) \)\r\n\s*\{\r\n\s*if\( oTmp\.ProgramCopyID\(\) == ID_ERROR \)\r\n\s*\{\r\n\s*string sOwnCopy = oTmp\.ID\(\)\.ToString\(\);\r\n\s*Call\( "\/esp\/programs\.fn::CheckProgramEditLockOwner\(\)" \);/);
+  assert.match(del, /if\( \(sEditToken != ""\) && oTmp\.IsTypeOf\( OT_PROGRAM \) \)\r\n\s*\{\r\n\s*string sOwnCopy = oTmp\.ID\(\)\.ToString\(\);\r\n\s*if\( oTmp\.ProgramCopyID\(\) == ID_ERROR \)\r\n\s*\{\r\n\s*Call\( "\/esp\/programs\.fn::CheckProgramEditLockOwner\(\)" \);/);
   assert.match(del, /if\( bLockLost \)\r\n\s*\{\r\n\s*Write\( "lockLost" \);\r\n\s*\}\r\n\s*else\r\n\s*\{\r\n\s*Write\( dom\.DeleteObject\( oTmp\.ID\(\) \) \);/);
+  // an editor copy is kept while the lock names it for another tab (tabs of one session share the
+  // editor pointers, so a tab can show the editor copy of the tab that took the editor over)
+  assert.match(del, /Call\( "\/esp\/programs\.fn::ReadProgramEditLock\(\)" \);\r\n\s*if\( \(sLockCopy == sOwnCopy\) && \(sLockToken != sEditToken\) \) \{ bLockLost = true; \}/);
 });
 
 test('the lock of a new program holds only for the program created for it and at most 12 hours', () => {
