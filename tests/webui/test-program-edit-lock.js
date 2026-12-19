@@ -180,12 +180,31 @@ test('the pages open the editor through the lock', () => {
   const del = functions.slice(functions.indexOf('  Delete: function'), functions.indexOf('  Restore: function'));
   assert.match(del, /'string action = "DeleteProgram";'/);
   assert.match(del, /'string token = "'\+iseProgramEditLock\.token\(\)\+'";'/);
-  assert.equal(functions.match(/iseProgramEditLock\.saveRefused\(t\.responseText, leave\)/g).length, 2);
-  // Back reports a refused deletion
+  // Back reports a refused deletion; a refused save of a new program edited in place leaves the editor
   assert.match(del, /if\( iseProgramEditLock\.backRefused\(t\.responseText, leave\) \) \{ return; \}/);
+  assert.match(functions, /iseProgramEditLock\.saveRefused\(t\.responseText, leave, String\(orig\) === String\(copy\)\)/);
+  assert.match(functions, /CopyToNewProgram: function\(id,prevPage,inPlace\)/);
+  assert.match(functions, /iseProgramEditLock\.saveRefused\(t\.responseText, leave, inPlace === true\)/);
+  const editor = read('rega', 'www', 'pages', 'tabs', 'admin', 'views', 'programs.htm');
+  assert.match(editor, /var inPlace = \( String\(copy\) === '<% Write\(oOrigPrg\.ID\(\)\); %>' \);\r?\n\s*setTimeout\( "isePrograms\.CopyToNewProgram\("\+copy\+", '<% Write\(prevPage\); %>', "\+inPlace\+"\)", 500 \);/);
   for (const lang of ['de', 'en']) {
     assert.match(read('www', 'webui', 'js', 'lang', lang, 'translate.lang.js'), /"programEditBackKept" : "[^"]+",/);
   }
+});
+
+test('a refused save of a new program edited in place leaves the editor after the message', () => {
+  const env = load();
+  let aborted = 0;
+  let left = 0;
+  env.window.iseProgramSort = { saveAborted: () => { aborted++; } };
+  assert.equal(env.lock.saveRefused('lockLost', () => { left++; }, true), true);
+  assert.equal(env.dialogs.length, 1);
+  assert.equal(env.dialogs[0].text, 'programEditLockLost');
+  assert.equal(env.dialogs[0].single, true);
+  assert.equal(aborted, 0, 'the editor is left, sorting stays locked');
+  assert.equal(left, 0);
+  env.dialogs[0].callback(env.window.YesNoDialog.RESULT_YES);
+  assert.equal(left, 1, 'its changes would be made to the program itself');
 });
 
 test('Back that deleted nothing for the lock tells the user and leaves the editor', () => {

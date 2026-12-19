@@ -126,11 +126,19 @@
   };
 
   // Answers true when RestoreProgram() or CopyToNewProgram() did not save and tells the user.
-  // "lockLost": another tab took the editor over, the editor stays open and can only be left.
+  // "lockLost": another tab took the editor over, the editor stays open and can only be left
+  // (an editor of a new program edited in place is left, see below).
   // "copyLost": the editor copy no longer exists, leave() is called after the message.
-  editLock.saveRefused = function (answer, leave) {
+  // inPlace: the editor edits a new program in place (no editor copy). Its changes are made to the
+  // program itself, which the other tab may have opened and saved, so that editor is left after the
+  // message instead of staying open.
+  editLock.saveRefused = function (answer, leave, inPlace) {
     answer = String(answer).trim();
     if (answer === ANSWER_LOCK_LOST) {
+      if (inPlace) {
+        showMessage('programEditLockLost', leave);
+        return true;
+      }
       // The editor stays open: sorting is no longer locked for the saving.
       if (win.iseProgramSort && win.iseProgramSort.saveAborted) { win.iseProgramSort.saveAborted(); }
       showMessage('programEditLockLost');

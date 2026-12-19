@@ -1456,13 +1456,14 @@ ise.Programs.prototype = {
         if(dbg){alert( t.responseText );}
         var leave = function() { WebUI.enter(( prevPage && prevPage === 'control/programs' ) ? ControlProgramsPage : ProgramListPage); };
         // not saved because of the editor lock (iseProgramEditLock.js)
-        if( iseProgramEditLock.saveRefused(t.responseText, leave) ) { return; }
+        if( iseProgramEditLock.saveRefused(t.responseText, leave, String(orig) === String(copy)) ) { return; }
         leave();
       }
     };
     new Ajax.Request(url,opts);
   },
-  CopyToNewProgram: function(id,prevPage)
+  // inPlace: id is a new program edited in place (no editor copy)
+  CopyToNewProgram: function(id,prevPage,inPlace)
   {
     var url = "/esp/programs.htm?sid="+SessionId;
     var pb = '';
@@ -1477,7 +1478,7 @@ ise.Programs.prototype = {
         if(dbg){alert( t.responseText );}
         var leave = function() { WebUI.enter(( prevPage && prevPage === 'control/programs' ) ? ControlProgramsPage : ProgramListPage); };
         // not saved because of the editor lock (iseProgramEditLock.js)
-        if( iseProgramEditLock.saveRefused(t.responseText, leave) ) { return; }
+        if( iseProgramEditLock.saveRefused(t.responseText, leave, inPlace === true) ) { return; }
         leave();
       }
     };
