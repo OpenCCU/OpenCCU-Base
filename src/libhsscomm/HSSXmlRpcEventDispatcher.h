@@ -10,6 +10,10 @@
 #define _LIBHSSCOMM_HSSXMLRPCEVENTDISPACHER_H_
 
 #include <string>
+#include <map>
+#include <vector>
+#include <stdint.h>
+#include <pthread.h>
 #include <XmlRpc.h>
 #include "Actor.h"
 
@@ -25,7 +29,31 @@ public:
 	bool isClientUnreachable() const;
 protected:
 	virtual void Handle(list<EQ3::ActorMessage*> const& messages);
+	virtual void Dropped(EQ3::ActorMessage const& message);
 private:
+	//! A value of a maintenance channel (address "<device>:0") whose event was lost.
+	struct LostValue {
+		std::string address;
+		std::string valueKey;
+		XmlRpc::XmlRpcValue value;
+		uint64_t sequence; //!< HSSXmlRpcEventMessage::GetSequence() of its event
+	};
+	static bool IsMaintenanceValue(const std::string& address, const std::string& valueKey);
+	static bool IsAccepted(XmlRpc::XmlRpcValue& result, int index);
+	void NoteLost(const LostValue& lost);
+	void NoteLost(const class HSSXmlRpcEventMessage& message);
+	void NoteDelivered(const class HSSXmlRpcEventMessage& message);
+	void NoteDelivered(const std::string& key, uint64_t sequence);
+	void LogDroppedEvents();
+	void SendLostValues();
+	//! Latest lost value per "address|valueKey", sent again after the next delivery
+	//! (the thread of the dispatcher, and the thread adding events for Dropped()).
+	std::map<std::string, LostValue> m_lostValues;
+	//! Highest sequence number of an accepted event per "address|valueKey" of a maintenance
+	//! channel: an older lost value (e.g. enqueued after a newer one) is not sent again.
+	std::map<std::string, uint64_t> m_deliveredSequences;
+	unsigned int m_droppedEvents;
+	pthread_mutex_t m_lostMutex;
 	XmlRpc::XmlRpcClient* m_pClient;
 	std::string m_url;
 	std::string m_id;

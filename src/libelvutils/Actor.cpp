@@ -88,6 +88,10 @@ namespace EQ3
     {
     }
 
+    void Actor::Dropped(ActorMessage const& message)
+    {
+    }
+
 
 
     Actor& Actor::operator<<(ActorMessage const& message)
@@ -98,6 +102,7 @@ namespace EQ3
             if(m_messages.size() >= 200) { //Remove oldest message to avoid collecting messages until memory exhaust.
                 LOG(Logger::LOG_WARNING, "Actor: Maximung message queue size reached. Dropping oldest message.");
                 list<ActorMessage*>::iterator itFirst = m_messages.begin();
+                Dropped(**itFirst);
                 delete *itFirst;
                 m_messages.erase(itFirst);
             }
