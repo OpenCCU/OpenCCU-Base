@@ -18,6 +18,9 @@ using namespace EQ3;
 using namespace std;
 using namespace XmlRpc;
 
+//maximum number of lost values sent again with one call
+#define MAX_LOST_VALUES_PER_CALL 50
+
 HSSXmlRpcEventDispatcher::HSSXmlRpcEventDispatcher(string const& url, string const& id)
 	: Actor(), m_pClient(NULL)
 	, m_clientSendFailureCount(0)
@@ -34,6 +37,7 @@ HSSXmlRpcEventDispatcher::HSSXmlRpcEventDispatcher(string const& url, string con
 HSSXmlRpcEventDispatcher::~HSSXmlRpcEventDispatcher()
 {
 	Actor::Stop();
+	LogDroppedEvents();
 	m_pClient->close();
 	delete m_pClient;
 	pthread_mutex_destroy(&m_lostMutex);
@@ -47,26 +51,50 @@ bool HSSXmlRpcEventDispatcher::IsMaintenanceValue(const string& address, const s
 	return address.size() > 2 && address.compare(address.size() - 2, 2, ":0") == 0 && valueKey != "PONG";
 }
 
-void HSSXmlRpcEventDispatcher::NoteLost(const string& address, const string& valueKey, const XmlRpcValue& value)
+bool HSSXmlRpcEventDispatcher::IsAccepted(XmlRpcValue& result, int index)
 {
-	if(!IsMaintenanceValue(address, valueKey)) {
-		return;
-	}
+	//the result of a call of system.multicall is an array with the result of each call in an
+	//array of one value, or the fault (a struct) of a call the receiver rejected
+	return result.getType() == XmlRpcValue::TypeArray && index < result.size() && result[index].getType() == XmlRpcValue::TypeArray;
+}
+
+void HSSXmlRpcEventDispatcher::NoteLost(const LostValue& lost)
+{
+	const string key = lost.address + "|" + lost.valueKey;
 	pthread_mutex_lock(&m_lostMutex);
-	LostValue& lost = m_lostValues[address + "|" + valueKey];
-	lost.address = address;
-	lost.valueKey = valueKey;
-	lost.value = value;
+	//an older value does not replace a newer one, e.g. the value of a call which failed after
+	//a newer value was dropped from the queue while the call was waiting
+	std::map<std::string, LostValue>::iterator found = m_lostValues.find(key);
+	if(found == m_lostValues.end() || found->second.sequence < lost.sequence) {
+		m_lostValues[key] = lost;
+	}
 	pthread_mutex_unlock(&m_lostMutex);
 }
 
-void HSSXmlRpcEventDispatcher::NoteDelivered(const string& address, const string& valueKey)
+void HSSXmlRpcEventDispatcher::NoteLost(const HSSXmlRpcEventMessage& message)
 {
-	if(!IsMaintenanceValue(address, valueKey)) {
+	if(!IsMaintenanceValue(message.GetAddress(), message.GetValueKey())) {
+		return;
+	}
+	LostValue lost;
+	lost.address = message.GetAddress();
+	lost.valueKey = message.GetValueKey();
+	lost.value = message.GetValue();
+	lost.sequence = message.GetSequence();
+	NoteLost(lost);
+}
+
+void HSSXmlRpcEventDispatcher::NoteDelivered(const HSSXmlRpcEventMessage& message)
+{
+	if(!IsMaintenanceValue(message.GetAddress(), message.GetValueKey())) {
 		return;
 	}
 	pthread_mutex_lock(&m_lostMutex);
-	m_lostValues.erase(address + "|" + valueKey);
+	//a newer lost value stays, e.g. one dropped from the queue while this call was waiting
+	std::map<std::string, LostValue>::iterator found = m_lostValues.find(message.GetAddress() + "|" + message.GetValueKey());
+	if(found != m_lostValues.end() && found->second.sequence <= message.GetSequence()) {
+		m_lostValues.erase(found);
+	}
 	pthread_mutex_unlock(&m_lostMutex);
 }
 
@@ -76,68 +104,93 @@ void HSSXmlRpcEventDispatcher::Dropped(ActorMessage const& message)
 	const HSSXmlRpcEventMessage* eventMessage = dynamic_cast<const HSSXmlRpcEventMessage*>(&message);
 	if (eventMessage)
 	{
-		NoteLost(eventMessage->GetAddress(), eventMessage->GetValueKey(), eventMessage->GetValue());
+		NoteLost(*eventMessage);
 		pthread_mutex_lock(&m_lostMutex);
 		m_droppedEvents++;
 		pthread_mutex_unlock(&m_lostMutex);
 	}
 }
 
-void HSSXmlRpcEventDispatcher::SendLostValues()
+void HSSXmlRpcEventDispatcher::LogDroppedEvents()
 {
-	//the current values of the maintenance channels whose events were lost (failed or dropped
-	//from the full queue), unless a newer value was delivered meanwhile
-	std::map<std::string, LostValue> lostValues;
-	unsigned int droppedEvents = 0;
 	pthread_mutex_lock(&m_lostMutex);
-	lostValues.swap(m_lostValues);
-	droppedEvents = m_droppedEvents;
+	const unsigned int droppedEvents = m_droppedEvents;
 	m_droppedEvents = 0;
 	pthread_mutex_unlock(&m_lostMutex);
 	if(droppedEvents > 0) {
-		LOG(Logger::LOG_ERROR, "XmlRpcClient: %u events to %s were dropped, as its queue was full", droppedEvents, m_pClient->getURL().c_str());
+		LOG(Logger::LOG_ERROR, "XmlRpcClient: %u events to %s were dropped, as its queue was full", droppedEvents, m_url.c_str());
 	}
+}
+
+void HSSXmlRpcEventDispatcher::SendLostValues()
+{
+	//the current values of the maintenance channels whose events were lost (failed or dropped
+	//from the full queue), unless a newer value was delivered meanwhile; at most
+	//MAX_LOST_VALUES_PER_CALL with each delivery, so that the live events are not held up
+	LogDroppedEvents();
+	std::vector<LostValue> lostValues;
+	size_t remaining = 0;
+	pthread_mutex_lock(&m_lostMutex);
+	while(!m_lostValues.empty() && lostValues.size() < MAX_LOST_VALUES_PER_CALL) {
+		lostValues.push_back(m_lostValues.begin()->second);
+		m_lostValues.erase(m_lostValues.begin());
+	}
+	remaining = m_lostValues.size();
+	pthread_mutex_unlock(&m_lostMutex);
 	if(lostValues.empty()) {
 		return;
 	}
 	XmlRpcValue multicall;
-	int index = 0;
-	for (std::map<std::string, LostValue>::iterator it = lostValues.begin(); it != lostValues.end(); ++it, ++index)
+	for (size_t i = 0; i < lostValues.size(); ++i)
 	{
 		XmlRpcValue params;
 		params[0] = m_id;
-		params[1] = it->second.address;
-		params[2] = it->second.valueKey;
-		params[3] = it->second.value;
-		XmlRpcValue& call = multicall[index];
+		params[1] = lostValues[i].address;
+		params[2] = lostValues[i].valueKey;
+		params[3] = lostValues[i].value;
+		XmlRpcValue& call = multicall[(int)i];
 		call["methodName"] = "event";
 		call["params"] = params;
 	}
 	XmlRpcValue result;
 	XmlRpcValue params;
 	params[0] = multicall;
-	if(m_pClient->execute("system.multicall", params, result) && !m_pClient->isFault()) {
-		LOG(Logger::LOG_WARNING, "XmlRpcClient: sent the current values of %d maintenance datapoints whose events were lost to %s again", index, m_pClient->getURL().c_str());
+	const bool executed = m_pClient->execute("system.multicall", params, result);
+	if(!executed || m_pClient->isFault()) {
+		LOG(Logger::LOG_ERROR, "XmlRpcClient: could not send the current values of %u maintenance datapoints whose events were lost to %s, retrying with the next delivery", (unsigned int)lostValues.size(), m_url.c_str());
+		//(kept unless a newer value was noted meanwhile)
+		for (size_t i = 0; i < lostValues.size(); ++i)
+		{
+			NoteLost(lostValues[i]);
+		}
+		if(!executed) {
+			m_clientSendFailureCount++;
+			if(m_clientSendFailureCount >= 10) {
+				m_clientUnreachable = true;
+			}
+		}
 		return;
 	}
-	//(sent with the next delivery, unless a newer value is delivered before)
-	pthread_mutex_lock(&m_lostMutex);
-	for (std::map<std::string, LostValue>::iterator it = lostValues.begin(); it != lostValues.end(); ++it)
+	//(a value the receiver rejected is not sent again and again, as the events of an
+	//ordinary call it rejects)
+	unsigned int rejected = 0;
+	for (size_t i = 0; i < lostValues.size(); ++i)
 	{
-		if(m_lostValues.find(it->first) == m_lostValues.end()) {
-			m_lostValues[it->first] = it->second;
+		if(!IsAccepted(result, (int)i)) {
+			rejected++;
 		}
 	}
-	pthread_mutex_unlock(&m_lostMutex);
+	LOG(Logger::LOG_WARNING, "XmlRpcClient: sent the current values of %u maintenance datapoints whose events were lost to %s again (%u rejected, %u left for the next delivery)", (unsigned int)lostValues.size(), m_url.c_str(), rejected, (unsigned int)remaining);
 }
 
 void HSSXmlRpcEventDispatcher::Handle(list<ActorMessage*> const& messages)
 {
 	XmlRpcValue multicall;
+	//(the events of the calls of the multicall, in their order)
+	std::vector<const HSSXmlRpcEventMessage*> events;
 
 	list<ActorMessage*>::const_iterator it;
-	int index = 0;
-	for (it = messages.begin(); it != messages.end(); it++, index++)
+	for (it = messages.begin(); it != messages.end(); it++)
 	{
 		ActorMessage* message = *it;
 		HSSXmlRpcEventMessage* eventMessage = dynamic_cast<HSSXmlRpcEventMessage*>(message);
@@ -149,15 +202,16 @@ void HSSXmlRpcEventDispatcher::Handle(list<ActorMessage*> const& messages)
 			params[2] = eventMessage->GetValueKey();
 			params[3] = eventMessage->GetValue();
 
-			XmlRpcValue& call = multicall[index];
+			XmlRpcValue& call = multicall[(int)events.size()];
 			call["methodName"] = "event";
 			call["params"] = params;
+			events.push_back(eventMessage);
 		}
 	}
 
-	if (index > 0)
+	if (!events.empty())
 	{
-		LOG(Logger::LOG_DEBUG, "HSSXmlRpcEventDispatcher::Handle send %d events", index); 
+		LOG(Logger::LOG_DEBUG, "HSSXmlRpcEventDispatcher::Handle send %d events", (int)events.size()); 
 
 		XmlRpcValue result;
 		XmlRpcValue params;
@@ -173,36 +227,31 @@ void HSSXmlRpcEventDispatcher::Handle(list<ActorMessage*> const& messages)
 			LOG(Logger::LOG_ERROR, "XmlRpc transport error");
 			//the events of this call are lost: the values of the maintenance channels are sent
 			//again after the next delivery
-			for (it = messages.begin(); it != messages.end(); it++)
+			for (size_t i = 0; i < events.size(); ++i)
 			{
-				HSSXmlRpcEventMessage* eventMessage = dynamic_cast<HSSXmlRpcEventMessage*>(*it);
-				if (eventMessage)
-				{
-					NoteLost(eventMessage->GetAddress(), eventMessage->GetValueKey(), eventMessage->GetValue());
-				}
+				NoteLost(*events[i]);
 			}
+			LogDroppedEvents();
 			m_clientSendFailureCount++;
 			if(m_clientSendFailureCount >= 10) {//10 chosen by dice
 				m_clientUnreachable = true;
 			}
 		}
+		else if(m_pClient->isFault())
+		{
+			//(the receiver rejected the whole call: as before its events are not sent again,
+			//and the values lost before are kept for the next delivery)
+			LOG(Logger::LOG_ERROR, "XmlRpcClient error calling %s(%s) on %s:", "event", multicall.toText().c_str(), m_pClient->getURL().c_str());
+			LOG(Logger::LOG_ERROR, "XmlRpc fault: %s", result.toText().c_str());
+		}
 		else
 		{
-			if(m_pClient->isFault())
+			m_clientSendFailureCount = 0;
+			//(only an event the receiver accepted replaces a value lost before)
+			for (size_t i = 0; i < events.size(); ++i)
 			{
-				LOG(Logger::LOG_ERROR, "XmlRpcClient error calling %s(%s) on %s:", "event", multicall.toText().c_str(), m_pClient->getURL().c_str());
-				LOG(Logger::LOG_ERROR, "XmlRpc fault: %s", result.toText().c_str());
-			}
-			else {
-				m_clientSendFailureCount = 0;
-			}
-			//(also after a fault: the receiver got the events)
-			for (it = messages.begin(); it != messages.end(); it++)
-			{
-				HSSXmlRpcEventMessage* eventMessage = dynamic_cast<HSSXmlRpcEventMessage*>(*it);
-				if (eventMessage)
-				{
-					NoteDelivered(eventMessage->GetAddress(), eventMessage->GetValueKey());
+				if(IsAccepted(result, (int)i)) {
+					NoteDelivered(*events[i]);
 				}
 			}
 			SendLostValues();

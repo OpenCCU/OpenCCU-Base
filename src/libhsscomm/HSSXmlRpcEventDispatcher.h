@@ -11,6 +11,8 @@
 
 #include <string>
 #include <map>
+#include <vector>
+#include <stdint.h>
 #include <pthread.h>
 #include <XmlRpc.h>
 #include "Actor.h"
@@ -34,10 +36,14 @@ private:
 		std::string address;
 		std::string valueKey;
 		XmlRpc::XmlRpcValue value;
+		uint64_t sequence; //!< HSSXmlRpcEventMessage::GetSequence() of its event
 	};
 	static bool IsMaintenanceValue(const std::string& address, const std::string& valueKey);
-	void NoteLost(const std::string& address, const std::string& valueKey, const XmlRpc::XmlRpcValue& value);
-	void NoteDelivered(const std::string& address, const std::string& valueKey);
+	static bool IsAccepted(XmlRpc::XmlRpcValue& result, int index);
+	void NoteLost(const LostValue& lost);
+	void NoteLost(const class HSSXmlRpcEventMessage& message);
+	void NoteDelivered(const class HSSXmlRpcEventMessage& message);
+	void LogDroppedEvents();
 	void SendLostValues();
 	//! Latest lost value per "address|valueKey", sent again after the next delivery
 	//! (the thread of the dispatcher, and the thread adding events for Dropped()).

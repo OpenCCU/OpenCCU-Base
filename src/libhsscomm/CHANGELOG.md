@@ -14,9 +14,13 @@ version and date with the next version bump (`version.sh`).
   lost when the call failed twice (the receiver did not answer within 10 s)
   or when it was dropped from the full queue of the receiver (200 events),
   and the receiver kept e.g. `UNREACH=true` and its service message of a
-  device reachable again. Only the latest value of each is sent, and not if
-  a newer value was delivered meanwhile. Other events (e.g. key presses) are
-  not sent late. Dropped events are logged as an error.
+  device reachable again. Only the latest value of each is sent (by the order
+  of the events, also when a newer value was dropped from the queue while an
+  older one was being sent), and not if a newer value was accepted by the
+  receiver meanwhile. They are sent in calls of at most 50 values, one with
+  each delivery; a value the receiver rejects is not sent again. Other events
+  (e.g. key presses) are not sent late. Dropped events are logged as an
+  error.
   ([#521](https://github.com/OpenCCU/OpenCCU-Base/pull/521),
   cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932), @jens-maus)
 * log the removal of a receiver whose events failed 10 times in a row as an
