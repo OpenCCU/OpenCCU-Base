@@ -42,7 +42,9 @@ sysVarsPopupLoader.prototype = {
       postBody: ReGa.encode(pb),
       onComplete: function(transParams)
       {
+        // stale: a newer loader took over or the selection was closed
         if (sysVarsPopupLoader.activeLoader !== t) { return; }
+        if (!$("sysVarDisplay")) { sysVarsPopupLoader.activeLoader = null; return; }
         transParams.responseText.evalScripts();
         var resp = iseStripAll(transParams.responseText.stripScripts());
         if( resp == "true" )
