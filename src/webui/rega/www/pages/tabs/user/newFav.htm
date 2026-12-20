@@ -160,7 +160,7 @@ ResetGAC();
         </tr>
         <tr>
           <td id="idName" class="CLASS06330" onclick="textEdit('idName', <% Write( oFav.ID() ); %>, false)"><% Write( oFav.Name().HtmlEncode() ); %></td>
-          <td id="idDescription" class="CLASS06330" onclick="textEditInfo('idDescription', <% Write( oFav.ID() ); %>, true)"><% if( !oFav.EnumInfo().Length() ) { Write('&nbsp;'); } Write( oFav.EnumInfo() ); %></td>
+          <td id="idDescription" class="CLASS06330" onclick="textEditInfo('idDescription', <% Write( oFav.ID() ); %>, true)"><% if( !oFav.EnumInfo().Length() ) { Write('&nbsp;'); } Write( oFav.EnumInfo().HtmlEncode() ); %></td>
           <td class="CLASS06330">
             <% string sSelected = ""; iFavColCount = oFav.FavColumnCount(); %>
             <select class="SelectBox" onchange="FavColCountSelect(this.selectedIndex);">
@@ -521,7 +521,7 @@ ResetGAC();
           if( bProgram )
           {
             Write('<td class="tCell" colspan="1">'#oEntry.Name().HtmlEncode()#'</td>' );
-            Write('<td class="tCell" colspan="1">'#oEntry.PrgInfo()#'</td>' );
+            Write('<td class="tCell" colspan="1">'#oEntry.PrgInfo().HtmlEncode()#'</td>' );
             Write('<td class="tCell" colspan="5">&nbsp;</td>' );
           }
           

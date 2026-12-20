@@ -9,6 +9,24 @@ Changes not yet released are collected under `Unreleased` and get the
 version and date with the next version bump (`version.sh` and
 `generated-hs485d-version.h`).
 
+## Unreleased
+
+* fix hs485d never connecting again to a Wired LAN gateway (HMW-LGW) whose
+  IP address is set in the WebUI, once its keepalive was not answered (e.g.
+  after a short network outage): the reconnect ignored the configured IP
+  address and searched the gateway by its serial number with broadcast and
+  multicast, which cannot find a gateway in another subnet or VLAN. hs485d
+  then stayed without gateway (logged at debug level only) until it was
+  restarted, while its RPC server kept answering, so that all Wired devices
+  became unreachable. The reconnect now connects to the configured IP
+  address again, as at the start and as rfd does for its LAN gateways. It
+  accepts only the gateway it was connected to before (by its serial
+  number), gives up a connection attempt after 10 s instead of waiting for
+  the TCP timeout of the system, and shows a failed attempt as the status of
+  that gateway in the WebUI.
+  ([#520](https://github.com/OpenCCU/OpenCCU-Base/pull/520),
+  cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932), @jens-maus)
+
 ## 1.5.0 (2026-11-16)
 
 * add the option `-v` / `--version`, which prints the version of hs485d and the

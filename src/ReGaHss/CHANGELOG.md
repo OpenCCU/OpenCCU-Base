@@ -11,6 +11,172 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0288 (2026-12-19)
+
+* log as a warning when the XML-RPC server of ReGaHss is slow for the
+  interface processes: it executes their calls (`event`, `newDevices`,
+  `listDevices`, ...) one at a time, so that the events of all interfaces
+  wait while one call takes long, and rfd and hs485d give up sending their
+  events after 2 × 10 s and drop ReGaHss as a receiver after 10 such calls.
+  ReGaHss now logs
+  - a call of an interface process which took 5 s or longer, with its
+    method and interface (`XML-RPC method 'newDevices' of
+    interface=HmIP-RF took 10015 ms: ...`),
+  - when its XML-RPC server answered a request of its own, sent every 5 s
+    like an event of an interface, only after 5 s or longer, with the call
+    it was executing then (`XML-RPC server answered only after 7026 ms,
+    executing 'newDevices' of interface=HmIP-RF for 2989 ms at the
+    request: ...`), or not within 60 s (as an error),
+  - when ReGaHss itself did not run for a while, e.g. while the process was
+    stopped or the system or virtual machine suspended (`ReGaHss did not
+    run for at least 15 s ...`).
+  (cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932))
+
+* fix ReGaHss no longer getting any event of the devices of an interface
+  (e.g. BidCos-Wired) until it was restarted, once the interface process
+  forgot its registration: ReGaHss registered at the interface processes
+  (`init`) only at its start, but rfd and hs485d give it up after 10 failed
+  attempts to send their events to ReGaHss (e.g. while ReGaHss did not
+  answer for about 3 minutes), and then no longer restore it after their
+  own restart either (`/var/RFD.handlers`, `/var/HS485D.handlers`). Service
+  messages such as "communication disturbed" then stayed although the
+  device was reachable again, and the states of the devices in the WebUI
+  and in programs did not change any more, while setting the devices still
+  worked. ReGaHss now checks the interface processes every
+  `InterfaceCheckInterval` seconds (new setting of `rega.conf`, default 60,
+  0: no check) with `ping`, which they answer with a PONG event, and
+  registers again at an interface process that did not answer, as soon as
+  it answers again (e.g. after its restart), or that stopped sending the
+  PONG events to its pings (after 2 pings without PONG), as well as at one
+  where the registration at the start failed (e.g. not running yet). An
+  interface process that does not support `ping` or never sends a PONG
+  event is only checked for answering. The new registrations are logged.
+  After a new registration ReGaHss reads the values of the maintenance
+  channels (`:0`, e.g. `UNREACH`, `CONFIG_PENDING`, `LOWBAT`) of the
+  devices of that interface again and takes the ones which changed while it
+  was not registered like events, so that e.g. the service message of a
+  device reachable again disappears (the interface processes only send the
+  service messages still active when ReGaHss registers). The other values
+  of the devices are taken from their next events.
+  (cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932))
+* `dp.ValueName(value)` also returns the name of a logic value (system
+  variables and data points of type bool): `ValueName(false)` the name of
+  `false` (`ValueName0()`), `ValueName(true)` the name of `true`
+  (`ValueName1()`), e.g. `sv.ValueName(sv.LastChangeValue())`. A number is
+  taken as logic value (0 is `false`), a text as well if it is `true`,
+  `false` or a number; any other text and no value (e.g.
+  `LastChangeValue()` before the first change) return an empty string.
+  Before, `ValueName(value)` returned the entry of a value list only and an
+  empty string for logic values.
+  (cf. [OpenCCU/OpenCCU#4904](https://github.com/OpenCCU/OpenCCU/issues/4904))
+* `ProgramCopyTo(id)` of a program only copies the program into another
+  program and returns `false` for any other object, which it leaves
+  unchanged. Before, it treated any existing object as a program: ReGaHss
+  crashed for e.g. `ID_PROGRAMS`, `ID_SYSTEM_VARIABLES`, a device or a
+  channel, did not answer any more for a room, and for e.g. a system
+  variable or a data point it returned `true` after writing to the object
+  as if it were a program.
+  (cf. [OpenCCU/OpenCCU-Base#463](https://github.com/OpenCCU/OpenCCU-Base/pull/463))
+* `EnumCopyTo(id)` of e.g. a favorite, room or function only copies it
+  into an object of the same type and the same enumeration type, and
+  returns `false` for any other object, which it leaves unchanged. Before,
+  it returned `true` for any existing object: an object of another type
+  (e.g. a favorite, a device, a system variable or a program) took the
+  name of the copied enumeration, an enumeration of another enumeration
+  type its name, members and enumeration type as well, e.g. a function
+  copied into `ID_ROOMS` replaced the list of all rooms.
+
+## R1.00.0388.0287 (2026-12-14)
+
+* alarm variables (and service messages) start with the value "not
+  triggered" (`false`, or `0` for integer alarms) instead of an empty
+  string, both when they are created and when ReGaHss starts (the value of
+  an alarm is not saved). Before, the first trigger after the start was no
+  value change: `LastValue()`, `LastChangeValue()`,
+  `LastChangeTimestamp()` and `ValueChangeTimestamp()` stayed empty or 0
+  until the alarm was receipted, and scripts got an empty string of type
+  string instead of a boolean.
+  (cf. [OpenCCU/OpenCCU#4901](https://github.com/OpenCCU/OpenCCU/issues/4901))
+* fix ReGaHss using more and more memory with every request of /rega.exe
+  or /tclrega.exe (e.g. polling by mediola, ioBroker, Home Assistant or
+  "Skript testen" of the WebUI) whose script variables hold a long string
+  containing characters that are escaped for the XML response ('<', '>',
+  '&', '"', "'"), e.g. HTML in a system variable: the memory of the
+  unescaped value of such a variable was not freed, which made ReGaHss
+  grow by about the size of the string with each request (since
+  R1.00.0388.0265) until the system ran out of memory. Assigning a longer
+  string to a string which already uses allocated memory no longer loses
+  its previous memory, which also affected other string operations of
+  scripts (e.g. building a long string by '#' in a loop).
+  (cf. [OpenCCU/OpenCCU#4899](https://github.com/OpenCCU/OpenCCU/issues/4899))
+
+## R1.00.0388.0286 (2026-12-13)
+
+* new datapoint functions `ValueChangeTimestamp()` and
+  `ValueChangeTimestampSeconds()` returning the time of the last change of
+  the value of a datapoint or system variable, i.e. since when it has its
+  current value. Unlike `Timestamp()`, they do not change when the same
+  value is written again (e.g. by cyclic status messages of a device or a
+  script setting a system variable again), and unlike
+  `LastChangeTimestamp()`, which is the time the previous value was last
+  written, they return the time of the change itself. A new value is only a
+  change if the previous value was known: the first value of a datapoint
+  (e.g. the value of a system variable restored at the start of ReGaHss)
+  and, for a device, the first value its interface reports after the start
+  are no change, even if a different value was read before (e.g. by the
+  WebUI after a reboot, which may be a default of the interface). Until the
+  value changes, they return 0 (1970-01-01 00:00:00 UTC). The time is not
+  saved and starts again with each start of ReGaHss.
+  (cf. [OpenCCU/OpenCCU-Base#495](https://github.com/OpenCCU/OpenCCU-Base/issues/495), [OpenCCU/OpenCCU#4888](https://github.com/OpenCCU/OpenCCU/issues/4888))
+* new datapoint functions `EventTimestamp()` and `EventTimestampSeconds()`
+  returning the time of the last value the interface of a device reported
+  (event), also when it is the same value. They return 0 as long as the
+  device has not reported a value since the start of ReGaHss, i.e. while
+  its value is only a default or a value read from the interface, which
+  after a reboot may not be the real state of the device. For system
+  variables they always return 0.
+  (cf. [OpenCCU/OpenCCU#4608](https://github.com/OpenCCU/OpenCCU/issues/4608))
+
+## R1.00.0388.0285 (2026-12-12)
+
+* fix a time module with a random offset not being triggered anymore after
+  the list of the timers was built again in the second of one of its trigger
+  times, e.g. at the change of the day with a trigger time of exactly
+  00:00:00 (its regular time plus its random offset), or when a program was
+  saved: the time module got this trigger time again as its next one, which
+  was not added as it is not after the current time, so that the program was
+  not executed anymore (while `Next()` showed a valid next trigger time)
+  until the list was built again, e.g. by saving a program. The list now
+  gets the next trigger time after the current time also for the time
+  modules with a random offset.
+  ([OpenCCU/OpenCCU#4889](https://github.com/OpenCCU/OpenCCU/issues/4889),
+  [#84](https://github.com/OpenCCU/ReGaHss/pull/84))
+* fix the commands of `system.Exec()` executed in the background
+  (`"... &"`) running with all signals blocked: the intermediate process of
+  their double fork blocked all signals instead of only `SIGCHLD`, and the
+  command and its child processes inherited this signal mask. Signals such
+  as `SIGTERM`, `SIGHUP` or `SIGINT` stayed pending and had no effect (e.g.
+  a command started in the background could only be stopped with
+  `kill -9`). Commands executed in the background now start with no signal
+  blocked, like the ones executed in the foreground.
+  ([#86](https://github.com/OpenCCU/ReGaHss/pull/86))
+* fix a `system.Exec()` command possibly not being started and its script
+  waiting until the execution limit (10 seconds) killed it, when several
+  scripts called `system.Exec()` at the same time: until the command was
+  executed, the child process created for it called functions which are not
+  safe after a `fork()` of a multithreaded program (`opendir()`, which
+  allocates memory, to mark the open file descriptors as close-on-exec,
+  `freopen()` and `exit()`). If another thread held a lock of the memory
+  allocator at the time of the `fork()`, the child process blocked forever
+  on it. The C library prepares its own allocator and stdio for `fork()`,
+  so this was only seen with another allocator (AddressSanitizer of GCC 12
+  in the ReGaHss-Test suite). The child process now only uses
+  async-signal-safe calls until the command is executed (`close_range()`,
+  or the `getdents64` system call before Linux 5.11, `open()`/`dup2()` and
+  `_exit()`). The file descriptors of the child processes started for
+  `hm_startup` and `hm_deldev` are marked the same way now.
+  ([#85](https://github.com/OpenCCU/ReGaHss/pull/85))
+
 ## R1.00.0388.0284 (2026-12-08)
 
 * fix a value change right after the start of ReGaHss not triggering the

@@ -30,8 +30,11 @@ node --test tests/webui/test-rega-escapestring.js      # WebUI ReGa.escapeString
 node --test tests/webui/test-translate.js               # WebUI translateString() tests
 node --test tests/webui/test-programs-else-rule.js     # WebUI program editor ELSE rule tests
 node --test tests/webui/test-program-sort.js           # WebUI program editor drag and drop sorting tests
+node --test tests/webui/test-program-edit-lock.js      # WebUI program editor lock: one editor per CCU (tabs/browsers)
 node --test tests/webui/test-extended-description.js   # WebUI getExtendedDescription() tests
 node --test tests/webui/test-lgw-serial.js             # WebUI LAN gateway serial number check tests
+node --test tests/webui/test-bidcos-gateway-assignment.js    # WebUI BidCos-RF interface assignment: unknown and pending gateways, correction, device list
+node --test tests/webui/test-bidcos-gateway-configuration.js # WebUI BidCos-RF gateway configuration (Tcl): approved serial replacements, rfd.conf header
 node --test tests/webui/test-syslog-server.js          # WebUI syslog server address check tests (JS and Tcl)
 node --test tests/webui/test-file-button.js            # WebUI file upload button markup tests (Tcl)
 node --test tests/webui/test-error-pages.js            # WebUI "please wait" error pages: hint without translation, readiness check
@@ -39,7 +42,7 @@ node --test tests/webui/test-multimode-input.js        # WebUI multi mode input 
 node --test tests/webui/test-edit-script.js            # WebUI script editor: the stored script is HTML encoded into its textarea
 node --test tests/webui/test-linkpeerlist.js           # WebUI list of direct links: merged sender/receiver cells (Tcl)
 node --test tests/webui/test-devicelist-tree.js        # WebUI device list: tree state and its footer button
-node --test tests/webui/test-programlist.js            # WebUI program list: setting to show system internal programs
+node --test tests/webui/test-programlist.js            # WebUI program list: setting to show system internal programs, column of the last save
 node --test tests/webui/test-insert-value.js           # WebUI dialog for the value of a program activity: editor preset with the value
 node --test tests/webui/test-logging-levels.js         # WebUI logging settings: log levels of rfd/hs485d while not running (Tcl)
 node --test tests/webui/test-statusdisplay-defaults.js  # WebUI status display presets of program activities match their dialog
@@ -49,6 +52,12 @@ node --test tests/webui/test-hmip-weekly-program.js     # HmIP weekly editor ast
 node --test tests/webui/test-rega-encode.js            # WebUI ReGa.encode(): characters beyond ISO-8859-1 as "?"
 node --test tests/webui/test-led-brightness.js          # WebUI advanced settings: brightness of the radio LED (Tcl)
 node --test tests/webui/test-extern-libs.js             # WebUI libraries: Prototype keeps Array.prototype.reduce (CodeMirror 6), versions, spectrum keeps its value
+node --test tests/webui/test-script-check.js           # WebUI script dialogs: syntax check, execution and marker of the reported error
+node --test tests/webui/test-script-lint.js            # WebUI script editor: strings and "!" comments as ReGa reads them, local warnings, brace pairs
+node --test tests/webui/test-program-notes.js           # WebUI program editor: notes of branches, conditions and activities
+node --test tests/webui/test-print.js                   # WebUI print view: script lines, time module lines, ESP actions, texts, print buttons
+node --test tests/webui/test-sysvar-selection-filter.js # WebUI system variable selection: saved filters applied while loading, variable type filter kept
+node --test tests/webui/test-text-edit.js               # WebUI names and descriptions edited by a click: HTML encoded output, input fields with the text as value
 node --test tests/webui/test-sync-xhr.js                # WebUI: no more synchronous XMLHttpRequests than tests/webui/sync-xhr/baseline.json (update: node tests/webui/sync-xhr/scan.js --update)
 node --test tests/webui/test-load-text-resource.js      # WebUI: language files, header and main menu are loaded without synchronous requests
 node --test tests/webui/test-homematic-preload.js       # WebUI: homematic.preload() keeps the results of the requests of the start

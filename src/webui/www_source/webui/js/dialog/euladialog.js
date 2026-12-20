@@ -98,6 +98,9 @@ EulaDialog = Class.create({
 
     jQuery("#yesBtn").hide();
     this.centerDialog();
+    // resizable by the grip, the text takes the height
+    this.m_dialog = dialog;
+    EulaDialog.enableResize(dialog, "eulaDialog");
 
 
 
@@ -105,6 +108,7 @@ EulaDialog = Class.create({
     
   close: function(result)
   {
+    disableDialogResize(this.m_dialog);
     Layer.remove(this.m_layer);
     if (this.m_callback) { this.m_callback(result); }
   },
@@ -126,6 +130,23 @@ EulaDialog = Class.create({
   }
 
 });
+
+/**
+ * Makes a dialog of EulaDialog or FirstSecurityDialog resizable by the grip in
+ * its lower right corner, centered in the size kept under storageKey, see
+ * enableRebuiltDialogResize(): its text takes the height (when shown, the
+ * text got its height, at most 400px, and the footer its place below it)
+ **/
+EulaDialog.enableResize = function(dialog, storageKey) {
+  var dialogElm = jQuery(dialog);
+  dialogElm.children(".EulaDialogContentWrapper").css({height: "", overflow: ""});
+  dialogElm.children(".EulaDialogFooter").css("top", "");
+  enableRebuiltDialogResize(dialogElm, null, {
+    minWidth: DIALOG_LIST_MIN_WIDTH,
+    minHeight: DIALOG_LIST_MIN_HEIGHT,
+    storageKey: storageKey
+  });
+};
 
 EulaDialog.RESULT_NO = 0;
 EulaDialog.RESULT_YES = 1;

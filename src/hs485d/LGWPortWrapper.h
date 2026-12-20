@@ -59,6 +59,9 @@ public:
 	 */
 	bool connect(const std::string& hostIP, const unsigned int port, const std::string& encKey, const std::string& desiredSerial);
 
+	/** \brief The IP address of connect() was given by the user: reconnect() connects to it
+	 * again instead of searching the gateway by its serial number.*/
+	void setHostIPAssignedByUser(bool assignedByUser = true);
 	/** \brief Disconnects from gateway.*/
 	void disconnect();
 
@@ -92,11 +95,15 @@ private:
 	std::string encKey;
 
 	std::string serial;
+	/** \brief Serial number reported by the gateway at the last successful connect.*/
+	std::string gatewaySerial;
 
 	/** \brief Blocks communication over send/receive methods if true while reconnecting*/
 	bool blockRXTX;
 	/** \brief Number of send/receive operations in progress*/
 	unsigned int activeRXTXOperations;
+	/** \brief If true, reconnect() uses hostIP instead of searching the gateway by its serial.*/
+	bool hostIPWasAssignedByUser;
 	pthread_mutex_t mutexBlockRXTX;
 
 	/** Returns false if communication is blocked, otherwise counts the operation as active. */

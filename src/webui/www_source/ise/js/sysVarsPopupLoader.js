@@ -18,12 +18,16 @@ sysVarsPopupLoader.prototype = {
    * initState = Creation State 
    */
   
-  initialize: function(path,colName,iSec)
+  initialize: function(path,colName,iSec,fltObj)
   {
     this.currentIndex = 0;
     this.path = path;
     this.colName = colName;
     this.sec = iSec;
+    // optional iseFilter, applied to the rows when the table is (re)built
+    this.filter = fltObj;
+    // only the latest loader may fill the table, older ones are stale
+    sysVarsPopupLoader.activeLoader = this;
     this.loadPopupsysVars(this.currentIndex);
   },
 
@@ -38,6 +42,9 @@ sysVarsPopupLoader.prototype = {
       postBody: ReGa.encode(pb),
       onComplete: function(transParams)
       {
+        // stale: a newer loader took over or the selection was closed
+        if (sysVarsPopupLoader.activeLoader !== t) { return; }
+        if (!$("sysVarDisplay")) { sysVarsPopupLoader.activeLoader = null; return; }
         transParams.responseText.evalScripts();
         var resp = iseStripAll(transParams.responseText.stripScripts());
         if( resp == "true" )
@@ -92,6 +99,9 @@ sysVarsPopupLoader.prototype = {
         tr.appendChild(td);
 
         tableBody.appendChild(tr);       
+        if (this.filter && !this.filter.objPassFilter(arSysVars[i])) {
+          hide(tr);
+        }
       }
       Cursor.set(Cursor.NORMAL);   
    }

@@ -6,7 +6,11 @@ set TYPE "HB-RC-6-PBU-LED"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "6 remote channel push button with led"
+set DESCRIPTION "HB-RC-6-PBU-LED"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-RC-6-PBU-LED"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

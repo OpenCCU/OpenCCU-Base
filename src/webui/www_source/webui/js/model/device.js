@@ -50,6 +50,7 @@ Device = Class.create({
       this.isDeletable = deviceType.isDeletable();
       this.isOperateGroupOnly = (data["operateGroupOnly"] == "true") ? true : false;
       this.interfaceDisplayName = data["interface_displayname"];
+      this.interfaceFilterName = data["interface_filtername"];
       this.deviceInputCheck = false;
 
       if (this.typeName.indexOf("-WGS") != -1) {
@@ -213,11 +214,24 @@ Device = Class.create({
     if (this.RSSI_DEVICE !== null || this.RSSI_PEER !== null)
       this.updateRssiColors();
 
+    this.renderStatus();
+  },
+
+  /**
+   * Shows the status of the device in its table cell. The hourglass while
+   * channels of the device have not reported a status since the start of the
+   * CCU (see updatePending()) comes first.
+   **/
+  renderStatus:function()
+  {
     // now we update the table cell with a pregenerated HTML
     var cell = document.getElementById('DeviceStatus' + this.id);
     if (cell !== null && typeof(cell) !== 'undefined')
     {
       var html = '';
+
+      if (this.pendingChannelCount > 0)
+        html += Device.getPendingIconHTML(translateKey('hintStatusPendingDevice').replace('%s', this.pendingChannelCount)) + '<br/>';
 
       if (this.enabledServiceMsg === false)
         html += '<span style="background-color: #FFFF00;">NO&nbsp;SERVICEMSG</span><br/>';
@@ -254,6 +268,25 @@ Device = Class.create({
 
       cell.innerHTML = html;
     }
+  },
+
+  /**
+   * Marks the channels of the device which have not reported a status since
+   * the start of the CCU with an hourglass: their values may be default values.
+   * @param pendingIds {object} the IDs of all such channels as keys
+   **/
+  updatePending:function(pendingIds)
+  {
+    var count = 0;
+    this.channels.each(function(channel) {
+      channel.isPending = (pendingIds[channel.id] === true);
+      if (channel.isPending) { count++; }
+      var cell = document.getElementById('ChannelStatus' + channel.id);
+      if (cell !== null && typeof(cell) !== 'undefined')
+        cell.innerHTML = channel.isPending ? Device.getPendingIconHTML(translateKey('hintStatusPending')) : '';
+    });
+    this.pendingChannelCount = count;
+    this.renderStatus();
   },
 
   /**
@@ -345,8 +378,10 @@ Device = Class.create({
     return this.deviceInputCheck;
   },
 
-  updateInterfaceDisplayName: function(interfaceDisplayName) {
+  // filterName: the entry of the interface filter, if it differs from the shown name
+  updateInterfaceDisplayName: function(interfaceDisplayName, filterName) {
     this.interfaceDisplayName = interfaceDisplayName;
+    this.interfaceFilterName = filterName;
     var devInterfaceDisplayNameCell = document.getElementById('DeviceInterfaceDisplayName' + this.id);
     if (devInterfaceDisplayNameCell !== null && typeof(devInterfaceDisplayNameCell) !== 'undefined') {
       devInterfaceDisplayNameCell.innerHTML = String(interfaceDisplayName).escapeHTML();
@@ -467,3 +502,13 @@ Device = Class.create({
   }
   
 });
+
+/**
+ * Returns the hourglass shown for a channel without a status since the start
+ * of the CCU, with the given hint as tooltip.
+ **/
+Device.getPendingIconHTML = function(hint)
+{
+  var text = String(hint).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return '<img class="StatusPending" src="/ise/img/status_pending.svg" width="24" height="24" alt="' + text + '" title="' + text + '" />';
+};

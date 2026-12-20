@@ -119,7 +119,8 @@ void HSSManager::ReportEvent(const std::string& address, const std::string& valu
 	{
 		HSSXmlRpcEventDispatcher* dispatcher = xmlrpc_handlers[toDelete.at(i)];
 		if(dispatcher != NULL) {
-			LOG(Logger::LOG_DEBUG, "Removing unreachable XMLRPC handler with url %s.", toDelete.at(i).c_str());
+			//(the receiver gets no further event until it registers again with init)
+			LOG(Logger::LOG_ERROR, "Removing unreachable XMLRPC handler with url %s (%s): its events failed 10 times in a row, it gets no further events until it calls init again.", toDelete.at(i).c_str(), dispatcher->GetId().c_str());
 			xmlrpc_handlers.erase(toDelete.at(i));
 			delete dispatcher;
 		}

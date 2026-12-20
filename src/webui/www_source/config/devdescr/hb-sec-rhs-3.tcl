@@ -6,7 +6,11 @@ set TYPE "HB-Sec-RHS-3"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "HB Rotary Handle Sensor with battery state"
+set DESCRIPTION "HB-Sec-RHS-3"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/pa-pa/HB-Sec-RHS-3"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

@@ -6,7 +6,11 @@ set TYPE "HB-WDS40-THP-O"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "sensor with temperature, humidity, air pressure (outdoor)"
+set DESCRIPTION "HB-WDS40-THP-O"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL ""
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

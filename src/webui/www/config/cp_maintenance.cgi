@@ -474,7 +474,7 @@ proc action_put_page {} {
     set styleMaxWidth ""
     #set styleMaxWidth "style=max-width:70px;"
 
-    division {style="height:80vh;width:100%;overflow:auto;"} {
+    division {class="DialogGrowArea"} {style="height:80vh;width:100%;overflow:auto;"} {
     table {class="popupTable CLASS20901 j_translate"} {border="1"} {height="100%"} {
       table_row {class="CLASS20902"} {
         table_data {class="CLASS20903"} $styleMaxWidth {

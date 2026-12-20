@@ -134,6 +134,17 @@ DIALOG_USER_ACCOUNT_LIST_MIN_HEIGHT = 100; // smallest height of its list of sys
 DIALOG_USER_ACCOUNT_WIDTH_PERCENT   = 65;  // user account dialog when opened: width, top and
 DIALOG_USER_ACCOUNT_TOP_PERCENT     = 10;  // height in percent of the browser window
 DIALOG_USER_ACCOUNT_HEIGHT_PERCENT  = 80;
+DIALOG_LIST_MIN_WIDTH               = 400; // dialogs with a list or a long content, made resizable
+DIALOG_LIST_MIN_HEIGHT              = 250; // by iseMessageBox.setResizable() or cpMessageBox:
+DIALOG_LIST_AREA_MIN_HEIGHT         = 80;  // smallest size and smallest height of the list
+DIALOG_EDIT_SCRIPT_MIN_WIDTH        = 500; // dialog of the script of a program activity:
+DIALOG_EDIT_SCRIPT_MIN_HEIGHT       = 350; // smallest size when resized
+DIALOG_CHANNEL_CHOOSER_MIN_WIDTH    = 700; // channel selections (ChannelChooser, MultiChannelChooser):
+DIALOG_CHANNEL_CHOOSER_MIN_HEIGHT   = 300; // smallest size when resized
+DIALOG_CONFIG_MIN_WIDTH             = 800; // settings of a device or channel (DeviceConfigDialog,
+DIALOG_CONFIG_MIN_HEIGHT            = 300; // ChannelConfigDialog): smallest size when resized
+DIALOG_SHOW_WAIT_INTERVAL           = 50;  // cpMessageBox: a dialog shown after its translation is
+DIALOG_SHOW_WAIT_TRIES              = 40;  // made resizable then, checked every 50ms for at most 2s
 DIALOG_RESIZE_DATA_KEY              = "dialogResize"; // jQuery data of a resizable dialog
 DIALOG_SIZE_STORAGE_PREFIX          = "dialogSize_";  // localStorage key of a size set by the grip
 
@@ -1033,6 +1044,8 @@ loadDialogSize = function(storageKey, minWidth, minHeight) {
  *                               each size change of the dialog
  *          storageKey           optional key under which the size set by the grip
  *                               is kept in the browser, see loadDialogSize()
+ *          restoreSize          with storageKey: the dialog gets the size kept
+ *                               under it when made resizable (instead of height)
  **/
 enableDialogResize = function(element, options) {
   var dialog = jQuery(element);
@@ -1047,7 +1060,8 @@ enableDialogResize = function(element, options) {
     growElementMinHeight: 0,
     height: null,
     onResize: null,
-    storageKey: null
+    storageKey: null,
+    restoreSize: false
   }, options);
   var growElement = opts.growElement ? dialog.find(opts.growElement) : jQuery();
 
@@ -1066,6 +1080,8 @@ enableDialogResize = function(element, options) {
   // reduced by what overflows, so wrapped text and tables are measured as
   // the browser lays them out; 1px less, because scrollHeight is rounded
   var fitGrowElement = function() {
+    // (a max-height of the page, e.g. of #tableContainer, would keep it small)
+    growElement.css("max-height", "none");
     var height = growElement.height() + dialog[0].clientHeight;
     growElement.height(height);
     growElement.height(Math.max(opts.growElementMinHeight, height - getOverflow() - 1));
@@ -1147,7 +1163,12 @@ enableDialogResize = function(element, options) {
   });
   // the larger grip icon of the jQuery UI theme, the small one is hard to see
   dialog.children(".ui-resizable-se").removeClass("ui-icon-gripsmall-diagonal-se").addClass("ui-icon-grip-diagonal-se");
-  if (opts.height) {
+  var savedSize = (opts.restoreSize && opts.storageKey) ?
+    loadDialogSize(opts.storageKey, opts.minWidth, opts.minHeight) : null;
+  if (savedSize) {
+    dialog.width(savedSize.width - (dialog.outerWidth() - dialog.width()));
+    dialog.height(savedSize.height - (dialog.outerHeight() - dialog.height()));
+  } else if (opts.height) {
     dialog.height(opts.height - (dialog.outerHeight() - dialog.height()));
   }
   if (dialog[0].style.height) {
@@ -1171,6 +1192,38 @@ disableDialogResize = function(element) {
   if (dialog.hasClass("ui-resizable")) { dialog.resizable("destroy"); }
   dialog.removeClass("DialogResizable").removeData(DIALOG_RESIZE_DATA_KEY).css("height", "");
   return state.options;
+};
+
+/**
+ * Makes a dialog resizable that is built again from its template when its
+ * content changes (ChannelChooser, MultiChannelChooser: updateView() after a
+ * filter or sort), see enableDialogResize(): it gets the size and place of
+ * the dialog it replaces, previousRect (getBoundingClientRect() of it), or,
+ * when shown (previousRect null), the size kept under options.storageKey,
+ * centered in the window.
+ **/
+enableRebuiltDialogResize = function(element, previousRect, options) {
+  var dialog = jQuery(element);
+  if (dialog.length == 0) { return; }
+  if (previousRect) {
+    // (also if the browser could not keep the size)
+    dialog.width(previousRect.width - (dialog.outerWidth() - dialog.width()));
+    dialog.height(previousRect.height - (dialog.outerHeight() - dialog.height()));
+  }
+  enableDialogResize(dialog, jQuery.extend({restoreSize: !previousRect}, options));
+
+  var width = dialog.outerWidth(), height = dialog.outerHeight();
+  if (previousRect) {
+    var parentRect = dialog.offsetParent()[0].getBoundingClientRect();
+    var left = previousRect.left + getDialogShiftIntoWindow(previousRect.left, width,  WebUI.getWidth());
+    var top  = previousRect.top  + getDialogShiftIntoWindow(previousRect.top,  height, WebUI.getHeight());
+    dialog.css({position: "absolute", marginLeft: "0px", marginTop: "0px",
+      left: (left - parentRect.left) + "px", top: (top - parentRect.top) + "px"});
+  } else {
+    // centered by its left and top of 50%, in the size it has now
+    dialog.css({left: "50%", top: "50%",
+      marginLeft: -(width / 2) + "px", marginTop: -(height / 2) + "px"});
+  }
 };
 
 saveDlgResult = function(id) {
@@ -1870,6 +1923,31 @@ textEdit = function(ctrlId, id, allowEmptyString, callback, callStrFunc)
 };
 */
 
+// Text of a cell to edit with textEdit() or textEditInfo(): the name or
+// description is HTML encoded in the cell, and its input field gets the text
+// as value, not as markup, so that a quote or "<" in a text set by a script
+// stays text (OpenCCU/OpenCCU-Base#518).
+getTextEditValue = function(cell)
+{
+  var sValue = (typeof cell.textContent == "string") ? cell.textContent : cell.innerText;
+  return (sValue || "").replace(/^\s+|\s+$/g, ""); // trim, also &nbsp;
+};
+
+// Input field of textEdit() or textEditInfo() with the text of the cell as
+// its value (and as its default value, which saveEdit()/saveEditInfo()
+// compare it with). The default value is taken from the value, which the
+// input field has already normalized (it drops line breaks).
+createTextEditInput = function(ctrlId, sValue, iSize, maxLength)
+{
+  var inp = document.createElement("input");
+  inp.id = ctrlId + "inp";
+  inp.value = sValue;
+  inp.defaultValue = inp.value;
+  inp.size = iSize;
+  if (maxLength) inp.maxLength = maxLength;
+  return inp;
+};
+
 textEdit = function(ctrlId, id, allowEmptyString, callback, callStrFunc) 
 {
   bTxtEditMode = true;
@@ -1877,34 +1955,22 @@ textEdit = function(ctrlId, id, allowEmptyString, callback, callStrFunc)
   if (screen.availWidth >= 1024) iSize = 12;
   if (!$(ctrlId+"inp"))  
   {
-    sPrevVal = $(ctrlId).innerHTML;
-    var isEmptyAllowed = false;
-    var s;
-    if ((allowEmptyString !== null) && (allowEmptyString === true))
-    {
-      isEmptyAllowed = true;
-    }
-    var sValue = $(ctrlId).innerHTML;
-    while (sValue.indexOf("<br>") > -1){
-      sValue = sValue.replace("<br>","");
-    }
-    while (sValue.indexOf("<BR>") > -1){
-      sValue = sValue.replace("<BR>","");
-    }
-    sValue = sValue.replace(/^\s+/,""); // Left trim
-    sValue = sValue.replace(/$\s+/,""); // Left trim         
-    sValue = sValue.replace(/<br>/gi, "");
-   // var s = "<input id='"+ctrlId+"inp' value='"+sValue+"' size='"+iSize+"' maxlength='50' onblur='saveEdit(id, "+id+","+isEmptyAllowed+"," + callback +"," + callStrFunc+")' onkeypress='checkkey(id, "+id+","+isEmptyAllowed+"," + callback + "," + callStrFunc + ", event)'/>";
-    if (PLATFORM == "Central") {
-      s = "<input id='"+ctrlId+"inp' value='"+sValue+"' size='"+iSize+"' maxlength='100' onblur='saveEdit(id, "+id+","+isEmptyAllowed+"," + callback +"," + callStrFunc+")' onkeypress='checkkey(id, "+id+","+isEmptyAllowed+"," + callback + "," + callStrFunc + ", event)'/>";
-      s = s+"<input type=hidden id='"+ctrlId+"old' value='"+sValue+"'>";
-    } else {
-      s = "<input id='"+ctrlId+"inp' value='"+sValue+"' size='"+iSize+"' maxlength='100' onblur=\"saveEdit(id, '"+id+"',"+isEmptyAllowed+"," + callback +"," + callStrFunc+")\" onkeypress=\"checkkey(id, '"+id+"',"+isEmptyAllowed+"," + callback + "," + callStrFunc + ", event)\"/>";
-      s = s+"<input type=hidden id='"+ctrlId+"old' value='"+sValue+"'>";
-    }
-    $(ctrlId).innerHTML = s;
-    $(ctrlId+'inp').focus();
-    $(ctrlId+'inp').select();
+    var cell = $(ctrlId);
+    sPrevVal = cell.innerHTML;
+    var isEmptyAllowed = ((allowEmptyString !== null) && (allowEmptyString === true));
+    var sValue = getTextEditValue(cell);
+    var inp = createTextEditInput(ctrlId, sValue, iSize, 100);
+    inp.onblur = function() { saveEdit(this.id, id, isEmptyAllowed, callback, callStrFunc); };
+    inp.onkeypress = function(e) { checkkey(this.id, id, isEmptyAllowed, callback, callStrFunc, e); };
+    var inpOld = document.createElement("input");
+    inpOld.type = "hidden";
+    inpOld.id = ctrlId + "old";
+    inpOld.value = sValue;
+    cell.innerHTML = "";
+    cell.appendChild(inp);
+    cell.appendChild(inpOld);
+    inp.focus();
+    inp.select();
   }
 };
 
@@ -1931,20 +1997,16 @@ textEditInfo = function(ctrlId, id, allowEmptyString)
   if (screen.availWidth >= 1024) iSize = 12;
   if (!$(ctrlId+"inp"))  
   {
-    var isEmptyAllowed = false;
-    if ((allowEmptyString !== null) && (allowEmptyString === true))
-    {
-      isEmptyAllowed = true;
-    }
-    sPrevValInfo = $(ctrlId).innerHTML;
-    var sValue = $(ctrlId).innerHTML;
-    sValue = sValue.replace(/^\s+/,""); // Left trim    
-    sValue = sValue.replace(/$\s+/,""); // Left trim     
-    sValue = sValue.replace(/<br>/gi,"");
-    sValue = sValue.replace(/&nbsp;/gi,"");
-    $(ctrlId).innerHTML = "<input id='"+ctrlId+"inp' value='"+sValue+"' size='"+iSize+"' onblur='saveEditInfo(id, "+id+","+isEmptyAllowed+")' onkeypress='checkKeyInfo(id, "+id+","+isEmptyAllowed+", event)' />";
-    $(ctrlId+'inp').focus();
-    $(ctrlId+'inp').select();
+    var cell = $(ctrlId);
+    var isEmptyAllowed = ((allowEmptyString !== null) && (allowEmptyString === true));
+    sPrevValInfo = cell.innerHTML;
+    var inp = createTextEditInput(ctrlId, getTextEditValue(cell), iSize);
+    inp.onblur = function() { saveEditInfo(this.id, id, isEmptyAllowed); };
+    inp.onkeypress = function(e) { checkKeyInfo(this.id, id, isEmptyAllowed, e); };
+    cell.innerHTML = "";
+    cell.appendChild(inp);
+    inp.focus();
+    inp.select();
   }
 };
 
@@ -1975,6 +2037,14 @@ isTextAllowed = function(text, minLen, suppressAlert)
   }
   
   return !(isForbidden);
+};
+
+// true if the input field of textEdit()/textEditInfo() still has the text it
+// was opened with and isTextAllowed() would reject it (a name or description
+// set by a script): saving then leaves the text as it is, without an alert.
+isUnchangedTextNotAllowed = function(inp, minLen)
+{
+  return (inp.value == inp.defaultValue) && !isTextAllowed(inp.value, minLen, true);
 };
 
 
@@ -2008,7 +2078,11 @@ if (PLATFORM == "Central")
     {
       minLen = 0;
     }
-    if ( isTextAllowed(newVal,minLen) )
+    if ( isUnchangedTextNotAllowed($(ctrlId), minLen) )
+    {
+      $(divId).innerHTML = sPrevVal;
+    }
+    else if ( isTextAllowed(newVal,minLen) )
     {
       if( id !== 0 )
       {
@@ -2046,7 +2120,11 @@ if (PLATFORM == "Central")
     {
       minLen = 0;
     }
-    if ( isTextAllowed(newVal,minLen) )
+    if ( isUnchangedTextNotAllowed($(ctrlId), minLen) )
+    {
+      $(divId).innerHTML = sPrevValInfo;
+    }
+    else if ( isTextAllowed(newVal,minLen) )
     {
       $(divId).innerHTML = newVal;
       if( id !== 0 ) { iseSystem.saveDesc(id, newVal); }
@@ -2082,7 +2160,11 @@ else
     {
       minLen = 0;
     }
-    if ( isTextAllowed(newVal,minLen) )
+    if ( isUnchangedTextNotAllowed($(ctrlId), minLen) )
+    {
+      $(divId).innerHTML = sPrevVal;
+    }
+    else if ( isTextAllowed(newVal,minLen) )
     {
       if( id != 0 )
       {
@@ -2120,7 +2202,11 @@ else
     {
       minLen = 0;
     }
-    if ( isTextAllowed(newVal,minLen) )
+    if ( isUnchangedTextNotAllowed($(ctrlId), minLen) )
+    {
+      $(divId).innerHTML = sPrevValInfo;
+    }
+    else if ( isTextAllowed(newVal,minLen) )
     {
       $(divId).innerHTML = newVal;
       if( id != 0 ) iseSystem.saveDesc(id, newVal);

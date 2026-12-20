@@ -9,7 +9,8 @@ FirewallConfigDialog = Class.create({
    * Erzeugt einen neuen FirewallConfigDialog
    **/
   initialize: function (dlgWoPasswd) {
-    var yOffset = 320;
+    var _this_ = this;
+    var yOffset = FirewallConfigDialog.Y_OFFSET;
 
     var screenWidth = WebUI.getWidth();
     var screenHeight = WebUI.getHeight();
@@ -20,6 +21,13 @@ FirewallConfigDialog = Class.create({
     var frameY = 10;
 
     this.dlgWoPasswd = dlgWoPasswd;
+
+    // components laid out again when the dialog is resized, see layout():
+    // texts as wide as the content and help icons at its right edge
+    this.m_wideTexts = [];
+    this.m_helpImages = [];
+    var wide = function(component) { _this_.m_wideTexts.push(component); return component; };
+    var help = function(component) { _this_.m_helpImages.push(component); return component; };
 
     this.m_layer = document.createElement("div");
     this.m_layer.className = "DialogLayer";
@@ -86,59 +94,59 @@ FirewallConfigDialog = Class.create({
         //.setHtml("<b>HomeMatic XML-RPC API:</b>")
         .setHtml(translateKey("dialogSettingsFirewallLblXMLRPCAPI"))
       )
-      .add(new UI.Text()
+      .add(wide(new UI.Text()
         .setPosition(10, 110)
         .setWidth(FirewallConfigDialog.CONTENT_WIDTH - 20)
         //.setText("Ermöglicht den direkten Zugriff auf angelernte HomeMatic Geräte")
         .setText(translateKey("dialogSettingsFirewallLblHintXMLRPCAPI"))
-      )
+      ))
       .add(this.m_xmlrpcListBox)
 
-      .add(new UI.Image()
+      .add(help(new UI.Image()
         .setPath("/ise/img/help.png")
         .setWidth(25)
         .setHeight(25)
         .setPosition(475, 75)
         .setName("helpToolTip")
-      )
+      ))
 
       .add(new UI.Text()
         .setPosition(10, 150)
         //.setHtml("<b>Remote HomeMatic-Script API:</b>")
         .setHtml(translateKey("dialogSettingsFirewallLblScriptAPI"))
       )
-      .add(new UI.Text()
+      .add(wide(new UI.Text()
         .setPosition(10, 180)
         .setWidth(FirewallConfigDialog.CONTENT_WIDTH - 20)
         //.setText("Ermöglicht den Zugriff auf die Logikschicht der HomeMatic Zentrale")
         .setText(translateKey("dialogSettingsFirewallLblHintScriptAPI"))
-      )
+      ))
       .add(this.m_hmscriptListBox)
-      .add(new UI.Image()
+      .add(help(new UI.Image()
         .setPath("/ise/img/help.png")
         .setWidth(25)
         .setHeight(25)
         .setPosition(475, 145)
         .setName("helpToolTip")
-      )
+      ))
 
       .add(new UI.Text()
         .setPosition(10, 220)
         .setHtml(translateKey("dialogSettingsFirewallLblMediola"))
       )
-      .add(new UI.Text()
+      .add(wide(new UI.Text()
         .setPosition(10, 250)
         .setWidth(FirewallConfigDialog.CONTENT_WIDTH - 20)
         .setText(translateKey("dialogSettingsFirewallLblHintMediola"))
-      )
+      ))
       .add(this.m_mediolaListBox)
-      .add(new UI.Image()
+      .add(help(new UI.Image()
         .setPath("/ise/img/help.png")
         .setWidth(25)
         .setHeight(25)
         .setPosition(475, 215)
         .setName("helpToolTip")
-      )
+      ))
 
       .add(new UI.Text()
         .setPosition(10, 290)
@@ -147,11 +155,11 @@ FirewallConfigDialog = Class.create({
 
       .add(this.m_portTextArea)
 
-      .add(new UI.Text()
+      .add(wide(new UI.Text()
         .setPosition(10, 430)
         .setWidth(FirewallConfigDialog.CONTENT_WIDTH - 20)
         .setText(translateKey("portEnablingCaption"))
-      )
+      ))
 
       .add(new UI.Text()
         .setPosition(10, 170 + yOffset)
@@ -159,20 +167,20 @@ FirewallConfigDialog = Class.create({
         .setHtml(translateKey("dialogSettingsFirewallLblIPAddresses"))
       )
       .add(this.m_ipTextArea)
-      .add(new UI.Text()
+      .add(this.m_ipHintText = new UI.Text()
         .setPosition(10, 310 + yOffset)
         .setWidth(FirewallConfigDialog.CONTENT_WIDTH - 20)
         //.setText("Sie können den Zugriff wahlweise für einzelne IP-Adressen (z.B. 192.168.0.1) oder ganze Adressbereiche (z.B. 192.168.0.0/16) freigeben.")
         .setText(translateKey("dialogSettingsFirewallLblHintIPAddresses"))
       )
-      .add(new UI.Button()
+      .add(this.m_cancelButton = new UI.Button()
         .setPosition(10, FirewallConfigDialog.CONTENT_HEIGHT - 30 + yOffset)
         //.setText("Abbrechen")
         .setText(translateKey("btnCancel"))
         .setId("btnCancel")
         .setAction(this.close, this)
       )
-      .add(new UI.Button()
+      .add(this.m_okButton = new UI.Button()
         .setPosition(FirewallConfigDialog.CONTENT_WIDTH - 160, FirewallConfigDialog.CONTENT_HEIGHT - 30 + yOffset)
         //.setText("OK")
         .setText(translateKey("btnOk"))
@@ -183,7 +191,44 @@ FirewallConfigDialog = Class.create({
 
     this.m_layer.appendChild(this.m_frame.getElement());
     Layer.add(this.m_layer);
+    // resizable by the grip, the size is kept
+    this.m_frame.setResizable({
+      minWidth: frameWidth,
+      minHeight: FirewallConfigDialog.MIN_CONTENT_HEIGHT,
+      storageKey: "FirewallConfigDialog",
+      onResize: function(width, height) { _this_.layout(width, height); }
+    });
     this.setTooltips();
+  },
+
+  /**
+   * Lays out the components for a content area of width x height px (the
+   * dialog resized by its grip): the texts and the fields take the width,
+   * the selections, the help icons and the OK button stay at the right edge
+   * and the list of IP addresses takes the height. Below the size of the
+   * original layout the content area scrolls.
+   **/
+  layout: function (width, height) {
+    var yOffset = FirewallConfigDialog.Y_OFFSET;
+    var dy = Math.max(0, height - (FirewallConfigDialog.CONTENT_HEIGHT + yOffset));
+    var i;
+    width = Math.max(FirewallConfigDialog.CONTENT_WIDTH, width);
+
+    this.m_portListBox.setPosition(width - 180, 10);
+    this.m_xmlrpcListBox.setPosition(width - 180, 80);
+    this.m_hmscriptListBox.setPosition(width - 180, 150);
+    this.m_mediolaListBox.setPosition(width - 180, 220);
+    for (i = 0; i < this.m_helpImages.length; i++) {
+      this.m_helpImages[i].setPosition(width - 25, 75 + (70 * i));
+    }
+    for (i = 0; i < this.m_wideTexts.length; i++) {
+      this.m_wideTexts[i].setWidth(width - 20);
+    }
+    this.m_portTextArea.setWidth(width - 20);
+    this.m_ipTextArea.setWidth(width - 20).setHeight(100 + dy);
+    this.m_ipHintText.setPosition(10, 310 + yOffset + dy).setWidth(width - 20);
+    this.m_cancelButton.setPosition(10, FirewallConfigDialog.CONTENT_HEIGHT - 30 + yOffset + dy);
+    this.m_okButton.setPosition(width - 160, FirewallConfigDialog.CONTENT_HEIGHT - 30 + yOffset + dy);
   },
 
   setTooltips: function() {
@@ -471,5 +516,9 @@ FirewallConfigDialog_CCU2 = Class.create({
 
 FirewallConfigDialog.CONTENT_WIDTH = 500;
 FirewallConfigDialog.CONTENT_HEIGHT = 400;
+// the content area is CONTENT_HEIGHT + Y_OFFSET high
+FirewallConfigDialog.Y_OFFSET = 320;
+// smallest height of the content area set by the grip, it scrolls then
+FirewallConfigDialog.MIN_CONTENT_HEIGHT = 300;
 
 

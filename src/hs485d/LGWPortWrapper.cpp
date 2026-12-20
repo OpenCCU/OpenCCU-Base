@@ -27,6 +27,10 @@
 
 using namespace ulc;
 
+//maximum time to wait for the TCP connection to the gateway when reconnecting: a gateway that drops
+//the connection attempts (e.g. behind a firewall) would otherwise block for the kernel's SYN timeout
+static const unsigned int LGW_CONNECT_TIMEOUT_MS = 10000;
+
 LGWPortWrapper::LGWPortWrapper()
 : PortWrapper()
 , pCommController(NULL)
@@ -35,6 +39,7 @@ LGWPortWrapper::LGWPortWrapper()
 , port(0)
 , blockRXTX(false)
 , activeRXTXOperations(0)
+, hostIPWasAssignedByUser(false)
 {
 	pthread_mutex_init(&mutexBlockRXTX, NULL);
 }
@@ -136,6 +141,7 @@ bool LGWPortWrapper::connect(const std::string& hostIP, const unsigned int port,
 	bool connected = pCommController->connect();
 	if(connected) {
 		const std::string determinedSerial = pCommController->getSerial();
+		gatewaySerial = determinedSerial;
 		if(desiredSerial.empty()) {
 			if(determinedSerial.empty()) {
 				LOG(Logger::LOG_WARNING, "LGWPortWrapper::connect(): Got no serial number. Reconnect on failure won't work.");
@@ -163,6 +169,11 @@ bool LGWPortWrapper::connect(const std::string& hostIP, const unsigned int port,
 	return connected;
 }
 
+void LGWPortWrapper::setHostIPAssignedByUser(bool assignedByUser)
+{
+	hostIPWasAssignedByUser = assignedByUser;
+}
+
 void LGWPortWrapper::disconnect()
 {
 	if(pCommController != NULL) {
@@ -185,11 +196,16 @@ void LGWPortWrapper::reconnect()
 		LDU::LanDeviceUtils ldUtils;
 		LDU::LanDevice lanDev;
 		const std::string serial = getSerial();
-		bool foundDev = ldUtils.searchDeviceBySerial(serial, lanDev);
+		//An IP address given by the user (e.g. of a gateway in another subnet or VLAN, which the
+		//search by serial number cannot find, as it uses broadcast and multicast) is connected
+		//again as it is, like at the start.
+		bool foundDev = hostIPWasAssignedByUser || ldUtils.searchDeviceBySerial(serial, lanDev);
 
 		if(foundDev) {
-			LOG(Logger::LOG_DEBUG, "LGWPortWrapper::reconnect(): Found device with serial %s.", serial.c_str());
-			foundDev = ldUtils.readRuntimeNetworkConfiguration(lanDev);
+			if(!hostIPWasAssignedByUser) {
+				LOG(Logger::LOG_DEBUG, "LGWPortWrapper::reconnect(): Found device with serial %s.", serial.c_str());
+				foundDev = ldUtils.readRuntimeNetworkConfiguration(lanDev);
+			}
 			if(foundDev) {
 				LOG(Logger::LOG_DEBUG, "LGWPortWrapper::reconnect(): Trying to reconnect.");
 				blockRXTXAndWait();
@@ -197,12 +213,20 @@ void LGWPortWrapper::reconnect()
 				pEncryption = NULL;
 				UnifiedLanCommController* oldController = pCommController;
 				//pCommController->disconnect();
-				hostIP = lanDev.getRuntimeIPConfiguration().getIPAddress();
+				if(!hostIPWasAssignedByUser) {
+					hostIP = lanDev.getRuntimeIPConfiguration().getIPAddress();
+				}
 				pCommController = new UnifiedLanCommController(hostIP, port);
 				pCommController->setEncryptionKey(encKey);
+				pCommController->setConnectTimeout(LGW_CONNECT_TIMEOUT_MS);
+				if(hostIPWasAssignedByUser && !gatewaySerial.empty()) {
+					//accept only the gateway connected before, not another one at that address
+					pCommController->setDesiredSerial(gatewaySerial);
+				}
 				delete oldController;
 				reconnected = pCommController->connect();
 				if(reconnected) {
+					gatewaySerial = pCommController->getSerial();
 					pEncryption = pCommController->getTCPEncryption();
 					if(pEncryption == NULL) {
 						LOG(Logger::LOG_FATAL_ERROR, "LGWPortWrapper::connect(): Encryption pointer is NULL.");
@@ -211,7 +235,8 @@ void LGWPortWrapper::reconnect()
 						encryptionEnabled = pCommController->isEncryptionEnabled();
 					}
 				}
-				writeLGWStatusToFile(pCommController->getSerial(), pCommController->getConnectErrorAsString());
+				//(the status of the gateway's serial: a new controller only knows it after the HELLO)
+				writeLGWStatusToFile(serial, pCommController->getConnectErrorAsString());
 				pthread_mutex_lock(&mutexBlockRXTX);
 				blockRXTX = false;
 				pthread_mutex_unlock(&mutexBlockRXTX);
@@ -223,7 +248,7 @@ void LGWPortWrapper::reconnect()
 		}
 		else {
 			LOG(Logger::LOG_DEBUG, "LGWPortWrapper::reconnect(): Unable to find device with serial %s.", serial.c_str());
-			writeLGWStatusToFile(pCommController->getSerial(), std::string("Gateway not found."));
+			writeLGWStatusToFile(serial, std::string("Gateway not found."));
 		}
 		sleep(timeout);
 		if(timeout <= 61) {//60 seconds, this is tcp_fin_timeout on linux

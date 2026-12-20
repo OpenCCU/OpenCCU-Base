@@ -6,7 +6,11 @@ set TYPE "HB-UNI-Sen-CAP-MOIST"
 
 #Beschreibung des Gerätetyps
 #-----------------------------------------------------------------------
-set DESCRIPTION "kapazitiver Bodenfeuchtesensor"
+set DESCRIPTION "HB-UNI-Sen-CAP-MOIST"
+
+#Projektseite des Selbstbaugeräts (leer, wenn keine bekannt ist)
+#-----------------------------------------------------------------------
+set PROJECT_URL "https://github.com/jp112sdl/HB-UNI-Sen-CAP-MOIST"
 
 #Pfade zu den Bildern verschiedener Größe
 #lappend PATHLIST <Pixellänge maximale Ausdehnung> <Pfad zum Bild>

@@ -10,6 +10,23 @@ function isNoProgramScript(cont) {
   return true;
 }
 
+/**
+ * Whether a node is inside an element with the class j_noTranslate, whose
+ * text is user text that is shown as written (e.g. the notes of the program
+ * editor): setTextContent() neither translates ${key} placeholders in it nor
+ * trims it.
+ * @param {Node} node A node of the page, e.g. a text node
+ * @return {boolean}
+ */
+function isNoTranslateNode(node) {
+  for (var elem = node ? node.parentNode : null; elem && elem.nodeType === 1; elem = elem.parentNode) {
+    if ((" " + elem.className + " ").indexOf(" j_noTranslate ") != -1) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function setTextContent(cont, callback) {
   var lang = getLang(),
     container = "#header, #menubar, #content, #footer",
@@ -21,7 +38,7 @@ function setTextContent(cont, callback) {
     .addBack()
     .contents()
     .filter(function () {
-      return this.nodeType === 3;
+      return this.nodeType === 3 && !isNoTranslateNode(this);
     })
     .filter(function () {
       if (this.nodeValue.match(/room[A-Z]/) || this.nodeValue.match(/func[A-Z]/)) {

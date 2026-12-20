@@ -57,6 +57,9 @@ YesNoDialog = Class.create({
     yesButton.appendChild(document.createTextNode(translateKey('dialogYes')));
     yesButton.onclick = function() { _this_.yes(); };
     yesButton.id="btnYes";
+    // usable with the keyboard: Enter and Space press it (functions.js)
+    yesButton.setAttribute("role", "button");
+    yesButton.setAttribute("tabindex", "0");
     footer.appendChild(yesButton);
     
     var noButton = document.createElement("div");
@@ -64,6 +67,8 @@ YesNoDialog = Class.create({
     noButton.appendChild(document.createTextNode(translateKey('dialogNo')));
     noButton.onclick = function() { _this_.no(); };
     noButton.id = "btnNo";
+    noButton.setAttribute("role", "button");
+    noButton.setAttribute("tabindex", "0");
     footer.appendChild(noButton);
     
     dialog.appendChild(footer);
@@ -90,6 +95,8 @@ YesNoDialog = Class.create({
   
   yes: function()
   {
+    // a button disabled by btnYesDisable() does nothing
+    if (this.m_yesDisabled) { return; }
     this.close(YesNoDialog.RESULT_YES);
   },
   
@@ -108,6 +115,17 @@ YesNoDialog = Class.create({
 
   btnYesShow: function() {
     jQuery("#btnYes").removeClass("hidden");
+  },
+
+  // keeps the button visible, greyed out and without function
+  btnYesDisable: function() {
+    this.m_yesDisabled = true;
+    jQuery("#btnYes").addClass("YesNoDialog_buttonDisabled").attr("aria-disabled", "true");
+  },
+
+  btnYesEnable: function() {
+    this.m_yesDisabled = false;
+    jQuery("#btnYes").removeClass("YesNoDialog_buttonDisabled").removeAttr("aria-disabled");
   },
 
   btnTextNo: function(btnTxt) {

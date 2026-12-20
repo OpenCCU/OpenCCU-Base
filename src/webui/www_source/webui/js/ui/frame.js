@@ -118,6 +118,123 @@ UI.Frame = Class.create(UI.Container, {
     return this;
   },
   
+  /**
+   * Makes the frame resizable by the grip in its lower right corner (jQuery
+   * UI resizable), as enableDialogResize() does for #messagebox. The content
+   * area takes the size and scrolls if its components need more space.
+   * options:
+   *   minWidth, minHeight  smallest size of the content area (px), by
+   *                        default the size it has now
+   *   onResize             function(contentWidth, contentHeight) laying out
+   *                        the components, also called once here
+   *   storageKey           the size set by the grip is kept under this key
+   *                        and restored, see loadDialogSize()
+   * The frame stays within the browser window: the grip may not leave it,
+   * and the frame is made smaller and moved back into it if needed, also
+   * when the window changes.
+   **/
+  setResizable: function(options)
+  {
+    var _this_ = this;
+    var opts = jQuery.extend({
+      minWidth: this.m_contentWidth,
+      minHeight: this.m_contentHeight,
+      onResize: null,
+      storageKey: null
+    }, options);
+    // the frame around the content area: border and title
+    var extraWidth  = 2 * UI.Frame.BORDER_SIZE;
+    var extraHeight = (3 * UI.Frame.BORDER_SIZE) + UI.Frame.TITLE_HEIGHT;
+
+    var applySize = function(width, height) {
+      _this_.setContentSize(width - extraWidth, height - extraHeight);
+      if (typeof opts.onResize == "function") {
+        opts.onResize(_this_.m_contentWidth, _this_.m_contentHeight);
+      }
+    };
+
+    var element = jQuery(this.m_element);
+
+    // limits of the size of the frame (with border and title)
+    var setLimits = function(maxWidth, maxHeight) {
+      element.resizable("option", {
+        minWidth:  Math.min(opts.minWidth  + extraWidth,  maxWidth),
+        minHeight: Math.min(opts.minHeight + extraHeight, maxHeight),
+        maxWidth:  maxWidth,
+        maxHeight: maxHeight
+      });
+    };
+
+    // moved back into the window if a part of it is outside
+    var keepInWindow = function() {
+      var rect = _this_.m_element.getBoundingClientRect();
+      if ((rect.left >= 0) && (rect.top >= 0) && (rect.right <= WebUI.getWidth()) && (rect.bottom <= WebUI.getHeight())) { return; }
+      var dx = getDialogShiftIntoWindow(rect.left, rect.width,  WebUI.getWidth());
+      var dy = getDialogShiftIntoWindow(rect.top,  rect.height, WebUI.getHeight());
+      Element.setStyle(_this_.m_element, {
+        left: ((parseFloat(_this_.m_element.style.left) || 0) + dx) + "px",
+        top:  ((parseFloat(_this_.m_element.style.top)  || 0) + dy) + "px"
+      });
+    };
+
+    // within the window: smaller if needed (not kept, the size set by the
+    // grip stays kept for a larger window), see enableDialogResize()
+    var limitToWindow = function() {
+      var maxSize = getDialogMaxSize();
+      setLimits(maxSize.width, maxSize.height);
+      if ((_this_.m_width > maxSize.width) || (_this_.m_height > maxSize.height)) {
+        applySize(Math.min(_this_.m_width, maxSize.width), Math.min(_this_.m_height, maxSize.height));
+      }
+      keepInWindow();
+    };
+
+    var onWindowResize = function(event) {
+      // the resize events of jQuery UI bubble up to the window as well
+      if (event.target !== window) { return; }
+      if (!jQuery.contains(document.documentElement, _this_.m_element)) {
+        jQuery(window).off("resize", onWindowResize);
+        return;
+      }
+      limitToWindow();
+    };
+
+    element.addClass("DialogResizable " + UI.Frame.CLASS_NAME_RESIZABLE).resizable({
+      handles: "se",
+      minWidth:  opts.minWidth  + extraWidth,
+      minHeight: opts.minHeight + extraHeight,
+      // the grip may not leave the window
+      start: function() {
+        var maxSize = getDialogMaxSize();
+        var rect = _this_.m_element.getBoundingClientRect();
+        setLimits(Math.min(maxSize.width,  WebUI.getWidth()  - DIALOG_VIEWPORT_MARGIN - rect.left),
+                  Math.min(maxSize.height, WebUI.getHeight() - DIALOG_VIEWPORT_MARGIN - rect.top));
+      },
+      resize: function(event, ui) { applySize(ui.size.width, ui.size.height); },
+      stop: function(event, ui) {
+        applySize(ui.size.width, ui.size.height);
+        if (!opts.storageKey) { return; }
+        try {
+          localStorage.setItem(DIALOG_SIZE_STORAGE_PREFIX + opts.storageKey, _this_.m_width + "x" + _this_.m_height);
+        } catch (e) {}
+      }
+    });
+    // the larger grip icon of the jQuery UI theme, the small one is hard to see
+    element.children(".ui-resizable-se").removeClass("ui-icon-gripsmall-diagonal-se").addClass("ui-icon-grip-diagonal-se");
+
+    var savedSize = opts.storageKey ?
+      loadDialogSize(opts.storageKey, opts.minWidth + extraWidth, opts.minHeight + extraHeight) : null;
+    if (savedSize) {
+      applySize(savedSize.width, savedSize.height);
+    } else {
+      applySize(this.m_width, this.m_height);
+    }
+    // placed for the size it had before: within the window, also when the
+    // window changes
+    limitToWindow();
+    jQuery(window).on("resize", onWindowResize);
+    return this;
+  },
+
   _enable: function()
   {
     this.m_isEnabled = true;
@@ -147,6 +264,7 @@ UI.Frame.DEFAULT_TITLE = "UI.Frame";
 UI.Frame.TITLE_HEIGHT = 20;
 UI.Frame.BORDER_SIZE = 2;
 UI.Frame.CLASS_NAME    = "UIFrame";
+UI.Frame.CLASS_NAME_RESIZABLE = "UIFrameResizable";
 UI.Frame.TITLE_CLASS   = "UIFrameTitle";
 UI.Frame.CONTENT_CLASS = "UIFrameContent";
 UI.Frame.CLASS_NAME_DISABLED = "UIFrameDisabled";

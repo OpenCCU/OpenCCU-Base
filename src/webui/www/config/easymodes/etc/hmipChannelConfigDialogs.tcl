@@ -4172,7 +4172,7 @@ proc getEnergieMeterTransmitterESIInd {chn p descr chnAddress} {
 
   set param CHANNEL_OPERATION_MODE
   if { [info exists ps($param)] == 1  } {
-    # The HmIP-ESI-IND can be uses for measuring Water or Gas.
+    # The HmIP-ESI-I can be uses for measuring Water or Gas.
     # This is a user defined parameter, stored as meta data.
     # This parameter determines the different text labels for Gas and Water.
 
