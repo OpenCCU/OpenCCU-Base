@@ -3,11 +3,16 @@
 // as that is lateron used for indication of loaded Ressources
 var EscapedLangDict = {};
 
+/**
+ * Whether setTextContent() may put a text with a word like roomX or funcX into
+ * ${...} to translate it: not in the rules of the program editor. The scripts
+ * of the script editors and of the activities are not translated at all, they
+ * are in j_noTranslate elements (see isNoTranslateNode()).
+ * @param {string} cont The container given to setTextContent()
+ * @return {boolean}
+ */
 function isNoProgramScript(cont) {
-  if ((cont == "#prgrulecontent") || (jQuery("#scrinp").length > 0)) {
-    return false;
-  }
-  return true;
+  return cont != "#prgrulecontent";
 }
 
 /**
