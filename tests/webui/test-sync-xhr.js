@@ -43,6 +43,14 @@ test('comments within the arguments are ignored', () => {
   assert.equal(scanText('homematic("CCU.getSerial", {}, undefined);').homematic, 1, 'explicit undefined');
   assert.equal(scanText('xhr.open("GET", `/config/a,b`, false);').xhr, 1, 'comma in a template literal');
   assert.equal(scanText('xhr.open("GET", `/config/a,b`, true);').xhr, 0);
+  assert.equal(scanText('xhr.open("GET", `/config/${encodeURIComponent(`a,b`)}`, false);').xhr, 1, 'a template in a template');
+  assert.equal(scanText('xhr.open("GET", `/config/${encodeURIComponent(`a,b`)}`, true);').xhr, 0);
+  assert.equal(scanText('homematic /* note */ ("CCU.getSerial");').homematic, 1, 'a comment between the tokens');
+  assert.equal(scanText('homematic /* note */ ("CCU.getSerial", {}, done);').homematic, 0);
+  assert.equal(scanText('xhr.open /* note */ ("GET", url, false);').xhr, 1);
+  assert.equal(scanText('jQuery.ajax({url: url, async /* note */ : false});').jquery, 1);
+  assert.equal(scanText('new Ajax.Request(url, {asynchronous: /* note */ false});').prototype, 1);
+  assert.equal(scanText('jQuery.ajax({url: url, async /* note */ : true});').jquery, 0);
   assert.equal(scanText('xhr.open("GET", url.replace(/`/g, ""), false);').xhr, 1, 'backtick in a regular expression');
   assert.equal(scanText('xhr.open("GET", url.replace(/[,/]/g, ""), false);').xhr, 1, 'comma in a regular expression');
   assert.equal(scanText('xhr.open("GET", base + a / 2 + "," + b / 2, false);').xhr, 1, 'a division is no regular expression');

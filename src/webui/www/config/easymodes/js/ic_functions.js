@@ -2305,8 +2305,9 @@ powerIdentSensor = function(address) {
         if (typeof opMode != "undefined") {
           if ((opMode != -1) && (opMode != 0)) {
             clearInterval(intervalId);
-            DeviceListPage.showConfiguration(false, 'DEVICE', device.id);
             resetAllMetaEnergyCounter(device, opMode);
+            // the settings read the start values that the reset writes
+            homematic.whenSent(function() { DeviceListPage.showConfiguration(false, 'DEVICE', device.id); });
           } else {
             conInfo("ESI - searching sensor: " + counter);
             counter++;

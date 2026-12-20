@@ -36,6 +36,7 @@ function splitArguments(text, start) {
   let depth = 1;
   let quote = null;      // the quote character of the string the scan is in
   let escaped = false;   // that string is delimited by \" (JavaScript written by Tcl)
+  const templates = [];  // depth at each "${" of a template literal the scan is in
   for (let i = start; i < text.length && depth > 0; i++) {
     const c = text[i];
     const next = text[i + 1];
@@ -45,7 +46,22 @@ function splitArguments(text, start) {
         if (escaped && next === quote) { quote = null; }
         current += next;
         i++;
+      } else if (quote === '`' && c === '$' && next === '{') {
+        // an expression in the template, which may hold templates itself
+        templates.push(depth);
+        depth++;
+        quote = null;
+        current += next;
+        i++;
       } else if (!escaped && c === quote) { quote = null; }
+      continue;
+    }
+    if (c === '}' && templates.length > 0 && templates[templates.length - 1] === depth - 1) {
+      templates.pop();
+      depth--;
+      quote = '`';
+      escaped = false;
+      current += c;
       continue;
     }
     if (c === '/' && next === '*') {
@@ -167,10 +183,13 @@ function countMatches(text, pattern) {
   return count;
 }
 
+const GAP = '(?:\\s|/\\*[^]*?\\*/)*';
+
 // Counts the synchronous requests in the text of one source file.
 function scanText(text) {
   const counts = { homematic: 0, prototype: 0, jquery: 0, xhr: 0 };
-  const call = /(?<![\w.$])homematic\s*\(/g;
+  // GAP: white space and comments between two tokens
+  const call = new RegExp('(?<![\\w.$])homematic' + GAP + '\\(', 'g');
   let match;
   while ((match = call.exec(text)) !== null) {
     if (inComment(text, match.index)) { continue; }
@@ -180,10 +199,10 @@ function scanText(text) {
     const args = splitArguments(text, call.lastIndex);
     if (args.length < 3 || args[2] === 'undefined' || args[2] === 'void 0') { counts.homematic++; }
   }
-  counts.prototype = countMatches(text, /\basynchronous\s*:\s*false\b/g);
-  counts.jquery = countMatches(text, /\basync\s*:\s*false\b/g);
+  counts.prototype = countMatches(text, new RegExp('\\basynchronous' + GAP + ':' + GAP + 'false\\b', 'g'));
+  counts.jquery = countMatches(text, new RegExp('\\basync' + GAP + ':' + GAP + 'false\\b', 'g'));
   // xhr.open(method, url, false)
-  const open = /\.open\s*\(/g;
+  const open = new RegExp('\\.open' + GAP + '\\(', 'g');
   while ((match = open.exec(text)) !== null) {
     if (inComment(text, match.index)) { continue; }
     const args = splitArguments(text, open.lastIndex);

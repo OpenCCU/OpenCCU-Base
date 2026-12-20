@@ -204,5 +204,21 @@ test('WebUI.start() lets only its latest call build the page', () => {
   const source = fs.readFileSync(START, 'latin1');
   const start = source.slice(source.indexOf('  start: function(rebuild)'), source.indexOf('  m_getStartRequests: function()'));
   assert.match(start, /generation\s*=\s*this\.m_startGeneration\s*=\s*\(this\.m_startGeneration \|\| 0\) \+ 1/);
-  assert.match(start, /if \(generation !== self\.m_startGeneration\) \{ return; \}\s*pending--/);
+  assert.match(start, /if \(generation !== self\.m_startGeneration\) \{[^}]*\}\s*return;\s*\}\s*pending--/);
+  assert.match(start, /rebuild === true\) \? jQuery\("<div>"\)/, 'the page that is replaced is covered meanwhile');
+});
+
+test('the answers of an earlier preload are not kept', () => {
+  const { homematic, requests, answer } = load();
+  homematic.preload([['CCU.getStickyUnreachState', {}]], () => {});
+  homematic.preload([['CCU.getStickyUnreachState', {}]], () => {});
+  answer(1, 'new');
+  answer(0, 'old');
+  assert.equal(homematic('CCU.getStickyUnreachState', {}), 'new', 'the later preload wins');
+
+  homematic.preload([['CCU.getSerial', null]], () => {});
+  homematic.forgetPreloaded();
+  answer(2, 'late');
+  assert.equal(homematic('CCU.getSerial'), 'sync:CCU.getSerial', 'an answer after forgetPreloaded() is not kept');
+  assert.equal(requests.filter((request) => request.sync).length, 1);
 });

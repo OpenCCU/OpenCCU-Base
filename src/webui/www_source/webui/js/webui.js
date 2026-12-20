@@ -47,10 +47,17 @@ WebUI = Singleton.create({
     // a start that was overtaken by a later one, e.g. by a second change of
     // the language, must not build the page with its older answers
     var generation   = this.m_startGeneration = (this.m_startGeneration || 0) + 1;
+    // The page that is about to be replaced must not be used meanwhile:
+    // what is entered there would be lost with it.
+    var blocker      = (rebuild === true) ? jQuery("<div>").css({position: "fixed", top: 0, left: 0, width: "100%", height: "100%", zIndex: 100000, cursor: "wait"}).appendTo(document.body) : null;
     var done         = function() {
-      if (generation !== self.m_startGeneration) { return; }
+      if (generation !== self.m_startGeneration) {
+        if (blocker !== null) { blocker.remove(); blocker = null; }
+        return;
+      }
       pending--;
       if (pending === 0) {
+        if (blocker !== null) { blocker.remove(); blocker = null; }
         try {
           if (rebuild === true) { jQuery("#body").html(""); }
           if (!self.m_isColorMapLoaded) { self.m_loadColorMap(); }

@@ -198,6 +198,31 @@ test('a request that is never answered does not hold up the others', () => {
   assert.deepEqual(methods(), ['A.set', 'B.set', 'C.set']);
 });
 
+test('whenSent() calls back when the requests made so far are answered', () => {
+  const { homematic, answer, run, methods } = load();
+  const seen = [];
+  homematic.whenSent(() => { seen.push('idle'); });
+  assert.deepEqual(seen, ['idle'], 'at once when nothing waits');
+
+  homematic.send('A.set');
+  homematic.send('B.set');
+  homematic.whenSent(() => { seen.push('after B'); });
+  homematic.send('C.set');
+  run();
+  answer(0, true);
+  assert.deepEqual(seen, ['idle']);
+  answer(1, true);
+  assert.deepEqual(seen, ['idle', 'after B']);
+  assert.deepEqual(methods(), ['A.set', 'B.set', 'C.set'], 'the queue goes on behind it');
+  answer(2, true);
+
+  homematic.send('D.set');
+  homematic.whenSent(() => { seen.push('after D'); });
+  homematic('D.get');
+  assert.deepEqual(seen, ['idle', 'after B', 'after D'], 'a synchronous request sends D first and calls back in order');
+  assert.deepEqual(methods().slice(3), ['sync D.set', 'sync D.get']);
+});
+
 test('the waiting requests are sent when the page is left', () => {
   const { homematic, run, methods, context } = load();
   const sent = [];
@@ -207,15 +232,17 @@ test('the waiting requests are sent when the page is left', () => {
   run();
   homematic.send('B.set', { value: 2 });
   homematic('A.poll', null, () => {});
+  homematic.whenSent(() => { throw new Error('not called for a page that is gone'); });
   homematic.send('C.set');
   homematic.m_sendOnLeave();
   assert.deepEqual(methods(), ['A.set'], 'nothing goes through the blocking transport');
-  assert.deepEqual(sent.map((request) => JSON.parse(request.options.body).method), ['B.set', 'C.set']);
+  assert.deepEqual(sent.map((request) => JSON.parse(request.options.body).method), ['B.set', 'A.poll', 'C.set'],
+    'also a request with a callback, which may write');
   assert.equal(sent[0].url, '/api/homematic.cgi');
   assert.equal(sent[0].options.keepalive, true);
   assert.deepEqual(JSON.parse(sent[0].options.body).params, { value: 2, _session_id_: 'SID' });
   homematic.m_sendOnLeave();
-  assert.equal(sent.length, 2, 'nothing is sent twice');
+  assert.equal(sent.length, 3, 'nothing is sent twice');
 });
 
 test('the callers of the WebUI use send() only where the result is not used', () => {

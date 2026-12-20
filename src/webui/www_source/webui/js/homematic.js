@@ -55,6 +55,7 @@ homematic.URL = "/api/homematic.cgi";
  **/
 homematic.m_preloaded = { };
 homematic.m_preloadedCount = 0;
+homematic.m_preloadGeneration = 0;
 
 /**
  * Returns the key of a request in homematic.m_preloaded.
@@ -87,6 +88,12 @@ homematic.m_getKey = function(method, params)
 homematic.preload = function(calls, callback)
 {
   var pending = calls.length;
+  // the results of an earlier preload are no longer wanted: its answers
+  // that are still on their way are not kept either
+  var generation = ++homematic.m_preloadGeneration;
+  
+  homematic.m_preloaded = { };
+  homematic.m_preloadedCount = 0;
   var done = function()
   {
     pending--;
@@ -105,7 +112,7 @@ homematic.preload = function(calls, callback)
       var key = homematic.m_getKey(method, params);
       
       homematic(method, params, function(result, error) {
-        if ((null === error) && !homematic.m_preloaded.hasOwnProperty(key))
+        if ((null === error) && (generation === homematic.m_preloadGeneration) && !homematic.m_preloaded.hasOwnProperty(key))
         {
           homematic.m_preloaded[key] = result;
           homematic.m_preloadedCount++;
@@ -121,6 +128,7 @@ homematic.preload = function(calls, callback)
  **/
 homematic.forgetPreloaded = function()
 {
+  homematic.m_preloadGeneration++;
   homematic.m_preloaded = { };
   homematic.m_preloadedCount = 0;
 };
@@ -175,6 +183,17 @@ homematic.send = function(method, params, callback)
 };
 
 /**
+ * Calls a function when the requests of homematic.send() made so far are
+ * answered, e.g. to load a page that reads what they wrote.
+ **/
+homematic.whenSent = function(callback)
+{
+  if (!homematic.m_sendActive && (0 === homematic.m_sendQueue.length)) { callback(); return; }
+  
+  homematic.m_sendQueue.push({method: null, params: { }, callback: callback});
+};
+
+/**
  * Calls a function after the running script.
  **/
 homematic.m_defer = function(callback)
@@ -207,6 +226,14 @@ homematic.m_sendNext = function()
   if (homematic.m_sendActive || (0 === homematic.m_sendQueue.length)) { return; }
   
   var request = homematic.m_sendQueue.shift();
+  
+  // a function of homematic.whenSent()
+  if (null === request.method)
+  {
+    try     { request.callback(); }
+    finally { homematic.m_sendNext(); }
+    return;
+  }
   
   var isOpen = true;
   var timer  = null;
@@ -260,8 +287,8 @@ homematic.m_sendOnLeave = function()
   {
     var request = queue[i];
     
-    // a request with a callback reads for a page that no longer exists
-    if (request.wait === true) { continue; }
+    // nothing to send: a function waiting for the queue, for a page that is gone
+    if (null === request.method) { continue; }
     
     try
     {
@@ -295,7 +322,8 @@ homematic.m_sendNow = function(request, isAsync)
   
   try
   {
-    if (isAsync)
+    if (null === request.method) { request.callback(); }
+    else if (isAsync)
     {
       jsonrpc(homematic.URL, request.method, request.params, function(response) {
         homematic.m_sendDone(request, response);
