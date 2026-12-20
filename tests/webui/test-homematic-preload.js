@@ -124,3 +124,26 @@ test('the requests WebUI.start() preloads are used by the WebUI', () => {
     assert.match(rest, new RegExp(`homematic\\(['"]${method.replace('.', '\\.')}['"]`), method);
   }
 });
+
+test('Event.whenSubscribed() calls back when the subscription is answered', () => {
+  const calls = [];
+  const context = {
+    eQ3: {},
+    preventInterfaceCheck: true,
+    Singleton: { create: (members) => { members.initialize(); return members; } },
+    homematic: (method, params, callback) => { calls.push({ method, callback }); },
+  };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(WEBUI, 'homematic', 'event.js'), 'latin1'), context);
+  const events = context.eQ3.HomeMatic.Event;
+  const seen = [];
+
+  assert.equal(calls[0].method, 'Event.subscribe');
+  events.whenSubscribed(() => { seen.push('first'); });
+  assert.deepEqual(seen, [], 'not before the answer');
+  calls[0].callback(true, null);
+  assert.deepEqual(seen, ['first']);
+  events.whenSubscribed(() => { seen.push('second'); });
+  assert.deepEqual(seen, ['first', 'second'], 'at once afterwards');
+  assert.match(fs.readFileSync(START, 'latin1'), /Event\.whenSubscribed\(done\)/, 'the start waits for it');
+});

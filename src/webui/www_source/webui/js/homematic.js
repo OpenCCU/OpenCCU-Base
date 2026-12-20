@@ -144,8 +144,8 @@ homematic.SEND_TIMEOUT = 30000;
  * requests arrive in the order of the calls: one is sent when the one
  * before is answered. A request with a callback that is made in the
  * meantime waits its turn too, and a synchronous request sends the
- * waiting ones first, except those with a callback, which stay
- * asynchronous and are sent afterwards. It cannot wait for a request that is already on
+ * waiting ones first, those with a callback asynchronously at their
+ * place. It cannot wait for a request that is already on
  * its way, though, and requests that do not go through this file, like
  * the reload of a page, do not wait at all: a request whose effect has to
  * be there for what follows needs the callback.
@@ -230,9 +230,9 @@ homematic.m_sendNext = function()
 };
 
 /**
- * Sends the waiting requests of homematic.send() synchronously. Requests
- * with a callback that only wait their turn stay asynchronous: they are
- * sent afterwards.
+ * Sends the waiting requests of homematic.send() now and in their order:
+ * synchronously, except those with a callback that only wait their turn,
+ * which stay asynchronous.
  **/
 homematic.m_sendFlush = function()
 {
@@ -241,28 +241,31 @@ homematic.m_sendFlush = function()
   homematic.m_sendQueue = [ ];
   for (var i = 0, len = queue.length; i < len; i++)
   {
-    if (queue[i].wait === true) { homematic.m_sendQueue.push(queue[i]); }
+    homematic.m_sendNow(queue[i], queue[i].wait === true);
   }
+};
+
+/**
+ * Sends a request of homematic.send() without regard to the others.
+ **/
+homematic.m_sendNow = function(request, isAsync)
+{
+  request.params["_session_id_"] = getSessionId();
   
-  for (var j = 0, count = queue.length; j < count; j++)
+  try
   {
-    var request = queue[j];
-    
-    if (request.wait === true) { continue; }
-    
-    request.params["_session_id_"] = getSessionId();
-    try { homematic.m_sendDone(request, jsonrpc(homematic.URL, request.method, request.params)); }
-    catch (ex) { if (typeof(console) != "undefined") { console.error(ex); } }
+    if (isAsync)
+    {
+      jsonrpc(homematic.URL, request.method, request.params, function(response) {
+        homematic.m_sendDone(request, response);
+      });
+    }
+    else
+    {
+      homematic.m_sendDone(request, jsonrpc(homematic.URL, request.method, request.params));
+    }
   }
-  
-  if ((homematic.m_sendQueue.length > 0) && !homematic.m_sendActive && !homematic.m_sendScheduled)
-  {
-    homematic.m_sendScheduled = true;
-    homematic.m_defer(function() {
-      homematic.m_sendScheduled = false;
-      homematic.m_sendNext();
-    });
-  }
+  catch (ex) { if (typeof(console) != "undefined") { console.error(ex); } }
 };
 
 /**

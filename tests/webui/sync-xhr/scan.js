@@ -58,6 +58,11 @@ function splitArguments(text, start) {
       i = (end < 0) ? text.length : end - 1;
       continue;
     }
+    // A regular expression: a "/" where no value can end, closed on its line.
+    if (c === '/' && /[(,=:[!&|?{};]$/.test(current.trimEnd() === '' ? '(' : current.trimEnd())) {
+      const end = regexEnd(text, i);
+      if (end > i) { current += text.slice(i, end + 1); i = end; continue; }
+    }
     if (c === '\\' && (next === '"' || next === "'")) { quote = next; escaped = true; current += c + next; i++; continue; }
     if (c === '"' || c === "'" || c === '`') { quote = c; escaped = false; current += c; continue; }
     if ('([{'.includes(c)) { depth++; current += c; continue; }
@@ -72,6 +77,20 @@ function splitArguments(text, start) {
   // nothing after the last comma is a trailing comma, not an argument
   if (current.trim() !== '') { args.push(current.trim()); }
   return args;
+}
+
+// Returns the index of the "/" that closes the regular expression starting
+// at index, or -1 if there is none on that line.
+function regexEnd(text, index) {
+  let inClass = false;
+  for (let i = index + 1; i < text.length; i++) {
+    const c = text[i];
+    if (c === '\n') { return -1; }
+    if (c === '\\') { i++; continue; }
+    if (c === '[') { inClass = true; } else if (c === ']') { inClass = false; }
+    else if (c === '/' && !inClass) { return i; }
+  }
+  return -1;
 }
 
 // Returns the number of arguments of that call.

@@ -22,11 +22,31 @@ eQ3.HomeMatic.Event = Singleton.create({
     this.m_dispatch = this.dispatch.bind(this);
     
     // asynchronous: this runs while webui.js is executed and must not block the page
-    homematic("Event.subscribe", null, function() { });
+    var self = this;
+    this.m_isSubscribed = false;
+    this.m_onSubscribed = [ ];
+    homematic("Event.subscribe", null, function() {
+      var callbacks = self.m_onSubscribed;
+      
+      self.m_isSubscribed = true;
+      self.m_onSubscribed = [ ];
+      for (var i = 0, len = callbacks.length; i < len; i++) { callbacks[i](); }
+    });
 
     if ((typeof preventInterfaceCheck == "undefined") || (! preventInterfaceCheck)) {
       this.m_pe = new PeriodicalExecuter(this.m_poll, this.INTERVALL);
     }
+  },
+  
+  /**
+   * Calls a function when the request that subscribes to the events is
+   * answered. What is read from the CCU after that is kept up to date by
+   * the events; what is read before may miss a change.
+   **/
+  whenSubscribed: function(callback)
+  {
+    if (this.m_isSubscribed) { callback(); }
+    else { this.m_onSubscribed.push(callback); }
   },
   
   poll: function(pe)

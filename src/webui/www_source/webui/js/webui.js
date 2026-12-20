@@ -43,7 +43,7 @@ WebUI = Singleton.create({
     var self         = this;
     var userLanguage = null;
     var files        = [HeaderBar.FILE];
-    var pending      = 3;
+    var pending      = 4;
     var done         = function() {
       pending--;
       if (pending === 0) {
@@ -61,6 +61,8 @@ WebUI = Singleton.create({
 
     HttpLoader.preload(files, done);
     homematic.preload(this.m_getStartRequests(), done);
+    // the device list is loaded after the events are subscribed to
+    eQ3.HomeMatic.Event.whenSubscribed(done);
     homematic('User.getLanguage', {'userID': userId}, function(language) {
       userLanguage = language;
       loadTextResource(done, (language === null) ? undefined : language);

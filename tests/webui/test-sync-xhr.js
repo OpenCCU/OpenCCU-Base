@@ -37,6 +37,9 @@ test('comments within the arguments are ignored', () => {
   assert.equal(scanText('homematic("CCU.getSerial", {}, undefined);').homematic, 1, 'explicit undefined');
   assert.equal(scanText('xhr.open("GET", `/config/a,b`, false);').xhr, 1, 'comma in a template literal');
   assert.equal(scanText('xhr.open("GET", `/config/a,b`, true);').xhr, 0);
+  assert.equal(scanText('xhr.open("GET", url.replace(/`/g, ""), false);').xhr, 1, 'backtick in a regular expression');
+  assert.equal(scanText('xhr.open("GET", url.replace(/[,/]/g, ""), false);').xhr, 1, 'comma in a regular expression');
+  assert.equal(scanText('xhr.open("GET", base + a / 2 + "," + b / 2, false);').xhr, 1, 'a division is no regular expression');
 });
 
 test('homematic() with a callback is not counted', () => {

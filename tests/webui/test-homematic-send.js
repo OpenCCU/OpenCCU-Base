@@ -156,7 +156,7 @@ test('a request with a callback also waits while a request of send() is running'
   assert.deepEqual(methods(), ['A.set', 'A.get']);
 });
 
-test('a synchronous request leaves waiting requests with a callback asynchronous', () => {
+test('a synchronous request sends waiting requests with a callback asynchronously, at their place', () => {
   const { homematic, answer, run, methods } = load();
   const seen = [];
   homematic.send('A.set');
@@ -164,22 +164,23 @@ test('a synchronous request leaves waiting requests with a callback asynchronous
   homematic('A.poll', null, (result) => { seen.push(result); });
   homematic.send('B.set');
   homematic('A.get');
-  assert.deepEqual(methods(), ['A.set', 'sync B.set', 'sync A.get'], 'the request with a callback is not sent synchronously');
-  answer(0, true);
-  assert.deepEqual(methods(), ['A.set', 'sync B.set', 'sync A.get', 'A.poll']);
-  answer(3, 'polled');
+  assert.deepEqual(methods(), ['A.set', 'A.poll', 'sync B.set', 'sync A.get'],
+    'the request with a callback is not sent synchronously and not moved behind the later write');
+  answer(1, 'polled');
   assert.deepEqual(seen, ['polled']);
+  answer(0, true);
+  assert.deepEqual(methods(), ['A.set', 'A.poll', 'sync B.set', 'sync A.get'], 'nothing is sent twice');
 });
 
-test('waiting requests with a callback are sent after a synchronous request when none is running', () => {
+test('a synchronous request empties the queue also when nothing is running', () => {
   const { homematic, answer, run, methods } = load();
   homematic.send('A.set');
   homematic('A.poll', null, () => {});
   homematic('A.get');
-  assert.deepEqual(methods(), ['sync A.set', 'sync A.get']);
+  assert.deepEqual(methods(), ['sync A.set', 'A.poll', 'sync A.get']);
   run();
-  assert.deepEqual(methods(), ['sync A.set', 'sync A.get', 'A.poll']);
-  answer(2, true);
+  answer(1, true);
+  assert.deepEqual(methods(), ['sync A.set', 'A.poll', 'sync A.get']);
 });
 
 test('a request that is never answered does not hold up the others', () => {
