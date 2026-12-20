@@ -50,7 +50,7 @@ isePowerMeterESI.prototype = {
 
       if (this.measurementType != this.sensor) {
         console.log("set MetaData sensor: " + this.measurementType);
-        homematic("Interface.setMetadata", {"objectId": this.id, "dataId": "sensor", "value": this.measurementType});
+        homematic.send("Interface.setMetadata", {"objectId": this.id, "dataId": "sensor", "value": this.measurementType});
       }
 
     }

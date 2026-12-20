@@ -14,8 +14,6 @@ shutterControl = Class.create();
 
 shutterControl.prototype = {
 
-  m_color: WebUI.getColor("shutterOpeningDegree"),
-  
   /*
    * id = id of div containing shutter-image
    * initState 

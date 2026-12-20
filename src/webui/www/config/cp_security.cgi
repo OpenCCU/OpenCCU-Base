@@ -1502,7 +1502,7 @@ proc action_put_page {} {
 
       setHttpsRedirect = function(elm) {
         var newHttpsRedirectState = jQuery("#httpsRedirectActive").prop("checked");
-        homematic("CCU.setHttpsRedirectEnabled", {"enabled": newHttpsRedirectState});
+        homematic.send("CCU.setHttpsRedirectEnabled", {"enabled": newHttpsRedirectState});
         hasHttpsRedirectStatusChanged = (initialHttpsRedirectStatus != newHttpsRedirectState) ? true : false;
       };
 

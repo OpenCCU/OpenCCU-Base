@@ -296,13 +296,13 @@ FirewallConfigDialog = Class.create({
     if ((typeof firstStartInstallWizard !== "undefined") && (firstStartInstallWizard)) {
       WebUI.enter(StartPage);
       delete firstStartInstallWizard;
-      homematic("CCU.setSecurityHint");
-      homematic("CCU.setFirewallConfigured");
-      homematic("CCU.setUserAckInstallWizard");
+      homematic.send("CCU.setSecurityHint");
+      homematic.send("CCU.setFirewallConfigured");
+      homematic.send("CCU.setUserAckInstallWizard");
     }
 
     if (this.dlgWoPasswd ) {
-      homematic("CCU.setFirewallConfigured");
+      homematic.send("CCU.setFirewallConfigured");
     }
 
     var isOk = true;

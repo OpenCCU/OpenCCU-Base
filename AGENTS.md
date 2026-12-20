@@ -58,6 +58,10 @@ node --test tests/webui/test-program-notes.js           # WebUI program editor: 
 node --test tests/webui/test-print.js                   # WebUI print view: script lines, time module lines, ESP actions, texts, print buttons
 node --test tests/webui/test-sysvar-selection-filter.js # WebUI system variable selection: saved filters applied while loading, variable type filter kept
 node --test tests/webui/test-text-edit.js               # WebUI names and descriptions edited by a click: HTML encoded output, input fields with the text as value
+node --test tests/webui/test-sync-xhr.js                # WebUI: no more synchronous XMLHttpRequests than tests/webui/sync-xhr/baseline.json (update: node tests/webui/sync-xhr/scan.js --update)
+node --test tests/webui/test-load-text-resource.js      # WebUI: language files, header and main menu are loaded without synchronous requests
+node --test tests/webui/test-homematic-preload.js       # WebUI: homematic.preload() keeps the results of the requests of the start
+node --test tests/webui/test-homematic-send.js          # WebUI: homematic.send() sends requests that write in order without blocking; a synchronous request that follows sends the waiting ones first, synchronously
 python3 tests/test-hm-scripts.py                       # bin/hm_* equal src/webui/rega/bin/hm_*
 python3 tests/test-devicetypes.py                      # device XMLs parse, devdescr images exist
 python3 tests/test-changelog-links.py                  # changelog link check tests
@@ -144,6 +148,18 @@ what you could and could not test.
   pull request followed by the parenthesis at the end of the entry, so keep
   the links and authors in that final parenthesis.
 - WebUI, Tcl and ReGa code must escape every user-controlled value.
+- **No new synchronous requests in the WebUI.** New code calls
+  `homematic(method, params, callback)` with a callback and sends no
+  `asynchronous: false`/`async: false` request: a synchronous request blocks
+  the page until the CCU has answered. A request that only writes and whose
+  answer nothing waits for goes through `homematic.send(method, params)`,
+  which keeps the order of the calls; what has to happen after it, like
+  loading a page that reads what was written, goes into its callback or
+  into `homematic.whenSent(callback)`. `tests/webui/test-sync-xhr.js` counts
+  them per source file; `tests/webui/sync-xhr/trace.js` shows the ones a
+  browser really sends on a running WebUI, and
+  `localStorage.setItem("webui.debugSyncXHR", "1")` logs them with their
+  caller in the console of the browser.
 - Changes to the closed-source binaries come from eQ-3; do not patch them.
 
 ## Commits, pull requests and comments

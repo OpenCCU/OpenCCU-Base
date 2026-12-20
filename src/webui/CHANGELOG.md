@@ -9,6 +9,29 @@ is published.
 
 ## Unreleased
 
+* the login page, the start of the WebUI and the pages of its main menu no
+  longer send synchronous requests, which block the page until the CCU has
+  answered and which browsers report as deprecated ("Synchronous
+  XMLHttpRequest on the main thread"): 12 on the login page and 37 or more
+  at the start. The language files are loaded as scripts and each language
+  only once instead of twice at the start; the header, the main menu and the
+  requests of the start (the name and settings of the user, the
+  acknowledged hints, the serial number, the interfaces and the colours) are
+  loaded in parallel before the page is built. Requests that only write
+  and whose answer is not used, e.g. the metadata of a channel, the reset of
+  a counter or an acknowledged hint (196 places in the dialogs, the device
+  settings, the easymodes and "Status und Bedienung"), are sent in the
+  background in their order instead of blocking the page each; only a
+  synchronous request that follows sends those that still wait first,
+  synchronously, to keep that order. Where the
+  WebUI reads from the CCU, the dialogs, the device settings and the
+  easymodes still send synchronous requests. A failed request of this
+  kind is now reported in the console of the browser, which showed that
+  switching the redirection from HTTP to HTTPS always reported an error
+  although it worked: `CCU.setHttpsRedirectEnabled` now answers `true`. For
+  developers, `localStorage.setItem("webui.debugSyncXHR", "1")` in the
+  console of the browser logs each of them with its caller
+  ([#487](https://github.com/OpenCCU/OpenCCU-Base/pull/487), @jens-maus)
 * a script is no longer changed by the translation of the WebUI: opening the
   script of a program or the help of "Skript testen" replaced `${key}` by the
   text of the WebUI, and the help put a line with a word like `roomX` or

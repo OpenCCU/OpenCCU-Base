@@ -1323,7 +1323,7 @@ HmIPWeeklyProgram.prototype = {
     var self = this;
 
     setSelectedWPMode = function (val, number) {
-      homematic("Interface.setMetadata", {
+      homematic.send("Interface.setMetadata", {
         "objectId": self.device.id,
         "dataId": "daliWPMode_" + number,
         "value": val
@@ -3480,7 +3480,7 @@ HmIPWeeklyProgram.prototype = {
     if (this.isDoorLockDrive) {
       jQuery("#footerButtonTake, #footerButtonOK").click(function () {
         jQuery.each(self.arDoorLockMetaData, function(index,data) {
-          homematic("Interface.setMetadata", {
+          homematic.send("Interface.setMetadata", {
             "objectId": self.device.id,
             "dataId": "WPDoorLockMode_" + data.number,
             "value": data.value

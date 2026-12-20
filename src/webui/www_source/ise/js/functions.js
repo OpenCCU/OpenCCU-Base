@@ -266,7 +266,7 @@ setValueOfEnergyCounters = function() {
     chnVal = homematic("Channel.getValue", {"id": id});
 
     // Setze EnergyCounter-Variable
-    homematic("SysVar.setFloat", {"name" : counter.name, "value" : chnVal});
+    homematic.send("SysVar.setFloat", {"name" : counter.name, "value" : chnVal});
   });
 };
 
@@ -3604,7 +3604,7 @@ showHmAPITools = function()
     }
     jQuery("#btnRestartReGa").bind("click", function () {
       jQuery(this).children().first().css("color", "green");
-      homematic("CCU.restartReGa");
+      homematic.send("CCU.restartReGa");
       setReGaBtn();
     });
   }

@@ -30,7 +30,7 @@ Channel = Class.create({
             "address": data.address,
             "valueKey": "UNIVERSAL_LIGHT_MAX_CAPABILITIES"
           });
-          homematic("Interface.setMetadata", {
+          homematic.send("Interface.setMetadata", {
             "objectId": data.id, "dataId": "maxCap", "value": maxCap
           });
         }
@@ -97,14 +97,14 @@ Channel = Class.create({
               self.changedMultiMode = "shutter";
               data["channelType"] = data["channelType"].replace("BLIND", "SHUTTER");
 
-              homematic("Interface.setMetadata_crRFD", {
+              homematic.send("Interface.setMetadata_crRFD", {
                 "interface" : "HmIP-RF",
                 "objectId" : data["address"],
                 "dataId" :  "channelMode",
                 "value" : self.changedMultiMode
               });
 
-              homematic("Interface.setMetadata", {
+              homematic.send("Interface.setMetadata", {
                 "objectId" : data["address"],
                 "dataId" : "channelMode",
                 "value" : self.changedMultiMode
@@ -125,14 +125,14 @@ Channel = Class.create({
             if (result == "") {
               devMode = "blind";
 
-              homematic("Interface.setMetadata_crRFD", {
+              homematic.send("Interface.setMetadata_crRFD", {
                "interface" : "HmIP-RF",
                "objectId" : data["address"],
                "dataId" :  "channelMode",
                "value" : devMode
               });
 
-              homematic("Interface.setMetadata", {
+              homematic.send("Interface.setMetadata", {
                "objectId" : data["address"],
                "dataId" : "channelMode",
                "value" : devMode
@@ -209,7 +209,7 @@ Channel = Class.create({
       if ((ConfigData.isPresent) && (this.channelType == "MULTI_MODE_INPUT_TRANSMITTER")) {
         if (! isNaN(this.multiMode)) {
           data.multiMode = this.multiMode;
-          homematic("Interface.setMetadata", {"objectId": data.id, "dataId": "channelMode", "value": this.multiMode});
+          homematic.send("Interface.setMetadata", {"objectId": data.id, "dataId": "channelMode", "value": this.multiMode});
         }
       }
 

@@ -65,3 +65,39 @@ XMLHttpRequest_supported = function ()
   if (null !== xmlHttpRequest) { return true;  }
   else                        { return false; }
 };
+
+/*******************************************************************************
+ * XMLHttpRequest_debugSync ()
+ * Logs each synchronous XMLHttpRequest with its caller to the console of the
+ * browser and collects them in XMLHttpRequest_debugSync.log. Synchronous
+ * requests block the page until the CCU has answered.
+ *
+ * Enabled in the console of the browser, for the following page loads, with
+ *   localStorage.setItem("webui.debugSyncXHR", "1");
+ * and disabled with
+ *   localStorage.removeItem("webui.debugSyncXHR");
+ ******************************************************************************/
+XMLHttpRequest_debugSync = function ()
+{
+  var enabled = false;
+  try { enabled = (window.localStorage.getItem("webui.debugSyncXHR") == "1"); }
+  catch (ex) { enabled = false; }
+
+  if ((!enabled) || (!window.XMLHttpRequest) || (XMLHttpRequest_debugSync.log)) { return; }
+
+  var open = window.XMLHttpRequest.prototype.open;
+  XMLHttpRequest_debugSync.log = [];
+
+  window.XMLHttpRequest.prototype.open = function (method, url, async)
+  {
+    if (async === false)
+    {
+      XMLHttpRequest_debugSync.log.push({"method": method, "url": String(url), "stack": new Error().stack});
+      if (window.console && console.warn) { console.warn("synchronous XMLHttpRequest: " + method + " " + url); }
+      if (window.console && console.trace) { console.trace(); }
+    }
+    return open.apply(this, arguments);
+  };
+};
+
+XMLHttpRequest_debugSync();

@@ -14,6 +14,9 @@ eQ3.HomeMatic.Event = Singleton.create({
   
   INTERVALL: 5,
   
+  // time in milliseconds whenSubscribed() waits for the subscription at most
+  SUBSCRIBE_TIMEOUT: 10000,
+  
   initialize: function()
   {
     this.m_listeners = { };
@@ -21,11 +24,35 @@ eQ3.HomeMatic.Event = Singleton.create({
 
     this.m_dispatch = this.dispatch.bind(this);
     
-    homematic("Event.subscribe", null);
+    // asynchronous: this runs while webui.js is executed and must not block the page
+    var self = this;
+    this.m_isSubscribed = false;
+    this.m_onSubscribed = [ ];
+    var subscribed = function() {
+      var callbacks = self.m_onSubscribed;
+      
+      self.m_isSubscribed = true;
+      self.m_onSubscribed = [ ];
+      for (var i = 0, len = callbacks.length; i < len; i++) { callbacks[i](); }
+    };
+    homematic("Event.subscribe", null, subscribed);
+    // a request that is never answered must not keep the WebUI from starting
+    window.setTimeout(function() { if (!self.m_isSubscribed) { subscribed(); } }, this.SUBSCRIBE_TIMEOUT);
 
     if ((typeof preventInterfaceCheck == "undefined") || (! preventInterfaceCheck)) {
       this.m_pe = new PeriodicalExecuter(this.m_poll, this.INTERVALL);
     }
+  },
+  
+  /**
+   * Calls a function when the request that subscribes to the events is
+   * answered. What is read from the CCU after that is kept up to date by
+   * the events; what is read before may miss a change.
+   **/
+  whenSubscribed: function(callback)
+  {
+    if (this.m_isSubscribed) { callback(); }
+    else { this.m_onSubscribed.push(callback); }
   },
   
   poll: function(pe)
@@ -47,7 +74,7 @@ eQ3.HomeMatic.Event = Singleton.create({
   stop: function()
   {
     this.m_pe.stop();
-    homematic("Event.unsubscribe", null);
+    homematic.send("Event.unsubscribe", null);
   },
   
   subscribe: function(eventType, listener)
