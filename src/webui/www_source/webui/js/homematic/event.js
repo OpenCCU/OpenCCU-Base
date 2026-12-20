@@ -14,6 +14,9 @@ eQ3.HomeMatic.Event = Singleton.create({
   
   INTERVALL: 5,
   
+  // time in milliseconds whenSubscribed() waits for the subscription at most
+  SUBSCRIBE_TIMEOUT: 10000,
+  
   initialize: function()
   {
     this.m_listeners = { };
@@ -25,13 +28,16 @@ eQ3.HomeMatic.Event = Singleton.create({
     var self = this;
     this.m_isSubscribed = false;
     this.m_onSubscribed = [ ];
-    homematic("Event.subscribe", null, function() {
+    var subscribed = function() {
       var callbacks = self.m_onSubscribed;
       
       self.m_isSubscribed = true;
       self.m_onSubscribed = [ ];
       for (var i = 0, len = callbacks.length; i < len; i++) { callbacks[i](); }
-    });
+    };
+    homematic("Event.subscribe", null, subscribed);
+    // a request that is never answered must not keep the WebUI from starting
+    window.setTimeout(function() { if (!self.m_isSubscribed) { subscribed(); } }, this.SUBSCRIBE_TIMEOUT);
 
     if ((typeof preventInterfaceCheck == "undefined") || (! preventInterfaceCheck)) {
       this.m_pe = new PeriodicalExecuter(this.m_poll, this.INTERVALL);

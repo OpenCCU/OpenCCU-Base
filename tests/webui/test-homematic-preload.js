@@ -127,8 +127,10 @@ test('the requests WebUI.start() preloads are used by the WebUI', () => {
 
 test('Event.whenSubscribed() calls back when the subscription is answered', () => {
   const calls = [];
+  const timers = [];
   const context = {
     eQ3: {},
+    window: { setTimeout: (callback, ms) => { timers.push({ callback, ms }); } },
     preventInterfaceCheck: true,
     Singleton: { create: (members) => { members.initialize(); return members; } },
     homematic: (method, params, callback) => { calls.push({ method, callback }); },
@@ -145,5 +147,28 @@ test('Event.whenSubscribed() calls back when the subscription is answered', () =
   assert.deepEqual(seen, ['first']);
   events.whenSubscribed(() => { seen.push('second'); });
   assert.deepEqual(seen, ['first', 'second'], 'at once afterwards');
+  timers[0].callback();
+  assert.deepEqual(seen, ['first', 'second'], 'the timeout does nothing after the answer');
   assert.match(fs.readFileSync(START, 'latin1'), /Event\.whenSubscribed\(done\)/, 'the start waits for it');
+});
+
+test('Event.whenSubscribed() gives up waiting when the subscription is never answered', () => {
+  const timers = [];
+  const context = {
+    eQ3: {},
+    window: { setTimeout: (callback, ms) => { timers.push({ callback, ms }); } },
+    preventInterfaceCheck: true,
+    Singleton: { create: (members) => { members.initialize(); return members; } },
+    homematic: () => {},
+  };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(WEBUI, 'homematic', 'event.js'), 'latin1'), context);
+  const events = context.eQ3.HomeMatic.Event;
+  let called = 0;
+
+  events.whenSubscribed(() => { called++; });
+  assert.equal(called, 0);
+  assert.equal(timers[0].ms, 10000);
+  timers[0].callback();
+  assert.equal(called, 1, 'the WebUI starts anyway');
 });
