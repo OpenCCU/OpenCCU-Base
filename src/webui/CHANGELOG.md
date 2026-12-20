@@ -23,7 +23,10 @@ is published.
   settings, the easymodes and "Status und Bedienung"), are sent in the
   background in their order instead of blocking the page each. Where the
   WebUI reads from the CCU, the dialogs, the device settings and the
-  easymodes still send synchronous requests. For
+  easymodes still send synchronous requests. A failed request of this
+  kind is now reported in the console of the browser, which showed that
+  switching the redirection from HTTP to HTTPS always reported an error
+  although it worked: `CCU.setHttpsRedirectEnabled` now answers `true`. For
   developers, `localStorage.setItem("webui.debugSyncXHR", "1")` in the
   console of the browser logs each of them with its caller
   ([#487](https://github.com/OpenCCU/OpenCCU-Base/pull/487), @jens-maus)

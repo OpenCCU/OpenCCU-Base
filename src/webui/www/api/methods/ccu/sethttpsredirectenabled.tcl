@@ -13,20 +13,14 @@
 set enabled $args(enabled)
 set file "/etc/config/httpsRedirectEnabled"
 
+# "exec touch" and "exec rm" return an empty string, which is no boolean:
+# the result is whether the file is there or gone afterwards
 if { $enabled == "true" } {
-		if { [exec touch $file]  } {
-			jsonrpc_response true
-		} else {
-			jsonrpc_response false
-		}
+	catch { close [open $file a] }
+	if { [file exists $file] } { jsonrpc_response true } else { jsonrpc_response false }
 } elseif { $enabled == "false" } {
-		if { [exec rm $file] } {
-			jsonrpc_response true
-		} else {
-			jsonrpc_response false
-		}
+	catch { file delete -- $file }
+	if { [file exists $file] } { jsonrpc_response false } else { jsonrpc_response true }
 } else {
 	jsonrpc_response false
-
 }
-
