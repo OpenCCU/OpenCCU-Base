@@ -9,6 +9,23 @@ is published.
 
 ## Unreleased
 
+* the lists of the WebUI keep their column titles and filter row at the top
+  while they scroll: the device list and the device inbox, the lists of
+  rooms, functions, system variables and favorites in "Einstellungen", the
+  programs and direct links in "Programme und Verknüpfungen", the devices,
+  rooms and functions with their channels, the programs, system variables
+  and the system protocol in "Status und Bedienung", the service and alarm
+  messages and the channel selection of the program editor. Only these
+  lists get a sticky head: the tables in the device parameters, e.g. the
+  weekly programs of HmIP devices, scroll with their content as before, and
+  the margins of the pages are unchanged. A filter menu opened in a sticky
+  head stays below its button, and a long one (e.g. the rooms or functions
+  to filter by) now stays inside the window and scrolls its entries, so
+  that its buttons can be reached
+  ([#525](https://github.com/OpenCCU/OpenCCU-Base/pull/525), refs
+  [OpenCCU/OpenCCU#3174](https://github.com/OpenCCU/OpenCCU/pull/3174),
+  @jens-maus, @jp112sdl)
+
 * the login page, the start of the WebUI and the pages of its main menu no
   longer send synchronous requests, which block the page until the CCU has
   answered and which browsers report as deprecated ("Synchronous

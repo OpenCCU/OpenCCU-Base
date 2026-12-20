@@ -862,6 +862,22 @@ a img {
   z-index:500;
 }
 
+/* Head of a list (column titles and filter row) which stays at the top of
+   its scrolling area: <table class="StickyHeader"> with a <thead>. Only these
+   tables, a <thead> elsewhere (e.g. weekly programs in the device
+   parameters) keeps scrolling with its content. */
+.StickyHeader > thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+/* iseSubMenuControl places the filter menus in viewport coordinates, which
+   absolute positions inside the sticky head would no longer be. */
+.StickyHeader > thead .FilterSubMenu {
+  position: fixed;
+}
+
 .FilterSubMenu td {
   background-color: $_(inactiveBackground);
   color: $_(textColorB); /* black */

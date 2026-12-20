@@ -20,16 +20,16 @@
         <tr>
           <td style="vertical-align: top; border: 0px">
             <div id="divDL" class="CLASS03902">
-              <table id="tblFunctionNames" class="StatViewTbl CLASS03903 j_translate" cellpadding="0" cellspacing="0" style="width:100%;">
+              <table id="tblFunctionNames" class="StatViewTbl CLASS03903 j_translate StickyHeader" cellpadding="0" cellspacing="0" style="width:100%;">
                 <colgroup>
                   <col style="width:80%;"/>
                   <col style="width:20%;"/>
                 </colgroup>
+                <thead>
                 <tr>
                   <th>${thName}</th>
                   <th>${thPicture}</th>
                 </tr>
-                <tbody>
                 <tr>
                   <td class="CLASS03501">
                     <div id="btnFilterDevName" class="FilterBtn">${thFilter}</div>
@@ -41,6 +41,8 @@
                   </td>
                   <td class="CLASS03304"></td>
                 </tr>
+                </thead>
+                <tbody>
                 <%
                   string sEnumDeviceIds = "";
                   object oUser = dom.GetObject(system.GetSessionVar("sessionUserID"));

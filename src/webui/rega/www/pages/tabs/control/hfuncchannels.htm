@@ -48,7 +48,7 @@
   arChns = new Array();
   chn = null;
 </script>
-<table id="tblHFuncChannels" class="filterTable CLASS03800 j_translate" cellpadding="0" cellspacing="0" border="1">
+<table id="tblHFuncChannels" class="filterTable CLASS03800 j_translate StickyHeader" cellpadding="0" cellspacing="0" border="1">
   
   <colgroup>
      <col />
@@ -58,6 +58,7 @@
      <col />
   </colgroup>
   
+  <thead>
   <tr>
   <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="name"){sCssName="SortSelected";} %>
   <th><div id="name" class="pt11 <%Write(sCssName); %>" onclick="IseSort(arChns,'name',true);">${thName}</div></th>
@@ -109,6 +110,8 @@
   <td class="CLASS03801">
   </td>
   </tr>
+  </thead>
+  <tbody>
   <!-- script type="text/javascript">translatePage("#tblHFuncChannels");</script-->
    <%
 

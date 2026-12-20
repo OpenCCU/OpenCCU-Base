@@ -91,7 +91,7 @@ proc put_page {} {
 
       #Reihenfolge thead -> tfoot -> tbody ist Pflicht, wenn diese Elemente benutzt werden.
       puts "<div id=\"body_wrapper\">"
-      puts "<table class=\"LinkListTbl\" cellspacing=\"0\">"
+      puts "<table class=\"LinkListTbl StickyHeader\" cellspacing=\"0\">"
       put_tableheader
       put_tablebody
       puts "</table>"

@@ -179,6 +179,12 @@ iseSubMenuControl.prototype = {
     this.sub.style.top = newY + "px";
     this.sub.style.left = newX + "px";
 
+    // In the sticky head of a list (table.StickyHeader in style.css) the menu
+    // is fixed: keep it inside the window, a long one scrolls its content.
+    if (jQuery(this.sub).css("position") == "fixed") {
+      this.sub.style.maxHeight = Math.max(100, document.documentElement.clientHeight - newY - 10) + "px";
+    }
+
     jQuery("#btnFilterFuncSub").draggable();
     jQuery("#btnFilterRoomSub").draggable();
   },
