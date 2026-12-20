@@ -223,6 +223,25 @@ test('whenSent() calls back when the requests made so far are answered', () => {
   assert.deepEqual(methods().slice(3), ['sync D.set', 'sync D.get']);
 });
 
+test('whenSent() waits for the requests on their way when a synchronous request empties the queue', () => {
+  const { homematic, answer, run, methods } = load();
+  const seen = [];
+  homematic.send('A.set');
+  run();
+  homematic('A.poll', null, () => {});
+  homematic.send('B.set');
+  homematic.whenSent(() => { seen.push('sent'); });
+  homematic('A.get');
+  assert.deepEqual(methods(), ['A.set', 'A.poll', 'sync B.set', 'sync A.get']);
+  assert.deepEqual(seen, [], 'A.set and A.poll are not answered yet');
+  answer(0, true);
+  assert.deepEqual(seen, [], 'A.poll is not answered yet');
+  answer(1, true);
+  assert.deepEqual(seen, ['sent']);
+  homematic.whenSent(() => { seen.push('idle'); });
+  assert.deepEqual(seen, ['sent', 'idle']);
+});
+
 test('the waiting requests are sent when the page is left', () => {
   const { homematic, run, methods, context } = load();
   const sent = [];

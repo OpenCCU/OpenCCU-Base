@@ -51,6 +51,9 @@ test('comments within the arguments are ignored', () => {
   assert.equal(scanText('jQuery.ajax({url: url, async /* note */ : false});').jquery, 1);
   assert.equal(scanText('new Ajax.Request(url, {asynchronous: /* note */ false});').prototype, 1);
   assert.equal(scanText('jQuery.ajax({url: url, async /* note */ : true});').jquery, 0);
+  const started = Date.now();
+  assert.equal(scanText('homematic' + '/*x*/'.repeat(40) + ';').homematic, 0);
+  assert.ok(Date.now() - started < 500, 'a row of comments does not stall the scanner');
   assert.equal(scanText('xhr.open("GET", url.replace(/`/g, ""), false);').xhr, 1, 'backtick in a regular expression');
   assert.equal(scanText('xhr.open("GET", url.replace(/[,/]/g, ""), false);').xhr, 1, 'comma in a regular expression');
   assert.equal(scanText('xhr.open("GET", base + a / 2 + "," + b / 2, false);').xhr, 1, 'a division is no regular expression');

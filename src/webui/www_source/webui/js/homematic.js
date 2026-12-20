@@ -139,6 +139,8 @@ homematic.forgetPreloaded = function()
 homematic.m_sendQueue = [ ];
 homematic.m_sendActive = false;
 homematic.m_sendScheduled = false;
+// requests with a callback that a synchronous request sent out of turn
+homematic.m_sendPending = 0;
 
 /**
  * Time in milliseconds after which the next request is sent although the
@@ -188,7 +190,7 @@ homematic.send = function(method, params, callback)
  **/
 homematic.whenSent = function(callback)
 {
-  if (!homematic.m_sendActive && (0 === homematic.m_sendQueue.length)) { callback(); return; }
+  if (!homematic.m_sendActive && (0 === homematic.m_sendPending) && (0 === homematic.m_sendQueue.length)) { callback(); return; }
   
   homematic.m_sendQueue.push({method: null, params: { }, callback: callback});
 };
@@ -224,6 +226,10 @@ homematic.m_sendDone = function(request, response)
 homematic.m_sendNext = function()
 {
   if (homematic.m_sendActive || (0 === homematic.m_sendQueue.length)) { return; }
+  
+  // a function of homematic.whenSent() also waits for the requests that a
+  // synchronous request sent on their way
+  if ((null === homematic.m_sendQueue[0].method) && (homematic.m_sendPending > 0)) { return; }
   
   var request = homematic.m_sendQueue.shift();
   
@@ -269,8 +275,13 @@ homematic.m_sendFlush = function()
   homematic.m_sendQueue = [ ];
   for (var i = 0, len = queue.length; i < len; i++)
   {
-    homematic.m_sendNow(queue[i], queue[i].wait === true);
+    // A function of homematic.whenSent() stays: it is called when the
+    // requests before it are answered, also those that are on their way.
+    if (null === queue[i].method) { homematic.m_sendQueue.push(queue[i]); }
+    else                          { homematic.m_sendNow(queue[i], queue[i].wait === true); }
   }
+  
+  homematic.m_sendNext();
 };
 
 /**
@@ -322,11 +333,13 @@ homematic.m_sendNow = function(request, isAsync)
   
   try
   {
-    if (null === request.method) { request.callback(); }
-    else if (isAsync)
+    if (isAsync)
     {
+      homematic.m_sendPending++;
       jsonrpc(homematic.URL, request.method, request.params, function(response) {
-        homematic.m_sendDone(request, response);
+        homematic.m_sendPending--;
+        try     { homematic.m_sendDone(request, response); }
+        finally { homematic.m_sendNext(); }
       });
     }
     else
