@@ -32,7 +32,8 @@ function load() {
   };
   vm.createContext(context);
   // Object.toJSON() of Prototype
-  vm.runInContext('Object.toJSON = function(value) { return JSON.stringify(value); };', context);
+  vm.runInContext('Object.toJSON = function(value) { return JSON.stringify(value); };'
+    + 'String.prototype.evalJSON = function() { return JSON.parse(this); };', context);
   vm.runInContext(fs.readFileSync(SOURCE, 'latin1'), context);
   const answer = (index, result, error = null) => requests[index].callback({ result, error });
   return { homematic: context.homematic, requests, answer };
@@ -204,7 +205,8 @@ test('WebUI.start() lets only its latest call build the page', () => {
   const source = fs.readFileSync(START, 'latin1');
   const start = source.slice(source.indexOf('  start: function(rebuild)'), source.indexOf('  m_getStartRequests: function()'));
   assert.match(start, /generation\s*=\s*this\.m_startGeneration\s*=\s*\(this\.m_startGeneration \|\| 0\) \+ 1/);
-  assert.match(start, /if \(generation !== self\.m_startGeneration\) \{[^}]*\}\s*return;\s*\}\s*pending--/);
+  assert.match(start, /if \(generation !== self\.m_startGeneration\) \{ unblock\(\); return; \}\s*pending--/);
+  assert.match(start, /window\.setTimeout\(unblock, this\.REBUILD_TIMEOUT\)/, 'the cover does not stay for good');
   assert.match(start, /rebuild === true\) \? jQuery\("<div>"\)/, 'the page that is replaced is covered meanwhile');
 });
 
@@ -221,4 +223,16 @@ test('the answers of an earlier preload are not kept', () => {
   answer(2, 'late');
   assert.equal(homematic('CCU.getSerial'), 'sync:CCU.getSerial', 'an answer after forgetPreloaded() is not kept');
   assert.equal(requests.filter((request) => request.sync).length, 1);
+});
+
+test('each caller gets its own copy of a preloaded list', () => {
+  const { homematic, answer } = load();
+  homematic.preload([['Interface.listInterfaces', null]], () => {});
+  answer(0, [{ name: 'BidCos-RF' }, { name: 'HmIP-RF' }]);
+  const first = homematic('Interface.listInterfaces');
+  first.push({ name: 'added by the caller' });
+  first[0].name = 'changed by the caller';
+  const second = homematic('Interface.listInterfaces');
+  assert.equal(second.length, 2);
+  assert.equal(second[0].name, 'BidCos-RF');
 });

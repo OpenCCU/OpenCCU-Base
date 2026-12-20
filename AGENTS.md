@@ -151,7 +151,11 @@ what you could and could not test.
 - **No new synchronous requests in the WebUI.** New code calls
   `homematic(method, params, callback)` with a callback and sends no
   `asynchronous: false`/`async: false` request: a synchronous request blocks
-  the page until the CCU has answered. `tests/webui/test-sync-xhr.js` counts
+  the page until the CCU has answered. A request that only writes and whose
+  answer nothing waits for goes through `homematic.send(method, params)`,
+  which keeps the order of the calls; what has to happen after it, like
+  loading a page that reads what was written, goes into its callback or
+  into `homematic.whenSent(callback)`. `tests/webui/test-sync-xhr.js` counts
   them per source file; `tests/webui/sync-xhr/trace.js` shows the ones a
   browser really sends on a running WebUI, and
   `localStorage.setItem("webui.debugSyncXHR", "1")` logs them with their

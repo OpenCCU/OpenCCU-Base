@@ -27,6 +27,9 @@ WebUI = Singleton.create({
   /*# Öffentliche Elemente #*/
   /*########################*/
   
+  // time in milliseconds the page stays covered at most while it is rebuilt
+  REBUILD_TIMEOUT: 30000,
+
   /**
    * Starts the WebUI.
    * What the start needs is loaded asynchronously and in parallel first: the
@@ -50,14 +53,14 @@ WebUI = Singleton.create({
     // The page that is about to be replaced must not be used meanwhile:
     // what is entered there would be lost with it.
     var blocker      = (rebuild === true) ? jQuery("<div>").css({position: "fixed", top: 0, left: 0, width: "100%", height: "100%", zIndex: 100000, cursor: "wait"}).appendTo(document.body) : null;
+    var unblock      = function() {
+      if (blocker !== null) { blocker.remove(); blocker = null; }
+    };
     var done         = function() {
-      if (generation !== self.m_startGeneration) {
-        if (blocker !== null) { blocker.remove(); blocker = null; }
-        return;
-      }
+      if (generation !== self.m_startGeneration) { unblock(); return; }
       pending--;
       if (pending === 0) {
-        if (blocker !== null) { blocker.remove(); blocker = null; }
+        unblock();
         try {
           if (rebuild === true) { jQuery("#body").html(""); }
           if (!self.m_isColorMapLoaded) { self.m_loadColorMap(); }
@@ -67,6 +70,9 @@ WebUI = Singleton.create({
         finally { homematic.forgetPreloaded(); }
       }
     };
+
+    // a request that is never answered must not leave the page covered for good
+    if (blocker !== null) { window.setTimeout(unblock, this.REBUILD_TIMEOUT); }
 
     if (MainMenu.getFile() !== null) { files.push(MainMenu.getFile()); }
 

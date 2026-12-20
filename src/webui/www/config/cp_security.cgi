@@ -1491,7 +1491,7 @@ proc action_put_page {} {
 
       setUserAuth = function(elm) {
         var newAuthState = jQuery("#userAuthActive").prop("checked");
-        homematic.send("CCU.setAuthEnabled", {"enabled": newAuthState});
+        homematic("CCU.setAuthEnabled", {"enabled": newAuthState});
         hasAuthStatusChanged = (initialAuthStatus != newAuthState) ? true : false;
       };
 

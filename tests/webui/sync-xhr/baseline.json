@@ -40,10 +40,10 @@
   "homematic": 1
  },
  "www/config/cp_maintenance.cgi": {
-  "homematic": 2
+  "homematic": 4
  },
  "www/config/cp_security.cgi": {
-  "homematic": 9
+  "homematic": 10
  },
  "www/config/easymodes/UNIVERSAL_LIGHT_RECEIVER_LSC/DISPLAY_INPUT_TRANSMITTER.tcl": {
   "homematic": 1

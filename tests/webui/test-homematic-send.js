@@ -246,7 +246,7 @@ test('the waiting requests are sent when the page is left', () => {
   const { homematic, run, methods, context } = load();
   const sent = [];
   // fetch() of the browser, called by the handler of "pagehide"
-  context.fetch = (url, options) => { sent.push({ url, options }); };
+  context.fetch = (url, options) => { sent.push({ url, options }); return Promise.reject(new Error('the page is gone')); };
   homematic.send('A.set', { value: 1 });
   run();
   homematic.send('B.set', { value: 2 });

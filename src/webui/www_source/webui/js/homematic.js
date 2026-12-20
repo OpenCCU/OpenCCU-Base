@@ -19,7 +19,15 @@ homematic = function(method, params, callback)
     if (homematic.m_preloadedCount > 0)
     {
       var key = homematic.m_getKey(method, _params_);
-      if (homematic.m_preloaded.hasOwnProperty(key)) { return homematic.m_preloaded[key]; }
+      if (homematic.m_preloaded.hasOwnProperty(key))
+      {
+        var result = homematic.m_preloaded[key];
+        
+        // each caller gets its own copy, like from a request: one that
+        // changes a list or an object must not change it for the others
+        if ((null !== result) && (typeof(result) == "object")) { result = Object.toJSON(result).evalJSON(); }
+        return result;
+      }
     }
   }
   else if (homematic.m_sendActive || (homematic.m_sendQueue.length > 0))
@@ -308,7 +316,8 @@ homematic.m_sendOnLeave = function()
       
       if (typeof(fetch) == "function")
       {
-        fetch(homematic.URL, {method: "POST", body: body, keepalive: true, headers: {"Content-Type": "application/json"}});
+        // (the answer is not used, and neither is a failure)
+        fetch(homematic.URL, {method: "POST", body: body, keepalive: true, headers: {"Content-Type": "application/json"}})["catch"](function() { });
       }
       else if ((typeof(navigator) != "undefined") && navigator.sendBeacon)
       {
