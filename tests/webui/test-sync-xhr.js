@@ -32,6 +32,12 @@ test('comments within the arguments are ignored', () => {
   assert.equal(scanText('var url = "http://ccu/"; homematic("A.b");').homematic, 1, 'a URL is no comment');
   assert.equal(scanText('var accept = "*/*"; homematic("A.b");').homematic, 1, 'a string is no comment');
   assert.equal(scanText('//*** counters ***\nhomematic("A.b");').homematic, 1, 'a line of stars is no block comment');
+  assert.equal(scanText('const p = `//config`; homematic("A.b");').homematic, 1, 'a template literal is no comment');
+  assert.equal(scanText('var a = "it\'s // here"; homematic("A.b");').homematic, 1, 'the other quote in a string');
+  assert.equal(scanText('/* // note */ homematic("A.b");').homematic, 1, 'a line comment in a block comment');
+  assert.equal(scanText('const special = /[/*]/; homematic("A.b");').homematic, 1, 'a regular expression is no comment');
+  assert.equal(scanText('const plain = /x/; homematic("A.b"); /* homematic("A.c"); */').homematic, 1);
+  assert.equal(scanText('foreach f [glob /tmp/*] {}\nputs "homematic(\\"A.b\\");"\n').homematic, 1, 'a Tcl wildcard is no comment');
   assert.equal(scanText('// asynchronous: false\n').prototype, 0);
   assert.equal(scanText('// xhr.open("GET", url, false);\n').xhr, 0);
   assert.equal(scanText('homematic("CCU.getSerial", {}, undefined);').homematic, 1, 'explicit undefined');

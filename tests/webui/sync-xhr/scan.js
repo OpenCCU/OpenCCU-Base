@@ -98,36 +98,61 @@ function countArguments(text, start) {
   return splitArguments(text, start).length;
 }
 
-// Tells whether the quotes of a piece of a line are balanced, i.e. whether
-// what follows it stands outside of a string.
-function outsideString(piece) {
-  const plain = piece.replace(/\\./g, '');
-  return (plain.split('"').length % 2 === 1) && (plain.split("'").length % 2 === 1);
-}
-
-// Tells whether the position stands behind a "//" on its line. A "//" in a
-// string or a URL does not start a comment.
-function inLineComment(text, index) {
-  const line = text.slice(text.lastIndexOf('\n', index - 1) + 1, index);
-  const slashes = /\/\//g;
-  let found;
-  while ((found = slashes.exec(line)) !== null) {
-    if (line[found.index - 1] !== ':' && outsideString(line.slice(0, found.index))) { return true; }
+// Returns the ranges [start, end) of the JavaScript comments of a text:
+// behind "//" up to the end of the line and between "/*" and "*/". Strings,
+// template literals and regular expressions are skipped, so a "//" or "/*"
+// in one of them, like in a URL, does not start a comment. A string ends at
+// the end of its line at the latest: the sources also hold Tcl, HTML and
+// plain text, where a single quote does not open a string.
+function commentRanges(text) {
+  const ranges = [];
+  let quote = null;
+  let last = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    const next = text[i + 1];
+    if (c === '\n') { quote = null; last = ''; continue; }
+    if (quote !== null) {
+      if (c === '\\') { i++; } else if (c === quote) { quote = null; last = c; }
+      continue;
+    }
+    if (c === '/' && next === '/' && text[i - 1] !== ':') {
+      let end = text.indexOf('\n', i);
+      if (end < 0) { end = text.length; }
+      ranges.push([i, end]);
+      i = end - 1;
+      continue;
+    }
+    // not a path with a wildcard, like "/tmp/*" in Tcl
+    if (c === '/' && next === '*' && !/[\w./-]/.test(text[i - 1] || ' ')) {
+      let end = text.indexOf('*/', i + 2);
+      end = (end < 0) ? text.length : end + 2;
+      ranges.push([i, end]);
+      i = end - 1;
+      last = '';
+      continue;
+    }
+    if (c === '/' && (last === '' || '(,=:[!&|?{};'.includes(last))) {
+      const end = regexEnd(text, i);
+      if (end > i) { i = end; last = '/'; continue; }
+    }
+    if (c === '\\' && (next === '"' || next === "'")) { i++; last = next; continue; }
+    if (c === '"' || c === "'" || c === '`') { quote = c; continue; }
+    if (!/\s/.test(c)) { last = c; }
   }
-  return false;
+  return ranges;
 }
 
-// Tells whether the position lies in a JavaScript comment: behind "//" on
-// its line or between "/*" and "*/". A "/*" in a string or in a line
-// comment, like "//***", does not start one.
+// Tells whether the position lies in a JavaScript comment.
+let rangesOf = { text: null, ranges: [] };
 function inComment(text, index) {
-  if (inLineComment(text, index)) { return true; }
-  const closed = text.lastIndexOf('*/', index);
-  let open = text.lastIndexOf('/*', index);
-  while (open >= 0 && open > closed) {
-    const line = text.slice(text.lastIndexOf('\n', open - 1) + 1, open);
-    if (outsideString(line) && !inLineComment(text, open) && text[open - 1] !== '/') { return true; }
-    open = (open === 0) ? -1 : text.lastIndexOf('/*', open - 1);
+  if (rangesOf.text !== text) { rangesOf = { text, ranges: commentRanges(text) }; }
+  let low = 0;
+  let high = rangesOf.ranges.length - 1;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    const [start, end] = rangesOf.ranges[mid];
+    if (index < start) { high = mid - 1; } else if (index >= end) { low = mid + 1; } else { return true; }
   }
   return false;
 }
