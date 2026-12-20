@@ -20,6 +20,7 @@ const test = require('node:test');
 
 const FILE = path.join(__dirname, '..', '..', 'src', 'webui', 'rega', 'www', 'pages', 'msg', 'editScript.htm');
 const SOURCE = fs.readFileSync(FILE, 'latin1');
+const DIALOGS = path.join(__dirname, '..', '..', 'src', 'webui', 'www_source', 'webui', 'js', 'dialog');
 const SIDE = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'webui', 'rega', 'www', 'esp', 'side.inc'), 'latin1');
 
 // the content of the script textarea
@@ -49,4 +50,19 @@ test('the beginning of the script in the activity of a program is HTML encoded',
   assert.match(writes[0], /'#sScript\.HtmlEncode\(\)#'<\/b>/);
   const block = SIDE.slice(SIDE.lastIndexOf('string sScript', SIDE.indexOf(writes[0])), SIDE.indexOf(writes[0]));
   assert.match(block, /string sScript = iV\.Substr\(0,60\);/);
+});
+
+test('translatePage() leaves the script and its output as they are', () => {
+  // isNoTranslateNode() (translate.js) looks for the class above the text
+  for (const id of ['scrinp', 'scrout']) {
+    assert.match(SOURCE, new RegExp('<td [^>]*class="j_noTranslate">\\s*<textarea [^>]*id="' + id + '"'));
+  }
+  // "Skript testen"
+  const dialog = fs.readFileSync(path.join(DIALOGS, 'hmscriptexecutor.js'), 'latin1');
+  assert.match(dialog, /this\.m_layer\.className = "DialogLayer j_noTranslate";/);
+});
+
+test('a message box translates only itself', () => {
+  const source = fs.readFileSync(path.join(DIALOGS, 'messagebox.js'), 'latin1');
+  assert.deepEqual(source.match(/translatePage\([^;]*;/g), ['translatePage(this.msgBox.m_layer);']);
 });

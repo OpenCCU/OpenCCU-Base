@@ -9,6 +9,10 @@ is published.
 
 ## Unreleased
 
+* a script is no longer changed by the translation of the WebUI: opening the
+  script of a program or the help of "Skript testen" replaced `${key}` by the
+  text of the WebUI, and the help put a line with a word like `roomX` or
+  `funcX` into `${...}`, which was then saved or executed (@MichaelN0815)
 * the descriptions of programs, rooms, functions and favorites are shown as
   text in the program list, the program editor, "Status und Bedienung" -
   "Programme", the favorite editor and the dialog to edit rooms and

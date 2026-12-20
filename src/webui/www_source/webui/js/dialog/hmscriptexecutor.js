@@ -34,7 +34,9 @@ HMScriptExecutor = Class.create({
     HMScriptExecutor.TEXT_CLOSE = translateKey("dialogScriptExecuterBtnClose");
     
     this.m_layer = document.createElement("div");
-    this.m_layer.className = "DialogLayer";
+    // The texts of the dialog are set by translateKey(). translatePage() must
+    // not change the script and its output in the editors (see isNoTranslateNode).
+    this.m_layer.className = "DialogLayer j_noTranslate";
 
     // positioned by m_layout()
     this.m_runButton = new UI.Button()

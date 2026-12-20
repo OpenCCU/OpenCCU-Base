@@ -128,7 +128,8 @@ MessageBox.show = function(title, content, callback, width, height, id, barGraph
   this.msgBox.setTitle(title);
   this.msgBox.setHtml(content);
     
-  translatePage(".DialogLayer");
+  // only this message, not the other open dialogs
+  translatePage(this.msgBox.m_layer);
   
   if (callback && callback != "")
   { 
