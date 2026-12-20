@@ -2737,8 +2737,9 @@ SetReadyConfigAndHideImgs = function (devId) {
   // Hiermit wird verhindert, daﬂ abgefragt wird, ob schon alle Kan‰le
   // konfiguriert sind.
 
+  // not before the system variables, programs and metadata of the device are written
   if (readyButton) {
-    doSetReady();
+    homematic.whenSent(doSetReady);
   }
 
 };

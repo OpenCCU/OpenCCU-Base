@@ -54,7 +54,7 @@ WebUI = Singleton.create({
     // what is entered there would be lost with it.
     var blocker      = (rebuild === true) ? jQuery("<div>").css({position: "fixed", top: 0, left: 0, width: "100%", height: "100%", zIndex: 100000, cursor: "wait"}).appendTo(document.body) : null;
     var unblock      = function() {
-      if (blocker !== null) { blocker.remove(); blocker = null; }
+      if (blocker !== null) { blocker.remove(); blocker = null; jQuery("#body").removeAttr("inert"); }
     };
     var done         = function() {
       if (generation !== self.m_startGeneration) { unblock(); return; }
@@ -71,8 +71,19 @@ WebUI = Singleton.create({
       }
     };
 
-    // a request that is never answered must not leave the page covered for good
-    if (blocker !== null) { window.setTimeout(unblock, this.REBUILD_TIMEOUT); }
+    if (blocker !== null) {
+      // the cover only stops the mouse: no key reaches the page either
+      if (document.activeElement && document.activeElement.blur) { document.activeElement.blur(); }
+      jQuery("#body").attr("inert", "");
+      // A request that is never answered must not leave the page covered for
+      // good. The page is then used again, so this rebuild is given up: it
+      // would replace the page under the user later.
+      window.setTimeout(function() {
+        if (blocker === null) { return; }
+        unblock();
+        if (generation === self.m_startGeneration) { self.m_startGeneration++; }
+      }, this.REBUILD_TIMEOUT);
+    }
 
     if (MainMenu.getFile() !== null) { files.push(MainMenu.getFile()); }
 

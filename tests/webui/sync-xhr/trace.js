@@ -9,9 +9,10 @@
 // behind a web server.
 //
 // Usage:
-//   node tests/webui/sync-xhr/trace.js <url> [user] [password] [--json] [page ...]
+//   node tests/webui/sync-xhr/trace.js <url> [user] [password] [--json] [--insecure] [page ...]
 //   node tests/webui/sync-xhr/trace.js http://ccu.local Admin secret
 //   node tests/webui/sync-xhr/trace.js http://ccu.local Admin secret DeviceListPage
+// --insecure accepts the certificate of an https URL without checking it.
 // Without pages, the pages of the main menu are entered one after the other.
 // The exit code is 0 also when synchronous requests were found.
 'use strict';
@@ -52,18 +53,21 @@ function record() {
 }
 
 async function main() {
-  const args = process.argv.slice(2).filter((arg) => arg !== '--json');
+  const args = process.argv.slice(2).filter((arg) => arg !== '--json' && arg !== '--insecure');
   const json = process.argv.includes('--json');
+  // the password is sent to the server: its certificate is only accepted
+  // unchecked when asked for, e.g. for the self-signed one of a CCU
+  const insecure = process.argv.includes('--insecure');
   const [url, user = 'Admin', password = ''] = args;
   const pages = args.slice(3).length > 0 ? args.slice(3) : PAGES;
   if (!url) {
-    console.error('usage: trace.js <url> [user] [password] [--json] [page ...]');
+    console.error('usage: trace.js <url> [user] [password] [--json] [--insecure] [page ...]');
     process.exit(2);
   }
 
   const { chromium } = require('playwright');
   const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, ignoreHTTPSErrors: true });
+  const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, ignoreHTTPSErrors: insecure });
   await context.addInitScript(record);
   const page = await context.newPage();
   const errors = [];

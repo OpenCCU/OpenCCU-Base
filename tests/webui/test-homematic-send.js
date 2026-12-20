@@ -242,6 +242,49 @@ test('whenSent() waits for the requests on their way when a synchronous request 
   assert.deepEqual(seen, ['sent', 'idle']);
 });
 
+test('whenSent() tells whether the requests were answered in time', () => {
+  const { homematic, answer, run, timers, warnings } = load();
+  const seen = [];
+  homematic.send('A.set');
+  homematic.whenSent((inTime) => { seen.push(inTime); });
+  run();
+  answer(0, true);
+  assert.deepEqual(seen, [true]);
+
+  homematic.send('B.set');
+  homematic.whenSent((inTime) => { seen.push(inTime); });
+  run();
+  timers[1]();
+  assert.deepEqual(seen, [true, false], 'called after the timeout, but told so');
+  assert.match(warnings[0][0], /B\.set was not answered in time/);
+  answer(1, true);
+  assert.deepEqual(seen, [true, false], 'the late answer does not call it again');
+  homematic.whenSent((inTime) => { seen.push(inTime); });
+  assert.deepEqual(seen, [true, false, true], 'at once and true when nothing waits');
+});
+
+test('a request with a callback sent by a synchronous request does not hold up the queue for good', () => {
+  const { homematic, answer, run, methods, timers } = load();
+  const seen = [];
+  homematic.send('A.set');
+  run();
+  homematic('A.poll', null, () => {});
+  homematic.whenSent((inTime) => { seen.push(inTime); });
+  homematic.send('B.set');
+  homematic('A.get');
+  assert.deepEqual(methods(), ['A.set', 'A.poll', 'sync B.set', 'sync A.get']);
+  answer(0, true);
+  assert.deepEqual(seen, [], 'A.poll is neither answered nor timed out');
+  homematic.send('C.set');
+  run();
+  assert.deepEqual(methods().length, 4, 'C.set waits behind the function of whenSent()');
+  timers[1]();
+  assert.deepEqual(seen, [false]);
+  assert.deepEqual(methods().slice(4), ['C.set'], 'the queue goes on');
+  answer(1, true);
+  assert.equal(homematic.m_sendPending, 0, 'the late answer is not counted twice');
+});
+
 test('the waiting requests are sent when the page is left', () => {
   const { homematic, run, methods, context } = load();
   const sent = [];

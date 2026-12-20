@@ -206,7 +206,11 @@ test('WebUI.start() lets only its latest call build the page', () => {
   const start = source.slice(source.indexOf('  start: function(rebuild)'), source.indexOf('  m_getStartRequests: function()'));
   assert.match(start, /generation\s*=\s*this\.m_startGeneration\s*=\s*\(this\.m_startGeneration \|\| 0\) \+ 1/);
   assert.match(start, /if \(generation !== self\.m_startGeneration\) \{ unblock\(\); return; \}\s*pending--/);
-  assert.match(start, /window\.setTimeout\(unblock, this\.REBUILD_TIMEOUT\)/, 'the cover does not stay for good');
+  assert.match(start, /\}, this\.REBUILD_TIMEOUT\);/, 'the cover does not stay for good');
+  assert.match(start, /unblock\(\);\s*if \(generation === self\.m_startGeneration\) \{ self\.m_startGeneration\+\+; \}/,
+    'a rebuild that is given up does not replace the page later');
+  assert.match(start, /jQuery\("#body"\)\.attr\("inert", ""\)/, 'no key reaches the covered page');
+  assert.match(start, /jQuery\("#body"\)\.removeAttr\("inert"\)/);
   assert.match(start, /rebuild === true\) \? jQuery\("<div>"\)/, 'the page that is replaced is covered meanwhile');
 });
 

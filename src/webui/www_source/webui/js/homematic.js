@@ -149,6 +149,8 @@ homematic.m_sendActive = false;
 homematic.m_sendScheduled = false;
 // requests with a callback that a synchronous request sent out of turn
 homematic.m_sendPending = 0;
+// number of requests that were not answered in time so far
+homematic.m_sendTimeouts = 0;
 
 /**
  * Time in milliseconds after which the next request is sent although the
@@ -194,13 +196,15 @@ homematic.send = function(method, params, callback)
 
 /**
  * Calls a function when the requests of homematic.send() made so far are
- * answered, e.g. to load a page that reads what they wrote.
+ * answered, e.g. to load a page that reads what they wrote. It is called
+ * with false when one of them was not answered in time: the function is
+ * then called all the same, but what it reads may be the old state.
  **/
 homematic.whenSent = function(callback)
 {
-  if (!homematic.m_sendActive && (0 === homematic.m_sendPending) && (0 === homematic.m_sendQueue.length)) { callback(); return; }
+  if (!homematic.m_sendActive && (0 === homematic.m_sendPending) && (0 === homematic.m_sendQueue.length)) { callback(true); return; }
   
-  homematic.m_sendQueue.push({method: null, params: { }, callback: callback});
+  homematic.m_sendQueue.push({method: null, params: { }, callback: callback, timeouts: homematic.m_sendTimeouts});
 };
 
 /**
@@ -244,30 +248,48 @@ homematic.m_sendNext = function()
   // a function of homematic.whenSent()
   if (null === request.method)
   {
-    try     { request.callback(); }
+    try     { request.callback(request.timeouts === homematic.m_sendTimeouts); }
     finally { homematic.m_sendNext(); }
     return;
   }
   
-  var isOpen = true;
-  var timer  = null;
-  var next   = function()
-  {
-    if (!isOpen) { return; }
-    isOpen = false;
-    window.clearTimeout(timer);
-    homematic.m_sendActive = false;
-    homematic.m_sendNext();
-  };
-  
-  // a request that is never answered must not hold up the others
-  timer = window.setTimeout(next, homematic.SEND_TIMEOUT);
-  
   homematic.m_sendActive = true;
   request.params["_session_id_"] = getSessionId();
+  homematic.m_sendWithTimeout(request, function() {
+    homematic.m_sendActive = false;
+    homematic.m_sendNext();
+  });
+};
+
+/**
+ * Sends a request of homematic.send() asynchronously and calls next once,
+ * when it is answered or, so that a request that is never answered does
+ * not hold up the others, after homematic.SEND_TIMEOUT.
+ **/
+homematic.m_sendWithTimeout = function(request, next)
+{
+  var isOpen = true;
+  var timer  = null;
+  var close  = function()
+  {
+    if (!isOpen) { return false; }
+    isOpen = false;
+    window.clearTimeout(timer);
+    return true;
+  };
+  
+  timer = window.setTimeout(function() {
+    if (!close()) { return; }
+    homematic.m_sendTimeouts++;
+    if (typeof(console) != "undefined") { console.warn("homematic.send: " + request.method + " was not answered in time"); }
+    next();
+  }, homematic.SEND_TIMEOUT);
+  
   jsonrpc(homematic.URL, request.method, request.params, function(response) {
+    var isInTime = close();
+    
     try     { homematic.m_sendDone(request, response); }
-    finally { next(); }
+    finally { if (isInTime) { next(); } }
   });
 };
 
@@ -345,10 +367,9 @@ homematic.m_sendNow = function(request, isAsync)
     if (isAsync)
     {
       homematic.m_sendPending++;
-      jsonrpc(homematic.URL, request.method, request.params, function(response) {
+      homematic.m_sendWithTimeout(request, function() {
         homematic.m_sendPending--;
-        try     { homematic.m_sendDone(request, response); }
-        finally { homematic.m_sendNext(); }
+        homematic.m_sendNext();
       });
     }
     else

@@ -183,9 +183,9 @@ function countMatches(text, pattern) {
   return count;
 }
 
-// (a comment ends at its first "*/", so the pattern cannot split a row of
-// comments in several ways)
-const GAP = '(?:\\s+|/\\*(?:[^*]|\\*(?!/))*\\*/)*';
+// (one white space character or one comment per repetition, and a comment
+// ends at its first "*/": the pattern cannot split a gap in several ways)
+const GAP = '(?:\\s|/\\*(?:[^*]|\\*(?!/))*\\*/)*';
 
 // Counts the synchronous requests in the text of one source file.
 function scanText(text) {
