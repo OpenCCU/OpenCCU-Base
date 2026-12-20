@@ -172,3 +172,37 @@ test('Event.whenSubscribed() gives up waiting when the subscription is never ans
   timers[0].callback();
   assert.equal(called, 1, 'the WebUI starts anyway');
 });
+
+test('HttpLoader.preload() does not keep the empty text of a failed request', () => {
+  const opened = [];
+  const context = {
+    XMLHttpRequest_create: () => {
+      const xhr = {
+        open: (method, url, isAsync) => { xhr.url = url; xhr.isAsync = isAsync; opened.push(xhr); },
+        send: () => { if (!xhr.isAsync) { xhr.status = 200; xhr.responseText = 'loaded again'; } },
+      };
+      return xhr;
+    },
+  };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(WEBUI, 'common', 'httploader.js'), 'latin1'), context);
+  let done = 0;
+  context.HttpLoader.preload(['/a.htm', '/b.htm', '/c.htm'], () => { done++; });
+  const answer = (index, status, text) => { Object.assign(opened[index], { readyState: 4, status, responseText: text }); opened[index].onreadystatechange(); };
+  answer(0, 200, 'text a');
+  answer(1, 0, '');
+  answer(2, 0, 'text c');
+  assert.equal(done, 1);
+  assert.equal(context.HttpLoader.getText('/a.htm'), 'text a');
+  assert.equal(context.HttpLoader.getText('/c.htm'), 'text c', 'status 0 with a text is a file that was read');
+  assert.equal(opened.length, 3);
+  assert.equal(context.HttpLoader.getText('/b.htm'), 'loaded again', 'the failed text is requested again');
+  assert.equal(opened.length, 4);
+});
+
+test('WebUI.start() lets only its latest call build the page', () => {
+  const source = fs.readFileSync(START, 'latin1');
+  const start = source.slice(source.indexOf('  start: function(rebuild)'), source.indexOf('  m_getStartRequests: function()'));
+  assert.match(start, /generation\s*=\s*this\.m_startGeneration\s*=\s*\(this\.m_startGeneration \|\| 0\) \+ 1/);
+  assert.match(start, /if \(generation !== self\.m_startGeneration\) \{ return; \}\s*pending--/);
+});

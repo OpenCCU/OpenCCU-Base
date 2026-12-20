@@ -44,7 +44,11 @@ WebUI = Singleton.create({
     var userLanguage = null;
     var files        = [HeaderBar.FILE];
     var pending      = 4;
+    // a start that was overtaken by a later one, e.g. by a second change of
+    // the language, must not build the page with its older answers
+    var generation   = this.m_startGeneration = (this.m_startGeneration || 0) + 1;
     var done         = function() {
+      if (generation !== self.m_startGeneration) { return; }
       pending--;
       if (pending === 0) {
         try {

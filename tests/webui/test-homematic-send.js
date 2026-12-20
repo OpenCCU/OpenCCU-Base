@@ -44,7 +44,7 @@ function load() {
   const run = () => { while (deferred.length > 0) { deferred.shift()(); } };
   const answer = (index, result, error = null) => requests[index].callback({ result, error });
   const methods = () => requests.map((request) => (request.sync ? 'sync ' : '') + request.method);
-  return { homematic: context.homematic, requests, answer, run, methods, warnings, timers };
+  return { homematic: context.homematic, requests, answer, run, methods, warnings, timers, context };
 }
 
 test('requests are sent one after the other, in the order of the calls', () => {
@@ -196,6 +196,26 @@ test('a request that is never answered does not hold up the others', () => {
   assert.deepEqual(methods(), ['A.set', 'B.set'], 'the late answer does not start a second request');
   answer(1, true);
   assert.deepEqual(methods(), ['A.set', 'B.set', 'C.set']);
+});
+
+test('the waiting requests are sent when the page is left', () => {
+  const { homematic, run, methods, context } = load();
+  const sent = [];
+  // fetch() of the browser, called by the handler of "pagehide"
+  context.fetch = (url, options) => { sent.push({ url, options }); };
+  homematic.send('A.set', { value: 1 });
+  run();
+  homematic.send('B.set', { value: 2 });
+  homematic('A.poll', null, () => {});
+  homematic.send('C.set');
+  homematic.m_sendOnLeave();
+  assert.deepEqual(methods(), ['A.set'], 'nothing goes through the blocking transport');
+  assert.deepEqual(sent.map((request) => JSON.parse(request.options.body).method), ['B.set', 'C.set']);
+  assert.equal(sent[0].url, '/api/homematic.cgi');
+  assert.equal(sent[0].options.keepalive, true);
+  assert.deepEqual(JSON.parse(sent[0].options.body).params, { value: 2, _session_id_: 'SID' });
+  homematic.m_sendOnLeave();
+  assert.equal(sent.length, 2, 'nothing is sent twice');
 });
 
 test('the callers of the WebUI use send() only where the result is not used', () => {

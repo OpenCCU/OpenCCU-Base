@@ -72,8 +72,9 @@ HttpLoader = new function()
           if (4 == xhr.readyState)
           {
             xhr.onreadystatechange = function() { };
-            if ((200 == xhr.status) || (0 === xhr.status)) { cache[url] = xhr.responseText; }
-            else                                           { delete cache[url]; }
+            // status 0 without a text is a failed request: getText() then tries again
+            if ((200 == xhr.status) || ((0 === xhr.status) && ("" !== xhr.responseText))) { cache[url] = xhr.responseText; }
+            else                                                                          { delete cache[url]; }
             done();
           }
         };

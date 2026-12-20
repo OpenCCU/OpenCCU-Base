@@ -157,7 +157,7 @@
   "homematic": 1
  },
  "www/config/easymodes/js/HmIPWeeklyProgram.js": {
-  "homematic": 10
+  "homematic": 11
  },
  "www/config/easymodes/js/WGD.js": {
   "homematic": 2
@@ -254,7 +254,7 @@
   "homematic": 1
  },
  "www_source/webui/js/dialog/firewallconfigdialog.js": {
-  "homematic": 2
+  "homematic": 4
  },
  "www_source/webui/js/dialog/hmipRGBWControllerDialog.js": {
   "homematic": 2

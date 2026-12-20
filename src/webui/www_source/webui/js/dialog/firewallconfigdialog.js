@@ -317,7 +317,7 @@ FirewallConfigDialog = Class.create({
 
     if (isOk) {
       this.close();
-      homematic.send("Firewall.setConfiguration", {
+      homematic("Firewall.setConfiguration", {
         services: [
           {name: "XMLRPC", access: xmlrpcAccess},
           {name: "REGA", access: hmscriptAccess},
@@ -497,7 +497,7 @@ FirewallConfigDialog_CCU2 = Class.create({
 
     if (isOk) {
       this.close();
-      homematic.send("Firewall.setConfiguration", {
+      homematic("Firewall.setConfiguration", {
         services: [
           {name: "XMLRPC", access: xmlrpcAccess},
           {name: "REGA", access: hmscriptAccess}

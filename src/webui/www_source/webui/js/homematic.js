@@ -148,7 +148,8 @@ homematic.SEND_TIMEOUT = 30000;
  * place. It cannot wait for a request that is already on
  * its way, though, and requests that do not go through this file, like
  * the reload of a page, do not wait at all: a request whose effect has to
- * be there for what follows needs the callback.
+ * be there for what follows needs the callback. When the page is left,
+ * the requests that still wait are sent at once.
  *
  * callback: optional, called with the result and the error
  **/
@@ -244,6 +245,46 @@ homematic.m_sendFlush = function()
     homematic.m_sendNow(queue[i], queue[i].wait === true);
   }
 };
+
+/**
+ * Sends the waiting requests of homematic.send() when the page is left:
+ * they would be lost with it. The browser completes such a request after
+ * the page is gone; its answer is not waited for.
+ **/
+homematic.m_sendOnLeave = function()
+{
+  var queue = homematic.m_sendQueue;
+  
+  homematic.m_sendQueue = [ ];
+  for (var i = 0, len = queue.length; i < len; i++)
+  {
+    var request = queue[i];
+    
+    // a request with a callback reads for a page that no longer exists
+    if (request.wait === true) { continue; }
+    
+    try
+    {
+      request.params["_session_id_"] = getSessionId();
+      var body = Object.toJSON({"version": "1.1", "method": request.method, "params": request.params});
+      
+      if (typeof(fetch) == "function")
+      {
+        fetch(homematic.URL, {method: "POST", body: body, keepalive: true, headers: {"Content-Type": "application/json"}});
+      }
+      else if ((typeof(navigator) != "undefined") && navigator.sendBeacon)
+      {
+        navigator.sendBeacon(homematic.URL, body);
+      }
+    }
+    catch (ex) { if (typeof(console) != "undefined") { console.error(ex); } }
+  }
+};
+
+if ((typeof(window) != "undefined") && window.addEventListener)
+{
+  window.addEventListener("pagehide", homematic.m_sendOnLeave);
+}
 
 /**
  * Sends a request of homematic.send() without regard to the others.

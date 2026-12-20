@@ -3493,7 +3493,7 @@ HmIPWeeklyProgram.prototype = {
       jQuery("#footerButtonTake, #footerButtonOK").click(function () {
         // Store the selected mode of the BSL (Fw. >= 2.x.x)
         jQuery.each(arBSLMode, function(index,data) {
-          homematic.send("Interface.setMetadata", {
+          homematic("Interface.setMetadata", {
             "objectId": self.device.id,
             "dataId": "bslMode" + data.number,
             "value": data.mode
