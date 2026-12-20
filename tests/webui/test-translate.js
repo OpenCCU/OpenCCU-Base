@@ -108,3 +108,13 @@ test('setTextContent() skips the text of j_noTranslate elements', () => {
   // before the text is trimmed or its placeholders are looked for
   assert.ok(body.indexOf('isNoTranslateNode(this)') < body.indexOf('room[A-Z]'));
 });
+
+test('isNoProgramScript() excepts only the rules of the program editor', () => {
+  // with the script editor open (#scrinp): its script is a j_noTranslate
+  // element, other containers are translated as usual
+  const context = { jQuery: () => ({ length: 1 }) };
+  vm.runInNewContext(fs.readFileSync(SOURCE, 'utf8'), context);
+  assert.equal(context.isNoProgramScript('#prgrulecontent'), false);
+  assert.equal(context.isNoProgramScript('#messagebox'), true);
+  assert.equal(context.isNoProgramScript(undefined), true);
+});
