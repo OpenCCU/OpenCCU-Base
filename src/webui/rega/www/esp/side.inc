@@ -160,10 +160,11 @@
     {
       ! the beginning of the script, HTML encoded after shortening it (else the
       ! browser shows e.g. &deg; as the degree sign and takes < as markup,
-      ! OpenCCU/OpenCCU#528)
+      ! OpenCCU/OpenCCU#528); j_noTranslate keeps translatePage() from
+      ! replacing ${key} in it and from trimming it (see isNoTranslateNode())
       string sScript = iV.Substr(0,60);
       sScript = sScript#"...";
-      Write( ' <b class="CLASS02400" onclick="EditScript('#oSD.ID()#');">'#sScript.HtmlEncode()#'</b> ' );
+      Write( ' <b class="CLASS02400 j_noTranslate" onclick="EditScript('#oSD.ID()#');">'#sScript.HtmlEncode()#'</b> ' );
     }
     else
     {

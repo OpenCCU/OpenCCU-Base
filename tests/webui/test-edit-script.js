@@ -9,7 +9,8 @@
 // HtmlEncode(), which encodes & < > " ' (and not with
 // HtmlEncodeKeepEntities(), which keeps &deg; as it is). The same holds for
 // the beginning of the script shown in the activity of a program, from which
-// the editor is opened (src/webui/rega/www/esp/side.inc).
+// the editor is opened (src/webui/rega/www/esp/side.inc). Both are user text:
+// the class j_noTranslate keeps translatePage() from changing them.
 // Run with: node --test tests/webui/test-edit-script.js
 'use strict';
 
@@ -50,6 +51,13 @@ test('the beginning of the script in the activity of a program is HTML encoded',
   assert.match(writes[0], /'#sScript\.HtmlEncode\(\)#'<\/b>/);
   const block = SIDE.slice(SIDE.lastIndexOf('string sScript', SIDE.indexOf(writes[0])), SIDE.indexOf(writes[0]));
   assert.match(block, /string sScript = iV\.Substr\(0,60\);/);
+});
+
+test('translatePage() leaves the beginning of the script in the activity as it is', () => {
+  // the program editor translates its rules (translatePage('#prgrulecontent'))
+  const writes = SIDE.split('\n').filter((line) => line.includes('onclick="EditScript(') && line.includes('<b '));
+  assert.equal(writes.length, 1);
+  assert.match(writes[0], /<b class="CLASS02400 j_noTranslate" onclick="EditScript\(/);
 });
 
 test('translatePage() leaves the script and its output as they are', () => {
