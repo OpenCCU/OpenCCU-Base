@@ -26,6 +26,14 @@ test('comments within the arguments are ignored', () => {
   assert.equal(scanText('homematic("A.b", {"url": "http://ccu/a,b"});').homematic, 1);
   assert.equal(scanText('homematic("A.b", {}, /* callback */ done);').homematic, 0);
   assert.equal(scanText('homematic("CCU.getSerial", {},);').homematic, 1, 'trailing comma');
+  assert.equal(scanText('// more than one homematic() calls\nvar a = 1;').homematic, 0, 'line comment');
+  assert.equal(scanText('var a = 1; // homematic("A.b")\nhomematic("A.b");').homematic, 1);
+  assert.equal(scanText('/* homematic("A.b");\n homematic("A.c"); */ homematic("A.d");').homematic, 1, 'block comment');
+  assert.equal(scanText('var url = "http://ccu/"; homematic("A.b");').homematic, 1, 'a URL is no comment');
+  assert.equal(scanText('var accept = "*/*"; homematic("A.b");').homematic, 1, 'a string is no comment');
+  assert.equal(scanText('//*** counters ***\nhomematic("A.b");').homematic, 1, 'a line of stars is no block comment');
+  assert.equal(scanText('// asynchronous: false\n').prototype, 0);
+  assert.equal(scanText('// xhr.open("GET", url, false);\n').xhr, 0);
   assert.equal(scanText('homematic("CCU.getSerial", {}, undefined);').homematic, 1, 'explicit undefined');
   assert.equal(scanText('xhr.open("GET", `/config/a,b`, false);').xhr, 1, 'comma in a template literal');
   assert.equal(scanText('xhr.open("GET", `/config/a,b`, true);').xhr, 0);

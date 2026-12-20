@@ -79,23 +79,69 @@ function countArguments(text, start) {
   return splitArguments(text, start).length;
 }
 
+// Tells whether the quotes of a piece of a line are balanced, i.e. whether
+// what follows it stands outside of a string.
+function outsideString(piece) {
+  const plain = piece.replace(/\\./g, '');
+  return (plain.split('"').length % 2 === 1) && (plain.split("'").length % 2 === 1);
+}
+
+// Tells whether the position stands behind a "//" on its line. A "//" in a
+// string or a URL does not start a comment.
+function inLineComment(text, index) {
+  const line = text.slice(text.lastIndexOf('\n', index - 1) + 1, index);
+  const slashes = /\/\//g;
+  let found;
+  while ((found = slashes.exec(line)) !== null) {
+    if (line[found.index - 1] !== ':' && outsideString(line.slice(0, found.index))) { return true; }
+  }
+  return false;
+}
+
+// Tells whether the position lies in a JavaScript comment: behind "//" on
+// its line or between "/*" and "*/". A "/*" in a string or in a line
+// comment, like "//***", does not start one.
+function inComment(text, index) {
+  if (inLineComment(text, index)) { return true; }
+  const closed = text.lastIndexOf('*/', index);
+  let open = text.lastIndexOf('/*', index);
+  while (open >= 0 && open > closed) {
+    const line = text.slice(text.lastIndexOf('\n', open - 1) + 1, open);
+    if (outsideString(line) && !inLineComment(text, open) && text[open - 1] !== '/') { return true; }
+    open = (open === 0) ? -1 : text.lastIndexOf('/*', open - 1);
+  }
+  return false;
+}
+
+// Counts the matches of a pattern outside of comments.
+function countMatches(text, pattern) {
+  let count = 0;
+  let found;
+  while ((found = pattern.exec(text)) !== null) {
+    if (!inComment(text, found.index)) { count++; }
+  }
+  return count;
+}
+
 // Counts the synchronous requests in the text of one source file.
 function scanText(text) {
   const counts = { homematic: 0, prototype: 0, jquery: 0, xhr: 0 };
   const call = /(?<![\w.$])homematic\s*\(/g;
   let match;
   while ((match = call.exec(text)) !== null) {
+    if (inComment(text, match.index)) { continue; }
     // "homematic = function(method, params, callback)" is its definition.
     if (/=\s*function\s*$/.test(text.slice(Math.max(0, match.index - 20), match.index))) { continue; }
     // without a callback, or with "undefined" in its place
     const args = splitArguments(text, call.lastIndex);
     if (args.length < 3 || args[2] === 'undefined' || args[2] === 'void 0') { counts.homematic++; }
   }
-  counts.prototype = (text.match(/\basynchronous\s*:\s*false\b/g) || []).length;
-  counts.jquery = (text.match(/\basync\s*:\s*false\b/g) || []).length;
+  counts.prototype = countMatches(text, /\basynchronous\s*:\s*false\b/g);
+  counts.jquery = countMatches(text, /\basync\s*:\s*false\b/g);
   // xhr.open(method, url, false)
   const open = /\.open\s*\(/g;
   while ((match = open.exec(text)) !== null) {
+    if (inComment(text, match.index)) { continue; }
     const args = splitArguments(text, open.lastIndex);
     if (args.length >= 3 && args[2] === 'false') { counts.xhr++; }
   }
@@ -140,7 +186,7 @@ function readBaseline() {
   return JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
 }
 
-module.exports = { BASELINE, KINDS, countArguments, splitArguments, readBaseline, scan, scanText, totals };
+module.exports = { BASELINE, KINDS, countArguments, inComment, splitArguments, readBaseline, scan, scanText, totals };
 
 if (require.main === module) {
   const result = scan();

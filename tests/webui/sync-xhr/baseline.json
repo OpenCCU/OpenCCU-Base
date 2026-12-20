@@ -287,7 +287,7 @@
   "homematic": 1
  },
  "www_source/webui/js/model/channel.js": {
-  "homematic": 10
+  "homematic": 9
  },
  "www_source/webui/js/model/channelgroup.js": {
   "homematic": 1
@@ -311,12 +311,9 @@
   "homematic": 1
  },
  "www_source/webui/js/pages/systemconfig/bidcosrfpage.js": {
-  "homematic": 10
- },
- "www_source/webui/js/pages/systemconfig/creatediagrampage.js": {
-  "homematic": 1
+  "homematic": 8
  },
  "www_source/webui/js/webui.js": {
-  "homematic": 14
+  "homematic": 13
  }
 }

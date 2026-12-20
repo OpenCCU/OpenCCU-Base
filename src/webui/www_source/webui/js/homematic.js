@@ -144,7 +144,8 @@ homematic.SEND_TIMEOUT = 30000;
  * requests arrive in the order of the calls: one is sent when the one
  * before is answered. A request with a callback that is made in the
  * meantime waits its turn too, and a synchronous request sends the
- * waiting ones first. It cannot wait for a request that is already on
+ * waiting ones first, except those with a callback, which stay
+ * asynchronous and are sent afterwards. It cannot wait for a request that is already on
  * its way, though, and requests that do not go through this file, like
  * the reload of a page, do not wait at all: a request whose effect has to
  * be there for what follows needs the callback.
