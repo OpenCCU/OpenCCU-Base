@@ -4860,6 +4860,8 @@ color: $_(textColorA); /* white */
   width: auto;
   padding: 0 10px;
   margin: 10px 0 5px 0;
+  font: inherit; /* a button does not take the font of the page */
+  font-weight: bold;
 }
 
 /* config\cp_software.cgi */

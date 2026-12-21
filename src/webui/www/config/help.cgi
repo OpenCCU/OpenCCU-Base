@@ -251,7 +251,7 @@ proc action_put_page {} {
       puts "</td>"
 
       puts "<td id='tdOnline' class='CLASS21301a'  style='text-align:center;'>"
-        puts "<div class='FooterButton CLASS21307' onclick='HelpSystemInfo.copy(this);'>\${dialogHelpBtnCopySystemInfo}</div>"
+        puts "<button type='button' class='FooterButton CLASS21307' onclick='HelpSystemInfo.copy(this);'>\${dialogHelpBtnCopySystemInfo}</button>"
         puts "<div id='helpSystemInfoBlocks'>"
         puts "<h1 class='helpTitle'><u>CCU Hardware Info</u></h1>"
         puts "<div style='display: table; width: 100%;'>"
@@ -408,6 +408,8 @@ proc action_put_page {} {
           }
           document.removeEventListener("copy", onCopy);
           document.body.removeChild(area);
+          // selecting the text area took the focus from the button
+          button.focus();
           if (ok) {
             this.showDone(button);
           } else {
