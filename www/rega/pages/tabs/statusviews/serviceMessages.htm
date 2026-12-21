@@ -68,7 +68,7 @@ iseInitUpdateArrays();
 <script type="text/javascript">
   Cursor.set(Cursor.NORMAL);
 </script>
-<table id="tblServices" class="filterTable tTable CLASS02601" border="0" cellpadding="0" cellspacing="0" style="display:none;">
+<table id="tblServices" class="filterTable tTable CLASS02601 StickyHeader" border="0" cellpadding="0" cellspacing="0" style="display:none;">
 <colgroup>
   <col style="width: auto;">
   <col style="width: auto;">
@@ -81,6 +81,7 @@ iseInitUpdateArrays();
   <col style="width: auto;">
   <col style="width: 100px;">
 </colgroup>
+<thead>
 <tr>
  <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="first"){sCssName="SortSelected";} %>
   <th class="thCell CLASS02603"><div id="_first" class="pt11 <%Write(sCssName);%>" onclick="IseSort(arServices,'first',true);">${thFirstMessageDateTime}</div></th>
@@ -132,7 +133,7 @@ iseInitUpdateArrays();
           if (elem) {
             string divId = "rdiv"#tmp;
               Write("<tr>");
-                Write("<td  class='CLASS02619'>"#elem.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#"</td>");
+                Write("<td  class='CLASS02619'>"#elem.Name().HtmlEncode()#"</td>");
                 Write("<td  class='CLASS02619'><input type='checkbox' id='ff"#elem.ID()#"'/></td>");
               Write("</tr>");
           }
@@ -157,7 +158,7 @@ iseInitUpdateArrays();
             if (elem) {
               string divId = "rdiv"#tmp;
                 Write("<tr>");
-                  Write("<td  class='CLASS02619'>"#elem.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#"</td>");
+                  Write("<td  class='CLASS02619'>"#elem.Name().HtmlEncode()#"</td>");
                   Write("<td  class='CLASS02619'><input type='checkbox' id='fr"#elem.ID()#"'/></td>");
                 Write("</tr>");
             }
@@ -180,6 +181,8 @@ iseInitUpdateArrays();
   </td>
   <td style="text-align:center; vertical-align: middle;" class="CLASS02603"></td>
 </tr>
+</thead>
+<tbody>
 <%
   integer iSvcCount = 0;
   string sAID;
@@ -249,7 +252,7 @@ iseInitUpdateArrays();
                 string roomIDs = "";
                 if( oRoom )
                 {
-                  sRoom = sRoom#oRoom.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#"<br />";
+                  sRoom = sRoom#oRoom.Name().HtmlEncode()#"<br />";
                   roomIDs = roomIDs#sRID# "\t";
                 }
               }
@@ -261,7 +264,7 @@ iseInitUpdateArrays();
                 string funcIDs = "";
                 if( oFunc )
                 {
-                  sFunction = sFunction#oFunc.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#"<br />";
+                  sFunction = sFunction#oFunc.Name().HtmlEncode()#"<br />";
                   funcIDs = funcIDs#sFID# "\t";
                 }
               }
@@ -308,7 +311,7 @@ iseInitUpdateArrays();
           Write( '<tr id="'#sTrId#'" class="CLASS02604">' );
             Write( '<td style="text-align:center; vertical-align: middle;" class="CLASS02605">'#sFirstTimestamp#'</td>' );
             Write( '<td id="sla'#sAID#'"  style="text-align:center; vertical-align: middle;" class="CLASS02605">'#sLastTimestamp#'</td>' );
-            Write( '<td id="n'#oAlarm.ID()#'"  style="text-align:center; vertical-align: middle;"class="CLASS02606">'#sAlarmName.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#'</td>' );
+            Write( '<td id="n'#oAlarm.ID()#'"  style="text-align:center; vertical-align: middle;"class="CLASS02606">'#sAlarmName.HtmlEncode()#'</td>' );
             Write( '<td class="DeviceListThumbnail">');
             if (oLastTriggerChannel)
             {
@@ -356,7 +359,7 @@ iseInitUpdateArrays();
             ! Write( '$("n'#oAlarm.ID()#'").innerHTML = strCut("'#sAlarmName#'", false, true);');
             ! Write( '$("m'#oAlarm.ID()#'").innerHTML = strCut("'#sServiceMessage#'", false, true);');
 
-            Write( '$("n'#oAlarm.ID()#'").innerHTML = strCut(translateString("'#sAlarmName.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "\\r").Replace("\n", "\\n")#'"), false, true);');
+            Write( '$("n'#oAlarm.ID()#'").innerHTML = strCut(translateString("'#sAlarmName.HtmlEncode().JsEncode()#'"), false, true);');
             Write( '$("m'#oAlarm.ID()#'").innerHTML = strCut(translateString("'#sServiceMessage#'"), false, true);');
             
           Write( '}');
@@ -373,10 +376,10 @@ iseInitUpdateArrays();
               Write( 'tmp["write"] = false;' );
             }
             Write( 'tmp["first"] = "'#sFirstTimestamp#'"; ');
-            Write( 'tmp["name"] = "'#sAlarmName.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#'";');
+            Write( 'tmp["name"] = "'#sAlarmName.JsEncode()#'";');
             Write( 'tmp["sn"] = "'#sSerialNumber#'";');
-            Write( 'tmp["func"] = "'#sFunction.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#'"; ');
-            Write( 'tmp["room"] = "'#sRoom.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#'"; ');
+            Write( 'tmp["func"] = "'#sFunction.JsEncode()#'"; ');
+            Write( 'tmp["room"] = "'#sRoom.JsEncode()#'"; ');
             Write( 'tmp["desc"] = "'#sServiceMessage#'"; ');
             Write( 'tmp["trid"] = "'#sTrId#'"; ');
 
@@ -396,6 +399,7 @@ iseInitUpdateArrays();
     }
   }
 %>
+</tbody>
 </table>
 <span id="svView"></span>
 

@@ -1,10 +1,10 @@
-CHANNELCHOOSER_JST = "{macro printHead(name, id, transKey)}\n  {if id != sortId}\n    <th class=\"ChannelChooserHead clickable\" name=${transKey} onclick=\"ChannelChooser.sortBy(\'${id}\');\">${name}<\/th>\n  {else}\n    <th class=\"ChannelChooserHead_Active clickable\" name=${transKey} onclick=\"ChannelChooser.sortBy(\'${id}\');\">\n      ${name}&#160;\n      {if sortDescend}\n        <img src=\"\/ise\/img\/arrow_down.gif\" \/>\n      {else}\n        <img src=\"\/ise\/img\/arrow_up.gif\" \/>\n      {\/if}\n    <\/th>\n  {\/if}\n{\/macro}\n<div id=\"ChannelChooserDialog\">\n<div id=\"ChannelChooserTitle\" name=\"dialogChooseChannel\" onmousedown=\"new Drag($(\'ChannelChooserDialog\'), event);\">Kanalauswahl<\/div>\n<div id=\"ChannelChooserContent\">\n  <table id=\"ChannelChooserTable\" width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n    <colgroup>\n      <col style=\"width:20%;\" \/>\n      <col style=\"width:55px;\"\/>\n      <col style=\"width:30%;\"\/>\n      <col style=\"width:12%;\"\/>\n      <col style=\"width:17%;\"\/>\n      <col style=\"width:17%;\"\/>\n    <\/colgroup>\n    <thead>\n      <tr> <!-- Überschriften -->\n        ${printHead(\"Name\", \"NAME\", \"thName\")}\n        <th class=\"ChannelChooserHead\" name=\"thPicture\">Bild<\/th>\n        ${printHead(\"Beschreibung\", \"DESCRIPTION\", \"thDescription\")}\n        ${printHead(\"Seriennummer\", \"ADDRESS\", \"thSerialNumber\")}\n        ${printHead(\"Gewerke\", \"FUNC_NAMES\", \"thFuncs\")}\n        ${printHead(\"R&auml;ume\", \"ROOM_NAMES\", \"thRooms\")}\n      <\/tr>\n      <tr> <!-- Filter -->\n        ${nameFilter.getHTML()}\n        <th class=\"Filter\">&nbsp;<\/th>\n        <th class=\"Filter\">&nbsp;<\/th>\n        <!-- ${descriptionFilter.getHTML()} -->\n        ${addressFilter.getHTML()}\n        ${funcFilter.getHTML()}\n        ${roomFilter.getHTML()}\n      <\/tr>      \n    <\/thead>\n    <tbody>\n      {eval}actualDeviceAddress = \"\";{\/eval}\n\n      {for channel in channels}\n        {if channel.device.inInbox != true}\n          {var virtualChannel = \"\"}\n          {var classExpertOnly = \"hidden j_expertChannel\"}\n          {var channelTypeID = channel.deviceType.id.toUpperCase()}\n\n          {if channel.channelType == \"VIRTUAL_DIMMER\"} {var virtualChannel = \"hidden j_expertChannel\"} {\/if}\n          {if (channel.channelType == \"VIRTUAL_DUAL_WHITE_BRIGHTNESS\") || (channel.channelType == \"VIRTUAL_DUAL_WHITE_COLOR\")} {var virtualChannel = \"hidden j_expertChannel\"} {\/if}\n\n          {if (channelTypeID != \"HMIP-MIOB\") && (channelTypeID != \"HMIP-WHS2\")}\n            {if (channel.channelType == \"DIMMER_TRANSMITTER\")\n              || (channel.channelType == \"SWITCH_TRANSMITTER\")\n              || (channel.channelType == \"BLIND_TRANSMITTER\")\n              || (channel.channelType == \"SHUTTER_TRANSMITTER\")\n              || (channel.channelType == \"ACOUSTIC_SIGNAL_TRANSMITTER\")}\n              {var virtualChannel = classExpertOnly;}\n            {\/if}\n            {if (channel.channelType == \"DIMMER_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"SWITCH_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"BLIND_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"SHUTTER_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"ACOUSTIC_SIGNAL_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"SERVO_VIRTUAL_RECEIVER\")}\n              {if actualDeviceAddress != channel.device.address}\n                {eval}\n                  actualDeviceAddress = channel.device.address;\n                  if (userIsNoExpert) {\n                    if ((typeof channel.virtChCounter != \"undefined\") && (channel.virtChCounter != 1)) {\n                      virtualChannel = classExpertOnly;\n                    }\n                  }\n                {\/eval}\n              {\/if}\n              {eval}if ((typeof channel.virtChCounter != \"undefined\") && (channel.virtChCounter != 1)) {virtualChannel = classExpertOnly;}{\/eval}\n            {\/if}\n          {\/if}\n\n          {if (channelTypeID == \"HMIP-MIOB\") && ((channel.channelType == \"SWITCH_TRANSMITTER\") || ((channel.channelType == \"SWITCH_VIRTUAL_RECEIVER\") && ((channel.index != 3) && (channel.index != 7))))} {var virtualChannel = classExpertOnly} {\/if}\n\n          {if ((channelTypeID == \"HMIP-WHS2\") && ((channel.channelType == \"SWITCH_TRANSMITTER\") || ((channel.channelType == \"SWITCH_VIRTUAL_RECEIVER\") &&\n            ((channel.index == 2) || (channel.index == 4) || (channel.index == 6) || (channel.index == 8))\n          )))} {var virtualChannel = classExpertOnly} {\/if}\n\n          {if channel.channelType == \"VIR-OL-GTW-CH\"} {var virtualChannel = \"hidden\"} {\/if}\n          {if channel.channelType == \"VIR-HUE-GTW-CH\"} {var virtualChannel = \"hidden\"} {\/if}\n\n          {if (channel.index == 0)} {var virtualChannel = classExpertOnly} {\/if}\n          \n          {if channel.channelType != \"_MAINTENANCE\"}\n              <tr class=\"ChannelChooserRow ${virtualChannel}\" id=\"${PREFIX}${channel.id}\" onclick=\"ChannelChooser.select(this.id);\" onmouseover=\"this.className=\'ChannelChooserRow_Highlight\';\" onmouseout=\"this.className=\'ChannelChooserRow\';\">\n                <td class=\"ChannelChooserCell\">${channel.name}<br\/><br\/><span class=\"j_extChnDescr\">${channel.typeDescription}_${channel.address}<\/span><\/td>\n                <td class=\"ChannelChooserThumbnail\"><div class=\"thumbnail\" onmouseover=\"picDivShow(jg_250, \'${channel.deviceType.id}\', 250, \'${channel.index}\', this);\" onmouseout=\"picDivHide(jg_250);\">${channel.thumbnailHTML}<\/div><\/td>\n                <td class=\"ChannelChooserCell\">${channel.typeDescription}<br\/>${channel.device.name}<\/td>\n                <td class=\"ChannelChooserCell\">${channel.address}<\/td>\n                <td class=\"ChannelChooserCell j_functions\">\n                  {for subsection in channel.subsections}\n                    ${subsection.name}<br \/>\n                  {forelse}\n                    &#160;\n                  {\/for}\n                <\/td>\n                <td class=\"ChannelChooserCell j_rooms\">\n                  {for room in channel.rooms}\n                    ${room.name}<br \/>\n                  {forelse}\n                    &#160;\n                  {\/for}\n                <\/td>\n              <\/tr>\n             {forelse}\n              <tr class=\"ChannelChooserRow\">\n                <td colspan=\"10\" class=\"ChannelChooserCell\" name=\"\"lblNoChannelsAvailable>Keine Kan&auml;le verf&uuml;gbar<\/td>\n              <\/tr>\n          {\/if}\n        {\/if}\n      {\/for}\n    <\/tbody>\n  <\/table>\n<\/div>\n<div id=\"ChannelChooserFooter\">\n  <div class=\"ChannelChooserButton colorGradient50px\" id=\"ChannelChooserAbortButton\" name=\"footerBtnCancel\" onclick=\"ChannelChooser.abort();\">Abbrechen<\/div>\n  <div class=\"ChannelChooserButton colorGradient50px\" id=\"ChannelChooserResetFiltersButton\" name=\"footerBtnResetFilterWOLineBreak\" onclick=\"ChannelChooser.resetFilters();\">Filter zur&uuml;cksetzen<\/div>\n  {if false === showVirtual}\n    <div class=\"ChannelChooserButton colorGradient50px\" id=\"ChannelChooserVirtualButton\" name=\"footerBtnVirtualChannelsShow\" onclick=\"ChannelChooser.toggleVirtualChannels();\">virtuelle Kan&auml;le anzeigen<\/div>\n  {else}\n    <div class=\"ChannelChooserButton colorGradient50px\" id=\"ChannelChooserVirtualButton\" name=\"footerBtnVirtualChannelsHide\" onclick=\"ChannelChooser.toggleVirtualChannels();\">virtuelle Kan&auml;le ausblenden<\/div>\n  {\/if}\n<\/div>\n<\/div>\n";
+CHANNELCHOOSER_JST = "{macro printHead(name, id, transKey)}\n  {if id != sortId}\n    <th class=\"ChannelChooserHead clickable\" name=${transKey} onclick=\"ChannelChooser.sortBy(\'${id}\');\">${name}<\/th>\n  {else}\n    <th class=\"ChannelChooserHead_Active clickable\" name=${transKey} onclick=\"ChannelChooser.sortBy(\'${id}\');\">\n      ${name}&#160;\n      {if sortDescend}\n        <img src=\"\/ise\/img\/arrow_down.gif\" \/>\n      {else}\n        <img src=\"\/ise\/img\/arrow_up.gif\" \/>\n      {\/if}\n    <\/th>\n  {\/if}\n{\/macro}\n<div id=\"ChannelChooserDialog\">\n<div id=\"ChannelChooserTitle\" name=\"dialogChooseChannel\" onmousedown=\"new Drag($(\'ChannelChooserDialog\'), event);\">Kanalauswahl<\/div>\n<div id=\"ChannelChooserContent\">\n  <table id=\"ChannelChooserTable\" class=\"StickyHeader\" width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n    <colgroup>\n      <col style=\"width:20%;\" \/>\n      <col style=\"width:55px;\"\/>\n      <col style=\"width:30%;\"\/>\n      <col style=\"width:12%;\"\/>\n      <col style=\"width:17%;\"\/>\n      <col style=\"width:17%;\"\/>\n    <\/colgroup>\n    <thead>\n      <tr> <!-- Überschriften -->\n        ${printHead(\"Name\", \"NAME\", \"thName\")}\n        <th class=\"ChannelChooserHead\" name=\"thPicture\">Bild<\/th>\n        ${printHead(\"Beschreibung\", \"DESCRIPTION\", \"thDescription\")}\n        ${printHead(\"Seriennummer\", \"ADDRESS\", \"thSerialNumber\")}\n        ${printHead(\"Gewerke\", \"FUNC_NAMES\", \"thFuncs\")}\n        ${printHead(\"R&auml;ume\", \"ROOM_NAMES\", \"thRooms\")}\n      <\/tr>\n      <tr> <!-- Filter -->\n        ${nameFilter.getHTML()}\n        <th class=\"Filter\">&nbsp;<\/th>\n        <th class=\"Filter\">&nbsp;<\/th>\n        <!-- ${descriptionFilter.getHTML()} -->\n        ${addressFilter.getHTML()}\n        ${funcFilter.getHTML()}\n        ${roomFilter.getHTML()}\n      <\/tr>      \n    <\/thead>\n    <tbody>\n      {eval}actualDeviceAddress = \"\";{\/eval}\n\n      {for channel in channels}\n        {if channel.device.inInbox != true}\n          {var virtualChannel = \"\"}\n          {var classExpertOnly = \"hidden j_expertChannel\"}\n          {var channelTypeID = channel.deviceType.id.toUpperCase()}\n\n          {if channel.channelType == \"VIRTUAL_DIMMER\"} {var virtualChannel = \"hidden j_expertChannel\"} {\/if}\n          {if (channel.channelType == \"VIRTUAL_DUAL_WHITE_BRIGHTNESS\") || (channel.channelType == \"VIRTUAL_DUAL_WHITE_COLOR\")} {var virtualChannel = \"hidden j_expertChannel\"} {\/if}\n\n          {if (channelTypeID != \"HMIP-MIOB\") && (channelTypeID != \"HMIP-WHS2\")}\n            {if (channel.channelType == \"DIMMER_TRANSMITTER\")\n              || (channel.channelType == \"SWITCH_TRANSMITTER\")\n              || (channel.channelType == \"BLIND_TRANSMITTER\")\n              || (channel.channelType == \"SHUTTER_TRANSMITTER\")\n              || (channel.channelType == \"ACOUSTIC_SIGNAL_TRANSMITTER\")}\n              {var virtualChannel = classExpertOnly;}\n            {\/if}\n            {if (channel.channelType == \"DIMMER_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"SWITCH_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"BLIND_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"SHUTTER_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"ACOUSTIC_SIGNAL_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"SERVO_VIRTUAL_RECEIVER\")}\n              {if actualDeviceAddress != channel.device.address}\n                {eval}\n                  actualDeviceAddress = channel.device.address;\n                  if (userIsNoExpert) {\n                    if ((typeof channel.virtChCounter != \"undefined\") && (channel.virtChCounter != 1)) {\n                      virtualChannel = classExpertOnly;\n                    }\n                  }\n                {\/eval}\n              {\/if}\n              {eval}if ((typeof channel.virtChCounter != \"undefined\") && (channel.virtChCounter != 1)) {virtualChannel = classExpertOnly;}{\/eval}\n            {\/if}\n          {\/if}\n\n          {if (channelTypeID == \"HMIP-MIOB\") && ((channel.channelType == \"SWITCH_TRANSMITTER\") || ((channel.channelType == \"SWITCH_VIRTUAL_RECEIVER\") && ((channel.index != 3) && (channel.index != 7))))} {var virtualChannel = classExpertOnly} {\/if}\n\n          {if ((channelTypeID == \"HMIP-WHS2\") && ((channel.channelType == \"SWITCH_TRANSMITTER\") || ((channel.channelType == \"SWITCH_VIRTUAL_RECEIVER\") &&\n            ((channel.index == 2) || (channel.index == 4) || (channel.index == 6) || (channel.index == 8))\n          )))} {var virtualChannel = classExpertOnly} {\/if}\n\n          {if channel.channelType == \"VIR-OL-GTW-CH\"} {var virtualChannel = \"hidden\"} {\/if}\n          {if channel.channelType == \"VIR-HUE-GTW-CH\"} {var virtualChannel = \"hidden\"} {\/if}\n\n          {if (channel.index == 0)} {var virtualChannel = classExpertOnly} {\/if}\n          \n          {if channel.channelType != \"_MAINTENANCE\"}\n              <tr class=\"ChannelChooserRow ${virtualChannel}\" id=\"${PREFIX}${channel.id}\" onclick=\"ChannelChooser.select(this.id);\" onmouseover=\"this.className=\'ChannelChooserRow_Highlight\';\" onmouseout=\"this.className=\'ChannelChooserRow\';\">\n                <td class=\"ChannelChooserCell\">${channel.name}<br\/><br\/><span class=\"j_extChnDescr\">${channel.typeDescription}_${channel.address}<\/span><\/td>\n                <td class=\"ChannelChooserThumbnail\"><div class=\"thumbnail\" onmouseover=\"picDivShow(jg_250, \'${channel.deviceType.id}\', 250, \'${channel.index}\', this);\" onmouseout=\"picDivHide(jg_250);\">${channel.thumbnailHTML}<\/div><\/td>\n                <td class=\"ChannelChooserCell\">${channel.typeDescription}<br\/>${channel.device.name}<\/td>\n                <td class=\"ChannelChooserCell\">${channel.address}<\/td>\n                <td class=\"ChannelChooserCell j_functions\">\n                  {for subsection in channel.subsections}\n                    ${subsection.name}<br \/>\n                  {forelse}\n                    &#160;\n                  {\/for}\n                <\/td>\n                <td class=\"ChannelChooserCell j_rooms\">\n                  {for room in channel.rooms}\n                    ${room.name}<br \/>\n                  {forelse}\n                    &#160;\n                  {\/for}\n                <\/td>\n              <\/tr>\n             {forelse}\n              <tr class=\"ChannelChooserRow\">\n                <td colspan=\"10\" class=\"ChannelChooserCell\" name=\"\"lblNoChannelsAvailable>Keine Kan&auml;le verf&uuml;gbar<\/td>\n              <\/tr>\n          {\/if}\n        {\/if}\n      {\/for}\n    <\/tbody>\n  <\/table>\n<\/div>\n<div id=\"ChannelChooserFooter\">\n  <div class=\"ChannelChooserButton colorGradient50px\" id=\"ChannelChooserAbortButton\" name=\"footerBtnCancel\" onclick=\"ChannelChooser.abort();\">Abbrechen<\/div>\n  <div class=\"ChannelChooserButton colorGradient50px\" id=\"ChannelChooserResetFiltersButton\" name=\"footerBtnResetFilterWOLineBreak\" onclick=\"ChannelChooser.resetFilters();\">Filter zur&uuml;cksetzen<\/div>\n  {if false === showVirtual}\n    <div class=\"ChannelChooserButton colorGradient50px\" id=\"ChannelChooserVirtualButton\" name=\"footerBtnVirtualChannelsShow\" onclick=\"ChannelChooser.toggleVirtualChannels();\">virtuelle Kan&auml;le anzeigen<\/div>\n  {else}\n    <div class=\"ChannelChooserButton colorGradient50px\" id=\"ChannelChooserVirtualButton\" name=\"footerBtnVirtualChannelsHide\" onclick=\"ChannelChooser.toggleVirtualChannels();\">virtuelle Kan&auml;le ausblenden<\/div>\n  {\/if}\n<\/div>\n<\/div>\n";
 CHANNEL_CONFIG_DIALOG_JST = "<div id=\"ChannelConfigDialog\">\n<div id=\"ChannelConfigDialogTitle\" onmousedown=\"new Drag($(\'ChannelConfigDialog\'), event);\"><span name=\"generalChannelConfigTitle\">Allgemeine Kanaleinstellungen:<\/span> ${channel.address}<\/div>\n<div id=\"ChannelConfigDialogContent\">\n\n  <div id=\"ChannelConfigDialogContentLeft\">\n    <div  class=\"ChannelConfigDialogSection\">\n      <div class=\"CLASS11000\">\n        <div class=\"CLASS11001\">${channel.imageHTML}<\/div>\n      <\/div>\n      <div class=\"CLASS11002\">${channel.typeName}<\/div>\n    <\/div>\n    \n    {if channel.supportsComTest()}\n    <div id=\"channelFunctionTestPanel\" class=\"ChannelConfigDialogSection\">\n      <div class=\"CLASS11003\" name=\"generalDeviceChannelConfigLblFuncTest\">Funktionstest<\/div>\n      <hr \/>\n      <div>\n        <table border=\"0\"  class=\"ChannelConfigDialogTable\" width=\"250px\">\n          <tr>\n            <td width=\"50%\"><div id=\"ChannelConfigDialogTestButton\" class=\"StdButton\" name=\"generalDeviceChannelConfigBtnFuncTest\" onclick=\"ChannelConfigDialog.startTest();\">Test starten<\/div><\/td>\n            <td width=\"50%\"><div id=\"ChannelConfigDialogTestResult\">--:--:--<\/div><\/td>\n          <\/tr>\n        <\/table>\n        <div class=\"CLASS11004\">\n          <p name=\"generalChannelConfigHint\">\n            Im Rahmen des Funktionstests wird gepr&uuml;ft, ob die Kommunikation mit dem Kanal fehlerfrei funktioniert.\n          <\/p>\n          {if channel.category == Channel.CATEGORY.SENDER}<p name=\"generalChannelConfigHintSender\">Bei Sensoren wartet die HomeMatic Zentrale, bis diese sich melden. Eine Fernbedienung meldet sich z.B. erst dann, wenn sie manuell betätigt wird.<\/p>{\/if}\n          {if channel.category == Channel.CATEGORY.RECEIVER}<p name=\"generalChannelConfigHintReceiver\">Bei Aktoren wird dazu in der Regel ein Schaltbefehl ausgelöst.<\/p>{\/if}\n          <\/div>\n      <\/div>\n    <\/div>\n    {\/if}\n    {if ChannelConfigDialog.getCentralLinkInterface(channel)}\n      <div id=\"channelCentralLink\" class=\"ChannelConfigDialogSection\">\n      <div class=\"CLASS11003\"><span name=\"generalDeviceChannelConfigLblCentralLink\">Taster-\/Schaltevent an Zentrale<\/span>&nbsp;<img src=\"\/ise\/img\/help.png\" style=\"cursor: pointer; width:18px; height:18px; position:relative; top:2px\" onclick=\"ChannelConfigDialog.showConfigCentralLinkHelp();\"><\/div>\n      <hr \/>\n       <div>\n        <table border=\"0\" class=\"ChannelConfigDialogTable\" width=\"250px\">\n          <tr>\n            <td width=\"50%\"><div id=\"ChannelConfigDialogCreateCentralLinkButton\" class=\"StdButton\" name=\"channelConfigBtnCreateCentralLink\" onclick=\"ChannelConfigDialog.createCentralLink();\">Aktivieren<\/div><\/td>\n            <td width=\"50%\"><div id=\"ChannelConfigDialogRemoveCentralLinkButton\" class=\"{if !channel.hasProgramIds()}StdButton{else}StdButtonInactive{\/if}\" name=\"channelConfigBtnRemoveCentralLink\" onclick=\"{if !channel.hasProgramIds()}ChannelConfigDialog.removeCentralLink();{\/if}\">Deaktivieren<\/div><\/td>\n          <\/tr>\n        <\/table>\n      <\/div>\n      <\/div>\n    {\/if}\n  <\/div>\n\n  <div id=\"ChannelConfigDialogContentMain\">\n    <div class=\"ChannelConfigDialogSection\">\n      <table border=\"0\" cellspacing=\"0\" cellpadding=\"2px\"  class=\"ChannelConfigDialogTable\">\n        <tr><td name=\"generalDeviceChannelConfigLblName\">Name:<\/td><td><input id=\"ChannelConfigDialog_ChannelName\" class=\"CLASS11005\" type=\"text\" value=\"${channel.name}\"\/><\/td><\/tr>\n        <tr><td name=\"generalDeviceChannelConfigLblTypeDescription\">Typenbezeichnung:<\/td><td><input class=\"CLASS11005\" disabled=\"disabled\" readonly=\"readonly\" type=\"text\" value=\"${channel.typeName}\"\/><\/td><\/tr>\n        <tr><td name=\"generalDeviceChannelConfigLblSerialNumber\">Seriennummer:<\/td><td><input class=\"CLASS11005\" disabled=\"disabled\" readonly=\"readonly\" type=\"text\" value=\"${channel.address}\"\/><\/td><\/tr>\n        <tr><td name=\"generalDeviceChannelConfigLblCategory\">Kategorie:<\/td><td><input class=\"CLASS11005\" disabled=\"disabled\" readonly=\"readonly\" type=\"text\" \n            {if channel.category == Channel.CATEGORY.SENDER} value=\"Sender (Sensor)\" id=\"generalChannelConfigLblSender\" {\/if}\n            {if channel.category == Channel.CATEGORY.RECEIVER} value=\"Empf&auml;nger (Aktor)\" id=\"generalChannelConfigLblReceiver\" {\/if}\n            {if channel.category == Channel.CATEGORY.NONE} value=\"nicht verkn&uuml;pfbar\" id=\"generalChannelConfigLblNone\"{\/if}\n            \/>\n        <\/td><\/tr>\n        <tr><td name=\"generalDeviceChannelConfigLblTransmitMode\">&Uuml;bertragungsmodus:<\/td>\n          <td>\n            <select id=\"ChannelConfigDialog_Mode\" class=\"CLASS11005\" {if !channel.isAesAvailable} disabled=\"disabled\" readonly=\"readonly\" {\/if}>\n              <option value=\"Standard\" name=\"lblStandard\" {if channel.mode == translateKey(Channel.MODE.DEFAULT)} selected=\"selected\" {\/if} >Standard<\/option>\n              <option value=\"Gesichert\" name=\"lblSecured\" {if channel.mode == translateKey(Channel.MODE.AES)} selected=\"selected\" {\/if} >Gesichert<\/option>\n            <\/select>\n          <\/td>\n        <\/tr>\n        <tr><td name=\"generalDeviceChannelConfigLblUsable\">Bedienbar:<\/td><td><input id=\"ChannelConfigDialog_isUsable\" type=\"checkbox\" {if channel.isUsable} checked=\"checked\" {\/if} {if !channel.isWritable} disabled=\"disabled\" readonly=\"readonly\" {\/if}\/><\/td><\/tr>\n        <tr><td name=\"generalDeviceChannelConfigLblVisible\">Sichtbar:<\/td><td><input id=\"ChannelConfigDialog_isVisible\" type=\"checkbox\" {if channel.isVisible} checked=\"checked\" {\/if}\/><\/td><\/tr>\n        <tr id=\"btnEnableChannelLogging\"><td name=\"generalDeviceChannelConfigLblLogged\">Protokolliert:<\/td><td><input id=\"ChannelConfigDialog_isLogged\" type=\"checkbox\" {if channel.isLogged} checked=\"checked\" {\/if} {if !channel.isLogable} disabled=\"disabled\" readonly=\"readonly\" {\/if}\/><\/td><\/tr>\n      <\/table>\n    <\/div>\n    \n    <div  id=\"ChannelConfigDialogSectionRoom\" class=\"ChannelConfigDialogSection\">\n      <img src=\"{if !isRoomListVisible}\/ise\/img\/plus.png{else}\/ise\/img\/minus.png{\/if}\" class=\"CLASS11006\" width=\"16px\" height=\"16px\" onclick=\"ChannelConfigDialog.toggleRooms(this);\">\n      <div class=\"CLASS11007\" name=\"generalChannelConfigLblRooms\">R&auml;ume<\/div>\n      <hr \/>\n      <form id=\"ChannelConfigDialogRooms\" {if !isRoomListVisible} style=\"display:none\" {\/if} >\n        <table class=\"ChannelConfigDialogTable\">\n          {for room in rooms}\n          <tr>\n            <td><input type=\"checkbox\" name=\"values\" value=\"${room.id}\" {if room.contains(channel.id)} checked=\"checked\" {\/if}\/><\/td><td>${room.name}<\/td>\n          <\/tr>\n          {\/for}\n        <\/table>\n      <\/form>\n    <\/div>\n    \n    <div id=\"ChannelConfigDialogSectionFunc\" class=\"ChannelConfigDialogSection\">\n      <img src=\"{if !isSubsectionListVisible}\/ise\/img\/plus.png{else}\/ise\/img\/minus.png{\/if}\" class=\"CLASS11006\" width=\"16px\" height=\"16px\" onclick=\"ChannelConfigDialog.toggleFuncs(this);\">\n      <div class=\"CLASS11007\" name=\"generalChannelConfigLblFunctions\">Gewerke<\/div>\n      <hr \/>\n      <form id=\"ChannelConfigDialogFuncs\" {if !isSubsectionListVisible} style=\"display:none\" {\/if}>\n        <table class=\"ChannelConfigDialogTable\">\n          {for func in funcs}\n          <tr>\n            <td><input type=\"checkbox\" name=\"values\" value=\"${func.id}\" {if func.contains(channel.id)} checked=\"checked\" {\/if}\/><\/td><td>${func.name}<\/td>\n          <\/tr>\n          {\/for}\n        <\/table>\n      <\/form>\n    <\/div>\n    \n  <\/div>\n<\/div>\n<div id=\"ChannelConfigDialogFooter\">\n  <div class=\"ChannelConfigDialogButton FooterButton\" name=\"btnCancel\" id=\"ChannelConfigDialogAbortButton\" onclick=\"ChannelConfigDialog.abort();\">Abbrechen<\/div>\n  <div class=\"ChannelConfigDialogButton FooterButton\" name=\"btnOk\" id=\"ChannelConfigDialogOkButton\" onclick=\"ChannelConfigDialog.ok();\">OK<\/div>\n<\/div>\n<\/div>\n";
 DEVICE_CONFIG_DIALOG_JST = "<div id=\"DeviceConfigDialog\">\n<div id=\"DeviceConfigDialogTitle\" onmousedown=\"new Drag($(\'DeviceConfigDialog\'), event);\"><span name=\"generalDeviceConfigTitle\">Allgemeine Geräteeinstellungen:<\/span> ${device.address}<\/div>\n<div id=\"DeviceConfigDialogContent\">\n\n  <div id=\"DeviceConfigDialogContentLeft\">\n    <div  class=\"DeviceConfigDialogSection\">\n      <div class=\"CLASS10800\">\n        <div class=\"CLASS10801\">${device.imageHTML}<\/div>\n      <\/div>\n      <div class=\"CLASS10802\">${device.typeName}<\/div>\n    <\/div>\n  <\/div>\n\n  <div id=\"DeviceConfigDialogContentMain\">\n    <div class=\"DeviceConfigDialogSection\">\n      <table border=\"0\" cellspacing=\"0\" cellpadding=\"2px\"  class=\"DeviceConfigDialogTable\">\n        <tr><td name=\"generalDeviceChannelConfigLblName\">Name:<\/td><td><input id=\"DeviceConfigDialog_DeviceName\" class=\"CLASS10803\" type=\"text\" value=\"${device.name}\"\/><\/td><\/tr>\n        <tr><td name=\"generalDeviceChannelConfigLblTypeDescription\">Typenbezeichnung:<\/td><td><input class=\"CLASS10803\" disabled=\"disabled\" readonly=\"readonly\" type=\"text\" value=\"${device.typeName}\"\/><\/td><\/tr>\n        <tr><td name=\"generalDeviceChannelConfigLblSerialNumber\">Seriennummer:<\/td><td><input class=\"CLASS10803\" disabled=\"disabled\" readonly=\"readonly\" type=\"text\" value=\"${device.address}\"\/><\/td><\/tr>\n        <tr><td name=\"generalDeviceChannelConfigLblUsable\">Bedienbar:<\/td><td><input id=\"DeviceConfigDialog_isUsable\" type=\"checkbox\" onclick=\"DeviceConfigDialog.isUsabilityChanged=true;\" {if device.isUsable} checked=\"checked\" {\/if} {if !device.isWritable} disabled=\"disabled\" readonly=\"readonly\" {\/if}\/><\/td><\/tr>\n        <!-- <tr id=\"trAllChnVisible\" class=\"hidden\"><td name=\"generalDeviceChannelConfigLblVisible\">Sichtbar:<\/td><td><input id=\"DeviceConfigDialog_isVisible\" type=\"checkbox\" onclick=\"DeviceConfigDialog.isVisibilityChanged=true;\" {if device.isVisible} checked=\"checked\" {\/if}\/><\/td><\/tr> -->\n        <tr id=\"btnEnableDeviceLogging\"><td name=\"generalDeviceChannelConfigLblLogged\">Protokolliert:<\/td><td><input id=\"DeviceConfigDialog_isLogged\" type=\"checkbox\" onclick=\"DeviceConfigDialog.isLoggingChanged=true;\" {if device.isLogged} checked=\"checked\" {\/if} {if !device.isLogable} disabled=\"disabled\" readonly=\"readonly\" {\/if}\/><\/td><\/tr>\n\n        <tr id=\"trAllChnVisible\" class=\"hidden\"><td name=\"lblAllChannelsVisible\">Alle Kan%E4le sichtbar:<\/td><td><input id=\"DeviceConfigDialog_isVisible\" type=\"checkbox\" onclick=\"DeviceConfigDialog.isVisibilityChanged=true;\"\/><\/td><\/tr>\n        <tr id=\"btnEnableDeviceServiceMsg\"><td name=\"generalDeviceChannelConfigLblServiceMsg\">Servicemeldungen:<\/td><td><input id=\"DeviceConfigDialog_enabledServiceMsg\" type=\"checkbox\" onclick=\"DeviceConfigDialog.enabledServiceMsgChanged=true;\" {if device.enabledServiceMsg} checked=\"checked\" {\/if} \/><\/td><\/tr>\n      <\/table>\n    <\/div>\n    \n    <div id=\"deviceFunctionTestPanel\" class=\"DeviceConfigDialogSection\">\n      <div class=\"CLASS10804\" name=\"generalDeviceChannelConfigLblFuncTest\">Funktionstest<\/div>\n      <hr \/>\n      <div>\n        <table border=\"0\"  class=\"DeviceConfigDialogTable\" width=\"250px\">\n          <tr>\n            <td width=\"50%\"><div id=\"DeviceConfigDialogTestButton\" class=\"StdButton\" name=\"generalDeviceChannelConfigBtnFuncTest\" onclick=\"DeviceConfigDialog.startTest();\">Test starten<\/div><\/td>\n            <td width=\"40%\"><div id=\"DeviceConfigDialogTestResult\">--:--:--<\/div><\/td>\n\n\t\t\t<td width=\"40%\"><div id=\"DeviceConfigDialogTestHint\"><img id=\"DeviceConfigDialogTestHintImg\" src=\"\/ise\/img\/help.png\" style=\"cursor: pointer; width:18px; height:18px; position:relative; top:2px\" onclick=\"showParamHelp(\'generalDeviceConfigHint\', \'400\', \'200\')\"><\/div><\/td>\n\n          <\/tr>\n        <\/table>\n      <\/div>\n    <\/div>\n\t\n    <div id=\"deviceRenameChannelsPanel\" class=\"DeviceConfigDialogSection\">\n      <div class=\"CLASS10804\" name=\"generalDeviceChannelConfigLblRenameChannel\">Funktionstest<\/div>\n      <hr \/>\n      <div>\n        <table border=\"0\"  class=\"DeviceConfigDialogTable\" width=\"250px\">\n          <tr>\n\t\t    <td width=\"50%\"><div id=\"DeviceConfigDialogRenameChannelButton\" class=\"StdButton\" name=\"generalDeviceChannelConfigBtnRenameChannels\" onclick=\"DeviceConfigDialog.renameChannels();\">Kanäle umbenennen<\/div><\/td>\n\n\t\t\t<td width=\"40%\"><\/td>\n\n\t\t\t<td width=\"40%\"><div id=\"DeviceConfigDialogRenameChannelButtonHint\"><img id=\"DeviceConfigDialogRenameChannelButtonHintImg\" src=\"\/ise\/img\/help.png\" style=\"cursor: pointer; width:18px; height:18px; position:relative; top:2px\" onclick=\"showParamHelp(\'generalDeviceRenameChannelHint\', \'400\', \'100\')\"><\/div><\/td>\n\n          <\/tr>\n\n\t\t  <tr>\t\t\t\n\t\t    <td width=\"80%\" name=\"generalDeviceChannelConfigLblSeparator\">Trennzeichen:<\/td><td width=\"20%\"><input id=\"DeviceConfigDialog_DeviceChannelsRenameSeparator\" size=\"2\" type=\"text\" value=\":\"\/><\/td>\n          <\/tr>\n\n\t\t  <tr>\n\n\t\t    <td width=\"50%\" name=\"generalDeviceChannelConfigLblRenameChannelIncludingOwn\">inkl. eigener Namen:<\/td><td><input id=\"DeviceConfigDialog_renameChannelIncludingOwn\" type=\"checkbox\" \/><\/td>\n\n\t\t\t<td width=\"50%\"><div id=\"DeviceConfigDialogRenameIncludingOwnHint\"><img id=\"DeviceConfigDialogRenameIncludingOwnHintImg\" src=\"\/ise\/img\/help.png\" style=\"cursor: pointer; width:18px; height:18px; position:relative; top:2px\" onclick=\"showParamHelp(\'generalDeviceRenameChannelIncludingOwnHint\', \'400\', \'100\')\"><\/div><\/td>\n\n\t\t  <\/tr>\n\n        <\/table>\n      <\/div>\n    <\/div>\n\n  <\/div>\n<\/div>\n<div id=\"DeviceConfigDialogFooter\">\n  <div class=\"DeviceConfigDialogButton FooterButton\" name=\"btnCancel\" id=\"DeviceConfigDialogAbortButton\" onclick=\"DeviceConfigDialog.abort();\">Abbrechen<\/div>\n  <div class=\"DeviceConfigDialogButton FooterButton\" name=\"btnOk\" id=\"DeviceConfigDialogOkButton\" onclick=\"DeviceConfigDialog.ok();\">Ok<\/div>\n<\/div>\n<\/div>\n";
-DEVICELIST_FLAT_JST = "{macro printHead(name, id)}\n  {if id != sortId}\n    <th class=\"DeviceListHead clickable\" name=\"${name}\" onclick=\"DeviceListPage.sortBy(\'${id}\');\">${name}<\/th>\n  {else}\n    <th class=\"DeviceListHead_Active clickable\" name=\"${name}\" onclick=\"DeviceListPage.sortBy(\'${id}\');\">\n      ${name}&#160;\n      {if sortDescend}\n        <img src=\"\/ise\/img\/arrow_down.gif\" \/>\n      {else}\n        <img src=\"\/ise\/img\/arrow_up.gif\" \/>\n      {\/if}\n    <\/th>\n  {\/if}\n{\/macro}\n<table id=\"DeviceListTable\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n  <colgroup>\n    <col style=\"width:11%;\"\/>\n    <col style=\"width:11%;\"\/>\n    <col style=\"width:55px;\"\/>\n    <col style=\"width:11%;\"\/>\n    <col style=\"width:11%;\"\/>\n    <col style=\"width:11%;\"\/>\n    <col style=\"width:11%;\"\/>\n    <col style=\"width:11%;\"\/>\n    <col style=\"width:11%;\"\/>\n    <col style=\"width:25px;\"\/>\n    <col style=\"width:25px;\"\/>\n    <col style=\"width:25px;\"\/>\n    <col style=\"width:11%;\"\"\/>\n  <\/colgroup>\n  <thead>\n    <tr>\n      ${printHead(\"thName\", \"NAME\")}\n      ${printHead(\"thTypeDescriptor\", \"TYPE_NAME\")}\n      <th class=\"DeviceListHead\" name=\"thPicture\">Bild<\/th>\n      ${printHead(\"thDescriptor\", \"DESCRIPTION\")}\n      ${printHead(\"thSerialNumber\", \"ADDRESS\")}\n      ${printHead(\"thInterfaceCategory\", \"CATEGORY\")}\n      ${printHead(\"thTransmitMode\", \"MODE\")}\n      ${printHead(\"thFuncs\", \"FUNC_NAMES\")}\n      ${printHead(\"thRooms\", \"ROOM_NAMES\")}\n      <th class=\"DeviceListHead\"><img name=\"lblVisible\" src=\"\/ise\/img\/visible.png\" width=\"24px\" height=\"24px\" alt=\"sichtbar\" title=\"sichtbar\"\/><\/th>\n      <th class=\"DeviceListHead\"><img name=\"lblUsable\" src=\"\/ise\/img\/usable.png\" width=\"24px\" height=\"24px\" alt=\"bedienbar\" title=\"bedienbar\"\/><\/th>\n      <th class=\"DeviceListHead\"><img name=\"lblRecorded\" src=\"\/ise\/img\/logged.png\" width=\"24px\" height=\"24px\" alt=\"protokolliert\" title=\"protokolliert\"\/><\/th>\n      <th class=\"DeviceListHead\" name=\"thActions\">Flat Aktionen<\/th>\n    <\/tr>\n    <tr>\n      ${nameFilter.getHTML()}\n      ${typeNameFilter.getHTML()}\n      <th class=\"Filter CLASS10700\" >&nbsp;<\/th>\n      ${descriptionFilter.getHTML()}\n      ${addressFilter.getHTML()}\n      ${categoryFilter.getHTML()}\n      ${modeFilter.getHTML()}\n      ${funcFilter.getHTML()}\n      ${roomFilter.getHTML()}\n      <th class=\"Filter CLASS10700\" >&nbsp;<\/th>\n      <th class=\"Filter CLASS10700\" >&nbsp;<\/th>\n      <th class=\"Filter CLASS10700\" >&nbsp;<\/th>\n      <th class=\"Filter CLASS10700\" >&nbsp;<\/th>\n    <\/tr>\n  <\/thead>\n  <tbody>\n    {for channel in channels}\n      <tr class=\"DeviceListRow\" id=\"${PREFIX}${channel.Id}\"  onclick=\"DeviceListPage.selectChannel(\'${channel.id}\');\" onmouseover=\"this.className = \'DeviceListRow_Highlight\';\" onmouseout=\"this.className = \'DeviceListRow\';\">\n        <td class=\"DeviceListCell\">${channel.name}<\/td>\n        <td class=\"DeviceListCell\">${channel.typeName}<\/td>\n        <td class=\"DeviceListThumbnail\"><div class=\"thumbnail\" onmouseover=\"picDivShow(jg_250, \'${channel.device.deviceType.id}\', 250, \'${channel.index}\', this);\" onmouseout=\"picDivHide(jg_250);\">${channel.thumbnailHTML}<\/div><\/td>\n        <td class=\"DeviceListCell\" name=\"${channel.typeDescription}\" >${channel.typeDescription}<\/td>\n        <td class=\"DeviceListCell\">${channel.address}<\/td>\n        <td class=\"DeviceListCell\">${channel.category}<\/td>\n        <td class=\"DeviceListCell j_chMode\">${channel.mode}<\/td>\n        <td class=\"DeviceListCell j_function\">\n          {for subsection in channel.subsections}\n            ${subsection.name}<br \/>\n          {forelse}\n            &#160;\n          {\/for}\n        <\/td>\n        <td class=\"DeviceListCell j_rooms\">\n          {for room in channel.rooms}\n            ${room.name}<br \/>\n          {forelse}\n            &#160;\n          {\/for}\n        <\/td>\n        <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isVisible}checked=\"checked\"{\/if} \/><\/td>\n        <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isUsable}checked=\"checked\"{\/if} \/><\/td>\n        <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isLogged}checked=\"checked\"{\/if} \/><\/td>\n        <td class=\"DeviceListCell\">\n          <div class=\"DeviceListButton\" name=\"btnConfigure\" onclick=\"DeviceListPage.showConfiguration(event, \'CHANNEL\', \'${channel.id}\');\">Einstellen<\/div>\n          <div class=\"DeviceListButton\" name=\"btnDirectLinks\" onclick=\"DeviceListPage.showDirectLinks(event, \'CHANNEL\', \'${channel.id}\');\">Direkte<\/div>\n          <div class=\"DeviceListButton\" name=\"btnPrograms\" onclick=\"DeviceListPage.showPrograms(event, \'CHANNEL\', \'${channel.id}\');\">Programme<\/div>\n        <\/td>\n      <\/tr>\n    {forelse}\n      <tr class=\"DeviceListRow\">\n        <td class=\"DeviceListCell\" name=\"noChannelsAvailable\" colspan=\"13\">Keine Kan&auml;le verf&uuml;gbar<\/td>\n      <\/tr>\n    {\/for}\n  <\/tbody>\n<\/table>\n\n";
-DEVICELIST_TREE_JST = "<table id=\"DeviceListTable\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n  <colgroup>\n    <col style=\"width:25px;\" \/>\n    <col style=\"width:25px;\" \/>\n    <col style=\"width:25px;\" \/>\n    <col \/>\n    <col \/>\n    <col style=\"width:55px;\" \/>\n    <col \/>\n    <col \/>\n    <col \/>\n    <col \/>\n    <col \/>\n    <col \/>\n    <col \/>\n    <col \/>\n    <col \/>\n    <col \/>\n    <col style=\"width:100px;\" \/>\n  <\/colgroup>\n  <thead>\n    <tr>\n      <!-- Alle Elemente mit Name-Attribut werden übersetzt. Der Wert des Name-Attributs ist der Key f. die Übersetzungsdatei -->\n      <th class=\"DeviceListCell_Invisible\"><div class=\"CLASS10900\">&nbsp;<\/div><\/th>\n      <th class=\"DeviceListHead clickable\" name=\"thName\" colspan=\"3\" onclick=\"DeviceListPage.sortBy(\'NAME\');\">Name<\/th>\n      <th class=\"DeviceListHead clickable\" name=\"thTypeDescriptor\" onclick=\"DeviceListPage.sortBy(\'NAME\');\">Typen- Bezeichnung<\/th>\n      <th class=\"DeviceListHead\" name=\"thPicture\">Bild<\/th>\n      <th class=\"DeviceListHead clickable\" name=\"thDescriptor\" onclick=\"DeviceListPage.sortBy(\'NAME\');\">Bezeichnung<\/th>\n      <th class=\"DeviceListHead clickable\" name=\"thSerialNumber\" onclick=\"DeviceListPage.sortBy(\'NAME\');\">Serien- Nummer<\/th>\n      <th class=\"DeviceListHead clickable\" name=\"thInterfaceCategory\" onclick=\"DeviceListPage.sortBy(\'NAME\');\">Interface \/ Kategorie<\/th>\n      <th class=\"DeviceListHead clickable\" name=\"thTransmitMode\" onclick=\"DeviceListPage.sortBy(\'NAME\');\">&Uuml;bertragungsmodus<\/th>\n      <th class=\"DeviceListHead clickable\" name=\"thFuncs\" onclick=\"DeviceListPage.sortBy(\'NAME\');\">Gewerke<\/th>\n      <th class=\"DeviceListHead clickable\" name=\"thRooms\" onclick=\"DeviceListPage.sortBy(\'NAME\');\">R&auml;ume<\/th>\n      <th class=\"DeviceListHead\"><img name=\"lblRSSI\" src=\"\/ise\/img\/rssi-icon.png\" width=\"24px\" height=\"24px\" alt=\"RSSI\" title=\"RSSI\"\/><\/th>\n      <th class=\"DeviceListHead\"><img name=\"lblVisible\" src=\"\/ise\/img\/visible.png\" width=\"24px\" height=\"24px\" alt=\"sichtbar\" title=\"sichtbar\"\/><\/th>\n      <th class=\"DeviceListHead\"><img name=\"lblUsable\" src=\"\/ise\/img\/usable.png\" width=\"24px\" height=\"24px\" alt=\"bedienbar\" title=\"bedienbar\"\/><\/th>\n      <th class=\"DeviceListHead\"><img name=\"lblRecorded\" src=\"\/ise\/img\/logged.png\" width=\"24px\" height=\"24px\" alt=\"protokolliert\" title=\"protokolliert\"\/><\/th>\n      <th class=\"DeviceListHead\" name=\"thActions\" >Aktionen<\/th>\n    <\/tr>\n    <tr>\n      <th class=\"DeviceListCell_Invisible CLASS10901\" ><div class=\"CLASS10900\">&nbsp;<\/div><\/th>\n      ${nameFilter.getHTML(3)}\n      ${typeNameFilter.getHTML()}\n      <th class=\"Filter CLASS10901\" >&nbsp;<\/th>\n      ${descriptionFilter.getHTML()}\n      ${addressFilter.getHTML()}\n      ${interfaceFilter.getHTML()}\n      ${modeFilter.getHTML()}\n      ${funcFilter.getHTML()}\n      ${roomFilter.getHTML()}\n      <th class=\"Filter CLASS10901\">&nbsp;<\/th>\n      <th class=\"Filter CLASS10901\">&nbsp;<\/th>\n      <th class=\"Filter CLASS10901\">&nbsp;<\/th>\n      <th class=\"Filter CLASS10901\">&nbsp;<\/th>\n      <th class=\"Filter CLASS10901\">&nbsp;<\/th>\n    <\/tr>\n  <\/thead>\n  <tbody>\n    {for device in devices}\n      {if !device.inInbox}\n        <tr id=\"${PREFIX}${device.id}\" class=\"DeviceListRow\" onclick=\"DeviceListPage.selectDevice(\'${device.id}\');\" onmouseover=\"this.className=\'DeviceListRow_Highlight\';\" onmouseout=\"this.className=\'DeviceListRow\';\">\n          <td class=\"DeviceListCell_Invisible\" onclick=\"if (event) { Event.stop(event); } else { Event.stop(window.event); }\">\n            <img id=\"${PREFIX}${device.id}PLUS\" onclick=\"DeviceListPage.expandDevice(event, \'${device.id}\');\" src=\"\/ise\/img\/plus.png\" width=\"16px\" height=\"16px\" alt=\"Kan&auml;le anzeigen\" title=\"Kan&auml;le anzeigen\" {if device._expanded} style=\"display:none;\"{\/if}\/>\n            <img id=\"${PREFIX}${device.id}MINUS\" onclick=\"DeviceListPage.collapseDevice(event, \'${device.id}\');\" src=\"\/ise\/img\/minus.png\" width=\"16px\" height=\"16px\" alt=\"Kan&auml;le verbergen\" title=\"Kan&auml;le verbergen\" {if !device._expanded} style=\"display:none;\"{\/if}\/>\n          <\/td>\n          <td class=\"DeviceListCell\" colspan=\"3\">${device.name}<\/td>\n          <td class=\"DeviceListCell\" >${device.typeName}<\/td>\n          <td class=\"DeviceListThumbnail\" ><div id=\"${PREFIX}${device.id}Thumbnail\" class=\"thumbnail\" onmouseover=\"picDivShow(jg_250, \'${device.deviceType.id}\', 250, \'\', this);\" onmouseout=\"picDivHide(jg_250);\">${device.getThumbnailHTML()}<\/div><\/td>\n          <td class=\"DeviceListCell\" name=\"${device.typeDescription}\" >${device.typeDescription}<\/td>\n          <td class=\"DeviceListCell\" >${device.address}${device.rfAddress}<\/td>\n          <td class=\"DeviceListCell\" id=\"DeviceInterfaceDisplayName${device.id}\" >${device.interfaceDisplayName|default:\'\'|h}<\/td>\n          <td class=\"DeviceListCell j_chMode\" >{for name in device.modes}${name}<br \/>{forelse}&#160;{\/for}<\/td>\n          <td class=\"DeviceListCell j_functions\" >{for subsection in device.subsections}${subsection.name}<br \/>{forelse}&#160;{\/for}<\/td>\n          <td class=\"DeviceListCell j_rooms\" >{for room in device.rooms}${room.name}<br \/>{forelse}&#160;{\/for}<\/td>\n          <td class=\"DeviceListCell\" id=\"DeviceStatus${device.id}\" ><\/td>\n          <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if device.isVisible}checked=\"checked\"{\/if}\/><\/td>\n          <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if device.isUsable}checked=\"checked\"{\/if}\/><\/td>\n          <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if device.isLogged}checked=\"checked\"{\/if}\/><\/td>\n          <td class=\"DeviceListCell\" >\n            <div class=\"DeviceListButton\" name=\"btnConfigure\" onclick=\"DeviceListPage.showConfiguration(event, \'DEVICE\', \'${device.id}\');\">Einstellen<\/div>\n            {if device.isDeletable}\n              <div class=\"DeviceListButton\" name=\"btnRemove\" onclick=\"DeviceListPage.deleteDevice(event, \'${device.id}\');\">L&ouml;schen<\/div>\n            {else}\n              <div class=\"DeviceListButton CLASS10902\" name=\"btnRemove\" onclick=\"if (event) { Event.stop(event); } else { Event.stop(window.event); }\" >L&ouml;schen<\/div>\n            {\/if}\n            <div class=\"DeviceListButton\" name=\"btnDirectLinks\" onclick=\"DeviceListPage.showDirectLinks(event, \'DEVICE\', \'${device.id}\');\">Direkte<\/div>\n            <div class=\"DeviceListButton\" name=\"btnPrograms\" onclick=\"DeviceListPage.showPrograms(event, \'DEVICE\', \'${device.id}\');\">Programme<\/div>\n          <\/td>\n        <\/tr>\n        {for group in device.groups}\n          <tr id=\"${PREFIX}${group.id}\"class=\"DeviceListRow\" {if !device._expanded}style=\"display:none;\"{\/if}>\n            <td class=\"DeviceListCell_Invisible\" onclick=\"if (event) { Event.stop(event); } else { Event.stop(window.event); }\">&#160;<\/td>\n            <td class=\"DeviceListCell_Invisible\" onclick=\"if (event) { Event.stop(event); } else { Event.stop(window.event); }\">\n              <img id=\"${PREFIX}${group.id}PLUS\" onclick=\"DeviceListPage.expandGroup(event, \'${group.id}\');\" src=\"\/ise\/img\/plus.png\" width=\"16px\" height=\"16px\" alt=\"Kan&auml;le anzeigen\" title=\"Kan&auml;le anzeigen\" {if group._expanded} style=\"display:none;\"{\/if}\/>\n              <img id=\"${PREFIX}${group.id}MINUS\" onclick=\"DeviceListPage.collapseGroup(event, \'${group.id}\');\" src=\"\/ise\/img\/minus.png\" width=\"16px\" height=\"16px\" alt=\"Kan&auml;le verbergen\" title=\"Kan&auml;le verbergen\" {if !group._expanded} style=\"display:none;\"{\/if}\/>\n            <\/td>\n            <td class=\"DeviceListCell\" colspan=\"2\">${group.name}<\/td>\n            <td class=\"DeviceListCell\" >${group.typeName}<\/td>\n            <td class=\"DeviceListThumbnail\" ><div id=\"${PREFIX}${group.id}Thumbnail\" class=\"thumbnail\" onmouseover=\"picDivShow(jg_250, \'${group.device.deviceType.id}\', 250, \'${group.formName}\', this);\" onmouseout=\"picDivHide(jg_250);\">${group.thumbnailHTML}<\/div><\/td>\n            <td class=\"DeviceListCell\" name=\"${group.typeDescription}\" >${group.typeDescription}<\/td>\n            <td class=\"DeviceListCell\" >${group.address}<\/td>\n            <td class=\"DeviceListCell\" >{for name in group.categories}${name}<br \/>{forelse}&#160;{\/for}<\/td>\n            <td class=\"DeviceListCell j_chMode\" >{for name in group.modes}${name}<br \/>{forelse}&#160;{\/for}<\/td>\n            <td class=\"DeviceListCell\" >{for subsection in group.subsections}${subsection.name}<br \/>{forelse}&#160;{\/for}<\/td>\n            <td class=\"DeviceListCell\" >{for room in group.rooms}${room.name}<br \/>{forelse}&#160;{\/for}<\/td>\n            <td class=\"DeviceListCell\" ><\/td>\n            <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if group.isVisible}checked=\"checked\"{\/if}\/><\/td>\n            <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if group.isUsable}checked=\"checked\"{\/if}\/><\/td>\n            <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if group.isLogged}checked=\"checked\"{\/if}\/><\/td>\n            <td class=\"DeviceListCell\" >\n              <div class=\"DeviceListButton\" name=\"btnConfigure\" onclick=\"DeviceListPage.showConfiguration(event, \'GROUP\', \'${group.id}\');\">Einstellen<\/div>\n              <div class=\"DeviceListButton\" name=\"btnDirectLinks\" onclick=\"DeviceListPage.showDirectLinks(event, \'GROUP\', \'${group.id}\');\">Direkte<\/div>\n              <div class=\"DeviceListButton\" name=\"btnPrograms\" onclick=\"DeviceListPage.showPrograms(event, \'GROUP\', \'${group.id}\');\">Programme<\/div>\n            <\/td>\n          <\/tr>\n          {for channel in group.channels}\n            <tr id=\"${PREFIX}${channel.id}\" onclick=\"DeviceListPage.selectChannel(\'${channel.id}\');\" class=\"DeviceListRow\" {if (!group._expanded) | (!device._expanded)}style=\"display:none;\"{\/if} onmouseover=\"this.className=\'DeviceListRow_Highlight\';\" onmouseout=\"this.className=\'DeviceListRow\';\">\n              <td class=\"DeviceListCell_Invisible\" colspan=\"3\" onclick=\"if (event) { Event.stop(event); } else { Event.stop(window.event); }\">&#160;<\/td>\n              <td class=\"DeviceListCell\" >${channel.name}<br\/>${channel.nameExtention}<\/td>\n              <td class=\"DeviceListCell\" >${channel.typeName}<\/td>\n              <td class=\"DeviceListThumbnail\" ><div id=\"${PREFIX}${channel.id}Thumbnail\" class=\"thumbnail\" onmouseover=\"picDivShow(jg_250, \'${channel.device.deviceType.id}\', 250, \'${channel.index}\', this);\" onmouseout=\"picDivHide(jg_250);\">${channel.thumbnailHTML}<\/div><\/td>\n              <td class=\"DeviceListCell\" name=\"${channel.typeDescription}\" >${channel.typeDescription}<\/td>\n              <td class=\"DeviceListCell\" >${channel.address}<\/td>\n              <td class=\"DeviceListCell\" >${channel.category}<\/td>\n              <td class=\"DeviceListCell j_chMode\" >${channel.mode}<\/td>\n              <td class=\"DeviceListCell\" >{for subsection in channel.subsections}${subsection.name}<br \/>{forelse}&#160;{\/for}<\/td>\n              <td class=\"DeviceListCell\" >{for room in channel.rooms}${room.name}<br \/>{forelse}&#160;{\/for}<\/td>\n              <td class=\"DeviceListCell\" ><\/td>\n              <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isVisible}checked=\"checked\"{\/if} \/><\/td>\n              <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isUsable}checked=\"checked\"{\/if} \/><\/td>\n              <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isLogged}checked=\"checked\"{\/if} \/><\/td>\n              <td class=\"DeviceListCell\" >\n                <div class=\"DeviceListButton\" name=\"btnConfigure\" onclick=\"DeviceListPage.showConfiguration(event, \'CHANNEL\', \'${channel.id}\');\">Einstellen<\/div>\n                <div class=\"DeviceListButton\" name=\"btnDirectLinks\" onclick=\"DeviceListPage.showDirectLinks(event, \'CHANNEL\', \'${channel.id}\');\">Direkte<\/div>\n                <div class=\"DeviceListButton\" name=\"btnPrograms\" onclick=\"DeviceListPage.showPrograms(event, \'CHANNEL\', \'${channel.id}\');\">Programme<\/div>\n              <\/td>\n            <\/tr>\n          {\/for}\n        {\/for}\n        {for channel in device.singles}\n\n        {if channel._isVisible}\n            {if channel.highlightChannel}\n              <tr id=\"${PREFIX}${channel.id}\" onclick=\"DeviceListPage.selectChannel(\'${channel.id}\');\" class=\"DeviceListRow virtualChannelBckGndA\" {if !device._expanded} style=\"display:none;\"{\/if} onmouseover=\"this.className=\'DeviceListRow_Highlight\';\" onmouseout=\"this.className=\'DeviceListRow virtualChannelBckGndA\';\">\n            {else}\n              <tr id=\"${PREFIX}${channel.id}\" onclick=\"DeviceListPage.selectChannel(\'${channel.id}\');\" class=\"DeviceListRow\" {if !device._expanded} style=\"display:none;\"{\/if} onmouseover=\"this.className=\'DeviceListRow_Highlight\';\" onmouseout=\"this.className=\'DeviceListRow\';\">\n            {\/if}\n\n              <td class=\"DeviceListCell_Invisible\" colspan=\"2\" onclick=\"if (event) { Event.stop(event); } else { Event.stop(window.event); }\">&#160;<\/td>\n              <td class=\"DeviceListCell\" colspan=\"2\">${channel.name}<br\/>${channel.nameExtention}<\/td>\n              <td class=\"DeviceListCell\" >${channel.typeName}<\/td>\n              <td class=\"DeviceListThumbnail\" ><div  id=\"${PREFIX}${channel.id}Thumbnail\" class=\"thumbnail\" onmouseover=\"picDivShow(jg_250, \'${channel.device.deviceType.id}\', 250, \'${channel.index}\', this);\" onmouseout=\"picDivHide(jg_250);\">${channel.thumbnailHTML}<\/div><\/td>\n              <td class=\"DeviceListCell\" name=\"${channel.typeDescription}\" >${channel.typeDescription}<\/td>\n              <td class=\"DeviceListCell\" >${channel.address}<\/td>\n              <td class=\"DeviceListCell\" >${channel.category}<\/td>\n              <td class=\"DeviceListCell j_chMode\" >${channel.mode}<\/td>\n              <td class=\"DeviceListCell\" >{for subsection in channel.subsections}${subsection.name}<br \/>{forelse}&#160;{\/for}<\/td>\n              <td class=\"DeviceListCell\" >{for room in channel.rooms}${room.name}<br \/>{forelse}&#160;{\/for}<\/td>\n              <td class=\"DeviceListCell\" ><\/td>\n              <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isVisible}checked=\"checked\"{\/if} \/><\/td>\n              <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isUsable}checked=\"checked\"{\/if} \/><\/td>\n              <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isLogged}checked=\"checked\"{\/if} \/><\/td>\n              <td class=\"DeviceListCell\" >\n                <div class=\"DeviceListButton\" name=\"btnConfigure\" onclick=\"DeviceListPage.showConfiguration(event, \'CHANNEL\', \'${channel.id}\');\">Einstellen<\/div>\n                <div class=\"DeviceListButton\" name=\"btnDirectLinks\" onclick=\"DeviceListPage.showDirectLinks(event, \'CHANNEL\', \'${channel.id}\');\">Direkte<\/div>\n                <div class=\"DeviceListButton\" name=\"btnPrograms\" onclick=\"DeviceListPage.showPrograms(event, \'CHANNEL\', \'${channel.id}\');\">Programme<\/div>\n              <\/td>\n            <\/tr>\n         {\/if}\n        {\/if}\n      {\/for}\n    {forelse}\n      <tr class=\"DeviceListRow\">\n        <td class=\"DeviceListCell_Invisible\">&#160;<\/td>\n        <td class=\"DeviceListCell\" name=\"noDevicesAvailable\" colspan=\"16\">Keine Ger&auml;te verf&uuml;gbar<\/td>\n      <\/tr>\n    {\/for}\n  <\/tbody>\n  <tfoot>\n    <tr class=\"CLASS10903\">\n      <td class=\"DeviceListCell_Invisible CLASS10903\" ><div class=\"CLASS10904\" \/><\/td>\n      <td class=\"DeviceListFoot CLASS10906\" ><div class=\"CLASS10904\" \/><\/td>\n      <td class=\"DeviceListFoot CLASS10907\" ><div class=\"CLASS10904\" \/><\/td>\n      <td class=\"DeviceListFoot CLASS10908\" ><div class=\"CLASS10905\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10905\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10909\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10905\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10905\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10905\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10905\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10905\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10905\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10904\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10904\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10904\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10904\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10905\" \/><\/td>\n    <\/tr>  \n  <\/tfoot>\n<\/table>\n";
-LISTFILTER_JST = "<th class=\"{if isSet}Filter_Active{else}Filter{\/if}\">\n  <div class=\"FilterCaption\" name=\"thFilter\" onclick=\"Element.show(\'${id}\');\">Filter<\/div>\n  <div class=\"FilterBodyWrapper\" id=\"${id}\" style=\"display:none\">\n    <form class=\"FilterBody\" id=\"${formId}\">\n      <table border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n        <tbody>\n          {for item in list}\n          <tr>\n            <td class=\"FilterBodyCell\"><input type=\"checkbox\" name=\"values\" value=\"${item.id}\" {if true === item._selected}checked=\"\"{\/if}\/><td>\n            <td class=\"FilterBodyCell j_Filter_${item.id}\">${item.name}<\/td>\n          <\/tr>\n          {\/for}\n        <\/tbody>\n      <\/table>\n      <div class=\"FilterButton\" name=\"filterSet\" onclick=\"${name}.set();\">Setzen<\/div>\n      <div class=\"FilterButton\" name=\"filterClose\" onclick=\"${name}.close();\">Schlie&szlig;en<\/div>\n    <\/form>\n  <\/div>\n<\/th>\n";
-MULTI_CHANNELCHOOSER_JST = "{macro printHead(name, id, langKey)}\n  {if id != sortId}\n    <th class=\"MultiChannelChooserHead clickable\" name=${langKey} onclick=\"MultiChannelChooser.sortBy(\'${id}\');\">${name}<\/th>\n  {else}\n    <th class=\"MultiChannelChooserHead_Active clickable\" name=${langKey} onclick=\"MultiChannelChooser.sortBy(\'${id}\');\">\n      ${name}&#160;\n      {if sortDescend}\n        <img src=\"\/ise\/img\/arrow_down.gif\" \/>\n      {else}\n        <img src=\"\/ise\/img\/arrow_up.gif\" \/>\n      {\/if}\n    <\/th>\n  {\/if}\n{\/macro}\n<div id=\"MultiChannelChooserDialog\">\n<div id=\"MultiChannelChooserTitle\" onmousedown=\"new Drag($(\'MultiChannelChooserDialog\'), event);\"><span name=\"dialogChooseChannel\">Kanalauswahl<\/span>: ${title}<\/div>\n<div id=\"MultiChannelChooserContent\">\n  <table id=\"MultiChannelChooserTable\" width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n    <colgroup>\n      <col style=\"width:5%;\"\/>\n      <col style=\"width:19%;\"\/>\n      <col style=\"width:55px;\"\/>\n      <col style=\"width:30%;\"\/>\n      <col style=\"width:12%;\"\/>\n      <col style=\"width:17%;\"\/>\n      <col style=\"width:17%;\"\/>\n    <\/colgroup>\n    <thead>\n      <tr> <!-- Überschriften -->\n        <th class=\"MultiChannelChooserHead\">&nbsp;<\/th>\n        ${printHead(\"Name\", \"NAME\", \"thName\")}\n        <th class=\"MultiChannelChooserHead\" name=\"thPicture\">Bild<\/th>\n        ${printHead(\"Beschreibung\", \"DESCRIPTION\", \"thDescription\")}\n        ${printHead(\"Seriennummer\", \"ADDRESS\", \"thSerialNumber\")}\n        ${printHead(\"Gewerke\", \"FUNC_NAMES\", \"thFunc\")}\n        ${printHead(\"R&auml;ume\", \"ROOM_NAMES\", \"thRooms\")}\n      <\/tr>\n      <tr> <!-- Filter -->\n        <th class=\"Filter\">&nbsp;<\/th>\n        ${nameFilter.getHTML()}\n        <th class=\"Filter\">&nbsp;<\/th>\n        <th class=\"Filter\">&nbsp;<\/th>\n        <!-- ${descriptionFilter.getHTML()} -->\n        ${addressFilter.getHTML()}\n        ${funcFilter.getHTML()}\n        ${roomFilter.getHTML()}\n      <\/tr>      \n    <\/thead>\n    <tbody>\n      {eval}actualDeviceAddress = \"\";{\/eval}\n      {for channel in channels}\n        {if channel.device.inInbox != true}\n          {var virtualChannel = \"\"}\n          {var classExpertOnly = \"hidden j_expertChannel\"}\n          {var channelTypeID = channel.deviceType.id.toUpperCase()}\n\n          {if channel.channelType == \"VIRTUAL_DIMMER\"} {var virtualChannel = \"hidden j_expertChannel\"} {\/if}\n          {if (channel.channelType == \"VIRTUAL_DUAL_WHITE_BRIGHTNESS\") || (channel.channelType == \"VIRTUAL_DUAL_WHITE_COLOR\")} {var virtualChannel = \"hidden j_expertChannel\"} {\/if}\n\n          {if (channelTypeID != \"HMIP-MIOB\") && (channelTypeID != \"HMIP-WHS2\")}\n            {if (channel.channelType == \"DIMMER_TRANSMITTER\")\n              || (channel.channelType == \"SWITCH_TRANSMITTER\")\n              || (channel.channelType == \"BLIND_TRANSMITTER\")\n              || (channel.channelType == \"SHUTTER_TRANSMITTER\")\n              || (channel.channelType == \"ACOUSTIC_SIGNAL_TRANSMITTER\")}\n              {var virtualChannel = classExpertOnly;}\n            {\/if}\n            {if (channel.channelType == \"DIMMER_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"SWITCH_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"BLIND_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"SHUTTER_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"ACOUSTIC_SIGNAL_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"SERVO_VIRTUAL_RECEIVER\")}\n              {if actualDeviceAddress != channel.device.address}\n                {eval}\n                  actualDeviceAddress = channel.device.address;\n                  if (userIsNoExpert) {\n                    if ((typeof channel.virtChCounter != \"undefined\") && (channel.virtChCounter != 1)) {\n                      virtualChannel = classExpertOnly;\n                    }\n                  }\n                {\/eval}\n              {\/if}\n              {eval}if ((typeof channel.virtChCounter != \"undefined\") && (channel.virtChCounter != 1)) {virtualChannel = classExpertOnly;}{\/eval}\n            {\/if}\n          {\/if}\n\n          {if (channelTypeID == \"HMIP-MIOB\") && ((channel.channelType == \"SWITCH_TRANSMITTER\") || ((channel.channelType == \"SWITCH_VIRTUAL_RECEIVER\") && ((channel.index != 3) && (channel.index != 7))))} {var virtualChannel = classExpertOnly} {\/if}\n\n          {if ((channelTypeID == \"HMIP-WHS2\") && ((channel.channelType == \"SWITCH_TRANSMITTER\") || ((channel.channelType == \"SWITCH_VIRTUAL_RECEIVER\") &&\n            ((channel.index == 2) || (channel.index == 4) || (channel.index == 6) || (channel.index == 8))\n          )))} {var virtualChannel = classExpertOnly} {\/if}\n\n          {if channel.channelType == \"VIR-OL-GTW-CH\"} {var virtualChannel = \"hidden\"} {\/if}\n          {if channel.channelType == \"VIR-HUE-GTW-CH\"} {var virtualChannel = \"hidden\"} {\/if}\n\n          {if channel._selected == true} {var virtualChannel = \"\"} {\/if}\n\n        <tr class=\"MultiChannelChooserRow ${virtualChannel}\" id=\"${PREFIX}${channel.id}\" onmouseover=\"this.className=\'MultiChannelChooserRow_Highlight\';\" onmouseout=\"this.className=\'MultiChannelChooserRow\';\">\n          <td class=\"MultiChannelChooserCell_Active\"><input type=\"checkbox\" onclick=\"MultiChannelChooser.select(\'${channel.id}\', this);\" {if true === channel._selected}checked=\"\"{\/if}\/><\/td>\n          <td class=\"MultiChannelChooserCell\">${channel.name}<br\/><span class=\"j_extChnDescr\">${channel.nameExtention}<\/span><\/td>\n          <td class=\"MultiChannelChooserThumbnail\"><div class=\"thumbnail\" onmouseover=\"picDivShow(jg_250, \'${channel.deviceType.id}\', 250, \'${channel.index}\', this);\" onmouseout=\"picDivHide(jg_250);\">${channel.thumbnailHTML}<\/div><\/td>\n          <td class=\"MultiChannelChooserCell\">${channel.typeDescription}<br\/>${channel.device.name}<\/td>\n          <td class=\"MultiChannelChooserCell\">${channel.address}<\/td>\n          <td class=\"MultiChannelChooserCell\">\n            {for subsection in channel.subsections}\n              ${subsection.name}<br \/>\n            {forelse}\n              &#160;\n            {\/for}\n          <\/td>\n          <td class=\"MultiChannelChooserCell\">\n            {for room in channel.rooms}\n              ${room.name}<br \/>\n            {forelse}\n              &#160;\n            {\/for}\n          <\/td>\n        <\/tr>\n        {forelse}\n        <tr class=\"MultiChannelChooserRow\">\n          <td colspan=\"10\" class=\"MultiChannelChooserCell\" name=\"hintMultiChannelChooserNoChannelsAvailable\">Keine Kan&auml;le verf&uuml;gbar<\/td>\n        <\/tr>\n      {\/if}\n    {\/for}\n    <\/tbody>\n  <\/table>\n<\/div>\n<div id=\"MultiChannelChooserFooter\">\n  <div class=\"MultiChannelChooserButton colorGradient50px\" id=\"MultiChannelChooserAbortButton\" name=\"footerBtnCancel\" onclick=\"MultiChannelChooser.abort();\">Abbrechen<\/div>\n  <div class=\"MultiChannelChooserButton colorGradient50px\" id=\"MultiChannelChooserOkButton\" name=\"footerBtnOk\" onclick=\"MultiChannelChooser.ok();\">OK<\/div>\n  <div class=\"MultiChannelChooserButton colorGradient50px\" id=\"MultiChannelChooserResetFiltersButton\" name=\"footerBtnResetFilterWOLineBreak\" onclick=\"MultiChannelChooser.resetFilters();\">Filter zur&uuml;cksetzen<\/div>\n  {if false === showVirtual}\n    <div class=\"MultiChannelChooserButton colorGradient50px\" id=\"MultiChannelChooserVirtualButton\" name=\"footerBtnVirtualChannelsShow\" onclick=\"MultiChannelChooser.toggleVirtualChannels();\">virtuelle Kan&auml;le anzeigen<\/div>\n  {else}\n    <div class=\"MultiChannelChooserButton colorGradient50px\" id=\"MultiChannelChooserVirtualButton\" name=\"footerBtnVirtualChannelsHide\" onclick=\"MultiChannelChooser.toggleVirtualChannels();\">virtuelle Kan&auml;le ausblenden<\/div>\n  {\/if}\n<\/div>\n<\/div>";
+DEVICELIST_FLAT_JST = "{macro printHead(name, id)}\n  {if id != sortId}\n    <th class=\"DeviceListHead clickable\" name=\"${name}\" onclick=\"DeviceListPage.sortBy(\'${id}\');\">${name}<\/th>\n  {else}\n    <th class=\"DeviceListHead_Active clickable\" name=\"${name}\" onclick=\"DeviceListPage.sortBy(\'${id}\');\">\n      ${name}&#160;\n      {if sortDescend}\n        <img src=\"\/ise\/img\/arrow_down.gif\" \/>\n      {else}\n        <img src=\"\/ise\/img\/arrow_up.gif\" \/>\n      {\/if}\n    <\/th>\n  {\/if}\n{\/macro}\n<table id=\"DeviceListTable\" class=\"StickyHeader\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n  <colgroup>\n    <col style=\"width:11%;\"\/>\n    <col style=\"width:11%;\"\/>\n    <col style=\"width:55px;\"\/>\n    <col style=\"width:11%;\"\/>\n    <col style=\"width:11%;\"\/>\n    <col style=\"width:11%;\"\/>\n    <col style=\"width:11%;\"\/>\n    <col style=\"width:11%;\"\/>\n    <col style=\"width:11%;\"\/>\n    <col style=\"width:25px;\"\/>\n    <col style=\"width:25px;\"\/>\n    <col style=\"width:25px;\"\/>\n    <col style=\"width:11%;\"\"\/>\n  <\/colgroup>\n  <thead>\n    <tr>\n      ${printHead(\"thName\", \"NAME\")}\n      ${printHead(\"thTypeDescriptor\", \"TYPE_NAME\")}\n      <th class=\"DeviceListHead\" name=\"thPicture\">Bild<\/th>\n      ${printHead(\"thDescriptor\", \"DESCRIPTION\")}\n      ${printHead(\"thSerialNumber\", \"ADDRESS\")}\n      ${printHead(\"thInterfaceCategory\", \"CATEGORY\")}\n      ${printHead(\"thTransmitMode\", \"MODE\")}\n      ${printHead(\"thFuncs\", \"FUNC_NAMES\")}\n      ${printHead(\"thRooms\", \"ROOM_NAMES\")}\n      <th class=\"DeviceListHead\"><img name=\"lblVisible\" src=\"\/ise\/img\/visible.png\" width=\"24px\" height=\"24px\" alt=\"sichtbar\" title=\"sichtbar\"\/><\/th>\n      <th class=\"DeviceListHead\"><img name=\"lblUsable\" src=\"\/ise\/img\/usable.png\" width=\"24px\" height=\"24px\" alt=\"bedienbar\" title=\"bedienbar\"\/><\/th>\n      <th class=\"DeviceListHead\"><img name=\"lblRecorded\" src=\"\/ise\/img\/logged.png\" width=\"24px\" height=\"24px\" alt=\"protokolliert\" title=\"protokolliert\"\/><\/th>\n      <th class=\"DeviceListHead\" name=\"thActions\">Flat Aktionen<\/th>\n    <\/tr>\n    <tr>\n      ${nameFilter.getHTML()}\n      ${typeNameFilter.getHTML()}\n      <th class=\"Filter CLASS10700\" >&nbsp;<\/th>\n      ${descriptionFilter.getHTML()}\n      ${addressFilter.getHTML()}\n      ${categoryFilter.getHTML()}\n      ${modeFilter.getHTML()}\n      ${funcFilter.getHTML()}\n      ${roomFilter.getHTML()}\n      <th class=\"Filter CLASS10700\" >&nbsp;<\/th>\n      <th class=\"Filter CLASS10700\" >&nbsp;<\/th>\n      <th class=\"Filter CLASS10700\" >&nbsp;<\/th>\n      <th class=\"Filter CLASS10700\" >&nbsp;<\/th>\n    <\/tr>\n  <\/thead>\n  <tbody>\n    {for channel in channels}\n      <tr class=\"DeviceListRow\" id=\"${PREFIX}${channel.Id}\"  onclick=\"DeviceListPage.selectChannel(\'${channel.id}\');\" onmouseover=\"this.className = \'DeviceListRow_Highlight\';\" onmouseout=\"this.className = \'DeviceListRow\';\">\n        <td class=\"DeviceListCell\">${channel.name}<span id=\"ChannelStatus${channel.id}\" class=\"StatusPendingName\"><\/span><\/td>\n        <td class=\"DeviceListCell\">${channel.typeName}<\/td>\n        <td class=\"DeviceListThumbnail\"><div class=\"thumbnail\" onmouseover=\"picDivShow(jg_250, \'${channel.device.deviceType.id}\', 250, \'${channel.index}\', this);\" onmouseout=\"picDivHide(jg_250);\">${channel.thumbnailHTML}<\/div><\/td>\n        <td class=\"DeviceListCell\" name=\"${channel.typeDescription}\" >${channel.typeDescription}<\/td>\n        <td class=\"DeviceListCell\">${channel.address}<\/td>\n        <td class=\"DeviceListCell\">${channel.category}<\/td>\n        <td class=\"DeviceListCell j_chMode\">${channel.mode}<\/td>\n        <td class=\"DeviceListCell j_function\">\n          {for subsection in channel.subsections}\n            ${subsection.name}<br \/>\n          {forelse}\n            &#160;\n          {\/for}\n        <\/td>\n        <td class=\"DeviceListCell j_rooms\">\n          {for room in channel.rooms}\n            ${room.name}<br \/>\n          {forelse}\n            &#160;\n          {\/for}\n        <\/td>\n        <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isVisible}checked=\"checked\"{\/if} \/><\/td>\n        <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isUsable}checked=\"checked\"{\/if} \/><\/td>\n        <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isLogged}checked=\"checked\"{\/if} \/><\/td>\n        <td class=\"DeviceListCell\">\n          <div class=\"DeviceListButton\" name=\"btnConfigure\" onclick=\"DeviceListPage.showConfiguration(event, \'CHANNEL\', \'${channel.id}\');\">Einstellen<\/div>\n          <div class=\"DeviceListButton\" name=\"btnDirectLinks\" onclick=\"DeviceListPage.showDirectLinks(event, \'CHANNEL\', \'${channel.id}\');\">Direkte<\/div>\n          <div class=\"DeviceListButton\" name=\"btnPrograms\" onclick=\"DeviceListPage.showPrograms(event, \'CHANNEL\', \'${channel.id}\');\">Programme<\/div>\n        <\/td>\n      <\/tr>\n    {forelse}\n      <tr class=\"DeviceListRow\">\n        <td class=\"DeviceListCell\" name=\"noChannelsAvailable\" colspan=\"13\">Keine Kan&auml;le verf&uuml;gbar<\/td>\n      <\/tr>\n    {\/for}\n  <\/tbody>\n<\/table>\n\n";
+DEVICELIST_TREE_JST = "<table id=\"DeviceListTable\" class=\"StickyHeader\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n  <colgroup>\n    <col style=\"width:25px;\" \/>\n    <col style=\"width:25px;\" \/>\n    <col style=\"width:25px;\" \/>\n    <col \/>\n    <col \/>\n    <col style=\"width:55px;\" \/>\n    <col \/>\n    <col \/>\n    <col \/>\n    <col \/>\n    <col \/>\n    <col \/>\n    <col \/>\n    <col \/>\n    <col \/>\n    <col \/>\n    <col style=\"width:100px;\" \/>\n  <\/colgroup>\n  <thead>\n    <tr>\n      <!-- Alle Elemente mit Name-Attribut werden übersetzt. Der Wert des Name-Attributs ist der Key f. die Übersetzungsdatei -->\n      <th class=\"DeviceListCell_Invisible\"><div class=\"CLASS10900\">&nbsp;<\/div><\/th>\n      <th class=\"DeviceListHead clickable\" name=\"thName\" colspan=\"3\" onclick=\"DeviceListPage.sortBy(\'NAME\');\">Name<\/th>\n      <th class=\"DeviceListHead clickable\" name=\"thTypeDescriptor\" onclick=\"DeviceListPage.sortBy(\'NAME\');\">Typen- Bezeichnung<\/th>\n      <th class=\"DeviceListHead\" name=\"thPicture\">Bild<\/th>\n      <th class=\"DeviceListHead clickable\" name=\"thDescriptor\" onclick=\"DeviceListPage.sortBy(\'NAME\');\">Bezeichnung<\/th>\n      <th class=\"DeviceListHead clickable\" name=\"thSerialNumber\" onclick=\"DeviceListPage.sortBy(\'NAME\');\">Serien- Nummer<\/th>\n      <th class=\"DeviceListHead clickable\" name=\"thInterfaceCategory\" onclick=\"DeviceListPage.sortBy(\'NAME\');\">Interface \/ Kategorie<\/th>\n      <th class=\"DeviceListHead clickable\" name=\"thTransmitMode\" onclick=\"DeviceListPage.sortBy(\'NAME\');\">&Uuml;bertragungsmodus<\/th>\n      <th class=\"DeviceListHead clickable\" name=\"thFuncs\" onclick=\"DeviceListPage.sortBy(\'NAME\');\">Gewerke<\/th>\n      <th class=\"DeviceListHead clickable\" name=\"thRooms\" onclick=\"DeviceListPage.sortBy(\'NAME\');\">R&auml;ume<\/th>\n      <th class=\"DeviceListHead\"><img name=\"lblRSSI\" src=\"\/ise\/img\/rssi-icon.png\" width=\"24px\" height=\"24px\" alt=\"RSSI\" title=\"RSSI\"\/><\/th>\n      <th class=\"DeviceListHead\"><img name=\"lblVisible\" src=\"\/ise\/img\/visible.png\" width=\"24px\" height=\"24px\" alt=\"sichtbar\" title=\"sichtbar\"\/><\/th>\n      <th class=\"DeviceListHead\"><img name=\"lblUsable\" src=\"\/ise\/img\/usable.png\" width=\"24px\" height=\"24px\" alt=\"bedienbar\" title=\"bedienbar\"\/><\/th>\n      <th class=\"DeviceListHead\"><img name=\"lblRecorded\" src=\"\/ise\/img\/logged.png\" width=\"24px\" height=\"24px\" alt=\"protokolliert\" title=\"protokolliert\"\/><\/th>\n      <th class=\"DeviceListHead\" name=\"thActions\" >Aktionen<\/th>\n    <\/tr>\n    <tr>\n      <th class=\"DeviceListCell_Invisible CLASS10901\" ><div class=\"CLASS10900\">&nbsp;<\/div><\/th>\n      ${nameFilter.getHTML(3)}\n      ${typeNameFilter.getHTML()}\n      <th class=\"Filter CLASS10901\" >&nbsp;<\/th>\n      ${descriptionFilter.getHTML()}\n      ${addressFilter.getHTML()}\n      ${interfaceFilter.getHTML()}\n      ${modeFilter.getHTML()}\n      ${funcFilter.getHTML()}\n      ${roomFilter.getHTML()}\n      <th class=\"Filter CLASS10901\">&nbsp;<\/th>\n      <th class=\"Filter CLASS10901\">&nbsp;<\/th>\n      <th class=\"Filter CLASS10901\">&nbsp;<\/th>\n      <th class=\"Filter CLASS10901\">&nbsp;<\/th>\n      <th class=\"Filter CLASS10901\">&nbsp;<\/th>\n    <\/tr>\n  <\/thead>\n  <tbody>\n    {for device in devices}\n      {if !device.inInbox}\n        <tr id=\"${PREFIX}${device.id}\" class=\"DeviceListRow\" onclick=\"DeviceListPage.selectDevice(\'${device.id}\');\" onmouseover=\"this.className=\'DeviceListRow_Highlight\';\" onmouseout=\"this.className=\'DeviceListRow\';\">\n          <td class=\"DeviceListCell_Invisible\" onclick=\"if (event) { Event.stop(event); } else { Event.stop(window.event); }\">\n            <img id=\"${PREFIX}${device.id}PLUS\" onclick=\"DeviceListPage.expandDevice(event, \'${device.id}\');\" src=\"\/ise\/img\/plus.png\" width=\"16px\" height=\"16px\" alt=\"Kan&auml;le anzeigen\" title=\"Kan&auml;le anzeigen\" {if device._expanded} style=\"display:none;\"{\/if}\/>\n            <img id=\"${PREFIX}${device.id}MINUS\" onclick=\"DeviceListPage.collapseDevice(event, \'${device.id}\');\" src=\"\/ise\/img\/minus.png\" width=\"16px\" height=\"16px\" alt=\"Kan&auml;le verbergen\" title=\"Kan&auml;le verbergen\" {if !device._expanded} style=\"display:none;\"{\/if}\/>\n          <\/td>\n          <td class=\"DeviceListCell\" colspan=\"3\">${device.name}<\/td>\n          <td class=\"DeviceListCell\" >${device.typeName}<\/td>\n          <td class=\"DeviceListThumbnail\" ><div id=\"${PREFIX}${device.id}Thumbnail\" class=\"thumbnail\" onmouseover=\"picDivShow(jg_250, \'${device.deviceType.id}\', 250, \'\', this);\" onmouseout=\"picDivHide(jg_250);\">${device.getThumbnailHTML()}<\/div><\/td>\n          <td class=\"DeviceListCell\" name=\"${device.typeDescription}\" >${device.typeDescription}<\/td>\n          <td class=\"DeviceListCell\" >${device.address}${device.rfAddress}<\/td>\n          <td class=\"DeviceListCell\" id=\"DeviceInterfaceDisplayName${device.id}\" >${device.interfaceDisplayName|default:\'\'|h}<\/td>\n          <td class=\"DeviceListCell j_chMode\" >{for name in device.modes}${name}<br \/>{forelse}&#160;{\/for}<\/td>\n          <td class=\"DeviceListCell j_functions\" >{for subsection in device.subsections}${subsection.name}<br \/>{forelse}&#160;{\/for}<\/td>\n          <td class=\"DeviceListCell j_rooms\" >{for room in device.rooms}${room.name}<br \/>{forelse}&#160;{\/for}<\/td>\n          <td class=\"DeviceListCell\" id=\"DeviceStatus${device.id}\" ><\/td>\n          <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if device.isVisible}checked=\"checked\"{\/if}\/><\/td>\n          <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if device.isUsable}checked=\"checked\"{\/if}\/><\/td>\n          <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if device.isLogged}checked=\"checked\"{\/if}\/><\/td>\n          <td class=\"DeviceListCell\" >\n            <div class=\"DeviceListButton\" name=\"btnConfigure\" onclick=\"DeviceListPage.showConfiguration(event, \'DEVICE\', \'${device.id}\');\">Einstellen<\/div>\n            {if device.isDeletable}\n              <div class=\"DeviceListButton\" name=\"btnRemove\" onclick=\"DeviceListPage.deleteDevice(event, \'${device.id}\');\">L&ouml;schen<\/div>\n            {else}\n              <div class=\"DeviceListButton CLASS10902\" name=\"btnRemove\" onclick=\"if (event) { Event.stop(event); } else { Event.stop(window.event); }\" >L&ouml;schen<\/div>\n            {\/if}\n            <div class=\"DeviceListButton\" name=\"btnDirectLinks\" onclick=\"DeviceListPage.showDirectLinks(event, \'DEVICE\', \'${device.id}\');\">Direkte<\/div>\n            <div class=\"DeviceListButton\" name=\"btnPrograms\" onclick=\"DeviceListPage.showPrograms(event, \'DEVICE\', \'${device.id}\');\">Programme<\/div>\n          <\/td>\n        <\/tr>\n        {for group in device.groups}\n          <tr id=\"${PREFIX}${group.id}\"class=\"DeviceListRow\" {if !device._expanded}style=\"display:none;\"{\/if}>\n            <td class=\"DeviceListCell_Invisible\" onclick=\"if (event) { Event.stop(event); } else { Event.stop(window.event); }\">&#160;<\/td>\n            <td class=\"DeviceListCell_Invisible\" onclick=\"if (event) { Event.stop(event); } else { Event.stop(window.event); }\">\n              <img id=\"${PREFIX}${group.id}PLUS\" onclick=\"DeviceListPage.expandGroup(event, \'${group.id}\');\" src=\"\/ise\/img\/plus.png\" width=\"16px\" height=\"16px\" alt=\"Kan&auml;le anzeigen\" title=\"Kan&auml;le anzeigen\" {if group._expanded} style=\"display:none;\"{\/if}\/>\n              <img id=\"${PREFIX}${group.id}MINUS\" onclick=\"DeviceListPage.collapseGroup(event, \'${group.id}\');\" src=\"\/ise\/img\/minus.png\" width=\"16px\" height=\"16px\" alt=\"Kan&auml;le verbergen\" title=\"Kan&auml;le verbergen\" {if !group._expanded} style=\"display:none;\"{\/if}\/>\n            <\/td>\n            <td class=\"DeviceListCell\" colspan=\"2\">${group.name}<\/td>\n            <td class=\"DeviceListCell\" >${group.typeName}<\/td>\n            <td class=\"DeviceListThumbnail\" ><div id=\"${PREFIX}${group.id}Thumbnail\" class=\"thumbnail\" onmouseover=\"picDivShow(jg_250, \'${group.device.deviceType.id}\', 250, \'${group.formName}\', this);\" onmouseout=\"picDivHide(jg_250);\">${group.thumbnailHTML}<\/div><\/td>\n            <td class=\"DeviceListCell\" name=\"${group.typeDescription}\" >${group.typeDescription}<\/td>\n            <td class=\"DeviceListCell\" >${group.address}<\/td>\n            <td class=\"DeviceListCell\" >{for name in group.categories}${name}<br \/>{forelse}&#160;{\/for}<\/td>\n            <td class=\"DeviceListCell j_chMode\" >{for name in group.modes}${name}<br \/>{forelse}&#160;{\/for}<\/td>\n            <td class=\"DeviceListCell\" >{for subsection in group.subsections}${subsection.name}<br \/>{forelse}&#160;{\/for}<\/td>\n            <td class=\"DeviceListCell\" >{for room in group.rooms}${room.name}<br \/>{forelse}&#160;{\/for}<\/td>\n            <td class=\"DeviceListCell\" ><\/td>\n            <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if group.isVisible}checked=\"checked\"{\/if}\/><\/td>\n            <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if group.isUsable}checked=\"checked\"{\/if}\/><\/td>\n            <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if group.isLogged}checked=\"checked\"{\/if}\/><\/td>\n            <td class=\"DeviceListCell\" >\n              <div class=\"DeviceListButton\" name=\"btnConfigure\" onclick=\"DeviceListPage.showConfiguration(event, \'GROUP\', \'${group.id}\');\">Einstellen<\/div>\n              <div class=\"DeviceListButton\" name=\"btnDirectLinks\" onclick=\"DeviceListPage.showDirectLinks(event, \'GROUP\', \'${group.id}\');\">Direkte<\/div>\n              <div class=\"DeviceListButton\" name=\"btnPrograms\" onclick=\"DeviceListPage.showPrograms(event, \'GROUP\', \'${group.id}\');\">Programme<\/div>\n            <\/td>\n          <\/tr>\n          {for channel in group.channels}\n            <tr id=\"${PREFIX}${channel.id}\" onclick=\"DeviceListPage.selectChannel(\'${channel.id}\');\" class=\"DeviceListRow\" {if (!group._expanded) | (!device._expanded)}style=\"display:none;\"{\/if} onmouseover=\"this.className=\'DeviceListRow_Highlight\';\" onmouseout=\"this.className=\'DeviceListRow\';\">\n              <td class=\"DeviceListCell_Invisible\" colspan=\"3\" onclick=\"if (event) { Event.stop(event); } else { Event.stop(window.event); }\">&#160;<\/td>\n              <td class=\"DeviceListCell\" >${channel.name}<br\/>${channel.nameExtention}<\/td>\n              <td class=\"DeviceListCell\" >${channel.typeName}<\/td>\n              <td class=\"DeviceListThumbnail\" ><div id=\"${PREFIX}${channel.id}Thumbnail\" class=\"thumbnail\" onmouseover=\"picDivShow(jg_250, \'${channel.device.deviceType.id}\', 250, \'${channel.index}\', this);\" onmouseout=\"picDivHide(jg_250);\">${channel.thumbnailHTML}<\/div><\/td>\n              <td class=\"DeviceListCell\" name=\"${channel.typeDescription}\" >${channel.typeDescription}<\/td>\n              <td class=\"DeviceListCell\" >${channel.address}<\/td>\n              <td class=\"DeviceListCell\" >${channel.category}<\/td>\n              <td class=\"DeviceListCell j_chMode\" >${channel.mode}<\/td>\n              <td class=\"DeviceListCell\" >{for subsection in channel.subsections}${subsection.name}<br \/>{forelse}&#160;{\/for}<\/td>\n              <td class=\"DeviceListCell\" >{for room in channel.rooms}${room.name}<br \/>{forelse}&#160;{\/for}<\/td>\n              <td class=\"DeviceListCell\" id=\"ChannelStatus${channel.id}\" ><\/td>\n              <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isVisible}checked=\"checked\"{\/if} \/><\/td>\n              <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isUsable}checked=\"checked\"{\/if} \/><\/td>\n              <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isLogged}checked=\"checked\"{\/if} \/><\/td>\n              <td class=\"DeviceListCell\" >\n                <div class=\"DeviceListButton\" name=\"btnConfigure\" onclick=\"DeviceListPage.showConfiguration(event, \'CHANNEL\', \'${channel.id}\');\">Einstellen<\/div>\n                <div class=\"DeviceListButton\" name=\"btnDirectLinks\" onclick=\"DeviceListPage.showDirectLinks(event, \'CHANNEL\', \'${channel.id}\');\">Direkte<\/div>\n                <div class=\"DeviceListButton\" name=\"btnPrograms\" onclick=\"DeviceListPage.showPrograms(event, \'CHANNEL\', \'${channel.id}\');\">Programme<\/div>\n              <\/td>\n            <\/tr>\n          {\/for}\n        {\/for}\n        {for channel in device.singles}\n\n        {if channel._isVisible}\n            {if channel.highlightChannel}\n              <tr id=\"${PREFIX}${channel.id}\" onclick=\"DeviceListPage.selectChannel(\'${channel.id}\');\" class=\"DeviceListRow virtualChannelBckGndA\" {if !device._expanded} style=\"display:none;\"{\/if} onmouseover=\"this.className=\'DeviceListRow_Highlight\';\" onmouseout=\"this.className=\'DeviceListRow virtualChannelBckGndA\';\">\n            {else}\n              <tr id=\"${PREFIX}${channel.id}\" onclick=\"DeviceListPage.selectChannel(\'${channel.id}\');\" class=\"DeviceListRow\" {if !device._expanded} style=\"display:none;\"{\/if} onmouseover=\"this.className=\'DeviceListRow_Highlight\';\" onmouseout=\"this.className=\'DeviceListRow\';\">\n            {\/if}\n\n              <td class=\"DeviceListCell_Invisible\" colspan=\"2\" onclick=\"if (event) { Event.stop(event); } else { Event.stop(window.event); }\">&#160;<\/td>\n              <td class=\"DeviceListCell\" colspan=\"2\">${channel.name}<br\/>${channel.nameExtention}<\/td>\n              <td class=\"DeviceListCell\" >${channel.typeName}<\/td>\n              <td class=\"DeviceListThumbnail\" ><div  id=\"${PREFIX}${channel.id}Thumbnail\" class=\"thumbnail\" onmouseover=\"picDivShow(jg_250, \'${channel.device.deviceType.id}\', 250, \'${channel.index}\', this);\" onmouseout=\"picDivHide(jg_250);\">${channel.thumbnailHTML}<\/div><\/td>\n              <td class=\"DeviceListCell\" name=\"${channel.typeDescription}\" >${channel.typeDescription}<\/td>\n              <td class=\"DeviceListCell\" >${channel.address}<\/td>\n              <td class=\"DeviceListCell\" >${channel.category}<\/td>\n              <td class=\"DeviceListCell j_chMode\" >${channel.mode}<\/td>\n              <td class=\"DeviceListCell\" >{for subsection in channel.subsections}${subsection.name}<br \/>{forelse}&#160;{\/for}<\/td>\n              <td class=\"DeviceListCell\" >{for room in channel.rooms}${room.name}<br \/>{forelse}&#160;{\/for}<\/td>\n              <td class=\"DeviceListCell\" id=\"ChannelStatus${channel.id}\" ><\/td>\n              <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isVisible}checked=\"checked\"{\/if} \/><\/td>\n              <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isUsable}checked=\"checked\"{\/if} \/><\/td>\n              <td class=\"DeviceListCell\"><input type=\"checkbox\" disabled=\"disabled\" readonly=\"readyonly\" {if channel.isLogged}checked=\"checked\"{\/if} \/><\/td>\n              <td class=\"DeviceListCell\" >\n                <div class=\"DeviceListButton\" name=\"btnConfigure\" onclick=\"DeviceListPage.showConfiguration(event, \'CHANNEL\', \'${channel.id}\');\">Einstellen<\/div>\n                <div class=\"DeviceListButton\" name=\"btnDirectLinks\" onclick=\"DeviceListPage.showDirectLinks(event, \'CHANNEL\', \'${channel.id}\');\">Direkte<\/div>\n                <div class=\"DeviceListButton\" name=\"btnPrograms\" onclick=\"DeviceListPage.showPrograms(event, \'CHANNEL\', \'${channel.id}\');\">Programme<\/div>\n              <\/td>\n            <\/tr>\n         {\/if}\n        {\/if}\n      {\/for}\n    {forelse}\n      <tr class=\"DeviceListRow\">\n        <td class=\"DeviceListCell_Invisible\">&#160;<\/td>\n        <td class=\"DeviceListCell\" name=\"noDevicesAvailable\" colspan=\"16\">Keine Ger&auml;te verf&uuml;gbar<\/td>\n      <\/tr>\n    {\/for}\n  <\/tbody>\n  <tfoot>\n    <tr class=\"CLASS10903\">\n      <td class=\"DeviceListCell_Invisible CLASS10903\" ><div class=\"CLASS10904\" \/><\/td>\n      <td class=\"DeviceListFoot CLASS10906\" ><div class=\"CLASS10904\" \/><\/td>\n      <td class=\"DeviceListFoot CLASS10907\" ><div class=\"CLASS10904\" \/><\/td>\n      <td class=\"DeviceListFoot CLASS10908\" ><div class=\"CLASS10905\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10905\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10909\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10905\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10905\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10905\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10905\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10905\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10905\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10904\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10904\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10904\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10904\" \/><\/td>\n      <td class=\"DeviceListFoot\"><div class=\"CLASS10905\" \/><\/td>\n    <\/tr>  \n  <\/tfoot>\n<\/table>\n";
+LISTFILTER_JST = "<th class=\"{if isSet}Filter_Active{else}Filter{\/if}\">\n  <div class=\"FilterCaption\" name=\"thFilter\" onclick=\"${name}.show();\">Filter<\/div>\n  <div class=\"FilterBodyWrapper\" id=\"${id}\" style=\"display:none\">\n    <form class=\"FilterBody\" id=\"${formId}\">\n      <table border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n        <tbody>\n          {for item in list}\n          <tr>\n            <td class=\"FilterBodyCell\"><input type=\"checkbox\" name=\"values\" value=\"${item.id}\" {if true === item._selected}checked=\"\"{\/if}\/><td>\n            <td class=\"FilterBodyCell j_Filter_${item.id}\">${item.name}<\/td>\n          <\/tr>\n          {\/for}\n        <\/tbody>\n      <\/table>\n      <div class=\"FilterButton\" name=\"filterSet\" onclick=\"${name}.set();\">Setzen<\/div>\n      <div class=\"FilterButton\" name=\"filterClose\" onclick=\"${name}.close();\">Schlie&szlig;en<\/div>\n    <\/form>\n  <\/div>\n<\/th>\n";
+MULTI_CHANNELCHOOSER_JST = "{macro printHead(name, id, langKey)}\n  {if id != sortId}\n    <th class=\"MultiChannelChooserHead clickable\" name=${langKey} onclick=\"MultiChannelChooser.sortBy(\'${id}\');\">${name}<\/th>\n  {else}\n    <th class=\"MultiChannelChooserHead_Active clickable\" name=${langKey} onclick=\"MultiChannelChooser.sortBy(\'${id}\');\">\n      ${name}&#160;\n      {if sortDescend}\n        <img src=\"\/ise\/img\/arrow_down.gif\" \/>\n      {else}\n        <img src=\"\/ise\/img\/arrow_up.gif\" \/>\n      {\/if}\n    <\/th>\n  {\/if}\n{\/macro}\n<div id=\"MultiChannelChooserDialog\">\n<div id=\"MultiChannelChooserTitle\" onmousedown=\"new Drag($(\'MultiChannelChooserDialog\'), event);\"><span name=\"dialogChooseChannel\">Kanalauswahl<\/span>: ${title}<\/div>\n<div id=\"MultiChannelChooserContent\">\n  <table id=\"MultiChannelChooserTable\" class=\"StickyHeader\" width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n    <colgroup>\n      <col style=\"width:5%;\"\/>\n      <col style=\"width:19%;\"\/>\n      <col style=\"width:55px;\"\/>\n      <col style=\"width:30%;\"\/>\n      <col style=\"width:12%;\"\/>\n      <col style=\"width:17%;\"\/>\n      <col style=\"width:17%;\"\/>\n    <\/colgroup>\n    <thead>\n      <tr> <!-- Überschriften -->\n        <th class=\"MultiChannelChooserHead\">&nbsp;<\/th>\n        ${printHead(\"Name\", \"NAME\", \"thName\")}\n        <th class=\"MultiChannelChooserHead\" name=\"thPicture\">Bild<\/th>\n        ${printHead(\"Beschreibung\", \"DESCRIPTION\", \"thDescription\")}\n        ${printHead(\"Seriennummer\", \"ADDRESS\", \"thSerialNumber\")}\n        ${printHead(\"Gewerke\", \"FUNC_NAMES\", \"thFunc\")}\n        ${printHead(\"R&auml;ume\", \"ROOM_NAMES\", \"thRooms\")}\n      <\/tr>\n      <tr> <!-- Filter -->\n        <th class=\"Filter\">&nbsp;<\/th>\n        ${nameFilter.getHTML()}\n        <th class=\"Filter\">&nbsp;<\/th>\n        <th class=\"Filter\">&nbsp;<\/th>\n        <!-- ${descriptionFilter.getHTML()} -->\n        ${addressFilter.getHTML()}\n        ${funcFilter.getHTML()}\n        ${roomFilter.getHTML()}\n      <\/tr>      \n    <\/thead>\n    <tbody>\n      {eval}actualDeviceAddress = \"\";{\/eval}\n      {for channel in channels}\n        {if channel.device.inInbox != true}\n          {var virtualChannel = \"\"}\n          {var classExpertOnly = \"hidden j_expertChannel\"}\n          {var channelTypeID = channel.deviceType.id.toUpperCase()}\n\n          {if channel.channelType == \"VIRTUAL_DIMMER\"} {var virtualChannel = \"hidden j_expertChannel\"} {\/if}\n          {if (channel.channelType == \"VIRTUAL_DUAL_WHITE_BRIGHTNESS\") || (channel.channelType == \"VIRTUAL_DUAL_WHITE_COLOR\")} {var virtualChannel = \"hidden j_expertChannel\"} {\/if}\n\n          {if (channelTypeID != \"HMIP-MIOB\") && (channelTypeID != \"HMIP-WHS2\")}\n            {if (channel.channelType == \"DIMMER_TRANSMITTER\")\n              || (channel.channelType == \"SWITCH_TRANSMITTER\")\n              || (channel.channelType == \"BLIND_TRANSMITTER\")\n              || (channel.channelType == \"SHUTTER_TRANSMITTER\")\n              || (channel.channelType == \"ACOUSTIC_SIGNAL_TRANSMITTER\")}\n              {var virtualChannel = classExpertOnly;}\n            {\/if}\n            {if (channel.channelType == \"DIMMER_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"SWITCH_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"BLIND_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"SHUTTER_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"ACOUSTIC_SIGNAL_VIRTUAL_RECEIVER\")\n              || (channel.channelType == \"SERVO_VIRTUAL_RECEIVER\")}\n              {if actualDeviceAddress != channel.device.address}\n                {eval}\n                  actualDeviceAddress = channel.device.address;\n                  if (userIsNoExpert) {\n                    if ((typeof channel.virtChCounter != \"undefined\") && (channel.virtChCounter != 1)) {\n                      virtualChannel = classExpertOnly;\n                    }\n                  }\n                {\/eval}\n              {\/if}\n              {eval}if ((typeof channel.virtChCounter != \"undefined\") && (channel.virtChCounter != 1)) {virtualChannel = classExpertOnly;}{\/eval}\n            {\/if}\n          {\/if}\n\n          {if (channelTypeID == \"HMIP-MIOB\") && ((channel.channelType == \"SWITCH_TRANSMITTER\") || ((channel.channelType == \"SWITCH_VIRTUAL_RECEIVER\") && ((channel.index != 3) && (channel.index != 7))))} {var virtualChannel = classExpertOnly} {\/if}\n\n          {if ((channelTypeID == \"HMIP-WHS2\") && ((channel.channelType == \"SWITCH_TRANSMITTER\") || ((channel.channelType == \"SWITCH_VIRTUAL_RECEIVER\") &&\n            ((channel.index == 2) || (channel.index == 4) || (channel.index == 6) || (channel.index == 8))\n          )))} {var virtualChannel = classExpertOnly} {\/if}\n\n          {if channel.channelType == \"VIR-OL-GTW-CH\"} {var virtualChannel = \"hidden\"} {\/if}\n          {if channel.channelType == \"VIR-HUE-GTW-CH\"} {var virtualChannel = \"hidden\"} {\/if}\n\n          {if channel._selected == true} {var virtualChannel = \"\"} {\/if}\n\n        <tr class=\"MultiChannelChooserRow ${virtualChannel}\" id=\"${PREFIX}${channel.id}\" onmouseover=\"this.className=\'MultiChannelChooserRow_Highlight\';\" onmouseout=\"this.className=\'MultiChannelChooserRow\';\">\n          <td class=\"MultiChannelChooserCell_Active\"><input type=\"checkbox\" onclick=\"MultiChannelChooser.select(\'${channel.id}\', this);\" {if true === channel._selected}checked=\"\"{\/if}\/><\/td>\n          <td class=\"MultiChannelChooserCell\">${channel.name}<br\/><span class=\"j_extChnDescr\">${channel.nameExtention}<\/span><\/td>\n          <td class=\"MultiChannelChooserThumbnail\"><div class=\"thumbnail\" onmouseover=\"picDivShow(jg_250, \'${channel.deviceType.id}\', 250, \'${channel.index}\', this);\" onmouseout=\"picDivHide(jg_250);\">${channel.thumbnailHTML}<\/div><\/td>\n          <td class=\"MultiChannelChooserCell\">${channel.typeDescription}<br\/>${channel.device.name}<\/td>\n          <td class=\"MultiChannelChooserCell\">${channel.address}<\/td>\n          <td class=\"MultiChannelChooserCell\">\n            {for subsection in channel.subsections}\n              ${subsection.name}<br \/>\n            {forelse}\n              &#160;\n            {\/for}\n          <\/td>\n          <td class=\"MultiChannelChooserCell\">\n            {for room in channel.rooms}\n              ${room.name}<br \/>\n            {forelse}\n              &#160;\n            {\/for}\n          <\/td>\n        <\/tr>\n        {forelse}\n        <tr class=\"MultiChannelChooserRow\">\n          <td colspan=\"10\" class=\"MultiChannelChooserCell\" name=\"hintMultiChannelChooserNoChannelsAvailable\">Keine Kan&auml;le verf&uuml;gbar<\/td>\n        <\/tr>\n      {\/if}\n    {\/for}\n    <\/tbody>\n  <\/table>\n<\/div>\n<div id=\"MultiChannelChooserFooter\">\n  <div class=\"MultiChannelChooserButton colorGradient50px\" id=\"MultiChannelChooserAbortButton\" name=\"footerBtnCancel\" onclick=\"MultiChannelChooser.abort();\">Abbrechen<\/div>\n  <div class=\"MultiChannelChooserButton colorGradient50px\" id=\"MultiChannelChooserOkButton\" name=\"footerBtnOk\" onclick=\"MultiChannelChooser.ok();\">OK<\/div>\n  <div class=\"MultiChannelChooserButton colorGradient50px\" id=\"MultiChannelChooserResetFiltersButton\" name=\"footerBtnResetFilterWOLineBreak\" onclick=\"MultiChannelChooser.resetFilters();\">Filter zur&uuml;cksetzen<\/div>\n  {if false === showVirtual}\n    <div class=\"MultiChannelChooserButton colorGradient50px\" id=\"MultiChannelChooserVirtualButton\" name=\"footerBtnVirtualChannelsShow\" onclick=\"MultiChannelChooser.toggleVirtualChannels();\">virtuelle Kan&auml;le anzeigen<\/div>\n  {else}\n    <div class=\"MultiChannelChooserButton colorGradient50px\" id=\"MultiChannelChooserVirtualButton\" name=\"footerBtnVirtualChannelsHide\" onclick=\"MultiChannelChooser.toggleVirtualChannels();\">virtuelle Kan&auml;le ausblenden<\/div>\n  {\/if}\n<\/div>\n<\/div>";
 RF_CONFIG_JST = "<div class=\"CLASS10500\">\n<form name=\"RFConfig_Interfaces\">\n<table class=\"RFConfig_InterfacesTable\" width=\"100%\" border=\"1\" cellspacing=\"0\" cellpadding=\"5\">\n  <colgroup>\n    <col style=\"width:10%;\"\/>\n    <col style=\"width:30%;\" colspan=\"3\" \/>\n  <\/colgroup>\n  <tr>\n    <th>Auswahl<\/th>\n    <th>Seriennummer<\/th>\n    <th>Zugriffscode<\/th>\n    <th>IP Adresse<\/td>\n  <\/tr>\n\t{for gateway in m_gateways}\n  <tr class=\"RFConfig_InterfacesTable_tr\" onmouseover=\"this.className=\'RFConfig_InterfacesTable_tr_hover\';\" onmouseout=\"this.className=\'RFConfig_InterfacesTable_tr\';\">\n    <td><input id=\"${gateway.id}\" name=\"${gateway.id}\" type=\"checkbox\" \/><\/td>\n    <td onclick=\"RFConfigDialog.changeGateway(${m_dialogId}, \'${gateway.id}\');\">${gateway.serial}&nbsp;<\/td>\n    <td onclick=\"RFConfigDialog.changeGateway(${m_dialogId}, \'${gateway.id}\');\">${gateway.key}&nbsp;<\/td>\n    <td onclick=\"RFConfigDialog.changeGateway(${m_dialogId}, \'${gateway.id}\');\">${gateway.ip}&nbsp;<\/td>\n  <\/tr>\n\t{forelse}\n\t<tr class=\"RFConfig_InterfacesTable_tr\">\n    <td colspan=\"4\" style=\"text-align:center; vertical-align:middle;\">Momentan sind keine Funk-LAN-Gateways verfügbar.<\/td>\n  <\/tr>\n\t{\/for}\n<\/table>\n<\/div>\n<\/form>";
 STRINGFILTER_JST = "<th class=\"{if isSet}Filter_Active{else}Filter{\/if}\" colspan=\"${colspan}\">\n  <div class=\"FilterCaption\" name=\"thFilter\" onclick=\"${name}.show();\">Filter<\/div>\n  <div class=\"FilterBodyWrapper\" id=\"${id}\" style=\"display:none;\">\n    <div class=\"FilterBody\">\n        <input class=\"FilterText\" id=\"${textId}\" onkeypress=\"${name}.checkEnterEsc(event.keyCode);\" type=\"text\" name=\"${textId}\" value=\"${value}\" \/>\n        <div class=\"FilterButton\" name=\"filterSet\" onclick=\"${name}.set();\">Setzen<\/div>\n        <div class=\"FilterButton\" name=\"filterClose\" onclick=\"${name}.close();\">Schlie&szlig;en<\/div>\n    <\/div>\n  <\/div>\n<\/th>";
 DEV_LIST        = new Array();
@@ -2806,6 +2806,558 @@ DEV_PATHS["ELV-SH-WSM"] = new Object();
 DEV_PATHS["ELV-SH-WSM"]["50"] = "/config/img/devices/50/246_elv-sh-wsm_thumb.png";
 DEV_PATHS["ELV-SH-WSM"]["250"] = "/config/img/devices/250/246_elv-sh-wsm.png";
 DEV_HIGHLIGHT["ELV-SH-WSM"] = new Object();
+DEV_LIST.push('HB-CDL-6');
+DEV_DESCRIPTION["HB-CDL-6"] = "HB-CDL-6";
+DEV_PATHS["HB-CDL-6"] = new Object();
+DEV_PATHS["HB-CDL-6"]["50"] = "/config/img/devices/50/hb-cdl-6_thumb.png";
+DEV_PATHS["HB-CDL-6"]["250"] = "/config/img/devices/250/hb-cdl-6.png";
+DEV_HIGHLIGHT["HB-CDL-6"] = new Object();
+DEV_LIST.push('HB-DIS-EP-42BW-MAINS');
+DEV_DESCRIPTION["HB-DIS-EP-42BW-MAINS"] = "HB-DIS-EP-42BW-MAINS";
+DEV_PATHS["HB-DIS-EP-42BW-MAINS"] = new Object();
+DEV_PATHS["HB-DIS-EP-42BW-MAINS"]["50"] = "/config/img/devices/50/hb-dis-ep-42bw-mains_thumb.png";
+DEV_PATHS["HB-DIS-EP-42BW-MAINS"]["250"] = "/config/img/devices/250/hb-dis-ep-42bw-mains.png";
+DEV_HIGHLIGHT["HB-DIS-EP-42BW-MAINS"] = new Object();
+DEV_LIST.push('HB-DIS-EP-42BW');
+DEV_DESCRIPTION["HB-DIS-EP-42BW"] = "HB-DIS-EP-42BW";
+DEV_PATHS["HB-DIS-EP-42BW"] = new Object();
+DEV_PATHS["HB-DIS-EP-42BW"]["50"] = "/config/img/devices/50/hb-dis-ep-42bw_thumb.png";
+DEV_PATHS["HB-DIS-EP-42BW"]["250"] = "/config/img/devices/250/hb-dis-ep-42bw.png";
+DEV_HIGHLIGHT["HB-DIS-EP-42BW"] = new Object();
+DEV_LIST.push('HB-DIS-EP-75BW-MAINS');
+DEV_DESCRIPTION["HB-DIS-EP-75BW-MAINS"] = "HB-DIS-EP-75BW-MAINS";
+DEV_PATHS["HB-DIS-EP-75BW-MAINS"] = new Object();
+DEV_PATHS["HB-DIS-EP-75BW-MAINS"]["50"] = "/config/img/devices/50/hb-dis-ep-75bw-mains_thumb.png";
+DEV_PATHS["HB-DIS-EP-75BW-MAINS"]["250"] = "/config/img/devices/250/hb-dis-ep-75bw-mains.png";
+DEV_HIGHLIGHT["HB-DIS-EP-75BW-MAINS"] = new Object();
+DEV_LIST.push('HB-DIS-EP-75BW');
+DEV_DESCRIPTION["HB-DIS-EP-75BW"] = "HB-DIS-EP-75BW";
+DEV_PATHS["HB-DIS-EP-75BW"] = new Object();
+DEV_PATHS["HB-DIS-EP-75BW"]["50"] = "/config/img/devices/50/hb-dis-ep-75bw_thumb.png";
+DEV_PATHS["HB-DIS-EP-75BW"]["250"] = "/config/img/devices/250/hb-dis-ep-75bw.png";
+DEV_HIGHLIGHT["HB-DIS-EP-75BW"] = new Object();
+DEV_LIST.push('HB-EPTR-DPM');
+DEV_DESCRIPTION["HB-EPTR-DPM"] = "HB-EPTR-DPM";
+DEV_PATHS["HB-EPTR-DPM"] = new Object();
+DEV_PATHS["HB-EPTR-DPM"]["50"] = "/config/img/devices/50/hb-eptr-dpm_thumb.png";
+DEV_PATHS["HB-EPTR-DPM"]["250"] = "/config/img/devices/250/hb-eptr-dpm.png";
+DEV_HIGHLIGHT["HB-EPTR-DPM"] = new Object();
+DEV_LIST.push('HB-ES-PMSw1-USB');
+DEV_DESCRIPTION["HB-ES-PMSw1-USB"] = "HB-ES-PMSw1-USB";
+DEV_PATHS["HB-ES-PMSw1-USB"] = new Object();
+DEV_PATHS["HB-ES-PMSw1-USB"]["50"] = "/config/img/devices/50/hb-es-pmsw1-usb_thumb.png";
+DEV_PATHS["HB-ES-PMSw1-USB"]["250"] = "/config/img/devices/250/hb-es-pmsw1-usb.png";
+DEV_HIGHLIGHT["HB-ES-PMSw1-USB"] = new Object();
+DEV_LIST.push('HB-GD-Sw1-TH-TS');
+DEV_DESCRIPTION["HB-GD-Sw1-TH-TS"] = "HB-GD-Sw1-TH-TS";
+DEV_PATHS["HB-GD-Sw1-TH-TS"] = new Object();
+DEV_PATHS["HB-GD-Sw1-TH-TS"]["50"] = "/config/img/devices/50/hb-gd-sw1-th-ts_thumb.png";
+DEV_PATHS["HB-GD-Sw1-TH-TS"]["250"] = "/config/img/devices/250/hb-gd-sw1-th-ts.png";
+DEV_HIGHLIGHT["HB-GD-Sw1-TH-TS"] = new Object();
+DEV_LIST.push('HB-IBUT-8');
+DEV_DESCRIPTION["HB-IBUT-8"] = "HB-IBUT-8";
+DEV_PATHS["HB-IBUT-8"] = new Object();
+DEV_PATHS["HB-IBUT-8"]["50"] = "/config/img/devices/50/hb-ibut-8_thumb.png";
+DEV_PATHS["HB-IBUT-8"]["250"] = "/config/img/devices/250/hb-ibut-8.png";
+DEV_HIGHLIGHT["HB-IBUT-8"] = new Object();
+DEV_LIST.push('HB-IR-Rcv-RC');
+DEV_DESCRIPTION["HB-IR-Rcv-RC"] = "HB-IR-Rcv-RC";
+DEV_PATHS["HB-IR-Rcv-RC"] = new Object();
+DEV_PATHS["HB-IR-Rcv-RC"]["50"] = "/config/img/devices/50/hb-ir-rcv-rc_thumb.png";
+DEV_PATHS["HB-IR-Rcv-RC"]["250"] = "/config/img/devices/250/hb-ir-rcv-rc.png";
+DEV_HIGHLIGHT["HB-IR-Rcv-RC"] = new Object();
+DEV_LIST.push('HB-LC-Bl1-FM-BAT');
+DEV_DESCRIPTION["HB-LC-Bl1-FM-BAT"] = "HB-LC-Bl1-FM-BAT";
+DEV_PATHS["HB-LC-Bl1-FM-BAT"] = new Object();
+DEV_PATHS["HB-LC-Bl1-FM-BAT"]["50"] = "/config/img/devices/50/7_hm-lc-bl1-fm_thumb.png";
+DEV_PATHS["HB-LC-Bl1-FM-BAT"]["250"] = "/config/img/devices/250/7_hm-lc-bl1-fm.png";
+DEV_HIGHLIGHT["HB-LC-Bl1-FM-BAT"] = new Object();
+DEV_LIST.push('HB-LC-Bl1-Velux');
+DEV_DESCRIPTION["HB-LC-Bl1-Velux"] = "HB-LC-Bl1-Velux";
+DEV_PATHS["HB-LC-Bl1-Velux"] = new Object();
+DEV_PATHS["HB-LC-Bl1-Velux"]["50"] = "/config/img/devices/50/7_hm-lc-bl1-fm_thumb.png";
+DEV_PATHS["HB-LC-Bl1-Velux"]["250"] = "/config/img/devices/250/7_hm-lc-bl1-fm.png";
+DEV_HIGHLIGHT["HB-LC-Bl1-Velux"] = new Object();
+DEV_LIST.push('HB-LC-Bl1PBU-FM');
+DEV_DESCRIPTION["HB-LC-Bl1PBU-FM"] = "HB-LC-Bl1PBU-FM";
+DEV_PATHS["HB-LC-Bl1PBU-FM"] = new Object();
+DEV_PATHS["HB-LC-Bl1PBU-FM"]["50"] = "/config/img/devices/50/PushButton-2ch-wm_thumb.png";
+DEV_PATHS["HB-LC-Bl1PBU-FM"]["250"] = "/config/img/devices/250/PushButton-2ch-wm.png";
+DEV_HIGHLIGHT["HB-LC-Bl1PBU-FM"] = new Object();
+DEV_LIST.push('HB-LC-Bl2-RD');
+DEV_DESCRIPTION["HB-LC-Bl2-RD"] = "HB-LC-Bl2-RD";
+DEV_PATHS["HB-LC-Bl2-RD"] = new Object();
+DEV_PATHS["HB-LC-Bl2-RD"]["50"] = "/config/img/devices/50/hb-lc-bl2-rd_thumb.png";
+DEV_PATHS["HB-LC-Bl2-RD"]["250"] = "/config/img/devices/250/hb-lc-bl2-rd.png";
+DEV_HIGHLIGHT["HB-LC-Bl2-RD"] = new Object();
+DEV_LIST.push('HB-LC-Dim5PWM-CV');
+DEV_DESCRIPTION["HB-LC-Dim5PWM-CV"] = "HB-LC-Dim5PWM-CV";
+DEV_PATHS["HB-LC-Dim5PWM-CV"] = new Object();
+DEV_PATHS["HB-LC-Dim5PWM-CV"]["50"] = "/config/img/devices/50/114_hm-lc-dim1t-fm-lf_thumb.png";
+DEV_PATHS["HB-LC-Dim5PWM-CV"]["250"] = "/config/img/devices/250/114_hm-lc-dim1t-fm-lf.png";
+DEV_HIGHLIGHT["HB-LC-Dim5PWM-CV"] = new Object();
+DEV_LIST.push('HB-LC-Sw1-FM');
+DEV_DESCRIPTION["HB-LC-Sw1-FM"] = "HB-LC-Sw1-FM";
+DEV_PATHS["HB-LC-Sw1-FM"] = new Object();
+DEV_PATHS["HB-LC-Sw1-FM"]["50"] = "/config/img/devices/50/4_hm-lc-sw1-fm_thumb.png";
+DEV_PATHS["HB-LC-Sw1-FM"]["250"] = "/config/img/devices/250/4_hm-lc-sw1-fm.png";
+DEV_HIGHLIGHT["HB-LC-Sw1-FM"] = new Object();
+DEV_LIST.push('HB-LC-Sw1-TP');
+DEV_DESCRIPTION["HB-LC-Sw1-TP"] = "HB-LC-Sw1-TP";
+DEV_PATHS["HB-LC-Sw1-TP"] = new Object();
+DEV_PATHS["HB-LC-Sw1-TP"]["50"] = "/config/img/devices/50/hb-lc-sw1-tp_thumb.png";
+DEV_PATHS["HB-LC-Sw1-TP"]["250"] = "/config/img/devices/250/hb-lc-sw1-tp.png";
+DEV_HIGHLIGHT["HB-LC-Sw1-TP"] = new Object();
+DEV_LIST.push('HB-LC-Sw12-FM');
+DEV_DESCRIPTION["HB-LC-Sw12-FM"] = "HB-LC-Sw12-FM";
+DEV_PATHS["HB-LC-Sw12-FM"] = new Object();
+DEV_PATHS["HB-LC-Sw12-FM"]["50"] = "/config/img/devices/50/hb-lc-sw12-fm_thumb.png";
+DEV_PATHS["HB-LC-Sw12-FM"]["250"] = "/config/img/devices/250/hb-lc-sw12-fm.png";
+DEV_HIGHLIGHT["HB-LC-Sw12-FM"] = new Object();
+DEV_LIST.push('HB-LC-Sw1PBU-FM');
+DEV_DESCRIPTION["HB-LC-Sw1PBU-FM"] = "HB-LC-Sw1PBU-FM";
+DEV_PATHS["HB-LC-Sw1PBU-FM"] = new Object();
+DEV_PATHS["HB-LC-Sw1PBU-FM"]["50"] = "/config/img/devices/50/PushButton-2ch-wm_thumb.png";
+DEV_PATHS["HB-LC-Sw1PBU-FM"]["250"] = "/config/img/devices/250/PushButton-2ch-wm.png";
+DEV_HIGHLIGHT["HB-LC-Sw1PBU-FM"] = new Object();
+DEV_LIST.push('HB-LC-Sw2-FM');
+DEV_DESCRIPTION["HB-LC-Sw2-FM"] = "HB-LC-Sw2-FM";
+DEV_PATHS["HB-LC-Sw2-FM"] = new Object();
+DEV_PATHS["HB-LC-Sw2-FM"]["50"] = "/config/img/devices/50/5_hm-lc-sw2-fm_thumb.png";
+DEV_PATHS["HB-LC-Sw2-FM"]["250"] = "/config/img/devices/250/5_hm-lc-sw2-fm.png";
+DEV_HIGHLIGHT["HB-LC-Sw2-FM"] = new Object();
+DEV_LIST.push('HB-LC-Sw2-TP');
+DEV_DESCRIPTION["HB-LC-Sw2-TP"] = "HB-LC-Sw2-TP";
+DEV_PATHS["HB-LC-Sw2-TP"] = new Object();
+DEV_PATHS["HB-LC-Sw2-TP"]["50"] = "/config/img/devices/50/hb-lc-sw2-tp_thumb.png";
+DEV_PATHS["HB-LC-Sw2-TP"]["250"] = "/config/img/devices/250/hb-lc-sw2-tp.png";
+DEV_HIGHLIGHT["HB-LC-Sw2-TP"] = new Object();
+DEV_LIST.push('HB-LC-Sw2PBU-FM');
+DEV_DESCRIPTION["HB-LC-Sw2PBU-FM"] = "HB-LC-Sw2PBU-FM";
+DEV_PATHS["HB-LC-Sw2PBU-FM"] = new Object();
+DEV_PATHS["HB-LC-Sw2PBU-FM"]["50"] = "/config/img/devices/50/PushButton-2ch-wm_thumb.png";
+DEV_PATHS["HB-LC-Sw2PBU-FM"]["250"] = "/config/img/devices/250/PushButton-2ch-wm.png";
+DEV_HIGHLIGHT["HB-LC-Sw2PBU-FM"] = new Object();
+DEV_LIST.push('HB-LC-Sw3-LIDL');
+DEV_DESCRIPTION["HB-LC-Sw3-LIDL"] = "HB-LC-Sw3-LIDL";
+DEV_PATHS["HB-LC-Sw3-LIDL"] = new Object();
+DEV_PATHS["HB-LC-Sw3-LIDL"]["50"] = "/config/img/devices/50/hb-lc-sw3-lidl_thumb.png";
+DEV_PATHS["HB-LC-Sw3-LIDL"]["250"] = "/config/img/devices/250/hb-lc-sw3-lidl.png";
+DEV_HIGHLIGHT["HB-LC-Sw3-LIDL"] = new Object();
+DEV_LIST.push('HB-LC-Sw4-TP');
+DEV_DESCRIPTION["HB-LC-Sw4-TP"] = "HB-LC-Sw4-TP";
+DEV_PATHS["HB-LC-Sw4-TP"] = new Object();
+DEV_PATHS["HB-LC-Sw4-TP"]["50"] = "/config/img/devices/50/hb-lc-sw4-tp_thumb.png";
+DEV_PATHS["HB-LC-Sw4-TP"]["250"] = "/config/img/devices/250/hb-lc-sw4-tp.png";
+DEV_HIGHLIGHT["HB-LC-Sw4-TP"] = new Object();
+DEV_LIST.push('HB-LC-SwX-TP');
+DEV_DESCRIPTION["HB-LC-SwX-TP"] = "HB-LC-SwX-TP";
+DEV_PATHS["HB-LC-SwX-TP"] = new Object();
+DEV_PATHS["HB-LC-SwX-TP"]["50"] = "/config/img/devices/50/hb-lc-swx-tp_thumb.png";
+DEV_PATHS["HB-LC-SwX-TP"]["250"] = "/config/img/devices/250/hb-lc-swx-tp.png";
+DEV_HIGHLIGHT["HB-LC-SwX-TP"] = new Object();
+DEV_LIST.push('HB-OU-AF-SEN-TEMP');
+DEV_DESCRIPTION["HB-OU-AF-SEN-TEMP"] = "HB-OU-AF-SEN-TEMP";
+DEV_PATHS["HB-OU-AF-SEN-TEMP"] = new Object();
+DEV_PATHS["HB-OU-AF-SEN-TEMP"]["50"] = "/config/img/devices/50/hb-ou-af-sen-temp_thumb.png";
+DEV_PATHS["HB-OU-AF-SEN-TEMP"]["250"] = "/config/img/devices/250/hb-ou-af-sen-temp.png";
+DEV_HIGHLIGHT["HB-OU-AF-SEN-TEMP"] = new Object();
+DEV_LIST.push('HB-OU-MOT-FAN-RPM');
+DEV_DESCRIPTION["HB-OU-MOT-FAN-RPM"] = "HB-OU-MOT-FAN-RPM";
+DEV_PATHS["HB-OU-MOT-FAN-RPM"] = new Object();
+DEV_PATHS["HB-OU-MOT-FAN-RPM"]["50"] = "/config/img/devices/50/hb-ou-mot-fan_thumb.png";
+DEV_PATHS["HB-OU-MOT-FAN-RPM"]["250"] = "/config/img/devices/250/hb-ou-mot-fan.png";
+DEV_HIGHLIGHT["HB-OU-MOT-FAN-RPM"] = new Object();
+DEV_LIST.push('HB-OU-MOT-FAN');
+DEV_DESCRIPTION["HB-OU-MOT-FAN"] = "HB-OU-MOT-FAN";
+DEV_PATHS["HB-OU-MOT-FAN"] = new Object();
+DEV_PATHS["HB-OU-MOT-FAN"]["50"] = "/config/img/devices/50/hb-ou-mot-fan_thumb.png";
+DEV_PATHS["HB-OU-MOT-FAN"]["250"] = "/config/img/devices/250/hb-ou-mot-fan.png";
+DEV_HIGHLIGHT["HB-OU-MOT-FAN"] = new Object();
+DEV_LIST.push('HB-OU-MOT-SERVO');
+DEV_DESCRIPTION["HB-OU-MOT-SERVO"] = "HB-OU-MOT-SERVO";
+DEV_PATHS["HB-OU-MOT-SERVO"] = new Object();
+DEV_PATHS["HB-OU-MOT-SERVO"]["50"] = "/config/img/devices/50/hb-ou-mot-servo_thumb.png";
+DEV_PATHS["HB-OU-MOT-SERVO"]["250"] = "/config/img/devices/250/hb-ou-mot-servo.png";
+DEV_HIGHLIGHT["HB-OU-MOT-SERVO"] = new Object();
+DEV_LIST.push('HB-OU-MOT-WIN');
+DEV_DESCRIPTION["HB-OU-MOT-WIN"] = "HB-OU-MOT-WIN";
+DEV_PATHS["HB-OU-MOT-WIN"] = new Object();
+DEV_PATHS["HB-OU-MOT-WIN"]["50"] = "/config/img/devices/50/hb-ou-mot-win_thumb.png";
+DEV_PATHS["HB-OU-MOT-WIN"]["250"] = "/config/img/devices/250/hb-ou-mot-win.png";
+DEV_HIGHLIGHT["HB-OU-MOT-WIN"] = new Object();
+DEV_LIST.push('HB-OU-MP3-LED');
+DEV_DESCRIPTION["HB-OU-MP3-LED"] = "HB-OU-MP3-LED";
+DEV_PATHS["HB-OU-MP3-LED"] = new Object();
+DEV_PATHS["HB-OU-MP3-LED"]["50"] = "/config/img/devices/50/hb-ou-mp3-led_thumb.png";
+DEV_PATHS["HB-OU-MP3-LED"]["250"] = "/config/img/devices/250/hb-ou-mp3-led.png";
+DEV_HIGHLIGHT["HB-OU-MP3-LED"] = new Object();
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["Light_circle"] = [4, 0.808, 0.656, 0.118, 0.112];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["Light_beam_1"] = [6, 0.748, 0.712, 0.776, 0.712, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["Light_beam_2"] = [6, 0.776, 0.632, 0.8, 0.652, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["Light_beam_3"] = [6, 0.86, 0.6, 0.86, 0.628, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["Light_beam_4"] = [6, 0.94, 0.628, 0.92, 0.648, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["Light_beam_5"] = [6, 0.944, 0.712, 0.976, 0.712, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["Light_beam_6"] = [6, 0.8, 0.772, 0.784, 0.792, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["Light_beam_7"] = [6, 0.86, 0.796, 0.86, 0.824, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["Light_beam_8"] = [6, 0.92, 0.772, 0.94, 0.792, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["1"] = [5, 'Light_circle', 'Light_beam_1', 'Light_beam_2', 'Light_beam_3', 'Light_beam_4', 'Light_beam_5', 'Light_beam_6', 'Light_beam_7', 'Light_beam_8'];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["SP_1"] = [6, 0.764, 0.12, 0.792, 0.12, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["SP_2"] = [6, 0.792, 0.12, 0.792, 0.26, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["SP_3"] = [6, 0.764, 0.26, 0.792, 0.26, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["SP_4"] = [6, 0.764, 0.12, 0.764, 0.26, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["SP_5"] = [6, 0.792, 0.12, 0.836, 0.076, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["SP_6"] = [6, 0.836, 0.076, 0.836, 0.304, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["SP_7"] = [6, 0.792, 0.26, 0.836, 0.304, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["SP_beam_1"] = [6, 0.87, 0.144, 0.952, 0.076, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["SP_beam_2"] = [6, 0.87, 0.192, 0.952, 0.192, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["SP_beam_3"] = [6, 0.87, 0.24, 0.952, 0.304, 0.016];
+DEV_HIGHLIGHT["HB-OU-MP3-LED"]["2"] = [5, 'SP_1', 'SP_2', 'SP_3', 'SP_4', 'SP_5', 'SP_6', 'SP_7', 'SP_beam_1', 'SP_beam_2', 'SP_beam_3'];
+DEV_LIST.push('HB-OU-RGB-TEALIGHT-BAT');
+DEV_DESCRIPTION["HB-OU-RGB-TEALIGHT-BAT"] = "HB-OU-RGB-TEALIGHT-BAT";
+DEV_PATHS["HB-OU-RGB-TEALIGHT-BAT"] = new Object();
+DEV_PATHS["HB-OU-RGB-TEALIGHT-BAT"]["50"] = "/config/img/devices/50/hb-ou-rgb-tealight-bat_thumb.png";
+DEV_PATHS["HB-OU-RGB-TEALIGHT-BAT"]["250"] = "/config/img/devices/250/hb-ou-rgb-tealight-bat.png";
+DEV_HIGHLIGHT["HB-OU-RGB-TEALIGHT-BAT"] = new Object();
+DEV_LIST.push('HB-OU-RGB-TEALIGHT');
+DEV_DESCRIPTION["HB-OU-RGB-TEALIGHT"] = "HB-OU-RGB-TEALIGHT";
+DEV_PATHS["HB-OU-RGB-TEALIGHT"] = new Object();
+DEV_PATHS["HB-OU-RGB-TEALIGHT"]["50"] = "/config/img/devices/50/hb-ou-rgb-tealight_thumb.png";
+DEV_PATHS["HB-OU-RGB-TEALIGHT"]["250"] = "/config/img/devices/250/hb-ou-rgb-tealight.png";
+DEV_HIGHLIGHT["HB-OU-RGB-TEALIGHT"] = new Object();
+DEV_LIST.push('HB-OU-RGBW-LED-FX');
+DEV_DESCRIPTION["HB-OU-RGBW-LED-FX"] = "HB-OU-RGBW-LED-FX";
+DEV_PATHS["HB-OU-RGBW-LED-FX"] = new Object();
+DEV_PATHS["HB-OU-RGBW-LED-FX"]["50"] = "/config/img/devices/50/hb-ou-rgbw-led-fx_thumb.png";
+DEV_PATHS["HB-OU-RGBW-LED-FX"]["250"] = "/config/img/devices/250/hb-ou-rgbw-led-fx.png";
+DEV_HIGHLIGHT["HB-OU-RGBW-LED-FX"] = new Object();
+DEV_LIST.push('HB-RC-10-POS');
+DEV_DESCRIPTION["HB-RC-10-POS"] = "HB-RC-10-POS";
+DEV_PATHS["HB-RC-10-POS"] = new Object();
+DEV_PATHS["HB-RC-10-POS"]["50"] = "/config/img/devices/50/hb-rc-x-pos_thumb.png";
+DEV_PATHS["HB-RC-10-POS"]["250"] = "/config/img/devices/250/hb-rc-x-pos.png";
+DEV_HIGHLIGHT["HB-RC-10-POS"] = new Object();
+DEV_LIST.push('HB-RC-12-EP-BW');
+DEV_DESCRIPTION["HB-RC-12-EP-BW"] = "HB-RC-12-EP-BW";
+DEV_PATHS["HB-RC-12-EP-BW"] = new Object();
+DEV_PATHS["HB-RC-12-EP-BW"]["50"] = "/config/img/devices/50/hb-rc-12-ep-bw_thumb.png";
+DEV_PATHS["HB-RC-12-EP-BW"]["250"] = "/config/img/devices/250/hb-rc-12-ep-bw.png";
+DEV_HIGHLIGHT["HB-RC-12-EP-BW"] = new Object();
+DEV_LIST.push('HB-RC-12-EP-C');
+DEV_DESCRIPTION["HB-RC-12-EP-C"] = "HB-RC-12-EP-C";
+DEV_PATHS["HB-RC-12-EP-C"] = new Object();
+DEV_PATHS["HB-RC-12-EP-C"]["50"] = "/config/img/devices/50/hb-rc-12-ep-c_thumb.png";
+DEV_PATHS["HB-RC-12-EP-C"]["250"] = "/config/img/devices/250/hb-rc-12-ep-c.png";
+DEV_HIGHLIGHT["HB-RC-12-EP-C"] = new Object();
+DEV_LIST.push('HB-RC-2-PBU-LED');
+DEV_DESCRIPTION["HB-RC-2-PBU-LED"] = "HB-RC-2-PBU-LED";
+DEV_PATHS["HB-RC-2-PBU-LED"] = new Object();
+DEV_PATHS["HB-RC-2-PBU-LED"]["50"] = "/config/img/devices/50/hb-rc-2-pbu-led_thumb.png";
+DEV_PATHS["HB-RC-2-PBU-LED"]["250"] = "/config/img/devices/250/hb-rc-2-pbu-led.png";
+DEV_HIGHLIGHT["HB-RC-2-PBU-LED"] = new Object();
+DEV_LIST.push('HB-RC-4-Dis-TH-CRG');
+DEV_DESCRIPTION["HB-RC-4-Dis-TH-CRG"] = "HB-RC-4-Dis-TH-CRG";
+DEV_PATHS["HB-RC-4-Dis-TH-CRG"] = new Object();
+DEV_PATHS["HB-RC-4-Dis-TH-CRG"]["50"] = "/config/img/devices/50/hb-rc-4-dis-th-crg_thumb.png";
+DEV_PATHS["HB-RC-4-Dis-TH-CRG"]["250"] = "/config/img/devices/250/hb-rc-4-dis-th-crg.png";
+DEV_HIGHLIGHT["HB-RC-4-Dis-TH-CRG"] = new Object();
+DEV_LIST.push('HB-RC-4-Dis-TH');
+DEV_DESCRIPTION["HB-RC-4-Dis-TH"] = "HB-RC-4-Dis-TH";
+DEV_PATHS["HB-RC-4-Dis-TH"] = new Object();
+DEV_PATHS["HB-RC-4-Dis-TH"]["50"] = "/config/img/devices/50/hb-rc-4-dis-th_thumb.png";
+DEV_PATHS["HB-RC-4-Dis-TH"]["250"] = "/config/img/devices/250/hb-rc-4-dis-th.png";
+DEV_HIGHLIGHT["HB-RC-4-Dis-TH"] = new Object();
+DEV_LIST.push('HB-RC-4-TOUCH');
+DEV_DESCRIPTION["HB-RC-4-TOUCH"] = "HB-RC-4-TOUCH";
+DEV_PATHS["HB-RC-4-TOUCH"] = new Object();
+DEV_PATHS["HB-RC-4-TOUCH"]["50"] = "/config/img/devices/50/hb-rc-4-touch_thumb.png";
+DEV_PATHS["HB-RC-4-TOUCH"]["250"] = "/config/img/devices/250/hb-rc-4-touch.png";
+DEV_HIGHLIGHT["HB-RC-4-TOUCH"] = new Object();
+DEV_LIST.push('HB-RC-6-PBU-LED');
+DEV_DESCRIPTION["HB-RC-6-PBU-LED"] = "HB-RC-6-PBU-LED";
+DEV_PATHS["HB-RC-6-PBU-LED"] = new Object();
+DEV_PATHS["HB-RC-6-PBU-LED"]["50"] = "/config/img/devices/50/hb-rc-6-pbu-led_thumb.png";
+DEV_PATHS["HB-RC-6-PBU-LED"]["250"] = "/config/img/devices/250/hb-rc-6-pbu-led.png";
+DEV_HIGHLIGHT["HB-RC-6-PBU-LED"] = new Object();
+DEV_HIGHLIGHT["HB-RC-6-PBU-LED"]["Light_circle"] = [4, 0.808, 0.656, 0.118, 0.112];
+DEV_HIGHLIGHT["HB-RC-6-PBU-LED"]["Light_beam_1"] = [6, 0.748, 0.712, 0.776, 0.712, 0.016];
+DEV_HIGHLIGHT["HB-RC-6-PBU-LED"]["Light_beam_2"] = [6, 0.776, 0.632, 0.8, 0.652, 0.016];
+DEV_HIGHLIGHT["HB-RC-6-PBU-LED"]["Light_beam_3"] = [6, 0.86, 0.6, 0.86, 0.628, 0.016];
+DEV_HIGHLIGHT["HB-RC-6-PBU-LED"]["Light_beam_4"] = [6, 0.94, 0.628, 0.92, 0.648, 0.016];
+DEV_HIGHLIGHT["HB-RC-6-PBU-LED"]["Light_beam_5"] = [6, 0.944, 0.712, 0.976, 0.712, 0.016];
+DEV_HIGHLIGHT["HB-RC-6-PBU-LED"]["Light_beam_6"] = [6, 0.8, 0.772, 0.784, 0.792, 0.016];
+DEV_HIGHLIGHT["HB-RC-6-PBU-LED"]["Light_beam_7"] = [6, 0.86, 0.796, 0.86, 0.824, 0.016];
+DEV_HIGHLIGHT["HB-RC-6-PBU-LED"]["Light_beam_8"] = [6, 0.92, 0.772, 0.94, 0.792, 0.016];
+DEV_HIGHLIGHT["HB-RC-6-PBU-LED"]["7"] = [5, 'Light_circle', 'Light_beam_1', 'Light_beam_2', 'Light_beam_3', 'Light_beam_4', 'Light_beam_5', 'Light_beam_6', 'Light_beam_7', 'Light_beam_8'];
+DEV_HIGHLIGHT["HB-RC-6-PBU-LED"]["8"] = [5, 'Light_circle', 'Light_beam_1', 'Light_beam_2', 'Light_beam_3', 'Light_beam_4', 'Light_beam_5', 'Light_beam_6', 'Light_beam_7', 'Light_beam_8'];
+DEV_HIGHLIGHT["HB-RC-6-PBU-LED"]["9"] = [5, 'Light_circle', 'Light_beam_1', 'Light_beam_2', 'Light_beam_3', 'Light_beam_4', 'Light_beam_5', 'Light_beam_6', 'Light_beam_7', 'Light_beam_8'];
+DEV_HIGHLIGHT["HB-RC-6-PBU-LED"]["10"] = [5, 'Light_circle', 'Light_beam_1', 'Light_beam_2', 'Light_beam_3', 'Light_beam_4', 'Light_beam_5', 'Light_beam_6', 'Light_beam_7', 'Light_beam_8'];
+DEV_HIGHLIGHT["HB-RC-6-PBU-LED"]["11"] = [5, 'Light_circle', 'Light_beam_1', 'Light_beam_2', 'Light_beam_3', 'Light_beam_4', 'Light_beam_5', 'Light_beam_6', 'Light_beam_7', 'Light_beam_8'];
+DEV_HIGHLIGHT["HB-RC-6-PBU-LED"]["12"] = [5, 'Light_circle', 'Light_beam_1', 'Light_beam_2', 'Light_beam_3', 'Light_beam_4', 'Light_beam_5', 'Light_beam_6', 'Light_beam_7', 'Light_beam_8'];
+DEV_LIST.push('HB-RC-X-POS');
+DEV_DESCRIPTION["HB-RC-X-POS"] = "HB-RC-X-POS";
+DEV_PATHS["HB-RC-X-POS"] = new Object();
+DEV_PATHS["HB-RC-X-POS"]["50"] = "/config/img/devices/50/hb-rc-x-pos_thumb.png";
+DEV_PATHS["HB-RC-X-POS"]["250"] = "/config/img/devices/250/hb-rc-x-pos.png";
+DEV_HIGHLIGHT["HB-RC-X-POS"] = new Object();
+DEV_LIST.push('HB-Sec-RHS-3');
+DEV_DESCRIPTION["HB-Sec-RHS-3"] = "HB-Sec-RHS-3";
+DEV_PATHS["HB-Sec-RHS-3"] = new Object();
+DEV_PATHS["HB-Sec-RHS-3"]["50"] = "/config/img/devices/50/hb-sec-rhs-3_thumb.png";
+DEV_PATHS["HB-Sec-RHS-3"]["250"] = "/config/img/devices/250/hb-sec-rhs-3.png";
+DEV_HIGHLIGHT["HB-Sec-RHS-3"] = new Object();
+DEV_LIST.push('HB-Sw1-TH-SC');
+DEV_DESCRIPTION["HB-Sw1-TH-SC"] = "HB-Sw1-TH-SC";
+DEV_PATHS["HB-Sw1-TH-SC"] = new Object();
+DEV_PATHS["HB-Sw1-TH-SC"]["50"] = "/config/img/devices/50/hb-sw1-th-sc_thumb.png";
+DEV_PATHS["HB-Sw1-TH-SC"]["250"] = "/config/img/devices/250/hb-sw1-th-sc.png";
+DEV_HIGHLIGHT["HB-Sw1-TH-SC"] = new Object();
+DEV_LIST.push('HB-UNI-DMX-Master');
+DEV_DESCRIPTION["HB-UNI-DMX-Master"] = "HB-UNI-DMX-Master";
+DEV_PATHS["HB-UNI-DMX-Master"] = new Object();
+DEV_PATHS["HB-UNI-DMX-Master"]["50"] = "/config/img/devices/50/hb-uni-dmx-master_thumb.png";
+DEV_PATHS["HB-UNI-DMX-Master"]["250"] = "/config/img/devices/250/hb-uni-dmx-master.png";
+DEV_HIGHLIGHT["HB-UNI-DMX-Master"] = new Object();
+DEV_LIST.push('HB-UNI-RGB-LED-CTRL');
+DEV_DESCRIPTION["HB-UNI-RGB-LED-CTRL"] = "HB-UNI-RGB-LED-CTRL";
+DEV_PATHS["HB-UNI-RGB-LED-CTRL"] = new Object();
+DEV_PATHS["HB-UNI-RGB-LED-CTRL"]["50"] = "/config/img/devices/50/hb-uni-rgb-led-ctrl_thumb.png";
+DEV_PATHS["HB-UNI-RGB-LED-CTRL"]["250"] = "/config/img/devices/250/hb-uni-rgb-led-ctrl.png";
+DEV_HIGHLIGHT["HB-UNI-RGB-LED-CTRL"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-CAP-MOIST-T');
+DEV_DESCRIPTION["HB-UNI-Sen-CAP-MOIST-T"] = "HB-UNI-Sen-CAP-MOIST-T";
+DEV_PATHS["HB-UNI-Sen-CAP-MOIST-T"] = new Object();
+DEV_PATHS["HB-UNI-Sen-CAP-MOIST-T"]["50"] = "/config/img/devices/50/hb-uni-sen-cap-moist-t_thumb.png";
+DEV_PATHS["HB-UNI-Sen-CAP-MOIST-T"]["250"] = "/config/img/devices/250/hb-uni-sen-cap-moist-t.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-CAP-MOIST-T"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-CAP-MOIST');
+DEV_DESCRIPTION["HB-UNI-Sen-CAP-MOIST"] = "HB-UNI-Sen-CAP-MOIST";
+DEV_PATHS["HB-UNI-Sen-CAP-MOIST"] = new Object();
+DEV_PATHS["HB-UNI-Sen-CAP-MOIST"]["50"] = "/config/img/devices/50/hb-uni-sen-cap-moist_thumb.png";
+DEV_PATHS["HB-UNI-Sen-CAP-MOIST"]["250"] = "/config/img/devices/250/hb-uni-sen-cap-moist.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-CAP-MOIST"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-CURRENT');
+DEV_DESCRIPTION["HB-UNI-Sen-CURRENT"] = "HB-UNI-Sen-CURRENT";
+DEV_PATHS["HB-UNI-Sen-CURRENT"] = new Object();
+DEV_PATHS["HB-UNI-Sen-CURRENT"]["50"] = "/config/img/devices/50/hb-uni-sen-current_thumb.png";
+DEV_PATHS["HB-UNI-Sen-CURRENT"]["250"] = "/config/img/devices/250/hb-uni-sen-current.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-CURRENT"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-DIST-TOF');
+DEV_DESCRIPTION["HB-UNI-Sen-DIST-TOF"] = "HB-UNI-Sen-DIST-TOF";
+DEV_PATHS["HB-UNI-Sen-DIST-TOF"] = new Object();
+DEV_PATHS["HB-UNI-Sen-DIST-TOF"]["50"] = "/config/img/devices/50/hb-uni-sen-dist-tof_thumb.png";
+DEV_PATHS["HB-UNI-Sen-DIST-TOF"]["250"] = "/config/img/devices/250/hb-uni-sen-dist-tof.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-DIST-TOF"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-DIST-US');
+DEV_DESCRIPTION["HB-UNI-Sen-DIST-US"] = "HB-UNI-Sen-DIST-US";
+DEV_PATHS["HB-UNI-Sen-DIST-US"] = new Object();
+DEV_PATHS["HB-UNI-Sen-DIST-US"]["50"] = "/config/img/devices/50/hb-uni-sen-dist-us_thumb.png";
+DEV_PATHS["HB-UNI-Sen-DIST-US"]["250"] = "/config/img/devices/250/hb-uni-sen-dist-us.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-DIST-US"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-DUMMY-BEACON-V2');
+DEV_DESCRIPTION["HB-UNI-Sen-DUMMY-BEACON-V2"] = "HB-UNI-Sen-DUMMY-BEACON-V2";
+DEV_PATHS["HB-UNI-Sen-DUMMY-BEACON-V2"] = new Object();
+DEV_PATHS["HB-UNI-Sen-DUMMY-BEACON-V2"]["50"] = "/config/img/devices/50/hb-uni-sen-dummy-beacon_thumb.png";
+DEV_PATHS["HB-UNI-Sen-DUMMY-BEACON-V2"]["250"] = "/config/img/devices/250/hb-uni-sen-dummy-beacon.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-DUMMY-BEACON-V2"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-DUMMY-BEACON');
+DEV_DESCRIPTION["HB-UNI-Sen-DUMMY-BEACON"] = "HB-UNI-Sen-DUMMY-BEACON";
+DEV_PATHS["HB-UNI-Sen-DUMMY-BEACON"] = new Object();
+DEV_PATHS["HB-UNI-Sen-DUMMY-BEACON"]["50"] = "/config/img/devices/50/hb-uni-sen-dummy-beacon_thumb.png";
+DEV_PATHS["HB-UNI-Sen-DUMMY-BEACON"]["250"] = "/config/img/devices/250/hb-uni-sen-dummy-beacon.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-DUMMY-BEACON"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-DUST');
+DEV_DESCRIPTION["HB-UNI-Sen-DUST"] = "HB-UNI-Sen-DUST";
+DEV_PATHS["HB-UNI-Sen-DUST"] = new Object();
+DEV_PATHS["HB-UNI-Sen-DUST"]["50"] = "/config/img/devices/50/hb-uni-sen-dust_thumb.png";
+DEV_PATHS["HB-UNI-Sen-DUST"]["250"] = "/config/img/devices/250/hb-uni-sen-dust.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-DUST"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-IAQ');
+DEV_DESCRIPTION["HB-UNI-Sen-IAQ"] = "HB-UNI-Sen-IAQ";
+DEV_PATHS["HB-UNI-Sen-IAQ"] = new Object();
+DEV_PATHS["HB-UNI-Sen-IAQ"]["50"] = "/config/img/devices/50/hb-uni-sen-iaq_thumb.png";
+DEV_PATHS["HB-UNI-Sen-IAQ"]["250"] = "/config/img/devices/250/hb-uni-sen-iaq.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-IAQ"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-LDR-SC');
+DEV_DESCRIPTION["HB-UNI-Sen-LDR-SC"] = "HB-UNI-Sen-LDR-SC";
+DEV_PATHS["HB-UNI-Sen-LDR-SC"] = new Object();
+DEV_PATHS["HB-UNI-Sen-LDR-SC"]["50"] = "/config/img/devices/50/hb-uni-sen-ldr-sc_thumb.png";
+DEV_PATHS["HB-UNI-Sen-LDR-SC"]["250"] = "/config/img/devices/250/hb-uni-sen-ldr-sc.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-LDR-SC"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-LEV-TOF');
+DEV_DESCRIPTION["HB-UNI-Sen-LEV-TOF"] = "HB-UNI-Sen-LEV-TOF";
+DEV_PATHS["HB-UNI-Sen-LEV-TOF"] = new Object();
+DEV_PATHS["HB-UNI-Sen-LEV-TOF"]["50"] = "/config/img/devices/50/hb-uni-sen-lev-tof_thumb.png";
+DEV_PATHS["HB-UNI-Sen-LEV-TOF"]["250"] = "/config/img/devices/250/hb-uni-sen-lev-tof.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-LEV-TOF"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-LEV-US');
+DEV_DESCRIPTION["HB-UNI-Sen-LEV-US"] = "HB-UNI-Sen-LEV-US";
+DEV_PATHS["HB-UNI-Sen-LEV-US"] = new Object();
+DEV_PATHS["HB-UNI-Sen-LEV-US"]["50"] = "/config/img/devices/50/hb-uni-sen-lev-us_thumb.png";
+DEV_PATHS["HB-UNI-Sen-LEV-US"]["250"] = "/config/img/devices/250/hb-uni-sen-lev-us.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-LEV-US"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-PC-WM');
+DEV_DESCRIPTION["HB-UNI-Sen-PC-WM"] = "HB-UNI-Sen-PC-WM";
+DEV_PATHS["HB-UNI-Sen-PC-WM"] = new Object();
+DEV_PATHS["HB-UNI-Sen-PC-WM"]["50"] = "/config/img/devices/50/hb-uni-sen-pc-wm_thumb.png";
+DEV_PATHS["HB-UNI-Sen-PC-WM"]["250"] = "/config/img/devices/250/hb-uni-sen-pc-wm.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-PC-WM"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-PF-SC');
+DEV_DESCRIPTION["HB-UNI-Sen-PF-SC"] = "HB-UNI-Sen-PF-SC";
+DEV_PATHS["HB-UNI-Sen-PF-SC"] = new Object();
+DEV_PATHS["HB-UNI-Sen-PF-SC"]["50"] = "/config/img/devices/50/hb-uni-sen-pf-sc_thumb.png";
+DEV_PATHS["HB-UNI-Sen-PF-SC"]["250"] = "/config/img/devices/250/hb-uni-sen-pf-sc.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-PF-SC"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-PH-ORP');
+DEV_DESCRIPTION["HB-UNI-Sen-PH-ORP"] = "HB-UNI-Sen-PH-ORP";
+DEV_PATHS["HB-UNI-Sen-PH-ORP"] = new Object();
+DEV_PATHS["HB-UNI-Sen-PH-ORP"]["50"] = "/config/img/devices/50/hb-uni-sen-ph-orp_thumb.png";
+DEV_PATHS["HB-UNI-Sen-PH-ORP"]["250"] = "/config/img/devices/250/hb-uni-sen-ph-orp.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-PH-ORP"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-PH');
+DEV_DESCRIPTION["HB-UNI-Sen-PH"] = "HB-UNI-Sen-PH";
+DEV_PATHS["HB-UNI-Sen-PH"] = new Object();
+DEV_PATHS["HB-UNI-Sen-PH"]["50"] = "/config/img/devices/50/hb-uni-sen-ph_thumb.png";
+DEV_PATHS["HB-UNI-Sen-PH"]["250"] = "/config/img/devices/250/hb-uni-sen-ph.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-PH"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-POOL');
+DEV_DESCRIPTION["HB-UNI-Sen-POOL"] = "HB-UNI-Sen-POOL";
+DEV_PATHS["HB-UNI-Sen-POOL"] = new Object();
+DEV_PATHS["HB-UNI-Sen-POOL"]["50"] = "/config/img/devices/50/hb-uni-sen-pool_thumb.png";
+DEV_PATHS["HB-UNI-Sen-POOL"]["250"] = "/config/img/devices/250/hb-uni-sen-pool.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-POOL"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-PRESS-SC');
+DEV_DESCRIPTION["HB-UNI-Sen-PRESS-SC"] = "HB-UNI-Sen-PRESS-SC";
+DEV_PATHS["HB-UNI-Sen-PRESS-SC"] = new Object();
+DEV_PATHS["HB-UNI-Sen-PRESS-SC"]["50"] = "/config/img/devices/50/hb-uni-sen-press_thumb.png";
+DEV_PATHS["HB-UNI-Sen-PRESS-SC"]["250"] = "/config/img/devices/250/hb-uni-sen-press.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-PRESS-SC"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-PRESS');
+DEV_DESCRIPTION["HB-UNI-Sen-PRESS"] = "HB-UNI-Sen-PRESS";
+DEV_PATHS["HB-UNI-Sen-PRESS"] = new Object();
+DEV_PATHS["HB-UNI-Sen-PRESS"]["50"] = "/config/img/devices/50/hb-uni-sen-press_thumb.png";
+DEV_PATHS["HB-UNI-Sen-PRESS"]["250"] = "/config/img/devices/250/hb-uni-sen-press.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-PRESS"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-RFID-RC');
+DEV_DESCRIPTION["HB-UNI-Sen-RFID-RC"] = "HB-UNI-Sen-RFID-RC";
+DEV_PATHS["HB-UNI-Sen-RFID-RC"] = new Object();
+DEV_PATHS["HB-UNI-Sen-RFID-RC"]["50"] = "/config/img/devices/50/hb-uni-sen-rfid-rc_thumb.png";
+DEV_PATHS["HB-UNI-Sen-RFID-RC"]["250"] = "/config/img/devices/250/hb-uni-sen-rfid-rc.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-RFID-RC"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-TEMP-DS18B20');
+DEV_DESCRIPTION["HB-UNI-Sen-TEMP-DS18B20"] = "HB-UNI-Sen-TEMP-DS18B20";
+DEV_PATHS["HB-UNI-Sen-TEMP-DS18B20"] = new Object();
+DEV_PATHS["HB-UNI-Sen-TEMP-DS18B20"]["50"] = "/config/img/devices/50/hb-uni-sen-temp-ds18b20_thumb.png";
+DEV_PATHS["HB-UNI-Sen-TEMP-DS18B20"]["250"] = "/config/img/devices/250/hb-uni-sen-temp-ds18b20.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-TEMP-DS18B20"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-TEMP-IR');
+DEV_DESCRIPTION["HB-UNI-Sen-TEMP-IR"] = "HB-UNI-Sen-TEMP-IR";
+DEV_PATHS["HB-UNI-Sen-TEMP-IR"] = new Object();
+DEV_PATHS["HB-UNI-Sen-TEMP-IR"]["50"] = "/config/img/devices/50/hb-uni-sen-temp-ir_thumb.png";
+DEV_PATHS["HB-UNI-Sen-TEMP-IR"]["250"] = "/config/img/devices/250/hb-uni-sen-temp-ir.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-TEMP-IR"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-TEMP-MAX6675-DT');
+DEV_DESCRIPTION["HB-UNI-Sen-TEMP-MAX6675-DT"] = "HB-UNI-Sen-TEMP-MAX6675-DT";
+DEV_PATHS["HB-UNI-Sen-TEMP-MAX6675-DT"] = new Object();
+DEV_PATHS["HB-UNI-Sen-TEMP-MAX6675-DT"]["50"] = "/config/img/devices/50/hb-uni-sen-temp-max6675-dt_thumb.png";
+DEV_PATHS["HB-UNI-Sen-TEMP-MAX6675-DT"]["250"] = "/config/img/devices/250/hb-uni-sen-temp-max6675-dt.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-TEMP-MAX6675-DT"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-TEMP-MAX6675');
+DEV_DESCRIPTION["HB-UNI-Sen-TEMP-MAX6675"] = "HB-UNI-Sen-TEMP-MAX6675";
+DEV_PATHS["HB-UNI-Sen-TEMP-MAX6675"] = new Object();
+DEV_PATHS["HB-UNI-Sen-TEMP-MAX6675"]["50"] = "/config/img/devices/50/hb-uni-sen-temp-max6675_thumb.png";
+DEV_PATHS["HB-UNI-Sen-TEMP-MAX6675"]["250"] = "/config/img/devices/250/hb-uni-sen-temp-max6675.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-TEMP-MAX6675"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-TEMP-SC');
+DEV_DESCRIPTION["HB-UNI-Sen-TEMP-SC"] = "HB-UNI-Sen-TEMP-SC";
+DEV_PATHS["HB-UNI-Sen-TEMP-SC"] = new Object();
+DEV_PATHS["HB-UNI-Sen-TEMP-SC"]["50"] = "/config/img/devices/50/hb-uni-sen-temp-sc_thumb.png";
+DEV_PATHS["HB-UNI-Sen-TEMP-SC"]["250"] = "/config/img/devices/250/hb-uni-sen-temp-sc.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-TEMP-SC"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-VOLT');
+DEV_DESCRIPTION["HB-UNI-Sen-VOLT"] = "HB-UNI-Sen-VOLT";
+DEV_PATHS["HB-UNI-Sen-VOLT"] = new Object();
+DEV_PATHS["HB-UNI-Sen-VOLT"]["50"] = "/config/img/devices/50/hb-uni-sen-volt_thumb.png";
+DEV_PATHS["HB-UNI-Sen-VOLT"]["250"] = "/config/img/devices/250/hb-uni-sen-volt.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-VOLT"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-WEA');
+DEV_DESCRIPTION["HB-UNI-Sen-WEA"] = "HB-UNI-Sen-WEA";
+DEV_PATHS["HB-UNI-Sen-WEA"] = new Object();
+DEV_PATHS["HB-UNI-Sen-WEA"]["50"] = "/config/img/devices/50/hb-uni-sen-wea_thumb.png";
+DEV_PATHS["HB-UNI-Sen-WEA"]["250"] = "/config/img/devices/250/hb-uni-sen-wea.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-WEA"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-WEIGHT-SC');
+DEV_DESCRIPTION["HB-UNI-Sen-WEIGHT-SC"] = "HB-UNI-Sen-WEIGHT-SC";
+DEV_PATHS["HB-UNI-Sen-WEIGHT-SC"] = new Object();
+DEV_PATHS["HB-UNI-Sen-WEIGHT-SC"]["50"] = "/config/img/devices/50/hb-uni-sen-weight-sc_thumb.png";
+DEV_PATHS["HB-UNI-Sen-WEIGHT-SC"]["250"] = "/config/img/devices/250/hb-uni-sen-weight-sc.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-WEIGHT-SC"] = new Object();
+DEV_LIST.push('HB-UNI-Sen-WEIGHT');
+DEV_DESCRIPTION["HB-UNI-Sen-WEIGHT"] = "HB-UNI-Sen-WEIGHT";
+DEV_PATHS["HB-UNI-Sen-WEIGHT"] = new Object();
+DEV_PATHS["HB-UNI-Sen-WEIGHT"]["50"] = "/config/img/devices/50/hb-uni-sen-weight_thumb.png";
+DEV_PATHS["HB-UNI-Sen-WEIGHT"]["250"] = "/config/img/devices/250/hb-uni-sen-weight.png";
+DEV_HIGHLIGHT["HB-UNI-Sen-WEIGHT"] = new Object();
+DEV_LIST.push('HB-UNI-SenAct-4-4-RC-BAT');
+DEV_DESCRIPTION["HB-UNI-SenAct-4-4-RC-BAT"] = "HB-UNI-SenAct-4-4-RC-BAT";
+DEV_PATHS["HB-UNI-SenAct-4-4-RC-BAT"] = new Object();
+DEV_PATHS["HB-UNI-SenAct-4-4-RC-BAT"]["50"] = "/config/img/devices/50/hb-uni-senact-4-4-bat_thumb.png";
+DEV_PATHS["HB-UNI-SenAct-4-4-RC-BAT"]["250"] = "/config/img/devices/250/hb-uni-senact-4-4-bat.png";
+DEV_HIGHLIGHT["HB-UNI-SenAct-4-4-RC-BAT"] = new Object();
+DEV_LIST.push('HB-UNI-SenAct-4-4-RC');
+DEV_DESCRIPTION["HB-UNI-SenAct-4-4-RC"] = "HB-UNI-SenAct-4-4-RC";
+DEV_PATHS["HB-UNI-SenAct-4-4-RC"] = new Object();
+DEV_PATHS["HB-UNI-SenAct-4-4-RC"]["50"] = "/config/img/devices/50/hb-uni-senact-4-4_thumb.png";
+DEV_PATHS["HB-UNI-SenAct-4-4-RC"]["250"] = "/config/img/devices/250/hb-uni-senact-4-4.png";
+DEV_HIGHLIGHT["HB-UNI-SenAct-4-4-RC"] = new Object();
+DEV_LIST.push('HB-UNI-SenAct-4-4-SC-BAT');
+DEV_DESCRIPTION["HB-UNI-SenAct-4-4-SC-BAT"] = "HB-UNI-SenAct-4-4-SC-BAT";
+DEV_PATHS["HB-UNI-SenAct-4-4-SC-BAT"] = new Object();
+DEV_PATHS["HB-UNI-SenAct-4-4-SC-BAT"]["50"] = "/config/img/devices/50/hb-uni-senact-4-4-bat_thumb.png";
+DEV_PATHS["HB-UNI-SenAct-4-4-SC-BAT"]["250"] = "/config/img/devices/250/hb-uni-senact-4-4-bat.png";
+DEV_HIGHLIGHT["HB-UNI-SenAct-4-4-SC-BAT"] = new Object();
+DEV_LIST.push('HB-UNI-SenAct-4-4-SC');
+DEV_DESCRIPTION["HB-UNI-SenAct-4-4-SC"] = "HB-UNI-SenAct-4-4-SC";
+DEV_PATHS["HB-UNI-SenAct-4-4-SC"] = new Object();
+DEV_PATHS["HB-UNI-SenAct-4-4-SC"]["50"] = "/config/img/devices/50/hb-uni-senact-4-4_thumb.png";
+DEV_PATHS["HB-UNI-SenAct-4-4-SC"]["250"] = "/config/img/devices/250/hb-uni-senact-4-4.png";
+DEV_HIGHLIGHT["HB-UNI-SenAct-4-4-SC"] = new Object();
+DEV_LIST.push('HB-UNI-SenAct-8-8-RC-BAT');
+DEV_DESCRIPTION["HB-UNI-SenAct-8-8-RC-BAT"] = "HB-UNI-SenAct-8-8-RC-BAT";
+DEV_PATHS["HB-UNI-SenAct-8-8-RC-BAT"] = new Object();
+DEV_PATHS["HB-UNI-SenAct-8-8-RC-BAT"]["50"] = "/config/img/devices/50/hb-uni-senact-8-8-bat_thumb.png";
+DEV_PATHS["HB-UNI-SenAct-8-8-RC-BAT"]["250"] = "/config/img/devices/250/hb-uni-senact-8-8-bat.png";
+DEV_HIGHLIGHT["HB-UNI-SenAct-8-8-RC-BAT"] = new Object();
+DEV_LIST.push('HB-UNI-SenAct-8-8-RC');
+DEV_DESCRIPTION["HB-UNI-SenAct-8-8-RC"] = "HB-UNI-SenAct-8-8-RC";
+DEV_PATHS["HB-UNI-SenAct-8-8-RC"] = new Object();
+DEV_PATHS["HB-UNI-SenAct-8-8-RC"]["50"] = "/config/img/devices/50/hb-uni-senact-8-8_thumb.png";
+DEV_PATHS["HB-UNI-SenAct-8-8-RC"]["250"] = "/config/img/devices/250/hb-uni-senact-8-8.png";
+DEV_HIGHLIGHT["HB-UNI-SenAct-8-8-RC"] = new Object();
+DEV_LIST.push('HB-UNI-SenAct-8-8-SC-BAT');
+DEV_DESCRIPTION["HB-UNI-SenAct-8-8-SC-BAT"] = "HB-UNI-SenAct-8-8-SC-BAT";
+DEV_PATHS["HB-UNI-SenAct-8-8-SC-BAT"] = new Object();
+DEV_PATHS["HB-UNI-SenAct-8-8-SC-BAT"]["50"] = "/config/img/devices/50/hb-uni-senact-8-8-bat_thumb.png";
+DEV_PATHS["HB-UNI-SenAct-8-8-SC-BAT"]["250"] = "/config/img/devices/250/hb-uni-senact-8-8-bat.png";
+DEV_HIGHLIGHT["HB-UNI-SenAct-8-8-SC-BAT"] = new Object();
+DEV_LIST.push('HB-UNI-SenAct-8-8-SC');
+DEV_DESCRIPTION["HB-UNI-SenAct-8-8-SC"] = "HB-UNI-SenAct-8-8-SC";
+DEV_PATHS["HB-UNI-SenAct-8-8-SC"] = new Object();
+DEV_PATHS["HB-UNI-SenAct-8-8-SC"]["50"] = "/config/img/devices/50/hb-uni-senact-8-8_thumb.png";
+DEV_PATHS["HB-UNI-SenAct-8-8-SC"]["250"] = "/config/img/devices/250/hb-uni-senact-8-8.png";
+DEV_HIGHLIGHT["HB-UNI-SenAct-8-8-SC"] = new Object();
+DEV_LIST.push('HB-WDS40-THP-I');
+DEV_DESCRIPTION["HB-WDS40-THP-I"] = "HB-WDS40-THP-I";
+DEV_PATHS["HB-WDS40-THP-I"] = new Object();
+DEV_PATHS["HB-WDS40-THP-I"]["50"] = "/config/img/devices/50/13_hm-ws550sth-i_thumb.png";
+DEV_PATHS["HB-WDS40-THP-I"]["250"] = "/config/img/devices/250/13_hm-ws550sth-i.png";
+DEV_HIGHLIGHT["HB-WDS40-THP-I"] = new Object();
+DEV_LIST.push('HB-WDS40-THP-O');
+DEV_DESCRIPTION["HB-WDS40-THP-O"] = "HB-WDS40-THP-O";
+DEV_PATHS["HB-WDS40-THP-O"] = new Object();
+DEV_PATHS["HB-WDS40-THP-O"]["50"] = "/config/img/devices/50/TH_CS_thumb.png";
+DEV_PATHS["HB-WDS40-THP-O"]["250"] = "/config/img/devices/250/TH_CS.png";
+DEV_HIGHLIGHT["HB-WDS40-THP-O"] = new Object();
 DEV_LIST.push('HM-CC-VG-1');
 DEV_DESCRIPTION["HM-CC-VG-1"] = "HM-CC-VG-1";
 DEV_PATHS["HM-CC-VG-1"] = new Object();
@@ -3836,12 +4388,12 @@ DEV_PATHS["HmIP-DSD-PCB"] = new Object();
 DEV_PATHS["HmIP-DSD-PCB"]["50"] = "/config/img/devices/50/208_hmip-dsd-pcb_thumb.png";
 DEV_PATHS["HmIP-DSD-PCB"]["250"] = "/config/img/devices/250/208_hmip-dsd-pcb.png";
 DEV_HIGHLIGHT["HmIP-DSD-PCB"] = new Object();
-DEV_LIST.push('HmIP-ESI-IND');
-DEV_DESCRIPTION["HmIP-ESI-IND"] = "HmIP-ESI";
-DEV_PATHS["HmIP-ESI-IND"] = new Object();
-DEV_PATHS["HmIP-ESI-IND"]["50"] = "/config/img/devices/50/226_hmip-esi_thumb.png";
-DEV_PATHS["HmIP-ESI-IND"]["250"] = "/config/img/devices/250/226_hmip-esi.png";
-DEV_HIGHLIGHT["HmIP-ESI-IND"] = new Object();
+DEV_LIST.push('HmIP-ESI-I');
+DEV_DESCRIPTION["HmIP-ESI-I"] = "HmIP-ESI";
+DEV_PATHS["HmIP-ESI-I"] = new Object();
+DEV_PATHS["HmIP-ESI-I"]["50"] = "/config/img/devices/50/226_hmip-esi_thumb.png";
+DEV_PATHS["HmIP-ESI-I"]["250"] = "/config/img/devices/250/226_hmip-esi.png";
+DEV_HIGHLIGHT["HmIP-ESI-I"] = new Object();
 DEV_LIST.push('HmIP-ESI');
 DEV_DESCRIPTION["HmIP-ESI"] = "HmIP-ESI";
 DEV_PATHS["HmIP-ESI"] = new Object();
@@ -5339,6 +5891,304 @@ elvST['CAPACITIVE_FILLING_LEVEL_SENSOR|CASE_WIDTH'] = '${stringTableCapacitiveFi
 elvST['CAPACITIVE_FILLING_LEVEL_SENSOR|CONTROLTEXT_CALC_FILLINGLEVEL'] = '${stringTableCapacitiveFillingSensorTextCalcFillingLevel}';
 elvST['CAPACITIVE_FILLING_LEVEL_SENSOR|CONTROLTEXT_FILLINGLEVEL'] = '${stringTableCapacitiveFillingSensorTextFillingLevel}';
 elvST['CAPACITIVE_FILLING_LEVEL_SENSOR|FILLING_LEVEL'] = '${stringTableCapacitiveFillingSensorFillingLevel}';
+elvST['AIRFLAP|LEVEL'] = '${stringTableHbHbAirFlapLevel}';
+elvST['AIRFLAP|OLD_LEVEL'] = '${stringTableHbAirFlapOldLevel}';
+elvST['CAPACITIVE_FILLING_LEVEL_SENSOR|BATTERY_VOLTAGE'] = '${stringTableCapacitiveFillingSensorBatteryVoltage}';
+elvST['CAPACITIVE_FILLING_LEVEL_SENSOR|DISTANCE_OFFSET'] = '${stringTableCapacitiveFillingSensorDistanceOffset}';
+elvST['CAPACITIVE_FILLING_LEVEL_SENSOR|FILLING_HEIGHT'] = '${stringTableCapacitiveFillingSensorFillingHeight}';
+elvST['CAPACITIVE_FILLING_LEVEL_SENSOR|FILLING_LITER'] = '${stringTableCapacitiveFillingSensorFillingLiter}';
+elvST['CAPACITIVE_FILLING_LEVEL_SENSOR|SENSOR_TYPE'] = '${stringTableCapacitiveFillingSensorSensorType}';
+elvST['CAPACITIVE_FILLING_LEVEL_SENSOR|TOF_DISTANCE_OFFSET'] = '${stringTableCapacitiveFillingSensorTofDistanceOffset}';
+elvST['ERROR=TEMP_SENSOR_FAIL'] = '${stringTableHBTempSensorFailure}';
+elvST['FAN|ERROR=FAN_RPM_FAIL'] = '${stringTableHBFanRpmFailure}';
+elvST['FAN|LEVEL'] = '${stringTableHbFanLevel}';
+elvST['FAN|OLD_LEVEL'] = '${stringTableHbFanOldLevel}';
+elvST['FAN|RAMP_TIME'] = '${stringTableHbFanRampTime}';
+elvST['FD_AUTODISABLE'] = '${stringTableFdAutoDisable}';
+elvST['FD_BROADCAST'] = '${stringTableFdBroadcast}';
+elvST['FD_CYCLIC_TIMEOUT'] = '${stringTableFdCyclicTimeout}';
+elvST['FD_DEVICE_ID'] = '${stringTableFdDeviceId}';
+elvST['FD_ENABLED'] = '${stringTableFdEnabled}';
+elvST['FD_ENABLED=FALSE'] = '${stringTableFdEnabledFalse}';
+elvST['FD_ENABLED=TRUE'] = '${stringTableFdEnabledTrue}';
+elvST['FD_SEND_EVERY'] = '${stringTableFdSendEvery}';
+elvST['FD_SIMULATE'] = '${stringTableFdSimulate}';
+elvST['FD_SIMULATE_DEVICETYPE'] = '${stringTableFdSimulateDeviceType}';
+elvST['FD_SIMULATE_DEVICETYPE_ACTUATOR'] = '${stringTableFdSimulateDeviceTypeActuator}';
+elvST['FD_SIMULATE_DEVICETYPE_SENSOR'] = '${stringTableFdSimulateDeviceTypeSensor}';
+elvST['FD_STATUS'] = '${stringTableFdStatus}';
+elvST['HBWEA_ALTITUDE'] = '${stringTableHbWeaAltitude}';
+elvST['HBWEA_TRANSMIT_INTERVAL'] = '${stringTableHbWeaTransmitInterval}';
+elvST['HB_ACTIVE_HSV_COLOR'] = '${stringTableHbActiveHsvColor}';
+elvST['HB_ANALOG_HIGH_THRESHOLD'] = '${stringTableHbAnalogHighThreshold}';
+elvST['HB_ANALOG_LOW_THRESHOLD'] = '${stringTableHbAnalogLowThreshold}';
+elvST['HB_AVERAGING'] = '${stringTablePowerMeterAveraging}';
+elvST['HB_BUZZER_ENABLED'] = '${stringTableHbBuzzerEnabled}';
+elvST['HB_CHANGE_MODE'] = '${stringTableHbChangeMode}';
+elvST['HB_CHECK_AVERAGE'] = '${stringTableHBCheckAverage}';
+elvST['HB_CHECK_EACH_MEASURE'] = '${stringTableHBCheckEachMeasure}';
+elvST['HB_CONDITIONCHECK_AVERAGE'] = '${stringTableHBConditionCheckAverage}';
+elvST['HB_CONDSC|STATE=CONDABOVE'] = '${stringTableStateCondAbove}';
+elvST['HB_CONDSC|STATE=CONDBELOW'] = '${stringTableStateCondBelow}';
+elvST['HB_COUNT_INITIAL_VALUE'] = '${stringTableHbCountInitialValue}';
+elvST['HB_CRGSC|MSG_FOR_POS_A=CRGOFF'] = '${stringTableMsgPosCrgOff}';
+elvST['HB_CRGSC|MSG_FOR_POS_A=CRGON'] = '${stringTableMsgPosCrgOn}';
+elvST['HB_CRGSC|MSG_FOR_POS_B=CRGOFF'] = '${stringTableMsgPosCrgOff}';
+elvST['HB_CRGSC|MSG_FOR_POS_B=CRGON'] = '${stringTableMsgPosCrgOn}';
+elvST['HB_CRGSC|STATE=CRGOFF'] = '${stringTableStateCrgOff}';
+elvST['HB_CRGSC|STATE=CRGON'] = '${stringTableStateCrgOn}';
+elvST['HB_CRITICAL_BAT_LIMIT'] = '${stringTableHbCriticalBatLimit}';
+elvST['HB_DIMMED_BRIGHTNESS'] = '${stringTableHbDimmedBrightness}';
+elvST['HB_DISPLAY_REFRESH_WAIT_TIME'] = '${stringTableHbDisplayRefreshWaitTime}';
+elvST['HB_EP_ALIGNMENT'] = '${stringTableHbEpAlignment}';
+elvST['HB_EP_ALIGN_CENTER_ICON_LEFT'] = '${stringTableHbEpAlignCenterIconLeft}';
+elvST['HB_EP_ALIGN_CENTER_ICON_RIGHT'] = '${stringTableHbEpAlignCenterIconRight}';
+elvST['HB_EP_ALIGN_LEFT'] = '${stringTableHbEpAlignLeft}';
+elvST['HB_EP_ALIGN_RIGHT'] = '${stringTableHbEpAlignRight}';
+elvST['HB_EP_ICON_COLORED'] = '${stringTableHbEpIconColored}';
+elvST['HB_EP_SHOW_GRID'] = '${stringTableHbEpShowGrid}';
+elvST['HB_EP_SHOW_LINE'] = '${stringTableHbEpShowLine}';
+elvST['HB_EP_TEXT_BOLD'] = '${stringTableHbEpTextBold}';
+elvST['HB_EP_TEXT_COLORED'] = '${stringTableHbEpTextColored}';
+elvST['HB_FLOW_RATE'] = '${stringTableHbFlowrate}';
+elvST['HB_FLOWRATE_QFACTOR'] = '${stringTableHbFlowrateQFactor}';
+elvST['HB_GENERIC_DIST|BATTERY_VOLTAGE'] = '${stringTableHbGenericDistBatteryVoltage}';
+elvST['HB_GENERIC_DIST|DISTANCE'] = '${stringTableHbGenericDistDistance}';
+elvST['HB_GENERIC_DIST|DISTANCE_OFFSET'] = '${stringTableHbGenericDistDistanceOffset}';
+elvST['HB_GENERIC_DIST|SENSOR_TYPE'] = '${stringTableHbGenericDistSensorType}';
+elvST['HB_GENERIC_DIST|TOF_DISTANCE_OFFSET'] = '${stringTableHbGenericDistTofDistanceOffset}';
+elvST['HB_GENERIC_DUST|ERROR=ERR_INVALID_CHECKSUM'] = '${stringTableHBInvalidChecksum}';
+elvST['HB_GENERIC_DUST|ERROR=ERR_INVALID_HEAD'] = '${stringTableHBInvalidHead}';
+elvST['HB_GENERIC_DUST|ERROR=ERR_INVALID_RESPONSE_ID'] = '${stringTableHBInvalidResponse}';
+elvST['HB_GENERIC_DUST|ERROR=ERR_INVALID_TAIL'] = '${stringTableHBInvalidTail}';
+elvST['HB_GENERIC_DUST|ERROR=ERR_SENSOR_NOT_AVAILABLE'] = '${stringTableHBSensorNotAvailable}';
+elvST['HB_GENERIC_DUST|HB_PM10_AVG'] = '${stringTableHbDustPm10Avg}';
+elvST['HB_GENERIC_DUST|HB_PM10_MAX'] = '${stringTableHbDustPm10Max}';
+elvST['HB_GENERIC_DUST|HB_PM10_MIN'] = '${stringTableHbDustPm10Min}';
+elvST['HB_GENERIC_DUST|HB_PM25_AVG'] = '${stringTableHbDustPm25Avg}';
+elvST['HB_GENERIC_DUST|HB_PM25_MAX'] = '${stringTableHbDustPm25Max}';
+elvST['HB_GENERIC_DUST|HB_PM25_MIN'] = '${stringTableHbDustPm25Min}';
+elvST['HB_GENERIC_VOLT|HB_VOLTAGE'] = '${stringTableVoltage}';
+elvST['HB_GENERIC_WEIGHT|HB_WEIGHT'] = '${stringTableHbWeight}';
+elvST['HB_GENERIC|CURRENT'] = '${stringTableCurrent}';
+elvST['HB_GENERIC|HB_DPM_SET_VOLTAGE'] = '${stringTableHbDpmSetVoltage}';
+elvST['HB_GENERIC|HB_DPM_SET_CURRENT'] = '${stringTableHbDpmSetCurrent}';
+elvST['HB_GENERIC|HB_DPM_DSP_VOLTAGE'] = '${stringTableHbDpmDspVoltage}';
+elvST['HB_GENERIC|HB_DPM_DSP_CURRENT'] = '${stringTableHbDpmDspCurrent}';
+elvST['HB_GENERIC|HB_DPM_OUTPUT_STATE'] = '${stringTableHbDpmOutputState}';
+elvST['HB_GENERIC|HB_DPM_OUTPUT_STATE=FALSE'] = '${stringTableHbDpmOutputStateFalse}';
+elvST['HB_GENERIC|HB_DPM_OUTPUT_STATE=TRUE'] = '${stringTableHbDpmOutputStateTrue}';
+elvST['HB_GENERIC|HB_BAT_TEMP_INT'] = '${stringTableHbEptrBatTempInt}';
+elvST['HB_GENERIC|HB_BAT_TEMP_EXT'] = '${stringTableHbEptrBatTempExt}';
+elvST['HB_GENERIC|HB_PV_VOLTAGE'] = '${stringTableHbEptrPvVoltage}';
+elvST['HB_GENERIC|HB_PV_CURRENT'] = '${stringTableHbEptrPvCurrent}';
+elvST['HB_GENERIC|HB_PV_POWER'] = '${stringTableHbEptrPvPower}';
+elvST['HB_GENERIC|HB_BAT_VOLTAGE'] = '${stringTableHbEptrBatVoltage}';
+elvST['HB_GENERIC|HB_BAT_CRG_CURRENT'] = '${stringTableHbEptrBatCrgCurrent}';
+elvST['HB_GENERIC|HB_BAT_REMAIN'] = '${stringTableHbEptrBatRemain}';
+elvST['HB_MODBUS_QUERY_INTERVAL'] = '${stringTableHbModbusQueryInterval}';
+elvST['HB_POWEROFF_LOWBAT_VOLTAGE'] = '${stringTableHbPoweroffLowbatVoltage}';
+elvST['HB_POWEROFF_LOWBAT_PERCENTAGE'] = '${stringTableHbPoweroffLowbatPercentage}';
+elvST['HB_DELAY_BETWEEN_MESSAGES'] = '${stringTableHbDelayBetweenMessages}';
+elvST['HB_GENERIC|FAULT_REPORTING=NO_FAULT'] = '${stringTableClimateControlRTTransceiverNoFault}';
+elvST['HB_GENERIC|FAULT_REPORTING=INVALID_SLAVE_ID'] = '${stringTableHbInvalidSlaveID}';
+elvST['HB_GENERIC|FAULT_REPORTING=INVALID_FUNCTION'] = '${stringTableHbInvalidFunction}';
+elvST['HB_GENERIC|FAULT_REPORTING=RESPONSE_TIMEOUT'] = '${stringTableHbResponseTimeout}';
+elvST['HB_GENERIC|FAULT_REPORTING=INVALID_CRC'] = '${stringTableHbInvalidCRC}';
+elvST['HB_GENERIC|FAULT_REPORTING=MB_ILLEGAL_FUNCTION'] = '${stringTableHbMbIllegalFunction}';
+elvST['HB_GENERIC|FAULT_REPORTING=MB_ILLEGAL_DATA_ADDRESS'] = '${stringTableHbMbIllegalDataAddress}';
+elvST['HB_GENERIC|FAULT_REPORTING=MB_ILLEGAL_DATA_VALUE'] = '${stringTableHbMbIllegalDataValue}';
+elvST['HB_GENERIC|FAULT_REPORTING=MB_SLAVE_DEVICE_FAILURE'] = '${stringTableHbMbSlaveDeviceFailure}';
+elvST['HB_GENERIC|ERROR=CURRENTSENSOR_FAIL'] = '${stringTableHBCurrentSensorFailure}';
+elvST['HB_GENERIC|ERROR=FRAM_ERROR'] = '${stringTableHbFramError}';
+elvST['HB_GENERIC|ERROR=OAPC_ERROR'] = '${stringTableHbOapcError}';
+elvST['HB_GENERIC|HB_PH'] = '${stringTableHbPh}';
+elvST['HB_GENERIC|HB_ORP'] = '${stringTableHbOrp}';
+elvST['HB_GENERIC|HB_ORPOFFSET'] = '${stringTableHbOrpOffset}';
+elvST['HB_GENERIC|HB_TOGGLEWAITTIME'] = '${stringTableHbToggleWaitTime}';
+elvST['HB_GENERIC|HB_RPM'] = '${stringTableHbGenericRpm}';
+elvST['HB_GENERIC|HB_RPM_ERRMIN'] = '${stringTableHBRpmErrorMin}';
+elvST['HB_GENERIC|INFO_MSG=HB_CALIBRATION_INVALID'] = '${stringTableHBCalibrationInvalid}';
+elvST['HB_GENERIC|INFO_MSG=HB_OPERATION_CALIBRATION'] = '${stringTableHBOperationCalibration}';
+elvST['HB_GENERIC|INFO_MSG=HB_OPERATION_NORMAL'] = '${stringTableHBOperationNormal}';
+elvST['HB_ICON_NUM'] = '${lblIcon}';
+elvST['HB_INTERRUPT_RUNNING'] = '${stringTableHbInterruptRunning}';
+elvST['HB_LDRSC|LDR_THRESHOLD'] = '${stringTableHbLdrscThreshold}';
+elvST['HB_LDRSC|MSG_FOR_POS_A=LDROFF'] = '${stringTableMsgPosLdrOff}';
+elvST['HB_LDRSC|MSG_FOR_POS_A=LDRON'] = '${stringTableMsgPosLdrOn}';
+elvST['HB_LDRSC|MSG_FOR_POS_B=LDROFF'] = '${stringTableMsgPosLdrOff}';
+elvST['HB_LDRSC|MSG_FOR_POS_B=LDRON'] = '${stringTableMsgPosLdrOn}';
+elvST['HB_LDRSC|STATE=LDROFF'] = '${stringTableStateLdrOff}';
+elvST['HB_LDRSC|STATE=LDRON'] = '${stringTableStateLdrOn}';
+elvST['HB_MEASURE_INTERVAL'] = '${stringTableHBMeasureInterval}';
+elvST['HB_METER_CONSTANT_WATER'] = '${stringTableHbMeterConstantWater}';
+elvST['HB_METER_READING'] = '${stringTableHbMeterReading}';
+elvST['HB_PETFLAP_SENSOR'] = '${stringTableHBPFSTitle}';
+elvST['HB_PETFLAP_SENSOR|ERROR=ANGLE_SENSOR_FAIL'] = '${stringTableHBPFSAngleSensorFailure}';
+elvST['HB_PETFLAP_SENSOR|ERROR=ANGLE_SENSOR_FAIL1'] = '${stringTableHBPFSAngleSensorFailure1}';
+elvST['HB_PETFLAP_SENSOR|ERROR=ANGLE_SENSOR_FAIL2'] = '${stringTableHBPFSAngleSensorFailure2}';
+elvST['HB_PETFLAP_SENSOR|ERROR=ANGLE_SENSOR_FAIL3'] = '${stringTableHBPFSAngleSensorFailure3}';
+elvST['HB_PETFLAP_SENSOR|ERROR=ANGLE_SENSOR_FAIL4'] = '${stringTableHBPFSAngleSensorFailure4}';
+elvST['HB_PETFLAP_SENSOR|HB_ANGLE_DEFAULT'] = '${stringTableHBPFSAngleDefault}';
+elvST['HB_PETFLAP_SENSOR|HB_ANGLE_HYSTERESIS'] = '${stringTableHBPFSAngleHysteresis}';
+elvST['HB_PETFLAP_SENSOR|HB_ANGLE_MEASUREINTERVAL'] = '${stringTableHBPFSAngleMeasureInterval}';
+elvST['HB_PETFLAP_SENSOR|MSG_FOR_POS_A'] = '${stringTableHBPFSMsgPosA}';
+elvST['HB_PETFLAP_SENSOR|MSG_FOR_POS_A=CLOSED'] = '${stringTableHBPFSMsgPosClosed}';
+elvST['HB_PETFLAP_SENSOR|MSG_FOR_POS_A=NO_MSG'] = '${stringTableHBPFSMsgPosNoMsg}';
+elvST['HB_PETFLAP_SENSOR|MSG_FOR_POS_A=OPEN_IN'] = '${stringTableHBPFSMsgPosOpenIn}';
+elvST['HB_PETFLAP_SENSOR|MSG_FOR_POS_A=OPEN_OUT'] = '${stringTableHBPFSMsgPosOpenOut}';
+elvST['HB_PETFLAP_SENSOR|MSG_FOR_POS_B'] = '${stringTableHBPFSMsgPosB}';
+elvST['HB_PETFLAP_SENSOR|MSG_FOR_POS_B=CLOSED'] = '${stringTableHBPFSMsgPosClosed}';
+elvST['HB_PETFLAP_SENSOR|MSG_FOR_POS_B=NO_MSG'] = '${stringTableHBPFSMsgPosNoMsg}';
+elvST['HB_PETFLAP_SENSOR|MSG_FOR_POS_B=OPEN_IN'] = '${stringTableHBPFSMsgPosOpenIn}';
+elvST['HB_PETFLAP_SENSOR|MSG_FOR_POS_B=OPEN_OUT'] = '${stringTableHBPFSMsgPosOpenOut}';
+elvST['HB_PETFLAP_SENSOR|MSG_FOR_POS_C=CLOSED'] = '${stringTableHBPFSMsgPosClosed}';
+elvST['HB_PETFLAP_SENSOR|MSG_FOR_POS_C=NO_MSG'] = '${stringTableHBPFSMsgPosNoMsg}';
+elvST['HB_PETFLAP_SENSOR|MSG_FOR_POS_C=OPEN_IN'] = '${stringTableHBPFSMsgPosOpenIn}';
+elvST['HB_PETFLAP_SENSOR|MSG_FOR_POS_C=OPEN_OUT'] = '${stringTableHBPFSMsgPosOpenOut}';
+elvST['HB_PETFLAP_SENSOR|STATE=CLOSED'] = '${stringTableHBPFSStateClosed}';
+elvST['HB_PETFLAP_SENSOR|STATE=OPEN_IN'] = '${stringTableHBPFSStateOpenIn}';
+elvST['HB_PETFLAP_SENSOR|STATE=OPEN_OUT'] = '${stringTableHBPFSStateOpenOut}';
+elvST['HB_POWEROFF_BEHAVIUOR'] = '${stringTableHbPowerOffBehaviour}';
+elvST['HB_POWEROFF_BEHAVIUOR=POB_CONDABOVE'] = '${stringTableHbPobCondAbove}';
+elvST['HB_POWEROFF_BEHAVIUOR=POB_CONDBELOW'] = '${stringTableHbPobCondBelow}';
+elvST['HB_POWEROFF_BEHAVIUOR=POB_KEEP'] = '${stringTableHbPobKeep}';
+elvST['HB_PRGOGRAM_HSV_COLOR'] = '${stringTableHbProgramHsvColor}';
+elvST['HB_PULSE_DELAY_MS'] = '${stringTableHbPulseDelayMS}';
+elvST['HB_PWRSC|STATE=PWROFF'] = '${stringTableStatePwrOff}';
+elvST['HB_PWRSC|STATE=PWRON'] = '${stringTableStatePwrOn}';
+elvST['HB_PW_METER|AVERAGING'] = '${stringTablePowerMeterAveraging}';
+elvST['HB_PW_METER|CURRENT'] = '${stringTableCurrent}';
+elvST['HB_PW_METER|TX_MINDELAY'] = '${stringTablePowerMeterTxMinDelay}';
+elvST['HB_PW_METER|TX_THRESHOLD_CURRENT'] = '${stringTablePowerMeterTxThresholdCurrent}';
+elvST['HB_PW_METER|TX_THRESHOLD_VOLTAGE'] = '${stringTablePowerMeterTxThresholdVoltage}';
+elvST['HB_RINGER_CHANNEL'] = '${stringTableHbRingerChannel}';
+elvST['HB_SAMPLE_TIME'] = '${stringTableHBSampleTime}';
+elvST['HB_TARA'] = '${stringTableHbGenericWeightTara}';
+elvST['HB_TARAONRESTART'] = '${stringTableHbGenericWeightTaraOnRestart}';
+elvST['HB_TOUCHED_BRIGHTNESS'] = '${stringTableHbTouchedBrightness}';
+elvST['HB_TOUCH_RELEASE_THRESHOLD'] = '${stringTableHbTouchReleaseThreshold}';
+elvST['HB_TOUCH_TOUCH_THRESHOLD'] = '${stringTableHbTouchTouchThreshold}';
+elvST['ICON_CH_DIR_ARROW'] = '${iconChDirArrow}';
+elvST['ICON_CLOSED'] = '${iconClosed}';
+elvST['ICON_ERROR'] = '${iconError}';
+elvST['ICON_HBBELL'] = '${iconHbBell}';
+elvST['ICON_HBCALENDAR'] = '${iconHbCalendar}';
+elvST['ICON_HBDOWN'] = '${iconHbDown}';
+elvST['ICON_HBERROR'] = '${iconHbError}';
+elvST['ICON_HBGARAGE'] = '${iconHbGarage}';
+elvST['ICON_HBSHUTTER'] = '${iconHbShutter}';
+elvST['ICON_HBSHUTTERDOWN'] = '${iconHbShutterDown}';
+elvST['ICON_HBSHUTTERUP'] = '${iconHbShutterUp}';
+elvST['ICON_HBSNOWFLAKE'] = '${iconHbSnowflake}';
+elvST['ICON_HBTHERMOMETER'] = '${iconHbThermometer}';
+elvST['ICON_HBUP'] = '${iconHbUp}';
+elvST['ICON_HBWARNING'] = '${iconHbWarning}';
+elvST['ICON_HB_CUSTOM01'] = '${iconHbCustom01}';
+elvST['ICON_HB_CUSTOM02'] = '${iconHbCustom02}';
+elvST['ICON_HB_CUSTOM03'] = '${iconHbCustom03}';
+elvST['ICON_HB_CUSTOM04'] = '${iconHbCustom04}';
+elvST['ICON_HB_CUSTOM05'] = '${iconHbCustom05}';
+elvST['ICON_HB_CUSTOM06'] = '${iconHbCustom06}';
+elvST['ICON_HB_CUSTOM07'] = '${iconHbCustom07}';
+elvST['ICON_HB_CUSTOM08'] = '${iconHbCustom08}';
+elvST['ICON_HB_CUSTOM09'] = '${iconHbCustom09}';
+elvST['ICON_HB_CUSTOM10'] = '${iconHbCustom10}';
+elvST['ICON_INFO'] = '${iconInfo}';
+elvST['ICON_NEWMESSAGE'] = '${iconNewMessage}';
+elvST['ICON_NOTUSED'] = '${stringTableNotUsed}';
+elvST['ICON_OFF'] = '${iconOff}';
+elvST['ICON_OK'] = '${iconOK}';
+elvST['ICON_ON'] = '${iconOn}';
+elvST['ICON_OPEN'] = '${iconOpen}';
+elvST['ICON_SERVICEMESSAGE'] = '${iconServiceMessage}';
+elvST['KEY|HBTEXTLINE_1'] = '${stringTableHbTextLine}';
+elvST['KEY|HBTEXTLINE_2'] = '${stringTableHbTextLine}';
+elvST['KEY|HBTEXTLINE_3'] = '${stringTableHbTextLine}';
+elvST['KEY|HBTEXTLINE_4'] = '${stringTableHbTextLine}';
+elvST['RELEASE_AFTER_MOVE'] = '${stringTableHbReleaseAfterMove}';
+elvST['RF_TX_POWER'] = '${stringTableRfTxPower}';
+elvST['RF_TX_POWER=TX_HIGH'] = '${stringTableRfTxPowerHigh}';
+elvST['RF_TX_POWER=TX_LOW'] = '${stringTableRfTxPowerLow}';
+elvST['RF_TX_POWER=TX_MID'] = '${stringTableRfTxPowerMid}';
+elvST['SERVO_MOVE0'] = '${stringTableHbServoMove0}';
+elvST['SERVO_STAY'] = '${stringTableHbServoStay}';
+elvST['SERVO|LEVEL'] = '${stringTableHbServoLevel}';
+elvST['SERVO|OLD_LEVEL'] = '${stringTableHbServoOldLevel}';
+elvST['SERVO|RAMP_TIME'] = '${stringTableHbServoRampTime}';
+elvST['JPWNDCTRL|LEVEL'] = '${stringTableWinMaticLevel}';
+elvST['JPWNDCTRL|STOP'] = '${stringTableWinMaticStop}';
+elvST['JPWNDCTRL|CHANGE_OVER_DELAY'] = '${stringTableBlindChangeOverDelay}';
+elvST['JPWNDCTRL|REFERENCE_RUNNING_TIME_BOTTOM_TOP'] = '${stringTableHbWndCtrlRunningTimeBottomTop}';
+elvST['JPWNDCTRL|REFERENCE_RUNNING_TIME_TOP_BOTTOM'] = '${stringTableHbWndCtrlRunningTimeTopBottom}';
+elvST['JPWNDCTRL|REFERENCE_RUN_COUNTER'] = '${stringTableBlindRefRunCounter}';
+elvST['SIGNAL_LED|HB_LED_COUNT'] = '${stringTableHbLedCount}';
+elvST['TEMPERATURE_OFFSET_1'] = '${stringTableHbTemperatureOffset1}';
+elvST['TEMPERATURE_OFFSET_2'] = '${stringTableHbTemperatureOffset2}';
+elvST['UNI_PRESSURE'] = '${stringTableUniPressure}';
+elvST['WEATHER|HUMIDITY_OFFSET'] = '${stringTableHbHumidityOffset}';
+elvST['WEATHER|ANEMOMETER_CALIBRATION_FACTOR'] = '${stringTableWeatherAnemometerCalibrationFactor}';
+elvST['WEATHER|ANEMOMETER_RADIUS'] = '${stringTableWeatherAnemometerRadius}';
+elvST['WEATHER|BATTERY_VOLTAGE'] = '${stringTableWeatherBatteryVoltage}';
+elvST['WEATHER|CAP_MOIST_HIGH_VALUE'] = '${stringTableHbCapMoistHighValue}';
+elvST['WEATHER|CAP_MOIST_LOW_VALUE'] = '${stringTableHbCapMoistLowValue}';
+elvST['WEATHER|ERROR=HB_ERROR_MAX6675_FAILURE'] = '${stringTableHBErrorMax6675Failure}';
+elvST['WEATHER|ERROR=HB_ERROR_TEMPSENSOR_FAILURE'] = '${stringTableHBErrorTempSensorFailure}';
+elvST['WEATHER|GUST_SPEED'] = '${stringTableWeatherGustSpeed}';
+elvST['WEATHER|GUST_THRESHOLD_EXTRA_MESSAGE'] = '${stringTableWeatherGustThresholdExtraMessage}';
+elvST['WEATHER|IAQ_LEVEL'] = '${stringTableHbIaqLevel}';
+elvST['WEATHER|IAQ_STATE=IAQ_AVERAGE'] = '${stringTableHbIaqStateAverage}';
+elvST['WEATHER|IAQ_STATE=IAQ_BAD'] = '${stringTableHbIaqStateBad}';
+elvST['WEATHER|IAQ_STATE=IAQ_GOOD'] = '${stringTableHbIaqStateGood}';
+elvST['WEATHER|IAQ_STATE=IAQ_LITTLE_BAD'] = '${stringTableHbIaqStateLittleBad}';
+elvST['WEATHER|IAQ_STATE=IAQ_VERY_BAD'] = '${stringTableHbIaqStateVeryBad}';
+elvST['WEATHER|IAQ_STATE=IAQ_WORSE'] = '${stringTableHbIaqStateWorse}';
+elvST['WEATHER|LD_CAPACITOR'] = '${stringTableWeatherLightningDetectorCapacitor}';
+elvST['WEATHER|LD_DISTURBER_DETECTION'] = '${stringTableWeatherLightningDetectorDisturberDetection}';
+elvST['WEATHER|LD_MINSTRIKES'] = '${stringTableWeatherLightningDetectorMinStrikes}';
+elvST['WEATHER|LD_NOISEFLOORLEVEL'] = '${stringTableWeatherLightningDetectorNoiseFloorLevel}';
+elvST['WEATHER|LD_SPIKEREJECTION'] = '${stringTableWeatherLightningDetectorSpikeRejection}';
+elvST['WEATHER|LD_WDTHRESHOLD'] = '${stringTableWeatherLightningDetectorWatchdogThreshold}';
+elvST['WEATHER|LIGHTNING_COUNTER'] = '${stringTableWeatherLightningCounter}';
+elvST['WEATHER|LIGHTNING_DISTANCE'] = '${stringTableWeatherLightningDistance}';
+elvST['WEATHER|RD_HEATING'] = '${stringTableWeatherRdHeating}';
+elvST['WEATHER|RD_HEATING=FALSE'] = '${stringTableWeatherRdHeatingFalse}';
+elvST['WEATHER|RD_HEATING=TRUE'] = '${stringTableWeatherRdHeatingTrue}';
+elvST['WEATHER|RD_SENSOR_TYPE'] = '${stringTableWeatherRdSensorType}';
+elvST['WEATHER|RD_SENSOR_TYPE=GENERIC'] = '${stringTableWeatherRdSensorTypeGeneric}';
+elvST['WEATHER|RD_SENSOR_TYPE=STALLBIZ'] = '${stringTableWeatherRdSensorTypeStallBiz}';
+elvST['WEATHER|RD_STALLBIZ_HEAT_ON_DEWFALL'] = '${stringTableWeatherRdStallBizHeatOnDewfall}';
+elvST['WEATHER|RD_STALLBIZ_HI_THRESHOLD_HEATER'] = '${stringTableWeatherRdStallBizHiThresholdHeater}';
+elvST['WEATHER|RD_STALLBIZ_HI_THRESHOLD_RAIN'] = '${stringTableWeatherRdStallBizHiThresholdRain}';
+elvST['WEATHER|RD_STALLBIZ_LO_THRESHOLD_HEATER'] = '${stringTableWeatherRdStallBizLoThresholdHeater}';
+elvST['WEATHER|RD_STALLBIZ_LO_THRESHOLD_RAIN'] = '${stringTableWeatherRdStallBizLoThresholdRain}';
+elvST['WEATHER|UVINDEX'] = '${stringTableWeatherUvIndex}';
+elvST['ERROR=CURRENTSENSOR_FAIL'] = '${stringTableHBCurrentSensorFailure}';
+elvST['ERROR=FAN_RPM_FAIL'] = '${stringTableHBFanRpmFailure}';
+elvST['GENERIC|Hysterese'] = '${stringTableHbGenericHysterese}';
+elvST['GENERIC|Schaltschwelle'] = '${stringTableHbGenericSchaltschwelle}';
+elvST['GENERIC|Sensortyp'] = '${stringTableHbGenericSensortyp}';
+elvST['HBTEXTLINE_LOWER'] = '${stringTableHbTextLineLower}';
+elvST['HBTEXTLINE_UPPER'] = '${stringTableHbTextLineUpper}';
+elvST['HB_CRGSC|MSG_FOR_POS_A'] = '${stringTableHbCrgscMsgPosA}';
+elvST['HB_CRGSC|MSG_FOR_POS_A=NO_MSG'] = '${stringTableRHSMsgPosNoMsg}';
+elvST['HB_CRGSC|MSG_FOR_POS_B'] = '${stringTableHbCrgscMsgPosB}';
+elvST['HB_CRGSC|MSG_FOR_POS_B=NO_MSG'] = '${stringTableRHSMsgPosNoMsg}';
+elvST['HB_DEFAULT_DISPLAY_MODE'] = '${stringTableHbDefaultDisplayMode}';
+elvST['HB_DISPLAY_HALF_DEGREE'] = '${stringTableHbDisplayHalfDegree}';
+elvST['HB_DISPLAY_TIMEOUT'] = '${stringTableHbDisplayTimeout}';
+elvST['HB_EP_SHOW_HEADER'] = '${stringTableHbEpShowHeader}';
+elvST['HB_FLOWRATE'] = '${stringTableHbFlowrate}';
+elvST['HB_HEADERLINE'] = '${stringTableHbHeaderLine}';
+elvST['HB_HUMIDITY_OFFSET'] = '${stringTableHbHumidityOffset}';
+elvST['HB_LDRSC|MSG_FOR_POS_A'] = '${stringTableHbLdrscMsgPosA}';
+elvST['HB_LDRSC|MSG_FOR_POS_A=NO_MSG'] = '${stringTableRHSMsgPosNoMsg}';
+elvST['HB_LDRSC|MSG_FOR_POS_B'] = '${stringTableHbLdrscMsgPosB}';
+elvST['HB_LDRSC|MSG_FOR_POS_B=NO_MSG'] = '${stringTableRHSMsgPosNoMsg}';
+elvST['HB_PETFLAP_SENSOR|MSG_FOR_POS_C'] = '${stringTableHBPFSMsgPosC}';
+elvST['HB_READ_RETRY_COUNT'] = '${stringTableHbReadRetryCount}';
+elvST['HB_TEMP_AND_HUMIDITY'] = '${stringTableHbTempAndHumidity}';
+elvST['HB_TEMP_ONLY'] = '${stringTableHbTempOnly}';
 elvST['CAPACITIVE_FILLING_LEVEL_SENSOR|FILL_LEVEL'] = '${stringTableCapacitiveFillingSensorFillingLevel100perc}';
 elvST['CAPACITIVE_FILLING_LEVEL_SENSOR|FILL_LEVEL_LOWER_THRESHOLD'] = '${stringTableCapacitiveFillingSensorFillingLevelLowerThres}';
 elvST['CAPACITIVE_FILLING_LEVEL_SENSOR|FILL_LEVEL_UPPER_THRESHOLD'] = '${stringTableCapacitiveFillingSensorFillingLevelUpperThres}';
@@ -6322,6 +7172,8 @@ elvST['MAINTENANCE|SABOTAGE_MAGNETIC_FIELD=FALSE'] = '${stringTableSabotageMagne
 elvST['MAINTENANCE|SABOTAGE_VERTICAL'] = '${stringTableSabotageVertical}';
 elvST['MAINTENANCE|SABOTAGE_VERTICAL=TRUE'] = '${stringTableSabotageVertical}: ${lblYes}';
 elvST['MAINTENANCE|SABOTAGE_VERTICAL=FALSE'] = '${stringTableSabotageVertical}: ${lblNo}';
+elvST['MAINTENANCE|ERROR_CAN_BUS'] = '${stringTableWssCanBusError}';
+elvST['MAINTENANCE|ERROR_NOT_RECHARGEABLE_BATTERY'] = '${stringTableWssNonRechargeableBattery}';
 elvST['MAINTENANCE|ERROR_OVERHEAT'] = '${stringTableErrorOverheatTrue}';
 elvST['MAINTENANCE|HMW_STICKY_UNREACH'] = '${stringTableStickyUnreach}';
 elvST['MAINTENANCE|LOWBAT'] = '${stringTableBatteryLow}';
@@ -7268,6 +8120,19 @@ elvST['TYPICAL_PARTICLE_SIZE'] = '${stringTableTypicalParticelSize}';
 elvST['TYPICAL_PARTICLE_SIZE_STATUS=NORMAL'] = '${stringTableTypicalParticelSize} ${lblStatus} ${lblNormal}';
 elvST['TYPICAL_PARTICLE_SIZE_STATUS=UNKNOWN'] = '${stringTableTypicalParticelSize} ${lblStatus} ${lblUnknown}';
 elvST['TYPICAL_PARTICLE_SIZE_STATUS=OVERFLOW'] = '${stringTableTypicalParticelSize} ${lblStatus} ${lblOverflow}';
+elvST['VALVE_ACTUATOR_RECEIVER|LEVEL'] = '${stringTableWssValvePosition}';
+elvST['VALVE_ACTUATOR_RECEIVER|PROCESS'] = '${stringTableWssProcess}';
+elvST['VALVE_ACTUATOR_RECEIVER|PROCESS=NOT_STABLE'] = '${stringTableProcessNotStableValveActuator}';
+elvST['VALVE_ACTUATOR_RECEIVER|PROCESS=STABLE'] = '${stringTableProcessStableValveActuator}';
+elvST['VALVE_ACTUATOR_RECEIVER|PROCESS=0'] = '${stringTableProcessStableValveActuator}';
+elvST['VALVE_ACTUATOR_RECEIVER|PROCESS=1'] = '${stringTableProcessNotStableValveActuator}';
+elvST['VALVE_ACTUATOR_RECEIVER|SECTION'] = '${stringTableWssSection}';
+elvST['VALVE_ACTUATOR_RECEIVER|SECTION_STATUS'] = '${stringTableWssSectionStatus}';
+elvST['VALVE_ACTUATOR_RECEIVER|VACATION_MODE_STATE=FALSE'] = '${stringTableWssVacationOff}';
+elvST['VALVE_ACTUATOR_RECEIVER|VACATION_MODE_STATE=TRUE'] = '${stringTableWssVacationOn}';
+elvST['WATER_FLOW_TRANSMITTER|WATER_FLOW_STATUS'] = '${stringTableWssFlowStatus}';
+elvST['WATER_PRESSURE_TRANSMITTER|WATER_PRESSURE'] = '${stringTableWssPressure}';
+elvST['WATER_PRESSURE_TRANSMITTER|WATER_PRESSURE_STATUS'] = '${stringTableWssPressureStatus}';
 /*
 Übersetzt den Inhalt der HTML-Elemente <span class="stringtable_value">...</span>
 und <select class="stringtable_select">...</select>
@@ -7638,12 +8503,50 @@ XMLHttpRequest_supported = function ()
   if (null !== xmlHttpRequest) { return true;  }
   else                        { return false; }
 };
+
+/*******************************************************************************
+ * XMLHttpRequest_debugSync ()
+ * Logs each synchronous XMLHttpRequest with its caller to the console of the
+ * browser and collects them in XMLHttpRequest_debugSync.log. Synchronous
+ * requests block the page until the CCU has answered.
+ *
+ * Enabled in the console of the browser, for the following page loads, with
+ *   localStorage.setItem("webui.debugSyncXHR", "1");
+ * and disabled with
+ *   localStorage.removeItem("webui.debugSyncXHR");
+ ******************************************************************************/
+XMLHttpRequest_debugSync = function ()
+{
+  var enabled = false;
+  try { enabled = (window.localStorage.getItem("webui.debugSyncXHR") == "1"); }
+  catch (ex) { enabled = false; }
+
+  if ((!enabled) || (!window.XMLHttpRequest) || (XMLHttpRequest_debugSync.log)) { return; }
+
+  var open = window.XMLHttpRequest.prototype.open;
+  XMLHttpRequest_debugSync.log = [];
+
+  window.XMLHttpRequest.prototype.open = function (method, url, async)
+  {
+    if (async === false)
+    {
+      XMLHttpRequest_debugSync.log.push({"method": method, "url": String(url), "stack": new Error().stack});
+      if (window.console && console.warn) { console.warn("synchronous XMLHttpRequest: " + method + " " + url); }
+      if (window.console && console.trace) { console.trace(); }
+    }
+    return open.apply(this, arguments);
+  };
+};
+
+XMLHttpRequest_debugSync();
 /**
  * httploader.js
  **/
  
 /**
  * Lädt XML- bzw Textdateien synchron.
+ * Synchronous requests block the page: load the texts in advance with
+ * HttpLoader.preload() wherever possible.
  **/ 
 HttpLoader = new function()
 {
@@ -7673,10 +8576,61 @@ HttpLoader = new function()
   /*########################*/
   
   /**
-   * Lädt einen Text synchron.
+   * Texts loaded by preload(), by their URL.
+   **/
+  var cache = {};
+
+  /**
+   * Loads texts asynchronously and keeps them for getText(), which then
+   * returns them without a synchronous request. callback is called when all
+   * of them are loaded; a text that failed to load is not kept.
+   **/
+  this.preload = function(urls, callback)
+  {
+    var pending = urls.length;
+    var done = function()
+    {
+      pending--;
+      if ((0 === pending) && callback) { callback(); }
+    };
+    
+    if (0 === pending)
+    {
+      if (callback) { callback(); }
+      return;
+    }
+    
+    for (var i = 0, len = urls.length; i < len; i++)
+    {
+      (function(url) {
+        var xhr = XMLHttpRequest_create();
+        
+        if (null === xhr) { done(); return; }
+        
+        xhr.open("GET", url, true);
+        xhr.onreadystatechange = function()
+        {
+          if (4 == xhr.readyState)
+          {
+            xhr.onreadystatechange = function() { };
+            // status 0 without a text is a failed request: getText() then tries again
+            if ((200 == xhr.status) || ((0 === xhr.status) && ("" !== xhr.responseText))) { cache[url] = xhr.responseText; }
+            else                                                                          { delete cache[url]; }
+            done();
+          }
+        };
+        xhr.send(null);
+      })(urls[i]);
+    }
+  };
+  
+  /**
+   * Lädt einen Text synchron, sofern er nicht mit preload() geladen wurde.
    **/
   this.getText = function(url)
   {
+    if (cache.hasOwnProperty(url)) { return cache[url]; }
+    
     var xhr = load("GET", url, null);
     
     if (null !== xhr) { return xhr.responseText; }
@@ -7997,7 +8951,7 @@ function showSecurityDialog() {
          */
         if (action == 1) {
           jQuery(".Layer0").show();
-          homematic("CCU.setSecurityHint");
+          homematic.send("CCU.setSecurityHint");
           if (getProduct() >= 3) {
             WebUI.enter(StartPage);
             new InstallWizard();
@@ -8055,7 +9009,7 @@ Drag = function(element, event, callback)
     var y = (document.all) ? window.event.clientY : event.pageY;
     
     Event.stopObserving(document, "mousemove", onMouseMove);
-    Event.stopObserving(document, "mouseip", onMouseUp);
+    Event.stopObserving(document, "mouseup", onMouseUp);
     
     if (m_callback) { m_callback(m_element, x, y); }
   };
@@ -8238,7 +9192,109 @@ WebUI = Singleton.create({
   /*# Öffentliche Elemente #*/
   /*########################*/
   
-  start: function()
+  // time in milliseconds the page stays covered at most while it is rebuilt
+  REBUILD_TIMEOUT: 30000,
+
+  /**
+   * Starts the WebUI.
+   * What the start needs is loaded asynchronously and in parallel first: the
+   * language files of the user, the header, the main menu and the results of
+   * the requests in m_getStartRequests(). m_start() then builds the page
+   * without blocking it with synchronous requests for them.
+   *
+   * rebuild: true to build the page anew, e.g. after the language of the user
+   *          was changed. The page is kept until all of that is loaded, so that
+   *          a response arriving meanwhile still finds its elements.
+   **/
+  start: function(rebuild)
+  {
+    var self         = this;
+    var userLanguage = null;
+    var files        = [HeaderBar.FILE];
+    var pending      = 4;
+    // a start that was overtaken by a later one, e.g. by a second change of
+    // the language, must not build the page with its older answers
+    var generation   = this.m_startGeneration = (this.m_startGeneration || 0) + 1;
+    // The page that is about to be replaced must not be used meanwhile:
+    // what is entered there would be lost with it.
+    var blocker      = (rebuild === true) ? jQuery("<div>").css({position: "fixed", top: 0, left: 0, width: "100%", height: "100%", zIndex: 100000, cursor: "wait"}).appendTo(document.body) : null;
+    var unblock      = function() {
+      if (blocker !== null) { blocker.remove(); blocker = null; jQuery("#body").removeAttr("inert"); }
+    };
+    var done         = function() {
+      if (generation !== self.m_startGeneration) { unblock(); return; }
+      pending--;
+      if (pending === 0) {
+        unblock();
+        try {
+          if (rebuild === true) { jQuery("#body").html(""); }
+          if (!self.m_isColorMapLoaded) { self.m_loadColorMap(); }
+          if (typeof StartPage.serial == "undefined") { StartPage.serial = homematic("CCU.getSerial"); }
+          self.m_start(userLanguage);
+        }
+        finally { homematic.forgetPreloaded(); }
+      }
+    };
+
+    if (blocker !== null) {
+      // the cover only stops the mouse: no key reaches the page either
+      if (document.activeElement && document.activeElement.blur) { document.activeElement.blur(); }
+      jQuery("#body").attr("inert", "");
+      // A request that is never answered must not leave the page covered for
+      // good. The page is then used again, so this rebuild is given up: it
+      // would replace the page under the user later.
+      window.setTimeout(function() {
+        if (blocker === null) { return; }
+        unblock();
+        if (generation === self.m_startGeneration) { self.m_startGeneration++; }
+      }, this.REBUILD_TIMEOUT);
+    }
+
+    if (MainMenu.getFile() !== null) { files.push(MainMenu.getFile()); }
+
+    HttpLoader.preload(files, done);
+    homematic.preload(this.m_getStartRequests(), done);
+    // the device list is loaded after the events are subscribed to
+    eQ3.HomeMatic.Event.whenSubscribed(done);
+    homematic('User.getLanguage', {'userID': userId}, function(language) {
+      userLanguage = language;
+      loadTextResource(done, (language === null) ? undefined : language);
+    });
+  },
+
+  /**
+   * The requests whose results m_start(), and what it starts, read with
+   * homematic without a callback: each [method, params], with the parameters as
+   * they are passed there. A request missing here is sent synchronously.
+   **/
+  m_getStartRequests: function()
+  {
+    var requests = [
+      ['User.getUserFirstName', {'userID': userId}],
+      ['User.getUserName', {'userID': userId}],
+      ['CCU.getStickyUnreachState', {}],
+      ['User.isNoExpert', {"id": userId}],
+      ['CCU.existsFile', {'file': "/etc/config/userAckSecurityHint"}],
+      ['CCU.getSerial', null],
+      ['WebUI.getColors', null]
+    ];
+
+    if (PLATFORM == 'Central') {
+      if ((typeof preventInterfaceCheck == "undefined") || (! preventInterfaceCheck)) {
+        requests.push(['Interface.listInterfaces', null]);
+      }
+      if (getProduct() >= 3) {
+        requests.push(['User.hasUserPWD', {'userID': userId}]);
+        requests.push(['CCU.existsFile', {'file': "/etc/config/userprofiles/userAckInstallWizardId_" + userId}]);
+        requests.push(['CCU.existsFile', {'file': "/etc/config/firewallConfigured"}]);
+        requests.push(['CCU.getSystemLanguage', null]);
+      }
+    }
+
+    return requests;
+  },
+
+  m_start: function(userLanguage)
   {
 
     var isFF = navigator.userAgent.indexOf("Firefox") !== -1;
@@ -8257,7 +9313,7 @@ WebUI = Singleton.create({
       this.USERNAME = jQuery.trim(homematic('User.getUserName', {'userID': userId}));
     }
 
-    this.USERLANGUAGE = homematic('User.getLanguage', {'userID': userId});
+    this.USERLANGUAGE = userLanguage;
     this.HIDESTICKYUNREACH = (homematic("CCU.getStickyUnreachState", {}) == 0 ) ? false : true ;
     userIsNoExpert = homematic('User.isNoExpert', {"id": userId});
 
@@ -8385,7 +9441,7 @@ WebUI = Singleton.create({
       header.id = "header";
       header.lang = this.USERLANGUAGE;
       layer0.appendChild(header);
-      loadTextResource();
+      loadTextResource(); // loaded by start() already, unless the language of the user is unknown
 
       var menuBar = document.createElement("div");
       menuBar.id = "menubar";
@@ -8530,7 +9586,7 @@ WebUI = Singleton.create({
           var legacyNames = [usrName, toAckName(userNameInfo)];
           for (var i = 0; i < legacyNames.length; i++) {
             if (homematic('CCU.existsFile', {'file': ackFile + "_" + legacyNames[i]})) {
-              homematic("CCU.setUserAckInstallWizard", {'legacyName': legacyNames[i]});
+              homematic.send("CCU.setUserAckInstallWizard", {'legacyName': legacyNames[i]});
               found = true;
             }
           }
@@ -8561,7 +9617,7 @@ WebUI = Singleton.create({
           // The User will see a hint that new firewall settings are active
           if ((getUPL() == UPL_USER) && (!hasUserAckInstallWizard())) {
             new MessageBox.show(translateKey("dglUserNewFwSettingsTitle"), translateKey("dglUserNewFwSettingsContent"));
-            homematic("CCU.setUserAckInstallWizard");
+            homematic.send("CCU.setUserAckInstallWizard");
           }
 
           // open the systemLanguage config dialog if no systemLanguage was selected yet
@@ -8984,6 +10040,9 @@ StringFilter = function(name, callback)
     if ((filterElement) && (textElement))
     {
       filterElement.show();
+      // (in the sticky head of a list: inside the visible area of the list)
+      var body = jQuery(filterElement).children(".FilterBody")[0];
+      if (body) { ListFilter.fitToList(filterElement, body); }
       textElement.focus();
     }
   };
@@ -9169,6 +10228,19 @@ ListFilter = Class.create({
   },
     
   /**
+   * Shows the filter, in the sticky head of a list inside the visible area of
+   * the list (ListFilter.fitToList()).
+   **/
+  show: function()
+  {
+    var wrapper = $(this.id);
+    var form = $(this.formId);
+    if (!wrapper || !form) { return; }
+    wrapper.show();
+    ListFilter.fitToList(wrapper, form);
+  },
+
+  /**
    * Liefert den HTML-Code des Filters
    **/
   getHTML: function()
@@ -9294,6 +10366,64 @@ ListFilter = Class.create({
 });
 
 ListFilter.TEMPLATE = TrimPath.parseTemplate(LISTFILTER_JST);
+
+/**
+ * In the sticky head of a list (table.StickyHeader in style.css) a filter does
+ * not move when the list scrolls: a long one is kept inside the visible area
+ * of the list and scrolls its entries. Called with the .FilterBody of a
+ * ListFilter or StringFilter when it is shown and when the list changes its
+ * size.
+ **/
+ListFilter.fitToList = function(wrapper, form)
+{
+  form.style.maxHeight = "";
+  form.style.overflowY = "";
+  form.style.boxSizing = "";
+  form.style.visibility = "";
+  if (jQuery(wrapper).closest(".StickyHeader > thead").length === 0) { return; }
+
+  // the element that scrolls the list
+  var pane = wrapper.parentNode;
+  while (pane && (pane.nodeType === 1) && !/(auto|scroll)/.test(jQuery(pane).css("overflow-y"))) {
+    pane = pane.parentNode;
+  }
+  var bottom = ((pane && (pane.nodeType === 1)) ? pane.getBoundingClientRect().bottom : document.documentElement.clientHeight);
+  var space = Math.floor(bottom - form.getBoundingClientRect().top);
+  // no room for its border, padding and a line (a list smaller than its head)
+  if (space < ListFilter.MIN_SPACE) {
+    form.style.visibility = "hidden";
+    return;
+  }
+  var available = space - 10;
+  if (form.offsetHeight > available) {
+    form.style.boxSizing = "border-box";
+    // at least 60px, unless the list leaves less space below the head
+    form.style.maxHeight = Math.min(Math.max(available, 60), space) + "px";
+    form.style.overflowY = "auto";
+  }
+};
+
+// smallest space below the head of a list in which a filter is shown (px)
+ListFilter.MIN_SPACE = 20;
+
+/**
+ * Fits the open filters in container (e.g. a dialog that was resized) to
+ * their lists again.
+ **/
+ListFilter.fitVisible = function(container)
+{
+  jQuery(container).find(".FilterBodyWrapper").each(function() {
+    var form = jQuery(this).children(".FilterBody")[0];
+    if ((this.style.display != "none") && form) {
+      ListFilter.fitToList(this, form);
+    }
+  });
+};
+
+// (the device list, whose filters are open while the window is resized)
+jQuery(window).on("resize", function() {
+  ListFilter.fitVisible(document.body);
+});
 /**
  * ui.js
  **/
@@ -9622,6 +10752,123 @@ UI.Frame = Class.create(UI.Container, {
     return this;
   },
   
+  /**
+   * Makes the frame resizable by the grip in its lower right corner (jQuery
+   * UI resizable), as enableDialogResize() does for #messagebox. The content
+   * area takes the size and scrolls if its components need more space.
+   * options:
+   *   minWidth, minHeight  smallest size of the content area (px), by
+   *                        default the size it has now
+   *   onResize             function(contentWidth, contentHeight) laying out
+   *                        the components, also called once here
+   *   storageKey           the size set by the grip is kept under this key
+   *                        and restored, see loadDialogSize()
+   * The frame stays within the browser window: the grip may not leave it,
+   * and the frame is made smaller and moved back into it if needed, also
+   * when the window changes.
+   **/
+  setResizable: function(options)
+  {
+    var _this_ = this;
+    var opts = jQuery.extend({
+      minWidth: this.m_contentWidth,
+      minHeight: this.m_contentHeight,
+      onResize: null,
+      storageKey: null
+    }, options);
+    // the frame around the content area: border and title
+    var extraWidth  = 2 * UI.Frame.BORDER_SIZE;
+    var extraHeight = (3 * UI.Frame.BORDER_SIZE) + UI.Frame.TITLE_HEIGHT;
+
+    var applySize = function(width, height) {
+      _this_.setContentSize(width - extraWidth, height - extraHeight);
+      if (typeof opts.onResize == "function") {
+        opts.onResize(_this_.m_contentWidth, _this_.m_contentHeight);
+      }
+    };
+
+    var element = jQuery(this.m_element);
+
+    // limits of the size of the frame (with border and title)
+    var setLimits = function(maxWidth, maxHeight) {
+      element.resizable("option", {
+        minWidth:  Math.min(opts.minWidth  + extraWidth,  maxWidth),
+        minHeight: Math.min(opts.minHeight + extraHeight, maxHeight),
+        maxWidth:  maxWidth,
+        maxHeight: maxHeight
+      });
+    };
+
+    // moved back into the window if a part of it is outside
+    var keepInWindow = function() {
+      var rect = _this_.m_element.getBoundingClientRect();
+      if ((rect.left >= 0) && (rect.top >= 0) && (rect.right <= WebUI.getWidth()) && (rect.bottom <= WebUI.getHeight())) { return; }
+      var dx = getDialogShiftIntoWindow(rect.left, rect.width,  WebUI.getWidth());
+      var dy = getDialogShiftIntoWindow(rect.top,  rect.height, WebUI.getHeight());
+      Element.setStyle(_this_.m_element, {
+        left: ((parseFloat(_this_.m_element.style.left) || 0) + dx) + "px",
+        top:  ((parseFloat(_this_.m_element.style.top)  || 0) + dy) + "px"
+      });
+    };
+
+    // within the window: smaller if needed (not kept, the size set by the
+    // grip stays kept for a larger window), see enableDialogResize()
+    var limitToWindow = function() {
+      var maxSize = getDialogMaxSize();
+      setLimits(maxSize.width, maxSize.height);
+      if ((_this_.m_width > maxSize.width) || (_this_.m_height > maxSize.height)) {
+        applySize(Math.min(_this_.m_width, maxSize.width), Math.min(_this_.m_height, maxSize.height));
+      }
+      keepInWindow();
+    };
+
+    var onWindowResize = function(event) {
+      // the resize events of jQuery UI bubble up to the window as well
+      if (event.target !== window) { return; }
+      if (!jQuery.contains(document.documentElement, _this_.m_element)) {
+        jQuery(window).off("resize", onWindowResize);
+        return;
+      }
+      limitToWindow();
+    };
+
+    element.addClass("DialogResizable " + UI.Frame.CLASS_NAME_RESIZABLE).resizable({
+      handles: "se",
+      minWidth:  opts.minWidth  + extraWidth,
+      minHeight: opts.minHeight + extraHeight,
+      // the grip may not leave the window
+      start: function() {
+        var maxSize = getDialogMaxSize();
+        var rect = _this_.m_element.getBoundingClientRect();
+        setLimits(Math.min(maxSize.width,  WebUI.getWidth()  - DIALOG_VIEWPORT_MARGIN - rect.left),
+                  Math.min(maxSize.height, WebUI.getHeight() - DIALOG_VIEWPORT_MARGIN - rect.top));
+      },
+      resize: function(event, ui) { applySize(ui.size.width, ui.size.height); },
+      stop: function(event, ui) {
+        applySize(ui.size.width, ui.size.height);
+        if (!opts.storageKey) { return; }
+        try {
+          localStorage.setItem(DIALOG_SIZE_STORAGE_PREFIX + opts.storageKey, _this_.m_width + "x" + _this_.m_height);
+        } catch (e) {}
+      }
+    });
+    // the larger grip icon of the jQuery UI theme, the small one is hard to see
+    element.children(".ui-resizable-se").removeClass("ui-icon-gripsmall-diagonal-se").addClass("ui-icon-grip-diagonal-se");
+
+    var savedSize = opts.storageKey ?
+      loadDialogSize(opts.storageKey, opts.minWidth + extraWidth, opts.minHeight + extraHeight) : null;
+    if (savedSize) {
+      applySize(savedSize.width, savedSize.height);
+    } else {
+      applySize(this.m_width, this.m_height);
+    }
+    // placed for the size it had before: within the window, also when the
+    // window changes
+    limitToWindow();
+    jQuery(window).on("resize", onWindowResize);
+    return this;
+  },
+
   _enable: function()
   {
     this.m_isEnabled = true;
@@ -9651,6 +10898,7 @@ UI.Frame.DEFAULT_TITLE = "UI.Frame";
 UI.Frame.TITLE_HEIGHT = 20;
 UI.Frame.BORDER_SIZE = 2;
 UI.Frame.CLASS_NAME    = "UIFrame";
+UI.Frame.CLASS_NAME_RESIZABLE = "UIFrameResizable";
 UI.Frame.TITLE_CLASS   = "UIFrameTitle";
 UI.Frame.CONTENT_CLASS = "UIFrameContent";
 UI.Frame.CLASS_NAME_DISABLED = "UIFrameDisabled";
@@ -10898,7 +12146,7 @@ Channel = Class.create({
             "address": data.address,
             "valueKey": "UNIVERSAL_LIGHT_MAX_CAPABILITIES"
           });
-          homematic("Interface.setMetadata", {
+          homematic.send("Interface.setMetadata", {
             "objectId": data.id, "dataId": "maxCap", "value": maxCap
           });
         }
@@ -10965,14 +12213,14 @@ Channel = Class.create({
               self.changedMultiMode = "shutter";
               data["channelType"] = data["channelType"].replace("BLIND", "SHUTTER");
 
-              homematic("Interface.setMetadata_crRFD", {
+              homematic.send("Interface.setMetadata_crRFD", {
                 "interface" : "HmIP-RF",
                 "objectId" : data["address"],
                 "dataId" :  "channelMode",
                 "value" : self.changedMultiMode
               });
 
-              homematic("Interface.setMetadata", {
+              homematic.send("Interface.setMetadata", {
                 "objectId" : data["address"],
                 "dataId" : "channelMode",
                 "value" : self.changedMultiMode
@@ -10993,14 +12241,14 @@ Channel = Class.create({
             if (result == "") {
               devMode = "blind";
 
-              homematic("Interface.setMetadata_crRFD", {
+              homematic.send("Interface.setMetadata_crRFD", {
                "interface" : "HmIP-RF",
                "objectId" : data["address"],
                "dataId" :  "channelMode",
                "value" : devMode
               });
 
-              homematic("Interface.setMetadata", {
+              homematic.send("Interface.setMetadata", {
                "objectId" : data["address"],
                "dataId" : "channelMode",
                "value" : devMode
@@ -11077,7 +12325,7 @@ Channel = Class.create({
       if ((ConfigData.isPresent) && (this.channelType == "MULTI_MODE_INPUT_TRANSMITTER")) {
         if (! isNaN(this.multiMode)) {
           data.multiMode = this.multiMode;
-          homematic("Interface.setMetadata", {"objectId": data.id, "dataId": "channelMode", "value": this.multiMode});
+          homematic.send("Interface.setMetadata", {"objectId": data.id, "dataId": "channelMode", "value": this.multiMode});
         }
       }
 
@@ -11606,6 +12854,7 @@ Device = Class.create({
       this.isDeletable = deviceType.isDeletable();
       this.isOperateGroupOnly = (data["operateGroupOnly"] == "true") ? true : false;
       this.interfaceDisplayName = data["interface_displayname"];
+      this.interfaceFilterName = data["interface_filtername"];
       this.deviceInputCheck = false;
 
       if (this.typeName.indexOf("-WGS") != -1) {
@@ -11769,11 +13018,24 @@ Device = Class.create({
     if (this.RSSI_DEVICE !== null || this.RSSI_PEER !== null)
       this.updateRssiColors();
 
+    this.renderStatus();
+  },
+
+  /**
+   * Shows the status of the device in its table cell. The hourglass while
+   * channels of the device have not reported a status since the start of the
+   * CCU (see updatePending()) comes first.
+   **/
+  renderStatus:function()
+  {
     // now we update the table cell with a pregenerated HTML
     var cell = document.getElementById('DeviceStatus' + this.id);
     if (cell !== null && typeof(cell) !== 'undefined')
     {
       var html = '';
+
+      if (this.pendingChannelCount > 0)
+        html += Device.getPendingIconHTML(translateKey('hintStatusPendingDevice').replace('%s', this.pendingChannelCount)) + '<br/>';
 
       if (this.enabledServiceMsg === false)
         html += '<span style="background-color: #FFFF00;">NO&nbsp;SERVICEMSG</span><br/>';
@@ -11810,6 +13072,25 @@ Device = Class.create({
 
       cell.innerHTML = html;
     }
+  },
+
+  /**
+   * Marks the channels of the device which have not reported a status since
+   * the start of the CCU with an hourglass: their values may be default values.
+   * @param pendingIds {object} the IDs of all such channels as keys
+   **/
+  updatePending:function(pendingIds)
+  {
+    var count = 0;
+    this.channels.each(function(channel) {
+      channel.isPending = (pendingIds[channel.id] === true);
+      if (channel.isPending) { count++; }
+      var cell = document.getElementById('ChannelStatus' + channel.id);
+      if (cell !== null && typeof(cell) !== 'undefined')
+        cell.innerHTML = channel.isPending ? Device.getPendingIconHTML(translateKey('hintStatusPending')) : '';
+    });
+    this.pendingChannelCount = count;
+    this.renderStatus();
   },
 
   /**
@@ -11901,8 +13182,10 @@ Device = Class.create({
     return this.deviceInputCheck;
   },
 
-  updateInterfaceDisplayName: function(interfaceDisplayName) {
+  // filterName: the entry of the interface filter, if it differs from the shown name
+  updateInterfaceDisplayName: function(interfaceDisplayName, filterName) {
     this.interfaceDisplayName = interfaceDisplayName;
+    this.interfaceFilterName = filterName;
     var devInterfaceDisplayNameCell = document.getElementById('DeviceInterfaceDisplayName' + this.id);
     if (devInterfaceDisplayNameCell !== null && typeof(devInterfaceDisplayNameCell) !== 'undefined') {
       devInterfaceDisplayNameCell.innerHTML = String(interfaceDisplayName).escapeHTML();
@@ -12023,6 +13306,16 @@ Device = Class.create({
   }
   
 });
+
+/**
+ * Returns the hourglass shown for a channel without a status since the start
+ * of the CCU, with the given hint as tooltip.
+ **/
+Device.getPendingIconHTML = function(hint)
+{
+  var text = String(hint).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return '<img class="StatusPending" src="/ise/img/status_pending.svg" width="24" height="24" alt="' + text + '" title="' + text + '" />';
+};
 /**
  * devicelist.js
  * Geräteliste.
@@ -12067,7 +13360,9 @@ DeviceList = Singleton.create({
     {
       var id = data["id"];
       device = this.devices[id];
-      data["interface_displayname"] = this.loadIfDisplayName(data);
+      var interfaceNames = this.loadIfNames(data);
+      data["interface_displayname"] = interfaceNames.displayName;
+      data["interface_filtername"] = interfaceNames.filterName;
 
       if (typeof(device) != "undefined") 
       {
@@ -12200,6 +13495,14 @@ DeviceList = Singleton.create({
     this.BidCosGatewayFilters = [];
     this.BidCosGateways=[];	   
     this.allBidCosDevsList = allBidCosDevsList;
+    // the interfaces rfd uses show which device assignments refer to a gateway that no longer exists
+    this.BidCosInterfaceSerials = null;
+    var that = this;
+    homematic("Interface.listBidcosInterfaces", {"interface": "BidCos-RF"}, function(interfaces) {
+      if (!Array.isArray(interfaces) || that.allBidCosDevsList !== allBidCosDevsList) { return; }
+      that.BidCosInterfaceSerials = interfaces.map(function(entry) { return entry.address; });
+      that.updateBidCosInterfaceNames();
+    });
     for (var i = 0, len = rfGateways.interfaces.length; i < len; i++) {
       var gateway = rfGateways.interfaces[i];
       if (gateway.type === globalLGWTypes.HMLGW2) {
@@ -12229,37 +13532,74 @@ DeviceList = Singleton.create({
   
   loadIfDisplayName: function(data) 
   {
+    return this.loadIfNames(data).displayName;
+  },
+  /**
+   * Name of the interface of a device in the device list (displayName) and the entry of the
+   * interface filter it belongs to (filterName). A BidCos-RF device assigned to a gateway that
+   * rfd does not know is shown with that serial number and stays under BidCos-RF in the filter,
+   * as rfd reaches it through its default interface.
+   **/
+  loadIfNames: function(data)
+  {
     if (typeof this.BidCosGateways === 'undefined') { this.loadBidCosGateways(); }
     var dispname = data["interface"];
-    if ( this.allBidCosDevsList && this.BidCosGateways.length > 0 && data["interface"] === "BidCos-RF") {
+    var filtername = dispname;
+    if ( this.allBidCosDevsList && data["interface"] === "BidCos-RF") {
       var idx = this.allBidCosDevsList.findIndex(({ address }) => address === data["address"]);
       if (idx > -1) {
         var _device= this.allBidCosDevsList[idx];
         var gwIdx = this.BidCosGateways.findIndex(({ m_address }) => m_address === _device["interface"]);
         if ( gwIdx > -1 ) {
           dispname = (this.BidCosGateways[gwIdx].m_userName.length > 0) ?  this.BidCosGateways[gwIdx].m_userName : _device["interface"]; 
+          filtername = dispname;
+        } else if (this.BidCosInterfaceSerials && _device["interface"] &&
+                   this.BidCosInterfaceSerials.indexOf(_device["interface"]) === -1) {
+          dispname = data["interface"] + " (" + translateKey("dialogSettingsBidcosRFIFaceAssignmentLblMissing") + ": " + _device["interface"] + ")";
         }
       }
     }
-    return dispname;
+    return { displayName: dispname, filterName: filtername };
+  },
+  // update the interface names of all devices from the loaded gateways and interfaces
+  updateBidCosInterfaceNames: function()
+  {
+    for (var id in this.devices) {
+      var device = this.devices[id];
+      var names = this.loadIfNames({"interface": device.interfaceName, "address": device.address});
+      if (names.displayName !== device.interfaceDisplayName || names.filterName !== device.interfaceFilterName) {
+        device.updateInterfaceDisplayName(names.displayName, names.filterName);
+      }
+    }
   },
   // reload the gateways after their configuration was saved and update the gateway names of the devices
   refreshBidCosGateways: function()
   {
     if (typeof this.BidCosGateways === 'undefined') { return; }
     if (!this.loadBidCosGateways()) { return; }
-    for (var id in this.devices) {
-      var device = this.devices[id];
-      var gwName = this.loadIfDisplayName({"interface": device.interfaceName, "address": device.address});
-      if (gwName !== device.interfaceDisplayName) { device.updateInterfaceDisplayName(gwName); }
-    }
+    this.updateBidCosInterfaceNames();
   },
-  updateInterfaceDisplayName:function(addr,gwName) {
+  // serial: the gateway the device was assigned to, keeps later updates of the device on it
+  updateInterfaceDisplayName:function(addr,gwName,serial) {
     var _this_ = this;
+    if (serial && this.allBidCosDevsList) {
+      var cached = false;
+      for (var i = 0; i < this.allBidCosDevsList.length; i++) {
+        if (this.allBidCosDevsList[i].address === addr) { this.allBidCosDevsList[i]["interface"] = serial; cached = true; }
+      }
+      // a device added after the list was read
+      if (!cached) { this.allBidCosDevsList.push({"address": addr, "interface": serial}); }
+    }
     for (var id in _this_.devices) {
       var device = _this_.devices[id];
       if (device.address === addr) {
-        device.updateInterfaceDisplayName(gwName);
+        if (serial && this.allBidCosDevsList) {
+          // the same names and filter entry as a reload of the gateways gives
+          var names = this.loadIfNames({"interface": device.interfaceName, "address": device.address});
+          device.updateInterfaceDisplayName(names.displayName, names.filterName);
+        } else {
+          device.updateInterfaceDisplayName(gwName);
+        }
       }
     }
   },
@@ -12317,7 +13657,9 @@ DeviceList = Singleton.create({
         {
           var id = data["id"];
           var device = self.devices[id];
-          data["interface_displayname"] =  self.loadIfDisplayName(data);
+          var interfaceNames = self.loadIfNames(data);
+          data["interface_displayname"] = interfaceNames.displayName;
+          data["interface_filtername"] = interfaceNames.filterName;
 
           if (typeof(device) != "undefined")
           {
@@ -12354,6 +13696,26 @@ DeviceList = Singleton.create({
   updateDeviceStatus:function()
   {
     var _this_ = this;
+
+    // channels without a status since the start of the CCU: one request for all devices
+    new Ajax.Request("/esp/system.htm?sid=" + SessionId, {
+      postBody: ReGa.encode("string action = 'getPendingChannels';"),
+      onComplete: function(t) {
+        var response = (t && typeof(t.responseText) === 'string') ? t.responseText : '';
+        // nothing but channel IDs, otherwise (e.g. an error page) no channel is marked
+        if (!/^[0-9\s]*$/.test(response)) { response = ''; }
+        var pendingIds = {};
+        response.split(/\s+/).each(function(chnId) {
+          if (chnId !== '') { pendingIds[chnId] = true; }
+        });
+        for (var id in _this_.devices)
+        {
+          var device = _this_.devices[id];
+          if (device !== null && typeof(device) !== 'undefined')
+            device.updatePending(pendingIds);
+        }
+      }
+    });
 
     homematic("Interface.rssiInfo", {"interface": "BidCos-RF"}, function(rssiInfo) {
       for (var id in _this_.devices)
@@ -13024,7 +14386,8 @@ MessageBox.show = function(title, content, callback, width, height, id, barGraph
   this.msgBox.setTitle(title);
   this.msgBox.setHtml(content);
     
-  translatePage(".DialogLayer");
+  // only this message, not the other open dialogs
+  translatePage(this.msgBox.m_layer);
   
   if (callback && callback != "")
   { 
@@ -13129,6 +14492,9 @@ YesNoDialog = Class.create({
     yesButton.appendChild(document.createTextNode(translateKey('dialogYes')));
     yesButton.onclick = function() { _this_.yes(); };
     yesButton.id="btnYes";
+    // usable with the keyboard: Enter and Space press it (functions.js)
+    yesButton.setAttribute("role", "button");
+    yesButton.setAttribute("tabindex", "0");
     footer.appendChild(yesButton);
     
     var noButton = document.createElement("div");
@@ -13136,6 +14502,8 @@ YesNoDialog = Class.create({
     noButton.appendChild(document.createTextNode(translateKey('dialogNo')));
     noButton.onclick = function() { _this_.no(); };
     noButton.id = "btnNo";
+    noButton.setAttribute("role", "button");
+    noButton.setAttribute("tabindex", "0");
     footer.appendChild(noButton);
     
     dialog.appendChild(footer);
@@ -13162,6 +14530,8 @@ YesNoDialog = Class.create({
   
   yes: function()
   {
+    // a button disabled by btnYesDisable() does nothing
+    if (this.m_yesDisabled) { return; }
     this.close(YesNoDialog.RESULT_YES);
   },
   
@@ -13180,6 +14550,17 @@ YesNoDialog = Class.create({
 
   btnYesShow: function() {
     jQuery("#btnYes").removeClass("hidden");
+  },
+
+  // keeps the button visible, greyed out and without function
+  btnYesDisable: function() {
+    this.m_yesDisabled = true;
+    jQuery("#btnYes").addClass("YesNoDialog_buttonDisabled").attr("aria-disabled", "true");
+  },
+
+  btnYesEnable: function() {
+    this.m_yesDisabled = false;
+    jQuery("#btnYes").removeClass("YesNoDialog_buttonDisabled").removeAttr("aria-disabled");
   },
 
   btnTextNo: function(btnTxt) {
@@ -13341,6 +14722,9 @@ EulaDialog = Class.create({
 
     jQuery("#yesBtn").hide();
     this.centerDialog();
+    // resizable by the grip, the text takes the height
+    this.m_dialog = dialog;
+    EulaDialog.enableResize(dialog, "eulaDialog");
 
 
 
@@ -13348,6 +14732,7 @@ EulaDialog = Class.create({
     
   close: function(result)
   {
+    disableDialogResize(this.m_dialog);
     Layer.remove(this.m_layer);
     if (this.m_callback) { this.m_callback(result); }
   },
@@ -13369,6 +14754,23 @@ EulaDialog = Class.create({
   }
 
 });
+
+/**
+ * Makes a dialog of EulaDialog or FirstSecurityDialog resizable by the grip in
+ * its lower right corner, centered in the size kept under storageKey, see
+ * enableRebuiltDialogResize(): its text takes the height (when shown, the
+ * text got its height, at most 400px, and the footer its place below it)
+ **/
+EulaDialog.enableResize = function(dialog, storageKey) {
+  var dialogElm = jQuery(dialog);
+  dialogElm.children(".EulaDialogContentWrapper").css({height: "", overflow: ""});
+  dialogElm.children(".EulaDialogFooter").css("top", "");
+  enableRebuiltDialogResize(dialogElm, null, {
+    minWidth: DIALOG_LIST_MIN_WIDTH,
+    minHeight: DIALOG_LIST_MIN_HEIGHT,
+    storageKey: storageKey
+  });
+};
 
 EulaDialog.RESULT_NO = 0;
 EulaDialog.RESULT_YES = 1;
@@ -13481,6 +14883,9 @@ FirstSecurityDialog = Class.create({
 
     jQuery("#yesBtn").hide();
     this.centerDialog();
+    // resizable by the grip, the text takes the height
+    this.m_dialog = dialog;
+    EulaDialog.enableResize(dialog, "firstSecurityDialog");
 
 
 
@@ -13488,6 +14893,7 @@ FirstSecurityDialog = Class.create({
     
   close: function(result)
   {
+    disableDialogResize(this.m_dialog);
     Layer.remove(this.m_layer);
     if (this.m_callback) { this.m_callback(result); }
   },
@@ -13605,7 +15011,7 @@ ChannelChooser = Singleton.create({
   },
 
   setMetaData: function(objectId, dataId, val) {
-    homematic("Interface.setMetadata", {"objectId": objectId, "dataId": dataId, "value": val});
+    homematic.send("Interface.setMetadata", {"objectId": objectId, "dataId": dataId, "value": val});
   },
 
   filterHmIPChannels4ProgramConditions: function(channel, arChannels) {
@@ -14022,6 +15428,7 @@ ChannelChooser = Singleton.create({
   close: function(result)
   {
     picDivHide(jg_250);
+    disableDialogResize("#ChannelChooserDialog");
     Layer.remove(this.layer);
     if (this.callback) { this.callback(result); }
   },
@@ -14131,6 +15538,11 @@ ChannelChooser = Singleton.create({
    **/
   updateView: function()
   {
+    // the dialog is built again: with the size and place it had
+    var dialog = $("ChannelChooserDialog");
+    var previousRect = dialog ? dialog.getBoundingClientRect() : null;
+    disableDialogResize(dialog);
+
     Element.setStyle(this.layer, {"cursor": "default"});
     this.layer.innerHTML = this.template.process({
       PREFIX           : this.PREFIX,
@@ -14150,6 +15562,14 @@ ChannelChooser = Singleton.create({
 
     translateJSTemplate("#ChannelChooserDialog");
     translatePage(".j_rooms, .j_functions");
+
+    enableRebuiltDialogResize("#ChannelChooserDialog", previousRect, {
+      minWidth: DIALOG_CHANNEL_CHOOSER_MIN_WIDTH,
+      minHeight: DIALOG_CHANNEL_CHOOSER_MIN_HEIGHT,
+      storageKey: "channelChooser",
+      // (open filters keep inside the list)
+      onResize: function() { ListFilter.fitVisible("#ChannelChooserDialog"); }
+    });
 
     // Add extended channel description
     jQuery(".j_extChnDescr").each(function(index) {
@@ -14276,7 +15696,7 @@ MultiChannelChooser = Singleton.create({
   },
 
   setMetaData: function(objectId, dataId, val) {
-    homematic("Interface.setMetadata", {"objectId": objectId, "dataId": dataId, "value": val});
+    homematic.send("Interface.setMetadata", {"objectId": objectId, "dataId": dataId, "value": val});
   },
 
   filterHmIPChannels: function(channel, arChannels) {
@@ -14459,6 +15879,7 @@ MultiChannelChooser = Singleton.create({
   close: function(result)
   {    
     picDivHide(jg_250);
+    disableDialogResize("#MultiChannelChooserDialog");
     Layer.remove(this.layer);
     if (this.callback) { this.callback(result); }
   },
@@ -14614,6 +16035,11 @@ MultiChannelChooser = Singleton.create({
    **/
   updateView: function()
   {
+    // the dialog is built again: with the size and place it had
+    var dialog = $("MultiChannelChooserDialog");
+    var previousRect = dialog ? dialog.getBoundingClientRect() : null;
+    disableDialogResize(dialog);
+
     Element.setStyle(this.layer, {"cursor": "default"});
     this.layer.innerHTML = this.template.process({
       PREFIX           : this.PREFIX,
@@ -14664,6 +16090,14 @@ MultiChannelChooser = Singleton.create({
 
     translateJSTemplate("#MultiChannelChooserDialog");
     translatePage(".MultiChannelChooserRow");
+
+    enableRebuiltDialogResize("#MultiChannelChooserDialog", previousRect, {
+      minWidth: DIALOG_CHANNEL_CHOOSER_MIN_WIDTH,
+      minHeight: DIALOG_CHANNEL_CHOOSER_MIN_HEIGHT,
+      storageKey: "multiChannelChooser",
+      // (open filters keep inside the list)
+      onResize: function() { ListFilter.fitVisible("#MultiChannelChooserDialog"); }
+    });
 
     DeviceList.updateDeviceStatus();
   }
@@ -14738,6 +16172,13 @@ ChannelConfigDialog = Singleton.create({
     jQuery("#generalChannelConfigLblSender").val(translateKey("generalChannelConfigLblSender"));
     jQuery("#generalChannelConfigLblReceiver").val(translateKey("generalChannelConfigLblReceiver"));
     jQuery("#generalChannelConfigLblNone").val(translateKey("generalChannelConfigLblNone"));
+
+    // resizable by the grip, centered in the size kept (functions.js)
+    enableRebuiltDialogResize("#ChannelConfigDialog", null, {
+      minWidth: DIALOG_CONFIG_MIN_WIDTH,
+      minHeight: DIALOG_CONFIG_MIN_HEIGHT,
+      storageKey: "channelConfigDialog"
+    });
   },
 
   __hideFunctionTest: function() {
@@ -14758,6 +16199,7 @@ ChannelConfigDialog = Singleton.create({
   close: function(result)
   {
     this.m_isTestRunning = false;
+    disableDialogResize("#ChannelConfigDialog");
     Layer.remove(this.layer);
     if (this.callback) { this.callback(result); }
   },
@@ -15023,6 +16465,13 @@ DeviceConfigDialog = Singleton.create({
 	jQuery("#DeviceConfigDialogTestHintImg").attr('title', translateKey("generalDeviceConfigHintTooltip"));
 	jQuery("#DeviceConfigDialogRenameChannelButtonHintImg").attr('title', translateKey("generalDeviceRenameChannelHintTooltip"));
 	jQuery("#DeviceConfigDialogRenameIncludingOwnHintImg").attr('title', translateKey("generalDeviceRenameChannelIncludingOwnHint"));
+
+    // resizable by the grip, centered in the size kept (functions.js)
+    enableRebuiltDialogResize("#DeviceConfigDialog", null, {
+      minWidth: DIALOG_CONFIG_MIN_WIDTH,
+      minHeight: DIALOG_CONFIG_MIN_HEIGHT,
+      storageKey: "deviceConfigDialog"
+    });
   },
 
   __hideFunctionTest: function() {
@@ -15039,6 +16488,7 @@ DeviceConfigDialog = Singleton.create({
   close: function(result)
   {
     this.m_isTestRunning = false;
+    disableDialogResize("#DeviceConfigDialog");
     Layer.remove(this.layer);
     if (this.callback) { this.callback(result); }
   },
@@ -15060,7 +16510,7 @@ DeviceConfigDialog = Singleton.create({
         if ((this.isVisibilityChanged) && (isVisible)) {
           channel.setVisibility(isVisible);
           if (devIsVisible == "unknown") {
-            homematic("Device.setVisibility", {"id": this.device.id, "isVisible": true});
+            homematic.send("Device.setVisibility", {"id": this.device.id, "isVisible": true});
             devIsVisible = true;
           }
         }
@@ -15230,11 +16680,11 @@ deleteProgSysvarPOWERMETER_ESI = function(device) {
   try {
     jQuery.each(device.channels, function (index, chn) {
       if (chn.index >= 1) {
-        homematic("Program.deleteProgramByName", {"name": "prgEnergyCounter_" + chn.id + "_" + chn.address});
-        homematic("Program.deleteProgramByName", {"name": "prgGasCounter_" + chn.id + "_" + chn.address});
-        homematic("Program.deleteProgramByName", {"name": "prgSetEnergyValuesAtMidnight" + chn.id});
-        homematic("SysVar.deleteSysVarByName", {"name": "svEnergyCounter_" + chn.id + "_" + chn.address});
-        homematic("SysVar.deleteSysVarByName", {"name": "svEnergyCounterOldVal_" + chn.id});
+        homematic.send("Program.deleteProgramByName", {"name": "prgEnergyCounter_" + chn.id + "_" + chn.address});
+        homematic.send("Program.deleteProgramByName", {"name": "prgGasCounter_" + chn.id + "_" + chn.address});
+        homematic.send("Program.deleteProgramByName", {"name": "prgSetEnergyValuesAtMidnight" + chn.id});
+        homematic.send("SysVar.deleteSysVarByName", {"name": "svEnergyCounter_" + chn.id + "_" + chn.address});
+        homematic.send("SysVar.deleteSysVarByName", {"name": "svEnergyCounterOldVal_" + chn.id});
       }
     });
   } catch(e) {console.log(e);}
@@ -16059,8 +17509,15 @@ HMScriptExecutor = Class.create({
   {
     var screenWidth  = WebUI.getWidth();
     var screenHeight = WebUI.getHeight();
-    var frameWidth   = parseInt(screenWidth * 0.8);
-    var frameHeight  = parseInt(screenHeight * 0.8);
+    var frameWidth   = parseInt(screenWidth * HMScriptExecutor.WIDTH_RATIO);
+    var frameHeight  = parseInt(screenHeight * HMScriptExecutor.HEIGHT_RATIO);
+    // the size set by the grip last time, if there is one
+    var savedSize    = loadDialogSize(HMScriptExecutor.STORAGE_KEY, HMScriptExecutor.MIN_WIDTH, HMScriptExecutor.MIN_HEIGHT);
+    if (savedSize) {
+      var savedContentSize = HMScriptExecutor.getContentSize(savedSize.width, savedSize.height);
+      frameWidth  = savedContentSize.width;
+      frameHeight = savedContentSize.height;
+    }
     var frameX       = parseInt((screenWidth  - frameWidth)  / 2);
     var frameY       = parseInt((screenHeight - frameHeight) / 2);
 
@@ -16069,7 +17526,23 @@ HMScriptExecutor = Class.create({
     HMScriptExecutor.TEXT_CLOSE = translateKey("dialogScriptExecuterBtnClose");
     
     this.m_layer = document.createElement("div");
-    this.m_layer.className = "DialogLayer";
+    // The texts of the dialog are set by translateKey(). translatePage() must
+    // not change the script and its output in the editors (see isNoTranslateNode).
+    this.m_layer.className = "DialogLayer j_noTranslate";
+
+    // positioned by m_layout()
+    this.m_runButton = new UI.Button()
+      .setText(HMScriptExecutor.TEXT_RUN)
+      .setAction(this.run, this);
+    this.m_closeButton = new UI.Button()
+      .setText(HMScriptExecutor.TEXT_CLOSE)
+      .setAction(this.close, this);
+    this.m_helpImage = new UI.Image()
+      .setPath(HMScriptExecutor.HELP_IMAGE)
+      .setWidth(HMScriptExecutor.HELP_IMAGE_SIZE)
+      .setHeight(HMScriptExecutor.HELP_IMAGE_SIZE);
+    this.m_helpImage.getElement().style.cursor = "pointer";
+    this.m_helpImage.getElement().onclick = function() { iseScriptCheck.showHelp(false); };
 
     this.m_frame = new UI.Frame(true)
       .setTitle(HMScriptExecutor.TITLE)
@@ -16094,16 +17567,9 @@ HMScriptExecutor = Class.create({
         .setID("output")
         .setName("output")
       )
-      .add(new UI.Button()
-        .setPosition(5, frameHeight-30)
-        .setText(HMScriptExecutor.TEXT_RUN)
-        .setAction(this.run, this)
-      )
-      .add(new UI.Button()
-        .setPosition(frameWidth-155, frameHeight-30)
-        .setText(HMScriptExecutor.TEXT_CLOSE)
-        .setAction(this.close, this)
-      );
+      .add(this.m_runButton)
+      .add(this.m_helpImage)
+      .add(this.m_closeButton);
       
     this.m_layer.appendChild(this.m_frame.getElement());
     Layer.add(this.m_layer);
@@ -16158,7 +17624,6 @@ HMScriptExecutor = Class.create({
                       cm.replaceRange('', {line: c.line, ch: c.ch - m[1].length}, {line: c.line, ch: c.ch});
                   }}
     });
-    this.m_input.setSize("100%", parseInt((this.m_frame.getContentHeight()-70) * 0.6));
 
     this.m_output = CCUCodeMirror6.fromTextArea(document.getElementById('output'), {
       mode: "default",
@@ -16166,66 +17631,168 @@ HMScriptExecutor = Class.create({
       lineWrapping: true,
       lineNumbers: false
     });
-    this.m_output.setSize("100%", parseInt((this.m_frame.getContentHeight()-70) * 0.4));
+    // height of the output set by the divider last time, null until it is moved
+    this.m_outputHeight = HMScriptExecutor.loadOutputHeight();
+    this.m_layout(frameWidth, frameHeight);
+
+    var _this_ = this;
+    this.m_enableDivider();
+    enableDialogResize(this.m_frame.getElement(), {
+      minWidth: HMScriptExecutor.MIN_WIDTH,
+      minHeight: HMScriptExecutor.MIN_HEIGHT,
+      storageKey: HMScriptExecutor.STORAGE_KEY,
+      onResize: function(width, height) {
+        var contentSize = HMScriptExecutor.getContentSize(width, height);
+        _this_.m_layout(contentSize.width, contentSize.height);
+      }
+    });
+  },
+
+  /**
+   * Lays out the dialog for a content area of the given size (px): the
+   * buttons at its bottom, the close button left of the resize grip, and the
+   * input and output editor in the height left by the labels and buttons.
+   **/
+  m_layout: function(contentWidth, contentHeight)
+  {
+    var buttonY = contentHeight - HMScriptExecutor.BUTTON_BOTTOM;
+
+    this.m_editorHeight = contentHeight - HMScriptExecutor.EDITOR_RESERVED_HEIGHT;
+    this.m_frame.setContentSize(contentWidth, contentHeight);
+    this.m_runButton.setPosition(HMScriptExecutor.BUTTON_MARGIN, buttonY);
+    this.m_helpImage.setPosition(HMScriptExecutor.BUTTON_MARGIN + UI.Button.DEFAULT_WIDTH + HMScriptExecutor.HELP_IMAGE_GAP,
+                                 buttonY + (UI.Button.DEFAULT_HEIGHT - HMScriptExecutor.HELP_IMAGE_SIZE) / 2);
+    this.m_closeButton.setPosition(contentWidth - UI.Button.DEFAULT_WIDTH - HMScriptExecutor.BUTTON_MARGIN
+                                   - HMScriptExecutor.RESIZE_GRIP_SIZE, buttonY);
+    this.m_layoutEditors(this.m_getOutputHeight(this.m_outputHeight));
+  },
+
+  /**
+   * Height of the output (px) for the wanted height, or for the default
+   * height if wanted is null: the default is a part of the editor height, at
+   * most OUTPUT_MAX_HEIGHT. The output gets at most OUTPUT_MAX_RATIO of the
+   * editor height, so it gets smaller with a small dialog, and the input keeps
+   * at least EDITOR_MIN_HEIGHT.
+   **/
+  m_getOutputHeight: function(wanted)
+  {
+    var editorHeight = this.m_editorHeight;
+    if (wanted === null) {
+      wanted = Math.min(HMScriptExecutor.OUTPUT_MAX_HEIGHT, editorHeight * HMScriptExecutor.OUTPUT_HEIGHT_RATIO);
+    }
+    var maxHeight = Math.min(editorHeight * HMScriptExecutor.OUTPUT_MAX_RATIO,
+                             editorHeight - HMScriptExecutor.EDITOR_MIN_HEIGHT);
+    return Math.round(Math.max(HMScriptExecutor.EDITOR_MIN_HEIGHT, Math.min(wanted, maxHeight)));
+  },
+
+  /* sizes the editors: the output in the given height, the input in the rest */
+  m_layoutEditors: function(outputHeight)
+  {
+    this.m_input.setSize("100%", Math.max(0, this.m_editorHeight - outputHeight));
+    this.m_output.setSize("100%", outputHeight);
+  },
+
+  /**
+   * The lower edge of the input is a divider to the output: dragging it sets
+   * the height of the output, which is kept in the browser. The output keeps
+   * this height when the dialog is resized, within the limits of
+   * m_getOutputHeight().
+   **/
+  m_enableDivider: function()
+  {
+    var _this_ = this;
+    var inputHost = jQuery(this.m_input.view.dom).parent();
+    // jQuery UI gives and limits the height of the input without its border,
+    // the editors are sized with it (box-sizing: border-box)
+    var borderHeight = 0;
+    if (typeof jQuery.fn.resizable != "function") { return; }
+
+    inputHost.resizable({
+      handles: "s",
+      // limits of the divider by the current editor height
+      start: function() {
+        borderHeight = inputHost.outerHeight() - inputHost.height();
+        inputHost.resizable("option", {
+          minHeight: _this_.m_editorHeight - _this_.m_getOutputHeight(_this_.m_editorHeight) - borderHeight,
+          maxHeight: _this_.m_editorHeight - _this_.m_getOutputHeight(0) - borderHeight
+        });
+      },
+      resize: function(event, ui) {
+        _this_.m_outputHeight = _this_.m_getOutputHeight(_this_.m_editorHeight - ui.size.height - borderHeight);
+        _this_.m_layoutEditors(_this_.m_outputHeight);
+      },
+      stop: function() {
+        HMScriptExecutor.saveOutputHeight(_this_.m_outputHeight);
+      }
+    });
   },
 
   run: function()
   {
     this.m_output.setValue("");
-    var _this_ = this;
-    var code = this.m_input.getValue();
-    var val = "";
-    var ths = "2459";
-    var src = "";
-    var url = '/esp/system.htm?sid='+SessionId;
-    var pb = "";
-    pb += 'string action = "SyntaxCheck";';
-    pb += 'string code = ^'+code.replace(/\^/g, '^#\'^\'#^')+'^;';
-    pb += 'string val = "'+val+'";';
-    pb += 'string ths = "'+ths+'";';
-    pb += 'string src = "'+src+'";';
-    var opt =
-    {
-      postBody: ReGa.encode(pb),
-      onComplete: function(t)
-      {
-        // only run the script that passed a completed syntax check
-        if( t.status < 200 || t.status >= 300 )
-        {
-          _this_.m_output.setValue(translateKey("lblError") + ": HTTP " + t.status);
-        }
-        else if( iseStripAll(t.responseText).length == 0 )
-        {
-          homematic("ReGa.runScript", {script: code}, function(response, error)
-          {
-            if (error === null)
-            {
-              _this_.m_output.setValue(response);
-            }
-            else
-            {
-              _this_.m_output.setValue(translateKey("lblError") + ": " + Object.toJSON(error));
-            }
-          });
-        }
-        else
-        {
-          _this_.m_output.setValue(t.responseText);
-        }
-      }
-    };
-    new Ajax.Request(url,opt);
+    iseScriptCheck.check(this.m_input, this.m_output, {val: "", ths: "2459", src: ""}, true);
   },
   
   close: function()
   {
+    var inputHost = jQuery(this.m_input.view.dom).parent();
+    if (inputHost.hasClass("ui-resizable")) { inputHost.resizable("destroy"); }
+    disableDialogResize(this.m_frame.getElement());
     Layer.remove(this.m_layer);
   }
   
 });
 
-HMScriptExecutor.CONTENT_WIDTH = 800;
-HMScriptExecutor.CONTENT_HEIGHT = 500;
+HMScriptExecutor.WIDTH_RATIO  = 0.65; // content area when opened, as part of the
+HMScriptExecutor.HEIGHT_RATIO = 0.8;  // browser window
+HMScriptExecutor.MIN_WIDTH    = 360;  // smallest size of the dialog (px, with border)
+HMScriptExecutor.MIN_HEIGHT   = 300;  // when resized by the grip
+HMScriptExecutor.EDITOR_RESERVED_HEIGHT = 70;  // height of the content area not used by the editors
+HMScriptExecutor.OUTPUT_HEIGHT_RATIO    = 0.3; // default height of the output: part of the editor
+HMScriptExecutor.OUTPUT_MAX_HEIGHT      = 180; // height, at most this (px)
+HMScriptExecutor.OUTPUT_MAX_RATIO       = 0.5; // the output gets at most this part of the editor height
+HMScriptExecutor.EDITOR_MIN_HEIGHT      = 50;  // smallest height of each editor (px): about 3 lines
+                                               // (".cm-line" has a line height of 14px)
+HMScriptExecutor.BUTTON_MARGIN    = 5;  // gap of the buttons to the left and right edge
+HMScriptExecutor.BUTTON_BOTTOM    = 30; // top of the buttons above the bottom of the content area
+HMScriptExecutor.HELP_IMAGE       = "/ise/img/help.png"; // opens the help, right of the run button
+HMScriptExecutor.HELP_IMAGE_SIZE  = 18; // (px), like the help images of the other dialogs
+HMScriptExecutor.HELP_IMAGE_GAP   = 10; // gap to the run button (px)
+HMScriptExecutor.RESIZE_GRIP_SIZE = 16; // grip of enableDialogResize(), see
+                                        // ".DialogResizable > .ui-resizable-se" in dialog.css
+HMScriptExecutor.STORAGE_KEY = "scriptExecutor"; // the size set by the grip, see loadDialogSize()
+HMScriptExecutor.OUTPUT_STORAGE_KEY = "scriptExecutorOutput"; // the height of the output set by the divider
+
+/**
+ * Height of the output (px) last set by the divider, kept in the browser as a
+ * number. null if none is kept or the value is not valid.
+ **/
+HMScriptExecutor.loadOutputHeight = function()
+{
+  var value = null;
+  try { value = localStorage.getItem(DIALOG_SIZE_STORAGE_PREFIX + HMScriptExecutor.OUTPUT_STORAGE_KEY); } catch (e) {}
+  // the browser storage can be changed by anyone
+  return /^\d{1,5}$/.test(value || "") ? parseInt(value, 10) : null;
+};
+
+HMScriptExecutor.saveOutputHeight = function(height)
+{
+  try {
+    localStorage.setItem(DIALOG_SIZE_STORAGE_PREFIX + HMScriptExecutor.OUTPUT_STORAGE_KEY, String(Math.round(height)));
+  } catch (e) {}
+};
+
+/**
+ * Size of the content area for a size of the frame including its border, as
+ * the grip and loadDialogSize() give it.
+ **/
+HMScriptExecutor.getContentSize = function(frameWidth, frameHeight)
+{
+  return {
+    width:  frameWidth  - (2 * UI.Frame.BORDER_SIZE),
+    height: frameHeight - (3 * UI.Frame.BORDER_SIZE) - UI.Frame.TITLE_HEIGHT
+  };
+};
 
 /**
  * firewallconfigdialog.js
@@ -16238,7 +17805,8 @@ FirewallConfigDialog = Class.create({
    * Erzeugt einen neuen FirewallConfigDialog
    **/
   initialize: function (dlgWoPasswd) {
-    var yOffset = 320;
+    var _this_ = this;
+    var yOffset = FirewallConfigDialog.Y_OFFSET;
 
     var screenWidth = WebUI.getWidth();
     var screenHeight = WebUI.getHeight();
@@ -16249,6 +17817,13 @@ FirewallConfigDialog = Class.create({
     var frameY = 10;
 
     this.dlgWoPasswd = dlgWoPasswd;
+
+    // components laid out again when the dialog is resized, see layout():
+    // texts as wide as the content and help icons at its right edge
+    this.m_wideTexts = [];
+    this.m_helpImages = [];
+    var wide = function(component) { _this_.m_wideTexts.push(component); return component; };
+    var help = function(component) { _this_.m_helpImages.push(component); return component; };
 
     this.m_layer = document.createElement("div");
     this.m_layer.className = "DialogLayer";
@@ -16315,59 +17890,59 @@ FirewallConfigDialog = Class.create({
         //.setHtml("<b>HomeMatic XML-RPC API:</b>")
         .setHtml(translateKey("dialogSettingsFirewallLblXMLRPCAPI"))
       )
-      .add(new UI.Text()
+      .add(wide(new UI.Text()
         .setPosition(10, 110)
         .setWidth(FirewallConfigDialog.CONTENT_WIDTH - 20)
         //.setText("Ermöglicht den direkten Zugriff auf angelernte HomeMatic Geräte")
         .setText(translateKey("dialogSettingsFirewallLblHintXMLRPCAPI"))
-      )
+      ))
       .add(this.m_xmlrpcListBox)
 
-      .add(new UI.Image()
+      .add(help(new UI.Image()
         .setPath("/ise/img/help.png")
         .setWidth(25)
         .setHeight(25)
         .setPosition(475, 75)
         .setName("helpToolTip")
-      )
+      ))
 
       .add(new UI.Text()
         .setPosition(10, 150)
         //.setHtml("<b>Remote HomeMatic-Script API:</b>")
         .setHtml(translateKey("dialogSettingsFirewallLblScriptAPI"))
       )
-      .add(new UI.Text()
+      .add(wide(new UI.Text()
         .setPosition(10, 180)
         .setWidth(FirewallConfigDialog.CONTENT_WIDTH - 20)
         //.setText("Ermöglicht den Zugriff auf die Logikschicht der HomeMatic Zentrale")
         .setText(translateKey("dialogSettingsFirewallLblHintScriptAPI"))
-      )
+      ))
       .add(this.m_hmscriptListBox)
-      .add(new UI.Image()
+      .add(help(new UI.Image()
         .setPath("/ise/img/help.png")
         .setWidth(25)
         .setHeight(25)
         .setPosition(475, 145)
         .setName("helpToolTip")
-      )
+      ))
 
       .add(new UI.Text()
         .setPosition(10, 220)
         .setHtml(translateKey("dialogSettingsFirewallLblMediola"))
       )
-      .add(new UI.Text()
+      .add(wide(new UI.Text()
         .setPosition(10, 250)
         .setWidth(FirewallConfigDialog.CONTENT_WIDTH - 20)
         .setText(translateKey("dialogSettingsFirewallLblHintMediola"))
-      )
+      ))
       .add(this.m_mediolaListBox)
-      .add(new UI.Image()
+      .add(help(new UI.Image()
         .setPath("/ise/img/help.png")
         .setWidth(25)
         .setHeight(25)
         .setPosition(475, 215)
         .setName("helpToolTip")
-      )
+      ))
 
       .add(new UI.Text()
         .setPosition(10, 290)
@@ -16376,11 +17951,11 @@ FirewallConfigDialog = Class.create({
 
       .add(this.m_portTextArea)
 
-      .add(new UI.Text()
+      .add(wide(new UI.Text()
         .setPosition(10, 430)
         .setWidth(FirewallConfigDialog.CONTENT_WIDTH - 20)
         .setText(translateKey("portEnablingCaption"))
-      )
+      ))
 
       .add(new UI.Text()
         .setPosition(10, 170 + yOffset)
@@ -16388,20 +17963,20 @@ FirewallConfigDialog = Class.create({
         .setHtml(translateKey("dialogSettingsFirewallLblIPAddresses"))
       )
       .add(this.m_ipTextArea)
-      .add(new UI.Text()
+      .add(this.m_ipHintText = new UI.Text()
         .setPosition(10, 310 + yOffset)
         .setWidth(FirewallConfigDialog.CONTENT_WIDTH - 20)
         //.setText("Sie können den Zugriff wahlweise für einzelne IP-Adressen (z.B. 192.168.0.1) oder ganze Adressbereiche (z.B. 192.168.0.0/16) freigeben.")
         .setText(translateKey("dialogSettingsFirewallLblHintIPAddresses"))
       )
-      .add(new UI.Button()
+      .add(this.m_cancelButton = new UI.Button()
         .setPosition(10, FirewallConfigDialog.CONTENT_HEIGHT - 30 + yOffset)
         //.setText("Abbrechen")
         .setText(translateKey("btnCancel"))
         .setId("btnCancel")
         .setAction(this.close, this)
       )
-      .add(new UI.Button()
+      .add(this.m_okButton = new UI.Button()
         .setPosition(FirewallConfigDialog.CONTENT_WIDTH - 160, FirewallConfigDialog.CONTENT_HEIGHT - 30 + yOffset)
         //.setText("OK")
         .setText(translateKey("btnOk"))
@@ -16412,7 +17987,44 @@ FirewallConfigDialog = Class.create({
 
     this.m_layer.appendChild(this.m_frame.getElement());
     Layer.add(this.m_layer);
+    // resizable by the grip, the size is kept
+    this.m_frame.setResizable({
+      minWidth: frameWidth,
+      minHeight: FirewallConfigDialog.MIN_CONTENT_HEIGHT,
+      storageKey: "FirewallConfigDialog",
+      onResize: function(width, height) { _this_.layout(width, height); }
+    });
     this.setTooltips();
+  },
+
+  /**
+   * Lays out the components for a content area of width x height px (the
+   * dialog resized by its grip): the texts and the fields take the width,
+   * the selections, the help icons and the OK button stay at the right edge
+   * and the list of IP addresses takes the height. Below the size of the
+   * original layout the content area scrolls.
+   **/
+  layout: function (width, height) {
+    var yOffset = FirewallConfigDialog.Y_OFFSET;
+    var dy = Math.max(0, height - (FirewallConfigDialog.CONTENT_HEIGHT + yOffset));
+    var i;
+    width = Math.max(FirewallConfigDialog.CONTENT_WIDTH, width);
+
+    this.m_portListBox.setPosition(width - 180, 10);
+    this.m_xmlrpcListBox.setPosition(width - 180, 80);
+    this.m_hmscriptListBox.setPosition(width - 180, 150);
+    this.m_mediolaListBox.setPosition(width - 180, 220);
+    for (i = 0; i < this.m_helpImages.length; i++) {
+      this.m_helpImages[i].setPosition(width - 25, 75 + (70 * i));
+    }
+    for (i = 0; i < this.m_wideTexts.length; i++) {
+      this.m_wideTexts[i].setWidth(width - 20);
+    }
+    this.m_portTextArea.setWidth(width - 20);
+    this.m_ipTextArea.setWidth(width - 20).setHeight(100 + dy);
+    this.m_ipHintText.setPosition(10, 310 + yOffset + dy).setWidth(width - 20);
+    this.m_cancelButton.setPosition(10, FirewallConfigDialog.CONTENT_HEIGHT - 30 + yOffset + dy);
+    this.m_okButton.setPosition(width - 160, FirewallConfigDialog.CONTENT_HEIGHT - 30 + yOffset + dy);
   },
 
   setTooltips: function() {
@@ -16480,13 +18092,13 @@ FirewallConfigDialog = Class.create({
     if ((typeof firstStartInstallWizard !== "undefined") && (firstStartInstallWizard)) {
       WebUI.enter(StartPage);
       delete firstStartInstallWizard;
-      homematic("CCU.setSecurityHint");
-      homematic("CCU.setFirewallConfigured");
-      homematic("CCU.setUserAckInstallWizard");
+      homematic.send("CCU.setSecurityHint");
+      homematic.send("CCU.setFirewallConfigured");
+      homematic.send("CCU.setUserAckInstallWizard");
     }
 
     if (this.dlgWoPasswd ) {
-      homematic("CCU.setFirewallConfigured");
+      homematic.send("CCU.setFirewallConfigured");
     }
 
     var isOk = true;
@@ -16700,6 +18312,10 @@ FirewallConfigDialog_CCU2 = Class.create({
 
 FirewallConfigDialog.CONTENT_WIDTH = 500;
 FirewallConfigDialog.CONTENT_HEIGHT = 400;
+// the content area is CONTENT_HEIGHT + Y_OFFSET high
+FirewallConfigDialog.Y_OFFSET = 320;
+// smallest height of the content area set by the grip, it scrolls then
+FirewallConfigDialog.MIN_CONTENT_HEIGHT = 300;
 
 
 /**
@@ -17209,7 +18825,7 @@ function setFreeTextContainer() {
   // Check each line if the free text mode is active.
   // If yes switch on the appropriate text input field
   // and set the variable freeTextActive to true
-  for (var line = 0; line < 6; line++) {
+  for (var line = 0; line < 10; line++) {
     var jLine = jQuery("#textSelect_" + line),
     jCellFreeText = jQuery("#cellFreeText_"+line);
 
@@ -17225,7 +18841,7 @@ function setFreeTextContainer() {
   // If at least one line has an active free text mode
   // we have to activate the placeholder for the other lines and the header (color and icon are moving up)
   if (freeTextActive) {
-    for (var line = 0; line < 6; line++) {
+    for (var line = 0; line < 10; line++) {
       var jLine = jQuery("#textSelect_" + line),
       jPlaceHolder = jQuery("#placeHolder_"+line);
 
@@ -17237,7 +18853,7 @@ function setFreeTextContainer() {
     }
   } else {
     jHeadFreeText.hide().css("display", "none");
-    for (var line = 0; line < 6; line++) {
+    for (var line = 0; line < 10; line++) {
       jQuery("#placeHolder_"+line).hide().css("display", "none");
     }
   }
@@ -19794,7 +21410,7 @@ DialogUserPassword = Class.create({
 
         if (homematic('CCU.existsFile', {'file': "/etc/config/firewallConfigured"})) {
           WebUI.enter(StartPage);
-          homematic("CCU.setUserAckInstallWizard");
+          homematic.send("CCU.setUserAckInstallWizard");
 
           if (getUPL() == UPL_USER) {
             new MessageBox.show(translateKey("dglUserNewFwSettingsTitle"),translateKey("dglUserNewFwSettingsContent"));
@@ -19805,7 +21421,7 @@ DialogUserPassword = Class.create({
             new DialogChooseSecuritySettings();
           } else {
             WebUI.enter(StartPage);
-            homematic("CCU.setUserAckInstallWizard");
+            homematic.send("CCU.setUserAckInstallWizard");
           }
         }
       }
@@ -20030,13 +21646,13 @@ DialogExpressSettings = Class.create({
         if ((typeof firstStartInstallWizard !== "undefined") && (firstStartInstallWizard)) {
           WebUI.enter(StartPage);
           delete firstStartInstallWizard;
-          homematic("CCU.setSecurityHint");
-          homematic("CCU.setFirewallConfigured");
-          homematic("CCU.setUserAckInstallWizard");
+          homematic.send("CCU.setSecurityHint");
+          homematic.send("CCU.setFirewallConfigured");
+          homematic.send("CCU.setUserAckInstallWizard");
         }
 
         if (self.dlgWoPasswd) {
-          homematic("CCU.setFirewallConfigured");
+          homematic.send("CCU.setFirewallConfigured");
         }
 
         if (newMode == self.idCUSTOM) {
@@ -23208,7 +24824,7 @@ UniveralLightReceiverDialog = Class.create(YesNoDialog,{
 
   setULReffectModePrg: function() {
     this.effectModePrg = (jQuery(this.effectModeChkBox).is(":checked")) ? true : false;
-    homematic("Interface.setMetadata", {"objectId": this.oChannel.id, "dataId": "effectModePrg", "value": this.effectModePrg});
+    homematic.send("Interface.setMetadata", {"objectId": this.oChannel.id, "dataId": "effectModePrg", "value": this.effectModePrg});
   },
 
 
@@ -23617,7 +25233,7 @@ UniveralLightReceiverDialog = Class.create(YesNoDialog,{
 
     if (effect % 2 == 0) {
       this.effectModePrg = true;
-      homematic("Interface.setMetadata", {"objectId": this.oChannel.id, "dataId": "effectModePrg", "value": this.effectModePrg});
+      homematic.send("Interface.setMetadata", {"objectId": this.oChannel.id, "dataId": "effectModePrg", "value": this.effectModePrg});
       this.effectModeChkBox.prop("checked", true);
       effect =  (effect - 1);
     } else {
@@ -24599,24 +26215,11 @@ WGDWeatherCombinedParamDialog = Class.create(YesNoDialog,{
 HeaderBar = new function()
 {
 
-  // This causes problems with Mac & Safari
-  this.load_ = function()
-  {
-    new Ajax.Updater("header", "/ise/htm/header.htm", {
-      evalScripts: true,
-      asynchronous: false
-    });
-  };
+  this.FILE = "/ise/htm/header.htm";
 
+  // WebUI.start() loads the file in advance with HttpLoader.preload()
   this.load = function() {
-    jQuery.ajax({
-    url: "/ise/htm/header.htm",
-    dataType: "html",
-    async: false,
-    context: document.body
-    }).done(function(response) {
-      jQuery("#header").html(response);
-    });
+    jQuery("#header").html(HttpLoader.getText(this.FILE));
   };
 
 }();/**
@@ -24647,13 +26250,33 @@ MainMenu = Singleton.create({
   {
     this.m_selectedId = null;
     this.m_id         = null;
-    
+    this.m_menu       = null;
+    this.m_isLoaded   = false;
+  },
+  
+  /**
+   * Liefert die Datei mit dem Hauptmenü des Benutzers (null: kein Menü).
+   **/
+  getFile: function()
+  {
     switch (getUPL())
     {
-      case UPL_ADMIN: this.m_menu = eval("(" + HttpLoader.getText(this.MAINMENU_ADMIN_FILE) + ")"); break;
-      case UPL_USER:  this.m_menu = eval("(" + HttpLoader.getText(this.MAINMENU_USER_FILE) + ")"); break;
-      default:        this.m_menu = null; break;
+      case UPL_ADMIN: return this.MAINMENU_ADMIN_FILE;
+      case UPL_USER:  return this.MAINMENU_USER_FILE;
+      default:        return null;
     }
+  },
+  
+  /**
+   * Lädt das Hauptmenü des Benutzers.
+   * WebUI.start() loads the file in advance with HttpLoader.preload()
+   **/
+  m_load: function()
+  {
+    var file = this.getFile();
+    
+    this.m_menu     = (null !== file) ? eval("(" + HttpLoader.getText(file) + ")") : null;
+    this.m_isLoaded = true;
   },
   
   /**
@@ -24734,6 +26357,8 @@ MainMenu = Singleton.create({
    **/
   create: function(menubar)
   {
+    if (!this.m_isLoaded) { this.m_load(); }
+    
     if (this.m_menu !== null)
     {
       for (var i = 0, len = this.m_menu.length; i < len; i++)
@@ -24913,7 +26538,8 @@ StartPage = Singleton.create(Page, {
         break;
     }
 
-    this.serial = homematic("CCU.getSerial");
+    // the serial number does not change: ask for it once, not each time the page is entered
+    if ((typeof this.serial == "undefined") || (this.serial === null)) { this.serial = homematic("CCU.getSerial"); }
 
     this.downloadURL = this.downloadURLServer;
 
@@ -25318,9 +26944,12 @@ ControlPage = new function()
   this.leave = function()
   {
     // open the systemLanguage config dialog if no systemLanguage was selected yet
-    if (homematic('CCU.getSystemLanguage') === 'none') {
-      CreatePopup(ID_SYSTEM_LANGUAGE_CONFIG);
-    }
+    homematic('CCU.getSystemLanguage', null, function(systemLanguage) {
+      // the answer may come late: leave a dialog alone that was opened meanwhile
+      if ((systemLanguage === 'none') && (0 === jQuery("#messagebox:visible").length)) {
+        CreatePopup(ID_SYSTEM_LANGUAGE_CONFIG);
+      }
+    });
   };
 
 }();
@@ -25704,17 +27333,56 @@ if (PLATFORM == "Central") {
    **/
   updateDeviceData: function(device)
   {
+    // An expanded device (or all devices, when the tree is expanded) stays
+    // expanded when the list is built again, e.g. after the settings of a
+    // device (OpenCCU/OpenCCU#673).
+    var expanded = this.isExpanded || (device._expanded === true);
+
     device.groups.each(function(group) {
       if (typeof(group._expanded) == "undefined") { group._expanded = false; }
     });
     
-    // if (typeof(device._expanded) == "undefined") { device._expanded = false; }
     device._expanded = false;
     
     device.channels.each(function(channel) {
       channel._isVisible = true;
       channel.highlightChannel = ( ! userIsNoExpert && (channel.channelType.indexOf("_VIRTUAL_RECEIVER") != -1)) ? true : false;
     });
+
+    if (expanded) { this.expandDeviceData(device); }
+  },
+
+  /**
+   * Klappt ein Gerät in den Daten auf (die Anzeige folgt mit updateView):
+   * seine Kanalgruppen und die Kanäle, die angezeigt werden sollen.
+   **/
+  expandDeviceData: function(device)
+  {
+    device._expanded = true;
+
+    device.channels.each(function(channel) {
+      channel._isVisible = false;
+      if(this.showVirtualChannel(channel)) {
+        channel._isVisible = true;
+       }
+    }, this);
+
+    device.groups.each(function(group) {
+      group._expanded = true;
+    });
+  },
+
+  /**
+   * "Baumstruktur schließen" wird angeboten, wenn alle angezeigten Geräte
+   * aufgeklappt sind, sonst "Baumstruktur öffnen".
+   **/
+  updateTreeFooter: function()
+  {
+    var devices = this.filterDevices(this.devices).filter(function(device) { return !device.inInbox; });
+
+    this.isExpanded = (devices.length > 0) && devices.every(function(device) { return device._expanded === true; });
+    if (this.isExpanded) { setFooter(this.TREE_EXPANDED_FOOTER_HTML); }
+    else                 { setFooter(this.TREE_COLLAPSED_FOOTER_HTML); }
   },
 
   /**
@@ -25773,7 +27441,7 @@ if (PLATFORM == "Central") {
             (this.TypeNameFilter.match(device.typeName))                 &&
             (this.DescriptionFilter.match(translateKey(device.typeDescription)))       &&
             (this.AddressFilter.match(device.address))                   &&
-            (this.InterfaceFilter.matchString(String(device.interfaceDisplayName).escapeHTML()))     &&
+            (this.InterfaceFilter.matchString(String(device.interfaceFilterName || device.interfaceDisplayName).escapeHTML()))     &&
             (this.ModeFilter.matchStringArray(device.modes)) &&
             (this.RoomFilter.matchArray(device.rooms))                   &&
             (this.FuncFilter.matchArray(device.subsections)));
@@ -25988,20 +27656,7 @@ if (PLATFORM == "Central") {
   {
     this.mode = this.MODE.TREE;
     
-    this.devices.each(function(device) {
-      device._expanded = true;
-   
-      device.channels.each(function(channel) {
-        channel._isVisible = false;
-        if(this.showVirtualChannel(channel)) {
-          channel._isVisible = true;
-         }
-      }, this);
-      
-      device.groups.each(function(group) {
-        group._expanded = true;
-      });
-    }, this);
+    this.devices.each(this.expandDeviceData, this);
     
     this.isExpanded = true;
     this.beginUpdateView();
@@ -26047,6 +27702,8 @@ if (PLATFORM == "Central") {
         $(this.PREFIX + channel.id + "Thumbnail").show();
       }
     }, this);
+
+    this.updateTreeFooter();
   },
 
 
@@ -26072,6 +27729,8 @@ if (PLATFORM == "Central") {
           $(this.PREFIX + channel.id + "Thumbnail").hide();
         } catch (e) {}
     }, this);
+
+    this.updateTreeFooter();
   },
   
   expandGroup: function(event, id)
@@ -26259,8 +27918,7 @@ if (PLATFORM == "Central") {
         roomFilter       : this.RoomFilter,
         devices          : this.filterDevices(this.devices)
       });
-      if (this.isExpanded) { setFooter(this.TREE_EXPANDED_FOOTER_HTML); }
-      else                 { setFooter(this.TREE_COLLAPSED_FOOTER_HTML); }
+      this.updateTreeFooter();
     }
     else
     {
@@ -26764,6 +28422,10 @@ getGatewayStatus = function()
 var globalLGWTypeMap = {};
 var globalLGWTypes = {LANIF : "Lan Interface", HMWLGW : "HMWLGW", HMLGW2 : "HMLGW2"};
 var globalGWClasses = {RF : "RF", Wired : "Wired"};
+// BidCos LAN gateway serial numbers always have 10 characters (an OpenCCU used as LGW strips its serial to 10 characters).
+var globalLGWSerialPattern = /^[A-Z0-9]{10}$/i;
+// HmIP device address (14 hex digits) or SGTIN (24 hex digits) as printed on HmIP devices, e.g. the access point HmIP-HAP.
+var globalHmIPSerialPattern = /^([0-9A-F]{14}|[0-9A-F]{24})$/i;
 
 BidcosRfPage =
 {
@@ -26806,6 +28468,9 @@ BidcosRfPage =
   m_onUpdateHandler: null,
   m_periodicalUpdater: null,
   m_defaultGateway: null,
+  // changes with every edit of the gateway list and when the page is left: a pending
+  // Apply of an older state is dropped
+  m_configGeneration: 0,
 
   m_devices: [],
 
@@ -26958,6 +28623,20 @@ BidcosRfPage =
     //this.m_allocationHeadline.appendChild(document.createTextNode("Interface-Zuordnung"));
     this.m_allocationHeadline.appendChild(document.createTextNode(translateKey("dialogSettingsBidCosRFConfIfaceAssignment")));
     this.m_allocationContainer.appendChild(this.m_allocationHeadline);
+
+    /* Hint for assignments to gateways that no longer exist */
+    this.m_onCorrectAssignmentsHandler = function() { BidcosRfPage.onCorrectAssignments(); };
+    this.m_unresolvedHint = document.createElement("div");
+    this.m_unresolvedHint.className = "bidcosrf_assignment_hint";
+    this.m_unresolvedHint.style.display = "none";
+    this.m_unresolvedHintText = document.createElement("span");
+    this.m_unresolvedHint.appendChild(this.m_unresolvedHintText);
+    this.m_unresolvedButton = document.createElement("div");
+    this.m_unresolvedButton.className = "StdButton bidcosrf_hintbutton";
+    this.m_unresolvedButton.appendChild(document.createTextNode(translateKey("bidcosUnresolvedAssignmentsBtn")));
+    Event.observe($(this.m_unresolvedButton), "click", this.m_onCorrectAssignmentsHandler);
+    this.m_unresolvedHint.appendChild(this.m_unresolvedButton);
+    this.m_allocationContainer.appendChild(this.m_unresolvedHint);
     
     /* Tabelle für Gateway-Zuordnung */
     this.m_allocationTable = document.createElement("table");
@@ -27020,6 +28699,8 @@ BidcosRfPage =
   {
     var i, len;
     
+    this.m_configGeneration++;
+
     /* Periodisches Update deaktivieren */
     this.m_periodicalUpdater.stop();
     
@@ -27028,6 +28709,7 @@ BidcosRfPage =
     //Event.stopObserving($(this.m_hmcfgRadioButton), "click", this.m_sourceChangedHandler);
     Event.stopObserving($(this.m_applyButton), "click", this.m_onApplyHandler);
     Event.stopObserving($(this.m_addGatewayButton), "click", this.m_onAddGatewayHandlerRF);
+    Event.stopObserving($(this.m_unresolvedButton), "click", this.m_onCorrectAssignmentsHandler);
     
     /* Gateways entfernen */
     for (i = 0, len = this.m_gateways.length; i < len; i++)
@@ -27073,6 +28755,8 @@ BidcosRfPage =
     this.create();
     this.loadGateways();
     this.loadDevices();
+    // the gateway states and the interfaces rfd uses, without waiting for the periodical update
+    this.onUpdate();
         
     WebUI.setContent(this.m_page);
   },
@@ -27126,13 +28810,74 @@ BidcosRfPage =
       
     this.m_gatewayTableBody.appendChild(gateway.getElement());
     this.m_gateways.push(gateway);
+    this.m_configGeneration++;
   },
   
   
   onApply: function()
   {
+    var changes = [];
+    var gateways = this.getGateways();
+    var configured = {};
+    for (var i = 0; i < gateways.length; i++) {
+      if (gateways[i].getGatewayClass() === "RF") {
+        configured[gateways[i].getAddress()] = true;
+      }
+    }
+
+    for (var i = 0; i < gateways.length; i++) {
+      var gateway = gateways[i];
+      var previous = gateway.m_savedAddress;
+      if (gateway.getGatewayClass() === "RF" && previous &&
+          previous !== gateway.getAddress() && !configured[previous] &&
+          !this.m_savedRfSerials[gateway.getAddress()]) {
+        changes.push({ gateway: gateway, previous: previous, count: 0 });
+      }
+    }
+
+    if (changes.length === 0) {
+      this.saveConfiguration([]);
+      return;
+    }
+
+    var that = this;
+    var generation = this.m_configGeneration;
+    homematic("Interface.listDevices", { "interface": "BidCos-RF" }, function(devices) {
+      // the page was left or the gateways were edited meanwhile: Apply again decides anew
+      if (generation !== that.m_configGeneration) { return; }
+      if (!Array.isArray(devices)) {
+        MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosGatewayMigrationReadError"));
+        return;
+      }
+      for (var i = 0; i < changes.length; i++) {
+        var change = changes[i];
+        var sources = [change.previous].concat(change.gateway.m_migrationSources || []);
+        for (var j = 0; j < devices.length; j++) {
+          var device = devices[j];
+          if (typeof device.address === "string" && device.address.indexOf(":") === -1 &&
+              sources.indexOf(device["interface"]) !== -1 && !configured[device["interface"]]) {
+            change.count++;
+          }
+        }
+      }
+      var migrations = changes.filter(function(change) { return change.count > 0; });
+      if (migrations.length === 0) {
+        that.saveConfiguration([]);
+        return;
+      }
+
+      new BidcosRfPage.GatewayMigrationDialog(migrations, function(migrate) {
+        if (generation !== that.m_configGeneration) { return; }
+        that.saveConfiguration(migrate ? migrations : []);
+      });
+    });
+  },
+
+  saveConfiguration: function(migrations)
+  {
     var gatewaysRF = [];
     var gatewaysWired = [];
+    var serialChanged = false;
 
 /*    var useInternalAntenna = this.m_antennaRadioButton.checked;
     if (this.ss.length == 0) 
@@ -27146,10 +28891,21 @@ BidcosRfPage =
     {
       var gateway = this.m_gateways[i];
       if( globalGWClasses.RF == gateway.getGatewayClass()) {
+        if (gateway.m_savedAddress && gateway.m_savedAddress !== gateway.getAddress()) {
+          serialChanged = true;
+        }
+        var migrateFrom = "";
+        for (var j = 0; j < migrations.length; j++) {
+          if (migrations[j].gateway === gateway) {
+            migrateFrom = migrations[j].previous;
+            break;
+          }
+        }
 		  gatewaysRF.push({
 		    type         : gateway.getType(),
         userName     : gateway.getUserName(),
 		    serialNumber : gateway.getAddress(),
+        migrateFrom  : migrateFrom,
 		    encryptionKey: gateway.getKey(),
 		    ipAddress    : gateway.getIP()
 		  });
@@ -27165,10 +28921,12 @@ BidcosRfPage =
 	  }
     }
     
-    homematic("BidCoS_RF.setConfigurationRF", {
-     // "useInternalAntenna": useInternalAntenna,
+    if (homematic("BidCoS_RF.setConfigurationRF", {
       "interfaces": gatewaysRF
-    });
+    }) !== true) {
+      MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosGatewayMigrationSaveError"));
+      return;
+    }
     
     homematic("BidCoS_Wired.setConfigurationWired", {
       "interfaces": gatewaysWired
@@ -27185,8 +28943,9 @@ BidcosRfPage =
  //   else
  //   {
       //MessageBox.show("Info", "Die Konfiguration wurde an die HomeMatic Zentrale übertragen.\nDie Änderungen werden mit dem nächsten Start der HomeMatic Zentrale wirksam.");
-      MessageBox.show(translateKey("dialogInfo"), translateKey("dialogSettingsBidcosRFSaveConfigSucceed"));
-      WebUI.enter(BidcosRfPage);
+    var message = serialChanged ? "bidcosGatewaySerialRestartRequired" : "dialogSettingsBidcosRFSaveConfigSucceed";
+    MessageBox.show(translateKey("dialogInfo"), translateKey(message));
+    WebUI.enter(BidcosRfPage);
  //   }
   },
   
@@ -27294,20 +29053,8 @@ BidcosRfPage =
 		  }
         }
         
-        //Set address of default gateway
-        if (!that.m_defaultGateway)
-        {
-          for (var i = 0, len = gatewayStatus.length; i < len; i++)
-          {
-            if (gatewayStatus[i].isDefault)
-            {
-            //alert("isDEfault"+gatewayStatus[i].address);
-              that.m_defaultGateway = new BidcosRfPage.Gateway()
-                .setAddress(gatewayStatus[i].address);
-            }
-          }
-        }
-        jQuery("." + that.m_defaultGateway.getAddress()).text(translateKey("lanGatewayLblStandard"));
+        // Remember the default gateway and the interfaces rfd uses
+        that.setKnownInterfaces(gatewayStatus);
       }
     });
     /* Wired Gateways */
@@ -27332,6 +29079,11 @@ BidcosRfPage =
     var i, len;
     this.m_gateways = [];
     
+    // Keep saved serials even after a gateway is removed from the editor.
+    this.m_savedRfSerials = Object.create(null);
+    // Interfaces rfd uses (Interface.listBidcosInterfaces), unknown until onUpdate() got them
+    this.m_knownInterfaces = null;
+    this.m_knownInterfacesKey = null;
     //HomeMatic RF Gateways
     var response = homematic("BidCoS_RF.getConfigurationRF");
     if (response)
@@ -27343,13 +29095,17 @@ BidcosRfPage =
       for (i = 0, len = response.interfaces.length; i < len; i++)
       {
         var gateway = response.interfaces[i];
-        this.m_gateways.push(new BidcosRfPage.Gateway()
+        var entry = new BidcosRfPage.Gateway()
           .setGatewayClass("RF")
           .setType(gateway.type)
           .setUserName(gateway.userName)
           .setAddress(gateway.serialNumber)
           .setKey(gateway.encryptionKey)
-          .setIP(gateway.ipAddress));
+          .setIP(gateway.ipAddress);
+        entry.m_savedAddress = gateway.serialNumber;
+        this.m_savedRfSerials[gateway.serialNumber] = true;
+        entry.m_migrationSources = (gateway.migrationSources || "").split(" ").filter(function(source) { return source !== ""; });
+        this.m_gateways.push(entry);
       }
     
     }
@@ -27384,6 +29140,7 @@ BidcosRfPage =
   {
     gateway.destroy();
     this.m_gateways = this.m_gateways.without(gateway);
+    this.m_configGeneration++;
   },
   
   loadDevices: function()
@@ -27421,10 +29178,195 @@ BidcosRfPage =
           var device = that.m_devices[i];
           device.setGatewayFromDeviceList(deviceList);
         }
+        that.updateUnresolvedHint();
       }    
     });
   },
   
+  // Takes the interfaces rfd reports and updates the gateway column if they changed
+  setKnownInterfaces: function(gatewayStatus)
+  {
+    var known = [];
+    var defaultAddress = null;
+    for (var i = 0, len = gatewayStatus.length; i < len; i++) {
+      var address = gatewayStatus[i].address;
+      if (typeof address !== "string" || address === "") { continue; }
+      known.push(address);
+      if (gatewayStatus[i].isDefault) { defaultAddress = address; }
+    }
+    var key = known.slice().sort().join(" ") + "|" + defaultAddress;
+    if (key === this.m_knownInterfacesKey) { return; }
+    this.m_knownInterfacesKey = key;
+    this.m_knownInterfaces = known;
+    if (defaultAddress && (!this.m_defaultGateway || this.m_defaultGateway.getAddress() !== defaultAddress)) {
+      this.m_defaultGateway = new BidcosRfPage.Gateway().setAddress(defaultAddress);
+    }
+    this.refreshAssignments();
+  },
+
+  refreshAssignments: function()
+  {
+    for (var i = 0, len = this.m_devices.length; i < len; i++) {
+      var device = this.m_devices[i];
+      if (device.getGatewayAddress() != null) { device.setGateway(device.getGatewayAddress()); }
+    }
+    this.updateUnresolvedHint();
+  },
+
+  /**
+   * Describes the assignment of a device to the interface with the given serial number:
+   * state "standard", "gateway", "pending" (an approved serial change takes it over at the
+   * next start of rfd) or "missing" (rfd does not know the serial and uses its default interface).
+   **/
+  resolveAssignment: function(address)
+  {
+    if (address == null || address === "") { return { state: "none", label: "" }; }
+    var defaultGateway = this.getDefaultGateway();
+    if (defaultGateway && address === defaultGateway.getAddress()) {
+      return { state: "standard", label: translateKey("lanGatewayLblStandard") };
+    }
+    var gateways = this.getGateways();
+    var known = this.m_knownInterfaces;
+    var i, gateway;
+    for (i = 0; i < gateways.length; i++) {
+      gateway = gateways[i];
+      if (gateway.getGatewayClass() === globalGWClasses.RF && address === gateway.getAddress()) {
+        return { state: "gateway", label: gateway.getUserName() || address };
+      }
+    }
+    if (!known) { return { state: "gateway", label: address }; }
+    // Until rfd restarts it still uses the old serial and does not know the new one. Once it
+    // no longer uses the old serial either (e.g. the new gateway could not be set up), the
+    // assignment is missing and can be corrected.
+    for (i = 0; i < gateways.length; i++) {
+      gateway = gateways[i];
+      if (gateway.getGatewayClass() === globalGWClasses.RF && gateway.m_savedAddress &&
+          known.indexOf(address) !== -1 && known.indexOf(gateway.m_savedAddress) === -1 &&
+          (gateway.m_migrationSources || []).indexOf(address) !== -1) {
+        return {
+          state: "pending",
+          label: (gateway.getUserName() || gateway.m_savedAddress) + " (" + translateKey("bidcosGatewayMigrationPending") + ")"
+        };
+      }
+    }
+    if (known.indexOf(address) !== -1) { return { state: "gateway", label: address }; }
+    return { state: "missing", label: BidcosRfPage.missingGatewayLabel(address) };
+  },
+
+  // Devices whose gateway rfd does not know, grouped by that serial number
+  getUnresolvedGroups: function()
+  {
+    var groups = [];
+    var bySerial = {};
+    for (var i = 0, len = this.m_devices.length; i < len; i++) {
+      var device = this.m_devices[i];
+      if (device.getAssignmentState() !== "missing") { continue; }
+      var address = device.getGatewayAddress();
+      if (!bySerial[address]) {
+        bySerial[address] = { address: address, devices: [] };
+        groups.push(bySerial[address]);
+      }
+      bySerial[address].devices.push(device);
+    }
+    groups.sort(function(a, b) { return a.address < b.address ? -1 : (a.address > b.address ? 1 : 0); });
+    return groups;
+  },
+
+  // Interfaces rfd uses now, which devices can be assigned to without a restart
+  getAssignmentTargets: function()
+  {
+    var targets = [];
+    var known = this.m_knownInterfaces || [];
+    var defaultGateway = this.getDefaultGateway();
+    var defaultAddress = defaultGateway ? defaultGateway.getAddress() : null;
+    if (defaultAddress && known.indexOf(defaultAddress) !== -1) {
+      targets.push({
+        address: defaultAddress,
+        name: translateKey("dialogSettingsBidcosRFIFaceAssignmentLblStandard"),
+        displayName: "BidCos-RF"
+      });
+    }
+    var gateways = this.getGateways();
+    for (var i = 0; i < known.length; i++) {
+      var address = known[i];
+      if (address === defaultAddress) { continue; }
+      var name = "";
+      for (var j = 0; j < gateways.length; j++) {
+        if (gateways[j].getGatewayClass() === globalGWClasses.RF && gateways[j].m_savedAddress === address) {
+          name = gateways[j].getUserName();
+          break;
+        }
+      }
+      targets.push({ address: address, name: name || address, displayName: name || address });
+    }
+    return targets;
+  },
+
+  updateUnresolvedHint: function()
+  {
+    if (!this.m_unresolvedHint) { return; }
+    var count = 0;
+    var groups = this.getUnresolvedGroups();
+    for (var i = 0; i < groups.length; i++) { count += groups[i].devices.length; }
+    if (count === 0) {
+      this.m_unresolvedHint.style.display = "none";
+      return;
+    }
+    this.m_unresolvedHintText.textContent = translateKey("bidcosUnresolvedAssignmentsHint") + " " + count;
+    this.m_unresolvedHint.style.display = "";
+  },
+
+  onCorrectAssignments: function()
+  {
+    var groups = this.getUnresolvedGroups();
+    var targets = this.getAssignmentTargets();
+    if (groups.length === 0 || targets.length === 0) { return; }
+    var that = this;
+    new BidcosRfPage.UnresolvedAssignmentDialog(groups, targets, function(choices) {
+      that.correctAssignments(choices);
+    });
+  },
+
+  // Assigns the devices of each chosen group to its target, one request after the other
+  correctAssignments: function(choices)
+  {
+    var queue = [];
+    for (var i = 0; i < choices.length; i++) {
+      for (var j = 0; j < choices[i].group.devices.length; j++) {
+        queue.push({ device: choices[i].group.devices[j], source: choices[i].group.address, target: choices[i].target });
+      }
+    }
+    var failed = [];
+    var that = this;
+    var next = function() {
+      if (queue.length === 0) {
+        that.updateUnresolvedHint();
+        if (failed.length > 0) {
+          MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosUnresolvedAssignmentsFailed") + " " + failed.join(", "));
+        }
+        return;
+      }
+      var job = queue.shift();
+      // the device was assigned otherwise meanwhile, e.g. with its own editor
+      if (job.device.getGatewayAddress() !== job.source) { next(); return; }
+      homematic("Interface.setBidcosInterface", {
+        "interface": "BidCos-RF",
+        "deviceId": job.device.getAddress(),
+        "interfaceId": job.target.address,
+        "roaming": job.device.getRoaming() === true
+      }, function(result) {
+        if (result === true) {
+          job.device.setGateway(job.target.address);
+          DeviceList.updateInterfaceDisplayName(job.device.getAddress(), job.target.displayName, job.target.address);
+        } else {
+          failed.push(String(job.device.getName()).escapeHTML());
+        }
+        next();
+      });
+    };
+    next();
+  },
+
   getGateways: function()
   {
     return this.m_gateways;
@@ -27434,6 +29376,37 @@ BidcosRfPage =
   {
     return this.m_defaultGateway;
   }
+};
+
+/**
+ * @fn normalizeGatewaySerial
+ * @brief Entfernt Leerzeichen, Zeilenumbrueche und Bindestriche (z.B. beim Kopieren vom Etikett)
+ *        aus der Seriennummer eines LAN Gateways und wandelt sie in Grossbuchstaben um
+ * @param serial Seriennummer aus dem Dialog
+ * @return die bereinigte Seriennummer
+ **/
+BidcosRfPage.normalizeGatewaySerial = function(serial)
+{
+  return ((typeof serial == "string") ? serial : "").replace(/[\s-]/g, "").toUpperCase();
+};
+
+/**
+ * @fn checkGatewaySerial
+ * @brief Prueft die Seriennummer eines LAN Gateways und zeigt bei ungueltiger Eingabe einen Hinweis an
+ * @param serial Seriennummer aus dem Dialog
+ * @return true, wenn die Seriennummer gueltig ist
+ **/
+BidcosRfPage.checkGatewaySerial = function(serial)
+{
+  var value = BidcosRfPage.normalizeGatewaySerial(serial);
+  if (globalLGWSerialPattern.test(value)) { return true; }
+
+  var errorKey = "dialogSettingsBidCosRFSerialErrorLength";
+  if (globalHmIPSerialPattern.test(value)) {
+    errorKey = "dialogSettingsBidCosRFSerialErrorHmIP";
+  }
+  MessageBox.show(translateKey("dialogSettingsBidCosRFSerialErrorTitle"), translateKey(errorKey), null, 400, 120);
+  return false;
 };
 
 BidcosRfPage.Gateway = function()
@@ -27710,6 +29683,7 @@ BidcosRfPage.Gateway.prototype =
     this.setAddress(dialog.getSerial());
     this.setKey(dialog.getKey());
     this.setIP(dialog.getIPAddress());
+    BidcosRfPage.m_configGeneration++;
   },
   
   onChangeKey : function()
@@ -27784,20 +29758,15 @@ BidcosRfPage.Device.prototype =
   m_image: null,
   m_address: null,
   m_addressLabel: null,
-  m_gateway: null,
+  m_gatewayAddress: null,
   m_gatewayLabel: null,
   m_roaming: null,
   m_action: null,
   m_configButton: null,
   m_onConfigHandler: null,
 
-  gatewayList : [],
-
   create: function()
   {
-
-    this.gatewayList = BidcosRfPage.getGateways();
-
     /* Event-Handler */
     var that = this;
     this.m_onConfigHandler = function() { that.onConfig(); };
@@ -27889,35 +29858,29 @@ BidcosRfPage.Device.prototype =
     return this.m_address;
   },
    
-  setGateway: function(gateway)
+  setGateway: function(address)
   {
-    var label = gateway;
-    var name = "";
-
-    BidcosRfPage.m_defaultGateway;
-
-    // Has the gateway an user defined name?
-    for (var i = 0; i < this.gatewayList.length; i++) {
-      if (gateway == this.gatewayList[i].m_address) {
-          name = this.gatewayList[i].m_userName;
-          label = (name.length > 0) ? name : label;
-          break;
-      }
-    }
-
-    this.m_gateway = label;
-    this.m_gatewayLabel.innerHTML = "";
-    this.m_gatewayLabel.appendChild(document.createTextNode(label));
-    //this.m_gatewayLabel.className += " " + label.replace(/\s+/g,"");
-    this.m_gatewayLabel.setAttribute("class", "bidcosrf_tablecell " + label.replace(/\s+/g,""));
+    this.m_gatewayAddress = address;
+    var assignment = BidcosRfPage.resolveAssignment(address);
+    this.m_assignmentState = assignment.state;
+    this.m_gatewayLabel.textContent = assignment.label;
+    var className = "bidcosrf_tablecell";
+    if (assignment.state === "missing") { className += " bidcosrf_assignment_missing"; }
+    if (assignment.state === "pending") { className += " bidcosrf_assignment_pending"; }
+    this.m_gatewayLabel.className = className;
     return this;
   },
-  
-  getGateway: function()
+
+  getGatewayAddress: function()
   {
-    return this.m_gateway;
+    return this.m_gatewayAddress;
   },
-  
+
+  getAssignmentState: function()
+  {
+    return this.m_assignmentState;
+  },
+
   setRoaming: function(roaming)
   {
     this.m_roaming = roaming;
@@ -27969,7 +29932,11 @@ BidcosRfPage.Device.prototype =
         "interfaceId": gateway.getAddress(),
         "roaming": roaming
       });
-      if (result !== true) { return false; }
+      if (result !== true) {
+        // e.g. rfd could not write the device file; the device keeps its previous gateway
+        MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosAssignmentSaveError"));
+        return false;
+      }
       //jQuery("."+gateway.getAddress()).attr("class","bidcosrf_tablecell " + gateway.getAddress().replace(/\s+/g,""));
       this.setGateway(gateway.getAddress());
       this.setRoaming(roaming);
@@ -27977,7 +29944,8 @@ BidcosRfPage.Device.prototype =
       if (gatewayName.length === 0) {
         gatewayName = (gateway === BidcosRfPage.getDefaultGateway()) ? 'BidCos-RF' : gateway.getAddress();
       }
-      DeviceList.updateInterfaceDisplayName(this.m_address, gatewayName);
+      DeviceList.updateInterfaceDisplayName(this.m_address, gatewayName, gateway.getAddress());
+      BidcosRfPage.updateUnresolvedHint();
     }
   }
 };
@@ -28119,6 +30087,8 @@ BidcosRfPage.EditGatewayDialog = Class.create({
    **/
   ok: function()
   {
+    // keep the dialog open if the serial number is not a LAN gateway serial number
+    if (!BidcosRfPage.checkGatewaySerial(this.getSerial())) { return; }
     if (this.m_action) { this.m_action(this); }
     this.close();
   },
@@ -28152,7 +30122,7 @@ BidcosRfPage.EditGatewayDialog = Class.create({
 
   getSerial: function()
   {
-    return this.m_serialTextEdit.getText();
+    return BidcosRfPage.normalizeGatewaySerial(this.m_serialTextEdit.getText());
   },
   
   getKey: function()
@@ -28477,7 +30447,7 @@ BidcosRfPage.AddGatewayDialog = Class.create({
    **/
   getSerial: function()
   {
-    return this.m_serialTextEdit.getText().toUpperCase();
+    return BidcosRfPage.normalizeGatewaySerial(this.m_serialTextEdit.getText());
   },
   
   /**
@@ -28550,6 +30520,8 @@ BidcosRfPage.AddGatewayDialog = Class.create({
    **/
   ok: function()
   {
+    // keep the dialog open if the serial number is not a LAN gateway serial number
+    if (!BidcosRfPage.checkGatewaySerial(this.getSerial())) { return; }
     if (this.m_action) { this.m_action(this); }
     this.close();
   },
@@ -28568,6 +30540,119 @@ BidcosRfPage.AddGatewayDialog = Class.create({
 BidcosRfPage.AddGatewayDialog.CONTENT_WIDTH  = 500;    //< Breite des Dialogfensters
 BidcosRfPage.AddGatewayDialog.CONTENT_HEIGHT = 200; //< Höhe des Dialogfensters
 
+
+// rfd sends to a device whose gateway it does not know through its default interface
+BidcosRfPage.missingGatewayLabel = function(address)
+{
+  var label = translateKey("dialogSettingsBidcosRFIFaceAssignmentLblMissing") + ": " + address;
+  if (BidcosRfPage.getDefaultGateway()) {
+    label = translateKey("dialogSettingsBidcosRFIFaceAssignmentLblStandard") + " - " + label;
+  }
+  return label;
+};
+
+BidcosRfPage.GatewayMigrationDialog = Class.create({
+  initialize: function(changes, save) {
+    var width = 660;
+    var height = 220;
+    var layer = document.createElement("div");
+    layer.className = "DialogLayer";
+    var frame = new UI.Frame()
+      .setTitle(translateKey("bidcosGatewayMigrationTitle"))
+      .setContentSize(width, height)
+      .setPosition(Math.max(0, (WebUI.getWidth() - width) / 2), Math.max(0, (WebUI.getHeight() - height) / 2));
+
+    frame.add(new UI.Text().setPosition(14, 14).setText(translateKey("bidcosGatewayMigrationPrompt")));
+    var list = document.createElement("ul");
+    list.style.cssText = "position:absolute;top:44px;left:14px;right:14px;height:112px;overflow:auto;margin:0;padding-left:22px;";
+    for (var i = 0; i < changes.length; i++) {
+      var change = changes[i];
+      var item = document.createElement("li");
+      var label = change.gateway.getUserName();
+      item.textContent = (label ? label + ": " : "") + change.previous + " -> " +
+        change.gateway.getAddress() + " (" + change.count + " " + translateKey("bidcosGatewayMigrationDevices") + ")";
+      list.appendChild(item);
+    }
+    frame.m_content.appendChild(list);
+
+    frame.add(new UI.Button().setPosition(14, 180).setWidth(215)
+      .setText(translateKey("bidcosGatewayMigrationYes")).setAction(function() { Layer.remove(layer); save(true); }));
+    frame.add(new UI.Button().setPosition(239, 180).setWidth(215)
+      .setText(translateKey("bidcosGatewayMigrationNo")).setAction(function() { Layer.remove(layer); save(false); }));
+    frame.add(new UI.Button().setPosition(464, 180).setWidth(180)
+      .setText(translateKey("btnCancel")).setAction(function() { Layer.remove(layer); }));
+    layer.appendChild(frame.getElement());
+    Layer.add(layer);
+  }
+});
+
+/**
+ * Dialog to assign the devices of each gateway serial number that no longer exists to one
+ * of the interfaces rfd uses. save() gets the chosen [{group, target}].
+ **/
+BidcosRfPage.UnresolvedAssignmentDialog = Class.create({
+  initialize: function(groups, targets, save) {
+    var width = 560;
+    var rowsHeight = Math.min(groups.length, 6) * 30;
+    var height = 150 + rowsHeight;
+    var layer = document.createElement("div");
+    layer.className = "DialogLayer";
+    var frame = new UI.Frame()
+      .setTitle(translateKey("bidcosUnresolvedAssignmentsTitle"))
+      .setContentSize(width, height)
+      .setPosition(Math.max(0, (WebUI.getWidth() - width) / 2), Math.max(0, (WebUI.getHeight() - height) / 2));
+
+    var prompt = document.createElement("div");
+    prompt.style.cssText = "position:absolute;top:14px;left:14px;right:14px;";
+    prompt.textContent = translateKey("bidcosUnresolvedAssignmentsPrompt");
+    frame.m_content.appendChild(prompt);
+
+    var list = document.createElement("div");
+    list.style.cssText = "position:absolute;top:70px;left:14px;right:14px;height:" + rowsHeight + "px;overflow:auto;";
+    var selects = [];
+    for (var i = 0; i < groups.length; i++) {
+      var row = document.createElement("div");
+      row.style.cssText = "height:30px;";
+      var label = document.createElement("span");
+      label.style.cssText = "display:inline-block;width:260px;";
+      label.textContent = groups[i].address + " (" + groups[i].devices.length + " " + translateKey("bidcosGatewayMigrationDevices") + ")";
+      row.appendChild(label);
+      var select = document.createElement("select");
+      select.style.cssText = "width:240px;";
+      var keep = document.createElement("option");
+      keep.value = "";
+      keep.text = translateKey("bidcosUnresolvedAssignmentsKeep");
+      select.appendChild(keep);
+      for (var j = 0; j < targets.length; j++) {
+        var option = document.createElement("option");
+        option.value = String(j);
+        option.text = targets[j].name;
+        select.appendChild(option);
+      }
+      row.appendChild(select);
+      list.appendChild(row);
+      selects.push(select);
+    }
+    frame.m_content.appendChild(list);
+
+    var buttonTop = height - 40;
+    frame.add(new UI.Button().setPosition(14, buttonTop).setWidth(200)
+      .setText(translateKey("btnOk")).setAction(function() {
+        var choices = [];
+        for (var k = 0; k < selects.length; k++) {
+          if (selects[k].value !== "") {
+            choices.push({ group: groups[k], target: targets[parseInt(selects[k].value, 10)] });
+          }
+        }
+        Layer.remove(layer);
+        if (choices.length > 0) { save(choices); }
+      }));
+    frame.add(new UI.Button().setPosition(width - 214, buttonTop).setWidth(200)
+      .setText(translateKey("btnCancel")).setAction(function() { Layer.remove(layer); }));
+    layer.appendChild(frame.getElement());
+    Layer.add(layer);
+  }
+});
 
 BidcosRfPage.EditAssignmentDialog = Class.create({
 
@@ -28596,7 +30681,14 @@ BidcosRfPage.EditAssignmentDialog = Class.create({
       
     this.m_gateways = [];
     
-    this.m_gatewaysListbox.add({name: translateKey("dialogSettingsBidcosRFIFaceAssignmentLblStandard"), value: BidcosRfPage.getDefaultGateway()});
+    var defaultGateway = BidcosRfPage.getDefaultGateway();
+    if (defaultGateway) {
+      this.m_gateways.push({
+        name: translateKey("dialogSettingsBidcosRFIFaceAssignmentLblStandard"),
+        value: defaultGateway
+      });
+      this.m_gatewaysListbox.add(this.m_gateways[0]);
+    }
     
     for (var i = 0, len = gateways.length; i < len; i++)
     {
@@ -28605,10 +30697,9 @@ BidcosRfPage.EditAssignmentDialog = Class.create({
         //this.m_gateways.push({name: gateway.getAddress(), value: gateway});
         var name = (gateway.getUserName().length > 0) ? gateway.getUserName(): gateway.getAddress();
 
-        this.m_gateways.push({name: name, value: gateway});
-        if (this.m_gateways[i]) {
-          this.m_gatewaysListbox.add(this.m_gateways[i]);
-        }
+        var item = {name: name, value: gateway};
+        this.m_gateways.push(item);
+        this.m_gatewaysListbox.add(item);
       }
     }
       
@@ -28656,15 +30747,34 @@ BidcosRfPage.EditAssignmentDialog = Class.create({
     
     this.m_frame.setTitle(translateKey("dialogSettingsBidcosRFIFaceAssignmentTitle") + device.getName());
     this.m_roamingCheckbox.setIsChecked(device.getRoaming());
+    var address = device.getGatewayAddress();
     for (var i = 0, len = this.m_gateways.length; i < len; i++)
     {
       var gateway = this.m_gateways[i];
-      if (device.getGateway() == gateway.value.getAddress())
+      if (address === gateway.value.getAddress())
       {
         this.m_gatewaysListbox.selectItem(gateway);
-        break;
+        return this;
       }
     }
+
+    // An interface rfd uses which is not in the gateway list stays selectable
+    var known = BidcosRfPage.m_knownInterfaces;
+    if (address && known && known.indexOf(address) !== -1) {
+      var current = {
+        name: address,
+        value: { getAddress: function() { return address; }, getUserName: function() { return ""; } }
+      };
+      this.m_gatewaysListbox.add(current).selectItem(current);
+      return this;
+    }
+
+    // Do not silently replace an unavailable assignment with Standard.
+    var unresolved = {
+      name: address ? BidcosRfPage.missingGatewayLabel(address) : translateKey("dialogSettingsBidcosRFIFaceAssignmentLblSelect"),
+      value: null
+    };
+    this.m_gatewaysListbox.add(unresolved).selectItem(unresolved);
  
     return this;
   },
@@ -28679,7 +30789,8 @@ BidcosRfPage.EditAssignmentDialog = Class.create({
 
   getGateway: function()
   {
-    return this.m_gatewaysListbox.getSelectedItem().value;
+    var selected = this.m_gatewaysListbox.getSelectedItem();
+    return selected ? selected.value : null;
   },
   
   getRoaming: function()
@@ -28703,7 +30814,8 @@ BidcosRfPage.EditAssignmentDialog = Class.create({
    **/
   ok: function()
   {
-    // keep the dialog open if the assignment was rejected
+    // Require a valid gateway selection and keep the dialog open on failure.
+    if (!this.getGateway()) { return; }
     if (this.m_action && this.m_action(this) === false) { return; }
     this.close();
   },
@@ -28814,6 +30926,34 @@ homematic = function(method, params, callback)
 {
   var _params_ = params;
   if (!_params_) { _params_ = { }; }
+  
+  if (typeof(callback) == "undefined")
+  {
+    // requests of homematic.send() that still wait have to arrive first
+    if (homematic.m_sendQueue.length > 0) { homematic.m_sendFlush(); }
+    
+    if (homematic.m_preloadedCount > 0)
+    {
+      var key = homematic.m_getKey(method, _params_);
+      if (homematic.m_preloaded.hasOwnProperty(key))
+      {
+        var result = homematic.m_preloaded[key];
+        
+        // each caller gets its own copy, like from a request: one that
+        // changes a list or an object must not change it for the others
+        if ((null !== result) && (typeof(result) == "object")) { result = Object.toJSON(result).evalJSON(); }
+        return result;
+      }
+    }
+  }
+  else if (homematic.m_sendActive || (homematic.m_sendQueue.length > 0))
+  {
+    // keeps the order with the requests of homematic.send()
+    homematic.send(method, _params_, callback);
+    homematic.m_sendQueue[homematic.m_sendQueue.length - 1].wait = true;
+    return true;
+  }
+  
   _params_["_session_id_"] = getSessionId();
   
   if (typeof(callback) != "undefined") 
@@ -28833,6 +30973,328 @@ homematic = function(method, params, callback)
  * URL zur HomeMatic JSON API
  **/
 homematic.URL = "/api/homematic.cgi";
+
+/**
+ * Results of homematic.preload(), by method and parameters.
+ **/
+homematic.m_preloaded = { };
+homematic.m_preloadedCount = 0;
+homematic.m_preloadGeneration = 0;
+
+/**
+ * Returns the key of a request in homematic.m_preloaded.
+ **/
+homematic.m_getKey = function(method, params)
+{
+  var _params_ = { };
+  
+  if (params)
+  {
+    for (var name in params)
+    {
+      if (params.hasOwnProperty(name) && (name != "_session_id_")) { _params_[name] = params[name]; }
+    }
+  }
+  
+  return method + " " + Object.toJSON(_params_);
+};
+
+/**
+ * Sends requests asynchronously and keeps their results: until
+ * homematic.forgetPreloaded() a synchronous request with the same method and
+ * parameters, i.e. a call of homematic without a callback, returns the
+ * kept result instead of blocking the page. Only for requests that read.
+ * The result of a failed request is not kept.
+ *
+ * calls:    list of requests, each [method, params]
+ * callback: called when all requests are answered
+ **/
+homematic.preload = function(calls, callback)
+{
+  var pending = calls.length;
+  // the results of an earlier preload are no longer wanted: its answers
+  // that are still on their way are not kept either
+  var generation = ++homematic.m_preloadGeneration;
+  
+  homematic.m_preloaded = { };
+  homematic.m_preloadedCount = 0;
+  var done = function()
+  {
+    pending--;
+    if ((0 === pending) && callback) { callback(); }
+  };
+  
+  if (0 === pending)
+  {
+    if (callback) { callback(); }
+    return;
+  }
+  
+  for (var i = 0, len = calls.length; i < len; i++)
+  {
+    (function(method, params) {
+      var key = homematic.m_getKey(method, params);
+      
+      homematic(method, params, function(result, error) {
+        if ((null === error) && (generation === homematic.m_preloadGeneration) && !homematic.m_preloaded.hasOwnProperty(key))
+        {
+          homematic.m_preloaded[key] = result;
+          homematic.m_preloadedCount++;
+        }
+        done();
+      });
+    })(calls[i][0], calls[i][1]);
+  }
+};
+
+/**
+ * Discards the results of homematic.preload().
+ **/
+homematic.forgetPreloaded = function()
+{
+  homematic.m_preloadGeneration++;
+  homematic.m_preloaded = { };
+  homematic.m_preloadedCount = 0;
+};
+
+/**
+ * Requests of homematic.send() that are not sent yet, in their order.
+ **/
+homematic.m_sendQueue = [ ];
+homematic.m_sendActive = false;
+homematic.m_sendScheduled = false;
+// requests with a callback that a synchronous request sent out of turn
+homematic.m_sendPending = 0;
+// number of requests that were not answered in time so far
+homematic.m_sendTimeouts = 0;
+
+/**
+ * Time in milliseconds after which the next request is sent although the
+ * one before is not answered.
+ **/
+homematic.SEND_TIMEOUT = 30000;
+
+/**
+ * Sends a request without blocking the page, for requests whose result
+ * the caller does not need at once, i.e. requests that write. The
+ * requests arrive in the order of the calls: one is sent when the one
+ * before is answered. A request with a callback that is made in the
+ * meantime waits its turn too, and a synchronous request sends the
+ * waiting ones first, those with a callback asynchronously at their
+ * place. It cannot wait for a request that is already on
+ * its way, though, and requests that do not go through this file, like
+ * the reload of a page, do not wait at all: a request whose effect has to
+ * be there for what follows needs the callback. When the page is left,
+ * the requests that still wait are sent at once.
+ *
+ * callback: optional, called with the result and the error
+ **/
+homematic.send = function(method, params, callback)
+{
+  var _params_ = { };
+  
+  // the parameters as they are now, the caller may change them afterwards
+  if (params) { _params_ = Object.toJSON(params).evalJSON(); }
+  
+  homematic.m_sendQueue.push({method: method, params: _params_, callback: callback});
+  
+  if (!homematic.m_sendActive && !homematic.m_sendScheduled)
+  {
+    // Starts when the running script is done: a synchronous request that
+    // follows in the same script then finds all its predecessors waiting.
+    homematic.m_sendScheduled = true;
+    homematic.m_defer(function() {
+      homematic.m_sendScheduled = false;
+      homematic.m_sendNext();
+    });
+  }
+};
+
+/**
+ * Calls a function when the requests of homematic.send() made so far are
+ * answered, e.g. to load a page that reads what they wrote. It is called
+ * with false when one of them was not answered in time: the function is
+ * then called all the same, but what it reads may be the old state.
+ **/
+homematic.whenSent = function(callback)
+{
+  if (!homematic.m_sendActive && (0 === homematic.m_sendPending) && (0 === homematic.m_sendQueue.length)) { callback(true); return; }
+  
+  homematic.m_sendQueue.push({method: null, params: { }, callback: callback, timeouts: homematic.m_sendTimeouts});
+};
+
+/**
+ * Calls a function after the running script.
+ **/
+homematic.m_defer = function(callback)
+{
+  if (typeof(Promise) == "function") { Promise.resolve().then(callback); }
+  else { window.setTimeout(callback, 0); }
+};
+
+/**
+ * Passes the answer of a request of homematic.send() on.
+ **/
+homematic.m_sendDone = function(request, response)
+{
+  if ((null !== response.error) && (typeof(console) != "undefined"))
+  {
+    console.warn("homematic.send: " + request.method + " failed", response.error);
+  }
+  
+  if (typeof(request.callback) == "function")
+  {
+    request.callback(homematic._checkResponse(response), response.error);
+  }
+};
+
+/**
+ * Sends the next waiting request of homematic.send().
+ **/
+homematic.m_sendNext = function()
+{
+  if (homematic.m_sendActive || (0 === homematic.m_sendQueue.length)) { return; }
+  
+  // a function of homematic.whenSent() also waits for the requests that a
+  // synchronous request sent on their way
+  if ((null === homematic.m_sendQueue[0].method) && (homematic.m_sendPending > 0)) { return; }
+  
+  var request = homematic.m_sendQueue.shift();
+  
+  // a function of homematic.whenSent()
+  if (null === request.method)
+  {
+    try     { request.callback(request.timeouts === homematic.m_sendTimeouts); }
+    finally { homematic.m_sendNext(); }
+    return;
+  }
+  
+  homematic.m_sendActive = true;
+  request.params["_session_id_"] = getSessionId();
+  homematic.m_sendWithTimeout(request, function() {
+    homematic.m_sendActive = false;
+    homematic.m_sendNext();
+  });
+};
+
+/**
+ * Sends a request of homematic.send() asynchronously and calls next once,
+ * when it is answered or, so that a request that is never answered does
+ * not hold up the others, after homematic.SEND_TIMEOUT.
+ **/
+homematic.m_sendWithTimeout = function(request, next)
+{
+  var isOpen = true;
+  var timer  = null;
+  var close  = function()
+  {
+    if (!isOpen) { return false; }
+    isOpen = false;
+    window.clearTimeout(timer);
+    return true;
+  };
+  
+  timer = window.setTimeout(function() {
+    if (!close()) { return; }
+    homematic.m_sendTimeouts++;
+    if (typeof(console) != "undefined") { console.warn("homematic.send: " + request.method + " was not answered in time"); }
+    next();
+  }, homematic.SEND_TIMEOUT);
+  
+  jsonrpc(homematic.URL, request.method, request.params, function(response) {
+    var isInTime = close();
+    
+    try     { homematic.m_sendDone(request, response); }
+    finally { if (isInTime) { next(); } }
+  });
+};
+
+/**
+ * Sends the waiting requests of homematic.send() now and in their order:
+ * synchronously, except those with a callback that only wait their turn,
+ * which stay asynchronous.
+ **/
+homematic.m_sendFlush = function()
+{
+  var queue = homematic.m_sendQueue;
+  
+  homematic.m_sendQueue = [ ];
+  for (var i = 0, len = queue.length; i < len; i++)
+  {
+    // A function of homematic.whenSent() stays: it is called when the
+    // requests before it are answered, also those that are on their way.
+    if (null === queue[i].method) { homematic.m_sendQueue.push(queue[i]); }
+    else                          { homematic.m_sendNow(queue[i], queue[i].wait === true); }
+  }
+  
+  homematic.m_sendNext();
+};
+
+/**
+ * Sends the waiting requests of homematic.send() when the page is left:
+ * they would be lost with it. The browser completes such a request after
+ * the page is gone; its answer is not waited for.
+ **/
+homematic.m_sendOnLeave = function()
+{
+  var queue = homematic.m_sendQueue;
+  
+  homematic.m_sendQueue = [ ];
+  for (var i = 0, len = queue.length; i < len; i++)
+  {
+    var request = queue[i];
+    
+    // nothing to send: a function waiting for the queue, for a page that is gone
+    if (null === request.method) { continue; }
+    
+    try
+    {
+      request.params["_session_id_"] = getSessionId();
+      var body = Object.toJSON({"version": "1.1", "method": request.method, "params": request.params});
+      
+      if (typeof(fetch) == "function")
+      {
+        // (the answer is not used, and neither is a failure)
+        fetch(homematic.URL, {method: "POST", body: body, keepalive: true, headers: {"Content-Type": "application/json"}})["catch"](function() { });
+      }
+      else if ((typeof(navigator) != "undefined") && navigator.sendBeacon)
+      {
+        navigator.sendBeacon(homematic.URL, body);
+      }
+    }
+    catch (ex) { if (typeof(console) != "undefined") { console.error(ex); } }
+  }
+};
+
+if ((typeof(window) != "undefined") && window.addEventListener)
+{
+  window.addEventListener("pagehide", homematic.m_sendOnLeave);
+}
+
+/**
+ * Sends a request of homematic.send() without regard to the others.
+ **/
+homematic.m_sendNow = function(request, isAsync)
+{
+  request.params["_session_id_"] = getSessionId();
+  
+  try
+  {
+    if (isAsync)
+    {
+      homematic.m_sendPending++;
+      homematic.m_sendWithTimeout(request, function() {
+        homematic.m_sendPending--;
+        homematic.m_sendNext();
+      });
+    }
+    else
+    {
+      homematic.m_sendDone(request, jsonrpc(homematic.URL, request.method, request.params));
+    }
+  }
+  catch (ex) { if (typeof(console) != "undefined") { console.error(ex); } }
+};
 
 /**
  * Prüft die JSON-Antwort ud liefert deren Resultat
@@ -29005,6 +31467,9 @@ eQ3.HomeMatic.Event = Singleton.create({
   
   INTERVALL: 5,
   
+  // time in milliseconds whenSubscribed() waits for the subscription at most
+  SUBSCRIBE_TIMEOUT: 10000,
+  
   initialize: function()
   {
     this.m_listeners = { };
@@ -29012,11 +31477,35 @@ eQ3.HomeMatic.Event = Singleton.create({
 
     this.m_dispatch = this.dispatch.bind(this);
     
-    homematic("Event.subscribe", null);
+    // asynchronous: this runs while webui.js is executed and must not block the page
+    var self = this;
+    this.m_isSubscribed = false;
+    this.m_onSubscribed = [ ];
+    var subscribed = function() {
+      var callbacks = self.m_onSubscribed;
+      
+      self.m_isSubscribed = true;
+      self.m_onSubscribed = [ ];
+      for (var i = 0, len = callbacks.length; i < len; i++) { callbacks[i](); }
+    };
+    homematic("Event.subscribe", null, subscribed);
+    // a request that is never answered must not keep the WebUI from starting
+    window.setTimeout(function() { if (!self.m_isSubscribed) { subscribed(); } }, this.SUBSCRIBE_TIMEOUT);
 
     if ((typeof preventInterfaceCheck == "undefined") || (! preventInterfaceCheck)) {
       this.m_pe = new PeriodicalExecuter(this.m_poll, this.INTERVALL);
     }
+  },
+  
+  /**
+   * Calls a function when the request that subscribes to the events is
+   * answered. What is read from the CCU after that is kept up to date by
+   * the events; what is read before may miss a change.
+   **/
+  whenSubscribed: function(callback)
+  {
+    if (this.m_isSubscribed) { callback(); }
+    else { this.m_onSubscribed.push(callback); }
   },
   
   poll: function(pe)
@@ -29038,7 +31527,7 @@ eQ3.HomeMatic.Event = Singleton.create({
   stop: function()
   {
     this.m_pe.stop();
-    homematic("Event.unsubscribe", null);
+    homematic.send("Event.unsubscribe", null);
   },
   
   subscribe: function(eventType, listener)
@@ -29267,7 +31756,13 @@ ReGa = {
    **/
   encode: function(data) 
   {
-    return "<prototypejs><![CDATA[" + escape(data) + "]]></prototypejs>";
+    // ReGa stores ISO-8859-1. escape() writes characters beyond it as
+    // %uXXXX, which ReGa does not decode, so e.g. "\u20ac" was stored as
+    // "%u20AC" (OpenCCU/OpenCCU#233). They are replaced by "?" (one per
+    // character, also for a surrogate pair), as tclrega does for the JSON
+    // API.
+    var latin1 = String(data).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u0100-\uFFFF]/g, "?");
+    return "<prototypejs><![CDATA[" + escape(latin1) + "]]></prototypejs>";
   },
 
   /**
@@ -29467,6 +31962,32 @@ ise.Favorites.prototype =
       {
         if(dbg){alert(t.responseText);}
         reloadPage();
+      }
+    };
+    new Ajax.Request(url, opts);
+  },
+  // Moves the entry id of the list flid directly before (after false) or after
+  // (after true) the entry targetId, see enableRowSort() (IDs checked there)
+  MovePositionTo: function(flid,id,targetId,after)
+  {
+    var url = "/esp/favorites.htm?sid="+SessionId;
+    var pb = '';
+    pb += 'string action = "MovePositionTo";';
+    pb += 'string flid = "'+flid+'";';
+    pb += 'string id = "'+id+'";';
+    pb += 'string target = "'+targetId+'";';
+    pb += 'string after = "'+(after ? 1 : 0)+'";';
+    var opts =
+    {
+      postBody: ReGa.encode(pb),
+      onComplete: function(t)
+      {
+        if(dbg){alert(t.responseText);}
+        if ((t.status == 200) && (t.responseText.trim() == "OK")) {
+          reloadPage();
+        } else {
+          MessageBox.show(translateKey("lblError"), translateKey("lblRowSortFailed"), reloadPage);
+        }
       }
     };
     new Ajax.Request(url, opts);
@@ -30312,6 +32833,39 @@ ise.Programs.prototype = {
     }
   },
 
+  // Sets the note of the rule rid itself (id == rid) or of one of its
+  // conditions or activities in the editor copy. An empty note removes it;
+  // an ELSE branch without activities whose note is removed goes as well
+  // (answer "removedRule:<parent id>", see ReloadRuleAfterChange()).
+  SetNote: function( rid, id, note )
+  {
+    var url = "/esp/programs.htm?sid="+SessionId;
+    var pb = '';
+    pb += 'string action = "SetProgramNote";';
+    pb += 'string rid = "'+rid+'";';
+    pb += 'string id = "'+id+'";';
+    pb += 'string note = "'+ReGa.escapeString(note)+'";';
+    var opts =
+    {
+      postBody: ReGa.encode(pb),
+      onComplete:function(t)
+      {
+        if(dbg){alert( t.responseText );}
+        var result = t.responseText.strip();
+        if ((result !== "OK") && (result.indexOf("removedRule:") !== 0))
+        {
+          MessageBox.show(translateKey("lblError"), translateKey("programNoteSaveFailed"));
+          ReloadRule(rid);
+        }
+        else
+        {
+          isePrograms.ReloadRuleAfterChange(rid, result);
+        }
+      }
+    };
+    new Ajax.Request(url,opts);
+  },
+
   SetActive: function( id, value )
   {
     var url = "/esp/programs.htm?sid="+SessionId;
@@ -30647,13 +33201,18 @@ ise.Programs.prototype = {
     var pb = '';
     pb += 'string action = "DeleteProgram";';
     pb += 'string id = "'+id+'";';
+    // a new program is deleted only by the tab that still holds the editor lock (iseProgramEditLock.js)
+    pb += 'string token = "'+iseProgramEditLock.token()+'";';
     var opts =
     {
       postBody: ReGa.encode(pb),
       onComplete:function(t)
       {
         if(dbg){alert( t.responseText );}
-        WebUI.enter(( prevPage && prevPage === 'control/programs' ) ? ControlProgramsPage : ProgramListPage);
+        var leave = function() { WebUI.enter(( prevPage && prevPage === 'control/programs' ) ? ControlProgramsPage : ProgramListPage); };
+        // nothing deleted because of the editor lock (iseProgramEditLock.js)
+        if( iseProgramEditLock.backRefused(t.responseText, leave) ) { return; }
+        leave();
       }
     };
     new Ajax.Request(url,opts);
@@ -30665,30 +33224,39 @@ ise.Programs.prototype = {
     pb += 'string action = "RestoreProgram";';
     pb += 'string orig = "'+orig+'";';
     pb += 'string copy = "'+copy+'";';
+    pb += 'string token = "'+iseProgramEditLock.token()+'";';
     var opts =
     {
       postBody: ReGa.encode(pb),
       onComplete:function(t)
       {
         if(dbg){alert( t.responseText );}
-        WebUI.enter(( prevPage && prevPage === 'control/programs' ) ? ControlProgramsPage : ProgramListPage);
+        var leave = function() { WebUI.enter(( prevPage && prevPage === 'control/programs' ) ? ControlProgramsPage : ProgramListPage); };
+        // not saved because of the editor lock (iseProgramEditLock.js)
+        if( iseProgramEditLock.saveRefused(t.responseText, leave, String(orig) === String(copy)) ) { return; }
+        leave();
       }
     };
     new Ajax.Request(url,opts);
   },
-  CopyToNewProgram: function(id,prevPage)
+  // inPlace: id is a new program edited in place (no editor copy)
+  CopyToNewProgram: function(id,prevPage,inPlace)
   {
     var url = "/esp/programs.htm?sid="+SessionId;
     var pb = '';
     pb += 'string action = "CopyToNewProgram";';
     pb += 'string id = "'+id+'";';
+    pb += 'string token = "'+iseProgramEditLock.token()+'";';
     var opts =
     {
       postBody: ReGa.encode(pb),
       onComplete:function(t)
       {
         if(dbg){alert( t.responseText );}
-        WebUI.enter(( prevPage && prevPage === 'control/programs' ) ? ControlProgramsPage : ProgramListPage);
+        var leave = function() { WebUI.enter(( prevPage && prevPage === 'control/programs' ) ? ControlProgramsPage : ProgramListPage); };
+        // not saved because of the editor lock (iseProgramEditLock.js)
+        if( iseProgramEditLock.saveRefused(t.responseText, leave, inPlace === true) ) { return; }
+        leave();
       }
     };
     new Ajax.Request(url,opts);
@@ -30712,7 +33280,8 @@ ise.SingleCondition.prototype =
   {
   }, 
   
-  OperatorType: function(cid,id,value)
+  // rid: the rule of the condition, reloaded when the operator is set
+  OperatorType: function(cid,id,value,rid)
   {
     var url = "/esp/sico.htm?sid="+SessionId;
     var pb = '';
@@ -30726,7 +33295,7 @@ ise.SingleCondition.prototype =
       onComplete:function(t)
       {
         conInfo( t.responseText );
-        ReloadRule(rid);
+        if (typeof rid != "undefined") { ReloadRule(rid); }
       }
     };
     new Ajax.Request(url,opts);
@@ -30864,7 +33433,8 @@ ise.SingleCondition.prototype =
     };
     new Ajax.Request(url,opts);    
   },
-  SetChannel: function(scid,chid)
+  // onReloaded (optional): called once the condition is shown again
+  SetChannel: function(scid,chid,onReloaded)
   {
     var url = "/esp/sico.htm?sid="+SessionId;
     var pb = '';
@@ -30877,7 +33447,7 @@ ise.SingleCondition.prototype =
       onComplete:function(t)
       {
         if(dbg){alert( t.responseText );}
-        ReloadSingleCondition(scid);
+        ReloadSingleCondition(scid, onReloaded);
       }
     };
     new Ajax.Request(url,opts);    
@@ -30938,7 +33508,8 @@ ise.SingleDestination.prototype =
     };
     new Ajax.Request(url,opts);
   },
-  SetChannel: function(id,value)
+  // onReloaded (optional): called once the activity is shown again
+  SetChannel: function(id,value,onReloaded)
   {
     var url = "/esp/side.htm?sid="+SessionId;
     var pb = '';
@@ -30951,7 +33522,7 @@ ise.SingleDestination.prototype =
       onComplete:function(t)
       {
         if(dbg){alert( t.responseText );}
-        ReloadSingleDestination(id);
+        ReloadSingleDestination(id, onReloaded);
       }
     };
     new Ajax.Request(url,opts);    
@@ -31300,6 +33871,35 @@ ise.User.prototype =
     };
     new Ajax.Updater("userSysVarTbl", url, opts);
   },
+
+  // Moves the system variable svId of the user uid directly before (after
+  // false) or after (after true) the system variable targetId and shows the
+  // table again, see enableRowSort() (IDs checked there)
+  MoveSysVarTo: function(uid, svId, targetId, after) {
+    var self = this;
+    var table = $("userSysVarTbl"); // the table of the dialog open now
+    var url = "/esp/system.htm?sid=" + SessionId;
+    var pb = "string action = 'UserMoveSysVarToBuildTable';";
+    pb += "integer userId = "+ uid +";";
+    pb += "integer svId = " + svId + ";";
+    pb += "integer svTargetId = " + targetId + ";";
+    pb += "integer svAfter = " + (after ? 1 : 0) + ";";
+    var opts = {
+      postBody: ReGa.encode(pb),
+      onComplete: function(response) {
+        // the dialog was closed or opened again meanwhile
+        if (!table || (table !== $("userSysVarTbl"))) { return; }
+        if ((200 == response.status) && (response.responseText.indexOf("<table") > -1)) {
+          table.innerHTML = response.responseText;
+          translatePage("#userSysVarTbl");
+        } else {
+          MessageBox.show(translateKey("lblError"), translateKey("lblRowSortFailed"));
+          self.buildSysVarTable(uid);
+        }
+      }
+    };
+    new Ajax.Request(url, opts);
+  },
     
   buildTmpSysVarTable: function(arSysVars) {
     var url = "/esp/system.htm?sid="+SessionId;
@@ -31346,6 +33946,1109 @@ ise.User.prototype =
 };
 
 iseUser = new ise.User();
+/**
+ * Sorting of the program logic in the program editor by drag and drop:
+ * whole IF / ELSE IF branches, condition groups, conditions and activities.
+ * Conditions can also be moved to another condition group and activities to
+ * another THEN / ELSE area. The terminal ELSE branch keeps its position. Turning
+ * an ELSE IF branch into the ELSE branch keeps the following branches. The CCU
+ * changes the editor copy of the program (esp/programs.fn: DnDReorder,
+ * DnDReorderBranches, DnDMove, ElseIfToElse).
+ * The editor page (pages/tabs/admin/views/programs.htm) calls
+ * iseProgramSort.open() when it is loaded, iseProgramSort.beforeSave() before
+ * it saves the program and iseProgramSort.elseIfToElse() for the selection
+ * "Else..." of an ELSE IF branch.
+ **/
+(function (win) {
+  'use strict';
+  var doc = win.document;
+  // Never install the listeners twice. Add-ons that bring a program sorting of their own check this flag.
+  if (win.iseProgramSortInstalled) { return; }
+  win.iseProgramSortInstalled = true;
+  var ruleSort = win.iseProgramSort = {};
+  // After a click on OK or Save as new program the editor starts the save 500 ms later and leaves the page
+  // when the request ends, so sorting stays locked until then. This is only the way out if no save starts.
+  var SAVE_LOCK_MS = 30000;
+  // Longest wait for the reload of the rules after a sorting.
+  var RELOAD_TIMEOUT_MS = 15000;
+  // List owner of an area that does not exist yet: DnDMove creates it (esp/programs.fn).
+  var NEW_OWNER = '0';
+  // Before a request the saving of an edited field (onchange after the focus left it) must be done:
+  // longest wait and poll interval for the open requests of the editor.
+  var IDLE_WAIT_MS = 5000;
+  var IDLE_POLL_MS = 50;
+  // A request of the WebUI that has not ended after this time no longer holds a sorting back.
+  var OPEN_REQUEST_MAX_MS = 30000;
+  // Longest wait for the answer to a sort request. The request is not sent again: ReGa may have done it.
+  var REQUEST_TIMEOUT_MS = 30000;
+  var scanPending = false;
+  // Schedules a scan of the editor, its rules are loaded and replaced asynchronously.
+  function schedule() {
+    if (scanPending) { return; }
+    scanPending = true;
+    win.setTimeout(function () { scanPending = false; ruleSort.scan(); }, 50);
+  }
+  // Translated text.
+  function tr(key) { return win.translateKey(key); }
+  // Finds one element in the given scope.
+  function $(sel, root) { return (root || doc).querySelector(sel); }
+  // Collects all matching elements of the given scope.
+  function $all(sel, root) { return Array.prototype.slice.call((root || doc).querySelectorAll(sel)); }
+  // Creates a DOM element.
+  function el(tag, cls, text) {
+    var e = doc.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text !== undefined) { e.textContent = text; }
+    return e;
+  }
+  // Reads an attribute.
+  function attr(node, name) { return (node && node.getAttribute && node.getAttribute(name)) || ''; }
+
+  var S = ruleSort.state = {
+    copyId: '',
+    copyEnded: false,
+    container: null,
+    observer: null,
+    sortChanged: false,
+    busy: false,
+    poisoned: false,
+    reloads: null,
+    awaitingReload: false,
+    saveLocked: false,
+    saveTimer: null,
+    reloadTimer: null,
+    retry: null,
+    generation: 0,
+    noCondWarn: false,
+    result: null,
+    notice: null,
+    reloadFailedFlag: false,
+    reloadReadFailed: false,
+    reloadAttempt: 0,
+    inflight: 0,
+    epoch: 0,
+    model: null
+  };
+
+  // Watches the rules of the editor: they are loaded one after the other and replaced after every change.
+  function watch(container) {
+    if (S.observer) { S.observer.disconnect(); S.observer = null; }
+    if (S.branchSizer) { S.branchSizer.disconnect(); S.branchSizer = null; }
+    S.container = container;
+    if (!container) { return; }
+    if (win.MutationObserver) {
+      S.observer = new win.MutationObserver(schedule);
+      S.observer.observe(container, { childList: true, subtree: true });
+    }
+    if (win.ResizeObserver) { S.branchSizer = new win.ResizeObserver(schedule); S.branchSizer.observe(container); }
+  }
+
+  // Resets the state of the requests when the editor page is loaded. An unconfirmed sorting and the
+  // notice about a sorting belong to the editor copy and are kept as long as the same copy is edited.
+  // The ID alone does not tell: ReGaHss may give the ID of a deleted copy to the next one, so the
+  // editor page reports when the copy is discarded (close()) or saved (beforeSave()).
+  function resetState(copyId) {
+    var same = (copyId !== '') && (copyId === S.copyId) && !S.copyEnded;
+    S.generation++;
+    S.copyId = copyId;
+    S.copyEnded = false;
+    // A request still open for the same copy keeps saving blocked until its answer is there (lateAnswer()).
+    if (!same) { S.sortChanged = false; S.poisoned = false; S.inflight = 0; S.epoch++; S.notice = null; }
+    S.busy = S.inflight > 0;
+    S.reloads = null;
+    S.awaitingReload = false;
+    S.model = null;
+    S.noCondWarn = false;
+    S.result = null;
+    S.reloadFailedFlag = false;
+    S.reloadReadFailed = false;
+    S.saveLocked = false;
+    S.retry = null;
+    if (S.saveTimer) { win.clearTimeout(S.saveTimer); S.saveTimer = null; }
+    disarmReloadTimer();
+    removeRetry();
+    watch(null);
+    // A drag in progress belongs to the rules shown before.
+    if (ruleSort.drag && (ruleSort.drag.active || ruleSort.drag.pending)) { ruleSort.drag.cancel(); }
+  }
+
+  // The editor page was loaded for the editor copy copyId (also after a reload of the page).
+  ruleSort.open = function (copyId) {
+    resetState(String(copyId === undefined || copyId === null ? '' : copyId));
+    schedule();
+  };
+
+  // The editor page discards the editor copy ("Back"): nothing of it is kept.
+  ruleSort.close = function () {
+    resetState('');
+    S.copyEnded = true;
+  };
+
+  // A request changes the editor copy on the CCU. While its answer is open the copy counts as busy, also
+  // when the editor page was loaded again meanwhile: begin() returns the function that takes the answer.
+  // It calls onAnswer(kind, text) when the page is still the one that sent the request, and handles the
+  // answer itself otherwise (lateAnswer()). Answers for a copy that is no longer edited are dropped.
+  function begin(onAnswer) {
+    var generation = S.generation, epoch = S.epoch;
+    S.inflight++;
+    return function (kind, text) {
+      if (epoch !== S.epoch) { return; }
+      S.inflight = Math.max(0, S.inflight - 1);
+      if (generation === S.generation) { onAnswer(kind, text); return; }
+      lateAnswer(kind);
+    };
+  }
+  // The answer of a request that was sent before the editor page was loaded again. The page may show
+  // the copy as it was before the change, so it is loaded once more after a change; an unconfirmed
+  // change blocks saving as usual.
+  function lateAnswer(kind) {
+    if (!S.inflight) { S.busy = false; }
+    if (kind === 'ERR') { setStatus(''); return; }
+    if (kind === 'OK') {
+      S.sortChanged = true;
+      if (typeof win.reloadPage === 'function') { win.reloadPage(); }
+      return;
+    }
+    S.poisoned = true;
+    setStatus('');
+  }
+
+  // Reads the program structure rendered by the original editor.
+  function readModel(container) {
+    var m = { rules: [], containers: [] };
+    var ruleEls = [];
+    Array.prototype.forEach.call(container.children, function (c) {
+      if (c.nodeType === 1 && /^rule\d+$/.test(c.id || '')) { ruleEls.push(c); }
+    });
+    ruleEls.forEach(function (re, ri) {
+      var rid = re.id.replace('rule', '');
+      var addCond = $('img[onclick*="AddCondition("]', re);
+      var hasCond = !!addCond;
+      var rule = { rid: rid, el: re, index: ri, conditional: hasCond, kind: '', condEl: addCond ? addCond.closest('.Rule') : null };
+      if (hasCond) { rule.kind = ri === 0 ? 'if' : 'elseif'; }
+      else if (ri > 0) { rule.kind = 'else'; }
+      rule.groups = [];
+      rule.did = '';
+      rule.destEl = null;
+      $all('img[onclick*="AddSingleCondition("]', re).forEach(function (img) {
+        var mm = /AddSingleCondition\(\s*(\d+)\s*,\s*(\d+)\s*\)/.exec(attr(img, 'onclick'));
+        if (!mm) { return; }
+        var groupEl = img.parentNode && img.parentNode.parentNode;
+        if (!groupEl || groupEl === re) { return; }
+        var singles = [];
+        $all('span[id^="sico"]', groupEl).forEach(function (sp) {
+          if (!/^sico\d+$/.test(sp.id)) { return; }
+          singles.push({ id: sp.id.replace('sico', ''), el: sp.parentNode });
+        });
+        rule.groups.push({ cid: mm[2], el: groupEl, singles: singles });
+      });
+      var acts = [];
+      $all('img[onclick*="AddSingleDestination("]', re).forEach(function (img) {
+        var mm = /AddSingleDestination\(\s*(\d+)\s*,\s*(\d+)\s*\)/.exec(attr(img, 'onclick'));
+        if (mm && !rule.did) { rule.did = mm[2]; rule.destEl = img.closest('.Rule'); }
+      });
+      $all('span[id^="side"]', re).forEach(function (sp) {
+        if (!/^side\d+$/.test(sp.id)) { return; }
+        acts.push({ id: sp.id.replace('side', ''), el: sp.parentNode });
+      });
+      rule.acts = acts;
+      // The restart flag of the rule ("stop all running delays"), as its checkbox shows it.
+      var borBox = $('input[type="checkbox"][onclick*="SetBreakOnRestart(' + rid + ',"]', re);
+      rule.bor = borBox ? !!borBox.checked : null;
+      // An empty ELSE part may sit inside the last conditional branch. It is not part of the sortable area.
+      var emptyMarker=$('img[onclick*="AddSubRuleDest("]',re);
+      rule.emptyElse=emptyMarker&&emptyMarker.closest('.Rule');
+      // After ReloadRule the rule sits in a second wrapper div with the same id.
+      var tailParent=rule.emptyElse&&rule.emptyElse.parentNode;
+      if(tailParent&&tailParent!==re&&!(tailParent.id===re.id&&re.contains(tailParent))){rule.emptyElse=null;}
+      m.rules.push(rule);
+    });
+
+    var cond = m.rules.filter(function (r) { return r.conditional; });
+    var elseRule = null;
+    m.rules.forEach(function (r) { if (r.kind === 'else') { elseRule = r; } });
+    if (cond.length >= 1) {
+      m.containers.push({ type: 'branches', key: 'branches', label: tr('ruleSortLabelBranch'),
+        items: cond.map(function (r) { return { id: r.rid, el: r.el }; }),
+        rids: cond.map(function (r) { return r.rid; }),
+        forbid: (elseRule ? [elseRule.el] : []).concat(m.rules.filter(function(r){return r.emptyElse;}).map(function(r){return r.emptyElse;})) });
+    }
+    m.rules.forEach(function (r) {
+      if (r.groups.length >= 2) {
+        m.containers.push({ type: 'groups', key: 'groups' + r.rid, label: tr('ruleSortLabelGroup'),
+          rid: r.rid, items: r.groups.map(function (g) { return { id: g.cid, el: g.el }; }), forbid: [] });
+      }
+      r.groups.forEach(function (g) {
+        if (g.singles.length >= 1) {
+          m.containers.push({ type: 'conds', key: 'conds' + g.cid, label: tr('ruleSortLabelCond'),
+            rid: r.rid, cid: g.cid, items: g.singles, forbid: [] });
+        }
+      });
+      // Empty areas are containers too. An IF / ELSE IF branch without conditions gets a new condition
+      // group and the missing ELSE branch is created when an entry is dropped there (owner "0").
+      if (r.conditional && !r.groups.length && r.condEl) {
+        m.containers.push({ type: 'conds', key: 'newgroup' + r.rid, label: tr('ruleSortLabelCond'),
+          rid: r.rid, cid: NEW_OWNER, items: [], forbid: [], area: r.condEl });
+      }
+      if (r.did) {
+        m.containers.push({ type: 'acts', key: 'acts' + r.did, label: tr('ruleSortLabelAct'),
+          rid: r.rid, did: r.did, items: r.acts, forbid: [], area: r.destEl });
+      }
+      if (r.emptyElse) {
+        m.containers.push({ type: 'acts', key: 'newelse' + r.rid, label: tr('ruleSortLabelAct'),
+          rid: r.rid, did: NEW_OWNER, items: [], forbid: [], area: r.emptyElse });
+      }
+    });
+    return m;
+  }
+  ruleSort.readModel = readModel;
+
+  // Creates a drag handle.
+  function makeHandle(title) {
+    var h = el('span', 'RuleSortHandle');
+    h.title = title;
+    h.setAttribute('data-rulesort', 'handle');
+    return h;
+  }
+
+  // Marks a sortable entry.
+  function decorateItem(item, cont) {
+    var node = item.el;
+    if (!node) { return; }
+    if (node.querySelector && node.querySelector(':scope > .RuleSortHandle')) { return; }
+    var h = makeHandle(cont.label + tr('ruleSortMoveSuffix'));
+    h.setAttribute('data-rulesort-key', cont.key);
+    h.setAttribute('data-rulesort-id', item.id);
+    if (cont.type === 'groups') {
+      if (node.querySelector(':scope > .RuleSortGroupBar')) { return; }
+      var groupbar=el('div','RuleSortGroupBar');
+      h.classList.add('RuleSortGroupHandle'); h.textContent='\u2195 ' + tr('ruleSortLogicalGroup');
+      groupbar.appendChild(h); node.insertBefore(groupbar,node.firstChild);
+    } else { node.insertBefore(h, node.firstChild); }
+    node.setAttribute('data-rulesort-item', cont.key);
+    if(cont.type==='groups'){node.setAttribute('data-rulesort-group',item.id);}
+  }
+
+  function branchList(model) { return model.rules.filter(function (r) { return r.kind; }); }
+  // An IF / ELSE IF branch without condition counts as true in ReGaHss: the following branches never run.
+  function blockingBranch(model) {
+    var rules = branchList(model);
+    return rules.some(function (r, i) { return r.conditional && !r.groups.length && i < rules.length - 1; });
+  }
+
+  // Creates the vertical bar of a program branch. A single IF branch cannot be sorted and gets no handle.
+  function buildBranchBar(rule, sortable) {
+    var bar=el('div','RuleSortBranchBar'); bar.setAttribute('data-rulesort','branchbar');
+    if(rule.conditional){
+      if(sortable){
+        var h=makeHandle(tr('ruleSortMoveBranch'));
+        h.setAttribute('data-rulesort-key','branches'); h.setAttribute('data-rulesort-id',rule.rid);
+        bar.appendChild(h);
+      }
+    } else if(rule.kind==='else'){
+      bar.classList.add('RuleSortBranchBarElse');
+      bar.title=tr('ruleSortElseBar');
+      var locked=el('span','RuleSortHandle RuleSortLocked');
+      locked.title=tr('ruleSortElseAtEnd');
+      locked.setAttribute('aria-disabled','true'); if(rule.acts.length){bar.appendChild(locked);}
+    }
+    var label=el('span','RuleSortBranchLabel',tr({'if':'ruleSortIf','elseif':'ruleSortElseIf','else':'ruleSortElse'}[rule.kind]));
+    label.title=label.textContent;
+    bar.appendChild(label);
+    rule.el.classList.add('RuleSortBranchRail');
+    rule.el.insertBefore(bar,rule.el.firstChild);
+    return bar;
+  }
+  // Adds the status bar above the program editor.
+  function ensureToolbar(container) {
+    var tb = doc.getElementById('RuleSortToolbar');
+    if (tb) { return tb; }
+    tb = el('div', 'RuleSortToolbar');
+    tb.id = 'RuleSortToolbar';
+    var st = el('span', 'RuleSortStatus', '');
+    st.id = 'RuleSortStatus';
+    tb.appendChild(st);
+    container.parentNode.insertBefore(tb, container);
+    return tb;
+  }
+
+  // Notice after a sorting that is not saved yet.
+  function sortNotice() { return tr('ruleSortNotice'); }
+  // Shows feedback about the sorting.
+  function setStatus(msg, bad) {
+    var st = doc.getElementById('RuleSortStatus');
+    if (!st) { return; }
+    // An unconfirmed sorting stays shown until the editing is discarded.
+    if (!msg && S.poisoned) { msg = tr('ruleSortPostfailStatus'); bad = true; }
+    if (!msg && S.inflight) { msg = tr('ruleSortSaving'); }
+    msg = msg || (S.sortChanged ? sortNotice() : '');
+    // The warning about a branch without condition replaces the notice, not an error or progress text.
+    if (S.noCondWarn && (!msg || msg === sortNotice())) { msg = tr('ruleSortWarnNoCondition'); bad = true; }
+    st.textContent = msg;
+    st.title = msg || '';   
+    st.className = 'RuleSortStatus' + (bad ? ' RuleSortBad' : '');
+  }
+  ruleSort.setStatus = setStatus;
+
+  ruleSort.scan = function () {
+    var container = doc.getElementById('prgrulecontent');
+    if (!container) {
+      if (S.container) { watch(null); }
+      return;
+    }
+    if (S.container !== container) { watch(container); }
+    ensureToolbar(container);
+    if((S.sortChanged || S.poisoned || S.inflight) && (!S.busy || S.inflight) && !doc.getElementById('RuleSortStatus').textContent){setStatus('');}
+    var m = S.model = readModel(container);
+    var warn = blockingBranch(m);
+    if (warn !== S.noCondWarn) {
+      S.noCondWarn = warn;
+      if (!S.busy) { setStatus(''); }
+    }
+    // What a request answered before the page was loaded again is shown on the new page and stays until
+    // the next request: the rules are loaded one after the other and the warning about a branch without
+    // condition may come and go meanwhile, it must not take the place of the reason of a refusal.
+    if (S.notice && !S.busy && doc.getElementById('RuleSortStatus').textContent !== S.notice.msg) {
+      setStatus(S.notice.msg, S.notice.bad);
+    }
+    if (S.awaitingReload) {
+      // Native ReloadRule calls replace the DOM asynchronously. Wait until all responses finish; after a
+      // failed read the retry stays offered and sorting and Save stay blocked.
+      if (S.reloadFailedFlag || (S.reloads && Object.keys(S.reloads).length)) { return; }
+      S.awaitingReload = false; S.busy = false; S.retry = null;
+      disarmReloadTimer();
+      removeRetry();
+      // The result of the sorting stays visible: the notice for OK, the rejection or warning otherwise.
+      if (S.result) { setStatus(S.result.msg, S.result.bad); } else { setStatus(sortNotice()); }
+    }
+
+    var sortableBranches = m.rules.filter(function (r) { return r.conditional; }).length > 1;
+    branchList(m).forEach(function (r) {
+      var bar=r.el.querySelector(':scope > .RuleSortBranchBar'),tailHeight=0;
+      // A bar built while the branch was the only one has no handle: build it again when that changed.
+      if (bar && r.conditional && (!!bar.querySelector(':scope > .RuleSortHandle')) !== sortableBranches) {
+        bar.parentNode.removeChild(bar); bar = null;
+      }
+      if (!bar) { bar = buildBranchBar(r, sortableBranches); }
+      if(r.emptyElse){
+        r.emptyElse.classList.add('RuleSortEmptyElse');
+        tailHeight=Math.max(0,r.el.getBoundingClientRect().bottom-r.emptyElse.getBoundingClientRect().top);
+      }
+      r.el.style.setProperty('--ruleSortTailHeight',tailHeight+'px');
+      bar.style.bottom=(tailHeight+3)+'px';
+    });
+
+    m.containers.forEach(function (c) {
+      if (c.type === 'branches') { return; }   
+      c.items.forEach(function (it) { decorateItem(it, c); });
+    });
+  };
+
+  ruleSort.movePerm = function (n, from, insertBefore) {
+    var order = [], i;
+    for (i = 0; i < n; i++) { order.push(i); }
+    var item = order.splice(from, 1)[0];
+    var to = insertBefore > from ? insertBefore - 1 : insertBefore;
+    order.splice(to, 0, item);
+    return order;
+  };
+
+  // Checks whether the order changes at all.
+  function isIdentity(perm) {
+    return perm.every(function (v, i) { return v === i; });
+  }
+
+  // Watches the reload of the rules after a sorting.
+  function armReloadTimer() {
+    disarmReloadTimer();
+    S.reloadTimer = win.setTimeout(reloadFailed, RELOAD_TIMEOUT_MS);
+  }
+  function disarmReloadTimer() {
+    if (S.reloadTimer) { win.clearTimeout(S.reloadTimer); S.reloadTimer = null; }
+  }
+  function removeRetry() {
+    var r = doc.getElementById('RuleSortRetry');
+    if (r && r.parentNode) { r.parentNode.removeChild(r); }
+  }
+  // The reload failed. The sorting is done on the CCU, so only the reading is offered again.
+  function reloadFailed() {
+    S.reloadFailedFlag = true;
+    disarmReloadTimer();
+    var tb = doc.getElementById('RuleSortToolbar');
+    if (!tb || !S.retry) { return; }
+    setStatus(tr('ruleSortReloadFailed'), true);
+    removeRetry();
+    var link = el('span', 'RuleSortRetry', tr('ruleSortReloadRetry'));
+    link.id = 'RuleSortRetry';
+    link.addEventListener('click', function () {
+      var again = S.retry;
+      removeRetry();
+      setStatus(tr('ruleSortReloading'));
+      if (again) { again(); }
+    });
+    tb.appendChild(link);
+  }
+
+  // Reloads the affected branches with ReloadRule() of the editor page, which reports the end of each read.
+  // Every call is an attempt of its own: S.reloads counts its open reads per rule and S.reloadReadFailed
+  // tells that one of them failed. Reads of an earlier attempt no longer count, so a read that never ends
+  // or fails late does not hold back a retry. The attempt is done when all its reads ended well; that also
+  // lifts a failure that was only the end of the wait (armReloadTimer()). A read that failed keeps the
+  // attempt failed, whatever the other reads answer.
+  function reloadRules(rids) {
+    if(!rids.length){return;}
+    var generation = S.generation;
+    var attempt = ++S.reloadAttempt;
+    S.reloads = {};
+    S.reloadReadFailed = false;
+    S.busy=true;S.awaitingReload=true;S.reloadFailedFlag=false;
+    rids.forEach(function(rid){S.reloads[rid]=(S.reloads[rid]||0)+1;});
+    S.retry = function () { reloadRules(rids); };
+    armReloadTimer();
+    rids.forEach(function (rid) {
+      if (typeof win.ReloadRule !== 'function') { return; }
+      win.ReloadRule(rid, function (t) {
+        if (generation !== S.generation || !S.awaitingReload || attempt !== S.reloadAttempt) { return; }
+        if (S.reloads[rid]) {
+          S.reloads[rid]--;
+          if (!S.reloads[rid]) { delete S.reloads[rid]; }
+        }
+        if (!t || t.status !== 200) {
+          S.reloadReadFailed = true;
+          reloadFailed();
+          return;
+        }
+        if (!S.reloadReadFailed && !Object.keys(S.reloads).length) { S.reloadFailedFlag = false; }
+        schedule();
+      });
+    });
+  }
+
+  // Sends the sort request to the CCU. cb(kind, text): kind is "OK", "ERR" (nothing changed),
+  // "POSTFAIL" (written, not confirmed) or "UNKNOWN" (no usable answer, the state of the copy is unclear).
+  var SAFE_VALUE = /^[0-9A-Za-z,]*$/;
+  function api(action, vars, cb) {
+    var pb = 'string action = "' + action + '";';
+    var names = Object.keys(vars);
+    for (var i = 0; i < names.length; i++) {
+      if (!SAFE_VALUE.test(String(vars[names[i]]))) { cb('ERR', 'ERR|invalid'); return; }
+      pb += 'string ' + names[i] + ' = "' + vars[names[i]] + '";';
+    }
+    // Without an answer in time the state of the copy is unclear; a late answer is ignored.
+    var done = false;
+    var timer = win.setTimeout(function () { done = true; cb('UNKNOWN', 'UNKNOWN|timeout'); }, REQUEST_TIMEOUT_MS);
+    new win.Ajax.Request('/esp/programs.htm?sid=' + win.SessionId, {
+      postBody: win.ReGa.encode(pb),
+      onComplete: function (t) {
+        if (done) { return; }
+        done = true;
+        win.clearTimeout(timer);
+        var text = String(t.responseText || '').replace(/^\s+|\s+$/g, '');
+        var kind = text.split('|')[0];
+        if (t.status !== 200 || (kind !== 'OK' && kind !== 'ERR' && kind !== 'POSTFAIL')) { kind = 'UNKNOWN'; }
+        cb(kind, text);
+      }
+    });
+  }
+
+  // Translates the code of an ERR answer.
+  function errText(text) {
+    var code = text.split('|').slice(1).join('|');
+    var key = 'ruleSortErr_' + code;
+    var t = tr(key);
+    return t !== key ? t : code;
+  }
+
+  // Lets the CCU apply the new order to the editor copy.
+  function request(cont, perm) {
+    if (S.busy || S.poisoned || S.saveLocked) { return; }
+    S.notice = null;
+    var permText = perm.join(',');
+    var expected = itemIds(cont);
+    var affected, action, vars;
+    if (cont.type === 'branches') {
+      action = 'DnDReorderBranches';
+      vars = { rids: cont.rids.join(','), perm: permText, shown: branchSnapshot(cont.rids) };
+      affected = cont.rids.filter(function (r, i) { return perm[i] !== i; });
+    } else {
+      action = 'DnDReorder';
+      vars = { kind: cont.type, rid: cont.rid, expected: expected, perm: permText };
+      vars.owner = cont.type === 'groups' ? cont.rid : (cont.type === 'conds' ? cont.cid : cont.did);
+      affected = [cont.rid];
+    }
+
+    S.busy = true;
+    setStatus(tr('ruleSortSaving'));
+    api(action, vars, begin(function (kind, text) {
+      S.busy = false;
+      if (kind === 'OK' && cont.type !== 'branches') {
+        var previousItems = cont.items;
+        cont.items = perm.map(function (index) { return previousItems[index]; });
+      }
+      finishRequest(kind, text, affected);
+    }));
+  }
+  ruleSort.request = request;
+
+  // Shows the answer of the CCU and reloads the affected branches with the original editor.
+  // The result is kept in S.result, so that it is shown again when the reload of the branches is done.
+  function finishRequest(kind, text, affected) {
+    if (kind === 'OK') {
+      S.sortChanged = true;
+      S.result = { msg: sortNotice(), bad: false };
+    } else if (kind === 'POSTFAIL') {
+      S.poisoned = true;
+      S.result = { msg: tr('ruleSortPostfailStatus'), bad: true };
+    } else {
+      if (kind === 'UNKNOWN') { S.poisoned = true; }
+      S.result = { msg: kind === 'ERR' ? tr('ruleSortNotMoved') + errText(text) : tr('ruleSortErr_unknown'), bad: true };
+    }
+    // The CCU holds something else than the page shows, maybe other branches or entries than the ones
+    // named in the request (e.g. after a change in a second view of the editor copy). Nothing was
+    // changed; the whole page is loaded again for the same copy and says why on its status line.
+    if (kind === 'ERR' && text === 'ERR|stale' && typeof win.reloadPage === 'function') {
+      S.notice = S.result;
+      win.reloadPage();
+      return;
+    }
+    reloadRules(affected);
+    if (kind === 'POSTFAIL') { win.alert(tr('ruleSortPostfailAlert')); }
+    setStatus(S.result.msg, S.result.bad);
+  }
+
+  // The contents of the rules rids as the page shows them, per rule: "g", its condition groups separated
+  // by commas, each the ID of the group followed by "c" and the ID for each of its conditions, "a", the
+  // IDs of its activities, "b" and its restart flag (1 or 0). The rules of the branches keep their IDs
+  // when their contents move, so the CCU compares this with what it holds (DnDBranchSnapshot() in
+  // esp/programs.fn) and refuses a request made for another state, e.g. of a second view of the editor.
+  // A rule the page does not show gives a text the CCU never builds, so such a request is refused.
+  function branchSnapshot(rids) {
+    var rules = (S.model && S.model.rules) || [];
+    return rids.map(function (rid) {
+      var rule = null;
+      rules.forEach(function (r) { if (r.rid === String(rid)) { rule = r; } });
+      if (!rule) { return 'gab'; }
+      return 'g' + (rule.groups || []).map(function (g) {
+        return g.cid + (g.singles || []).map(function (single) { return 'c' + single.id; }).join('');
+      }).join(',') +
+        'a' + (rule.acts || []).map(function (a) { return a.id; }).join(',') +
+        'b' + (rule.bor === true ? '1' : (rule.bor === false ? '0' : ''));
+    }).join('');
+  }
+
+  // Returns the IDs of the entries of a container as comma separated list.
+  function itemIds(cont) { return cont.items.map(function (it) { return it.id; }).join(','); }
+  // Returns the list owner of a container of conditions or activities: the condition group or the destination.
+  function ownerOf(cont) { return cont.type === 'conds' ? cont.cid : cont.did; }
+
+  // Lets the CCU move a condition or an activity of cont to position ins of the container target.
+  function requestMove(cont, from, target, ins) {
+    if (S.busy || S.poisoned || S.saveLocked) { return; }
+    S.notice = null;
+    var vars = { kind: cont.type, rid: cont.rid, owner: ownerOf(cont), trid: target.rid, towner: ownerOf(target),
+      item: cont.items[from].id, pos: String(ins), expected: itemIds(cont), texpected: itemIds(target),
+      shown: branchSnapshot([cont.rid]), tshown: branchSnapshot([target.rid]) };
+    var affected = cont.rid === target.rid ? [cont.rid] : [cont.rid, target.rid];
+    S.busy = true;
+    setStatus(tr('ruleSortSaving'));
+    api('DnDMove', vars, begin(function (kind, text) {
+      S.busy = false;
+      var fields = text.split('|');
+      if (kind === 'OK' && text === 'OK|reload') {
+        // A new ELSE branch was created: reload the program like the editor does after AddSubRuleDest().
+        S.sortChanged = true;
+        win.reloadPage();
+        return;
+      }
+      if (kind === 'OK' && fields.length > 1) {
+        // "OK|removed|rule|parent": the ELSE branch lost its last activity and was removed, as when that
+        // activity is deleted. Like the editor, drop it from the page and reload its parent rule.
+        if (fields.length === 4 && fields[1] === 'removed' && fields[2] === cont.rid && /^\d+$/.test(fields[3])) {
+          var removed = doc.getElementById('rule' + fields[2]);
+          if (removed && removed.parentNode) { removed.parentNode.removeChild(removed); }
+          affected = affected.filter(function (rid) { return rid !== fields[2]; });
+          if (affected.indexOf(fields[3]) < 0) { affected.push(fields[3]); }
+        } else {
+          kind = 'UNKNOWN';
+        }
+      }
+      finishRequest(kind, text, affected);
+    }));
+  }
+  ruleSort.requestMove = requestMove;
+
+  var D = ruleSort.drag = { active: false, pending: null, ghost: null, cont: null, target: null, from: -1, insert: -1, valid: false };
+
+  // Removes the marks of a previous drag.
+  function clearMarks() {
+    $all('.RuleSortDropBefore, .RuleSortDropAfter, .RuleSortDropInvalid').forEach(function (n) {
+      n.classList.remove('RuleSortDropBefore'); n.classList.remove('RuleSortDropAfter'); n.classList.remove('RuleSortDropInvalid');
+    });
+  }
+
+  // Finds the sortable area of a handle.
+  function containerFor(handle) {
+    if (!S.model) { return null; }
+    var key = attr(handle, 'data-rulesort-key');
+    for (var i = 0; i < S.model.containers.length; i++) {
+      if (S.model.containers[i].key === key) { return S.model.containers[i]; }
+    }
+    return null;
+  }
+
+  // Returns the drop rectangle of an entry.
+  function rectOf(n) {
+    var r=n.getBoundingClientRect(),tail=n.querySelector('.RuleSortEmptyElse');
+    if(!tail){return r;}
+    var bottom=Math.min(r.bottom,tail.getBoundingClientRect().top);
+    return {top:r.top,bottom:bottom,left:r.left,right:r.right,width:r.width,height:bottom-r.top};
+  }
+
+  D.start = function (handle, x, y) {
+    if (S.busy || S.poisoned || S.saveLocked || handle.classList.contains('RuleSortLocked')) { return false; }
+    var cont = containerFor(handle);
+    // A single entry can only be dragged when it can go to another container of its kind.
+    if (!cont || !cont.items.length) { return false; }
+    if (cont.items.length < 2 && !(movable(cont) && S.model.containers.some(function (c) { return c.type === cont.type && c !== cont; }))) { return false; }
+    var id = attr(handle, 'data-rulesort-id');
+    var from = -1;
+    cont.items.forEach(function (it, i) { if (it.id === id) { from = i; } });
+    if (from < 0) { return false; }
+    D.pending = { cont: cont, from: from, x: x, y: y, handle: handle };
+    // The handle keeps the focus where it is (preventDefault). An edited field must lose it, so that the
+    // editor saves its value (onchange) before the sorting reloads the branch.
+    // That also holds for the name and the description of the program above the rules.
+    var active = doc.activeElement;
+    if (active && active !== doc.body && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName || '') &&
+        typeof active.blur === 'function') { active.blur(); }
+    return true;
+  };
+
+  D.move = function (x, y) {
+    if (!D.pending && !D.active) { return; }
+    if (!S.model) { D.cancel(); return; }
+    if (!D.active) {
+      if (Math.abs(x - D.pending.x) + Math.abs(y - D.pending.y) < 6) { return; }   
+      D.active = true;
+      D.cont = D.pending.cont;
+      D.from = D.pending.from;
+      D.ghost = el('div', 'RuleSortGhost', D.cont.label);
+      doc.body.appendChild(D.ghost);
+      D.cont.items[D.from].el.classList.add('RuleSortDragging');
+      doc.body.classList.add('RuleSortDragMode');
+    }
+    D.ghost.style.left = (x + 12) + 'px';
+    D.ghost.style.top = (y + 12) + 'px';
+    clearMarks();
+    D.valid = false;
+    D.insert = -1;
+    D.target = null;
+    var cont = D.cont, items = cont.items, i, r;
+
+    for (i = 0; i < cont.forbid.length; i++) {
+      r = rectOf(cont.forbid[i]);
+      if (y >= r.top && y <= r.bottom) {
+        cont.forbid[i].classList.add('RuleSortDropInvalid');
+        D.ghost.className = 'RuleSortGhost RuleSortGhostBad';
+        D.ghost.textContent = tr('ruleSortElseAtEndShort');
+        return;
+      }
+    }
+    D.ghost.className = 'RuleSortGhost';
+    D.ghost.textContent = cont.label;
+    // A condition group stays in its branch. The condition area of every other IF / ELSE IF branch says
+    // so, also the one of a branch with a single group or without any, which has no groups to sort.
+    if (cont.type === 'groups') {
+      var foreign = S.model.rules.filter(function (rule) { return rule.conditional && rule.condEl && rule.rid !== cont.rid; });
+      for (i = 0; i < foreign.length; i++) {
+        r = foreign[i].condEl.getBoundingClientRect();
+        if (y >= r.top && y <= r.bottom && x >= r.left && x <= r.right) {
+          foreign[i].condEl.classList.add('RuleSortDropInvalid');
+          D.ghost.className = 'RuleSortGhost RuleSortGhostBad';
+          D.ghost.textContent = tr('ruleSortStayGroup');
+          return;
+        }
+      }
+    }
+    var sameKind = S.model.containers.filter(function (c) { return c.type === cont.type && c.key !== cont.key; });
+    for (i = 0; i < sameKind.length; i++) {
+      var span = spanOf(sameKind[i]);
+      if (span && y >= span.top && y <= span.bottom && x >= span.left && x <= span.right) {
+        if (!movable(cont)) {
+          sameKind[i].items.forEach(function (it) { it.el.classList.add('RuleSortDropInvalid'); });
+          D.ghost.className = 'RuleSortGhost RuleSortGhostBad';
+          D.ghost.textContent = tr('ruleSortStayGroup');
+          return;
+        }
+        // A condition or an activity goes to another condition group or THEN / ELSE area.
+        D.target = sameKind[i];
+        D.insert = insertIndex(sameKind[i].items, y);
+        D.valid = true;
+        markInsert(sameKind[i], D.insert);
+        return;
+      }
+    }
+
+    var ins = insertIndex(items, y);
+    var firstR = rectOf(items[0].el), lastR = rectOf(items[items.length - 1].el);
+    var margin = 40;
+    if (y < firstR.top - margin || y > lastR.bottom + margin ||
+        x < Math.min(firstR.left, lastR.left) - margin || x > Math.max(firstR.right, lastR.right) + margin) { return; }
+    D.insert = ins;
+    D.valid = !(ins === D.from || ins === D.from + 1);   
+    // The positions right above and below the entry do not change anything.
+    if (D.valid) { markInsert(cont, ins); }
+  };
+
+  // Conditions and activities can leave their container, condition groups and branches cannot.
+  function movable(cont) { return cont.type === 'conds' || cont.type === 'acts'; }
+  // Returns the area of a container: its entries, or the empty area of the branch.
+  function spanOf(cont) {
+    if (cont.items.length) {
+      var first = rectOf(cont.items[0].el), last = rectOf(cont.items[cont.items.length - 1].el);
+      return { top: first.top, bottom: last.bottom,
+        left: Math.min(first.left, last.left), right: Math.max(first.right, last.right) };
+    }
+    return cont.area ? cont.area.getBoundingClientRect() : null;
+  }
+  // Returns the position in front of which an entry dropped at y is inserted.
+  function insertIndex(items, y) {
+    for (var i = 0; i < items.length; i++) {
+      var r = rectOf(items[i].el);
+      if (y < r.top + r.height / 2) { return i; }
+    }
+    return items.length;
+  }
+  // Marks the drop position ins in a container, in an empty one below its title line.
+  function markInsert(cont, ins) {
+    var items = cont.items;
+    if (!items.length) {
+      if (cont.area) { (cont.area.querySelector('.CLASS02300') || cont.area).classList.add('RuleSortDropAfter'); }
+      return;
+    }
+    if (ins < items.length) { items[ins].el.classList.add('RuleSortDropBefore'); }
+    else { items[items.length - 1].el.classList.add('RuleSortDropAfter'); }
+  }
+
+  D.cancel = function () {
+    clearMarks();
+    if (D.ghost && D.ghost.parentNode) { D.ghost.parentNode.removeChild(D.ghost); }
+    if (D.cont && D.from >= 0 && D.cont.items[D.from]) { D.cont.items[D.from].el.classList.remove('RuleSortDragging'); }
+    doc.body.classList.remove('RuleSortDragMode');
+    D.active = false; D.pending = null; D.ghost = null; D.cont = null; D.target = null; D.from = -1; D.insert = -1; D.valid = false;
+  };
+
+  D.end = function () {
+    var wasActive = D.active;
+    var cont = D.cont, target = D.target, from = D.from, ins = D.insert, valid = D.valid;
+    D.cancel();
+    if (!wasActive || !valid || ins < 0) { return false; }
+    if (target) {
+      whenIdle(function () { requestMove(cont, from, target, ins); }, function () {});
+      return true;
+    }
+    var perm = ruleSort.movePerm(cont.items.length, from, ins);
+    if (isIdentity(perm)) { return false; }
+    whenIdle(function () { request(cont, perm); }, function () {});
+    return true;
+  };
+
+  // The open requests of the WebUI. Ajax.activeRequestCount is not used for this: it is not counted down
+  // when the onComplete handler of a request throws, and would then report an open request for good.
+  // Here such a request ends with its exception, and a request without any end is given up after a while.
+  var openRequests = [];
+  function requestEnded(request) {
+    openRequests = openRequests.filter(function (entry) { return entry.request !== request; });
+  }
+  function hasOpenRequests() {
+    var now = new Date().getTime();
+    openRequests = openRequests.filter(function (entry) { return now - entry.since < OPEN_REQUEST_MAX_MS; });
+    return openRequests.length > 0;
+  }
+  if (win.Ajax && win.Ajax.Responders) {
+    win.Ajax.Responders.register({
+      onCreate: function (request) { openRequests.push({ request: request, since: new Date().getTime() }); },
+      onComplete: requestEnded,
+      onException: requestEnded
+    });
+  }
+
+  // Calls fn when the open requests of the editor are done. Sorting stays locked meanwhile. When they are
+  // still open after IDLE_WAIT_MS (e.g. the saving of a field), nothing is sent: onCancel runs and the user
+  // is asked to try again. Both are dropped when another program was opened.
+  function whenIdle(fn, onCancel) {
+    var generation = S.generation, waited = 0;
+    // A new request: what the last one answered is no longer the current result.
+    S.notice = null;
+    S.busy = true;
+    (function poll() {
+      if (generation !== S.generation) { return; }
+      var open = hasOpenRequests();
+      if (open && waited < IDLE_WAIT_MS) { waited += IDLE_POLL_MS; win.setTimeout(poll, IDLE_POLL_MS); return; }
+      S.busy = false;
+      if (open) {
+        onCancel();
+        setStatus(tr('ruleSortFieldPending'), true);
+        return;
+      }
+      fn();
+    })();
+  }
+
+  doc.addEventListener('pointerdown', function (e) {
+    if (e.button !== undefined && e.button !== 0) { return; }
+    var h = e.target && e.target.closest && e.target.closest('.RuleSortHandle');
+    if (!h) { return; }
+    if (D.start(h, e.clientX, e.clientY)) { e.preventDefault(); }
+  }, true);
+  doc.addEventListener('pointermove', function (e) {
+    if (D.pending || D.active) { D.move(e.clientX, e.clientY); if (D.active) { e.preventDefault(); } }
+  }, true);
+  doc.addEventListener('pointerup', function (e) {
+    if (D.active) { D.end(); e.preventDefault(); }
+    else { D.pending = null; }
+  }, true);
+  doc.addEventListener('pointercancel', function () { D.cancel(); }, true);
+  doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (D.active || D.pending)) { D.cancel(); } }, true);
+
+  // Called by the editor page before it saves the program (OK, Save as new program). Answers false while a
+  // sorting is running or unconfirmed: the page then does not save.
+  ruleSort.beforeSave = function () {
+    if (S.busy || S.poisoned || S.inflight) {
+      setStatus(S.poisoned ? tr('ruleSortSaveBlockedUnconfirmed') : tr('ruleSortSaveBlockedBusy'), true);
+      return false;
+    }
+    // The editor copy ends with the saving: the editor page loaded next belongs to another copy.
+    S.copyEnded = true;
+    // The editor saves 500 ms later, a sorting must not start in between.
+    S.saveLocked = true;
+    if (S.saveTimer) { win.clearTimeout(S.saveTimer); }
+    S.saveTimer = win.setTimeout(function () { S.saveLocked = false; S.saveTimer = null; }, SAVE_LOCK_MS);
+    return true;
+  };
+
+  // Called by the editor page when the CCU refused the saving and the editor stays open (iseProgramEditLock.js):
+  // the editor copy is still edited, sorting is possible again.
+  ruleSort.saveAborted = function () {
+    S.copyEnded = false;
+    S.saveLocked = false;
+    if (S.saveTimer) { win.clearTimeout(S.saveTimer); S.saveTimer = null; }
+  };
+
+  // Called by the editor page for the selection "Else..." of the ELSE IF branch behind the rule parentRid
+  // (select: its selection box). The CCU turns the branch into the ELSE branch and keeps the following
+  // branches (ElseIfToElse in esp/programs.fn). The conditions of the branch are lost, so the user is
+  // asked first when it has any.
+  ruleSort.elseIfToElse = function (parentRid, select) {
+    function back() { if (select) { select.selectedIndex = 1; } }
+    if (S.busy || S.poisoned || S.saveLocked) {
+      back();
+      setStatus(S.poisoned ? tr('ruleSortSaveBlockedUnconfirmed') : tr('ruleSortSaveBlockedBusy'), true);
+      return;
+    }
+    var generation = S.generation;
+    // The branch is read when the editor is idle: a condition added just before is shown by then.
+    function branchOf() {
+      var model = (S.container && S.container.children) ? (S.model = readModel(S.container)) : S.model;
+      var branch = null;
+      if (model) {
+        model.rules.forEach(function (r, i) {
+          if (i > 0 && model.rules[i - 1].rid === String(parentRid)) { branch = r; }
+        });
+      }
+      return branch;
+    }
+    function convert(confirmed) {
+      if (generation !== S.generation || S.busy || S.poisoned || S.saveLocked) { back(); return; }
+      whenIdle(function () {
+        var branch = branchOf();
+        if (!confirmed && branch && branch.groups.length && typeof win.YesNoDialog === 'function') {
+          new win.YesNoDialog(tr('dialogSafetyCheck'), tr('ruleSortConfirmElse'), function (result) {
+            if (result == win.YesNoDialog.RESULT_YES) { convert(true); } else { back(); }
+          });
+          return;
+        }
+        S.busy = true;
+        setStatus(tr('ruleSortSaving'));
+        // The CCU converts the branch only when it holds what is shown (and was asked about) here.
+        var vars = { rid: String(parentRid), shown: branch ? branchSnapshot([branch.rid]) : 'gab' };
+        api('ElseIfToElse', vars, begin(function (kind, text) {
+          S.busy = false;
+          // The chain of branches changed: reload the program like the editor does after AddNewElseRule().
+          if (kind === 'OK') { S.sortChanged = true; win.reloadPage(); return; }
+          back();
+          finishRequest(kind, text, []);
+        }));
+      }, back);
+    }
+    convert(false);
+  };
+
+})(window);
+/**
+ * Editor lock: only one program editor at a time on the CCU, also across tabs, browsers and
+ * sessions (OpenCCU/OpenCCU#4863). Saving a program deletes the editor copies of all programs,
+ * so every other open editor would lose its changes. The CCU keeps the lock in the metadata of
+ * the program list (esp/programs.fn: SetProgram, NewProgram, RestoreProgram, CopyToNewProgram).
+ * It names the browser tab by a token kept in the sessionStorage of the tab, so a reload of the
+ * page keeps it.
+ * The program list and the program page of "Status und Bedienung" open the editor with
+ * iseProgramEditLock.edit() and iseProgramEditLock.newProgram(). isePrograms.Restore() and
+ * isePrograms.CopyToNewProgram() send the token with the save and pass the answer to
+ * iseProgramEditLock.saveRefused().
+ **/
+(function (win) {
+  'use strict';
+  if (win.iseProgramEditLock) { return; }
+  var editLock = win.iseProgramEditLock = {};
+  // Key of the token of this tab in the sessionStorage.
+  var TOKEN_KEY = 'iseProgramEditToken';
+  // Random bytes of a token, written as hex digits. A stored token must look like this.
+  var TOKEN_BYTES = 8;
+  var TOKEN_PATTERN = /^[0-9a-f]{16}$/;
+  // Answer of SetProgram()/NewProgram() while another tab holds the editor: "locked|<time>|<name>".
+  var ANSWER_LOCKED = 'locked|';
+  var ANSWER_SEPARATOR = '|';
+  // Answers of RestoreProgram()/CopyToNewProgram(): another tab took the editor over, or the
+  // editor copy no longer exists. Nothing was saved in both cases.
+  var ANSWER_LOCK_LOST = 'lockLost';
+  var ANSWER_COPY_LOST = 'copyLost';
+
+  var tokenOfTab = '';
+  // A request of newProgram() is running (TWIST-573: one new program per click).
+  var newProgramPending = false;
+
+  // Translated text.
+  function tr(key) { return win.translateKey(key); }
+  // URL of the program functions of the CCU.
+  function requestUrl() { return '/esp/programs.htm?sid=' + win.SessionId; }
+
+  // Creates a new token of hex digits.
+  function newToken() {
+    var bytes = [];
+    var i;
+    try {
+      var random = new win.Uint8Array(TOKEN_BYTES);
+      win.crypto.getRandomValues(random);
+      for (i = 0; i < TOKEN_BYTES; i++) { bytes.push(random[i]); }
+    } catch (e) {
+      bytes = [];
+      for (i = 0; i < TOKEN_BYTES; i++) { bytes.push(Math.floor(Math.random() * 256)); }
+    }
+    return bytes.map(function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+  }
+
+  // Token of this browser tab. Without sessionStorage it lasts until the page is loaded again.
+  editLock.token = function () {
+    if (tokenOfTab) { return tokenOfTab; }
+    var stored = null;
+    try { stored = win.sessionStorage.getItem(TOKEN_KEY); } catch (e) { stored = null; }
+    if (stored && TOKEN_PATTERN.test(stored)) {
+      tokenOfTab = stored;
+    } else {
+      tokenOfTab = newToken();
+      try { win.sessionStorage.setItem(TOKEN_KEY, tokenOfTab); } catch (e) { /* kept for this page only */ }
+    }
+    return tokenOfTab;
+  };
+
+  // Asks whether to take over the editor of another tab (answer "locked|<time>|<name>").
+  function askTakeOver(answer, takeOver) {
+    var rest = answer.slice(ANSWER_LOCKED.length);
+    var cut = rest.indexOf(ANSWER_SEPARATOR);
+    var since = (cut < 0) ? rest : rest.slice(0, cut);
+    var name = (cut < 0) ? '' : rest.slice(cut + ANSWER_SEPARATOR.length);
+    var text = tr('programEditLocked')
+      .replace(/%s/, function () { return since; })
+      .replace(/%s/, function () { return name; });
+    // YesNoDialog shows the text as text, the name needs no escaping.
+    new win.YesNoDialog(tr('dialogSafetyCheck'), text, function (result) {
+      if (result == win.YesNoDialog.RESULT_YES) { takeOver(); }
+    });
+  }
+
+  // Shows a message in the same dialog as the question above, with a single OK button.
+  function showMessage(key, onOk) {
+    var dlg = new win.YesNoDialog(tr('dialogHint'), tr(key), function () {
+      if (onOk) { onOk(); }
+    });
+    dlg.btnNoHide();
+    dlg.btnTextYes(tr('btnOk'));
+  }
+
+  // Sends action (SetProgram, NewProgram) with the token and opens the editor when it is free.
+  function openEditor(pb, force, takeOver, done) {
+    pb += 'string token = "' + editLock.token() + '";';
+    if (force) { pb += 'string force = "true";'; }
+    var opt = {
+      postBody: pb,
+      onComplete: function (t) {
+        var answer = String(t.responseText);
+        if (win.dbg) { win.alert(answer); }
+        if (done) { done(); }
+        if (answer === 'true') {
+          win.loadPrograms();
+        } else if (answer.indexOf(ANSWER_LOCKED) === 0) {
+          askTakeOver(answer, takeOver);
+        }
+      }
+    };
+    new win.Ajax.Request(requestUrl(), opt);
+  }
+
+  // Opens the program id in the editor. While another tab has an editor open, it is opened only
+  // after the user agreed to take the editor over; that tab can no longer save then.
+  editLock.edit = function (id, force) {
+    openEditor('string action = "SetProgram";string id = "' + id + '";', force,
+      function () { editLock.edit(id, true); });
+  };
+
+  // Creates a new program and opens it in the editor, like edit().
+  editLock.newProgram = function (force) {
+    if (newProgramPending) { return; }
+    newProgramPending = true;
+    openEditor('string action = "NewProgram";', force,
+      function () { editLock.newProgram(true); },
+      function () { newProgramPending = false; });
+  };
+
+  // Answers true when RestoreProgram() or CopyToNewProgram() did not save and tells the user.
+  // "lockLost": another tab took the editor over, the editor stays open and can only be left
+  // (an editor of a new program edited in place is left, see below).
+  // "copyLost": the editor copy no longer exists, leave() is called after the message.
+  // inPlace: the editor edits a new program in place (no editor copy). Its changes are made to the
+  // program itself, which the other tab may have opened and saved, so that editor is left after the
+  // message instead of staying open.
+  editLock.saveRefused = function (answer, leave, inPlace) {
+    answer = String(answer).trim();
+    if (answer === ANSWER_LOCK_LOST) {
+      if (inPlace) {
+        showMessage('programEditLockLost', leave);
+        return true;
+      }
+      // The editor stays open: sorting is no longer locked for the saving.
+      if (win.iseProgramSort && win.iseProgramSort.saveAborted) { win.iseProgramSort.saveAborted(); }
+      showMessage('programEditLockLost');
+      return true;
+    }
+    if (answer === ANSWER_COPY_LOST) {
+      showMessage('programEditCopyLost', leave);
+      return true;
+    }
+    return false;
+  };
+
+  // Answers true when Back (DeleteProgram()) deleted nothing because another tab took the editor
+  // over ("lockLost"): the program, or the editor copy of that tab, is kept. leave() is called after
+  // the message.
+  editLock.backRefused = function (answer, leave) {
+    if (String(answer).trim() === ANSWER_LOCK_LOST) {
+      showMessage('programEditBackKept', leave);
+      return true;
+    }
+    return false;
+  };
+})(window);
 /**
  * ise/iseRefresher.js
  **/
@@ -31434,10 +35137,19 @@ iseMessageBox.prototype =
     this.pb = "";
     this.file = "";
     this.draggable = true;
+    this.resizable = null; // options for enableDialogResize(), set in initPopup
+    this.topPercent = null; // distance from the top of the window, see setTopInViewport
 
     if(secondary)
     {
       this.secondary = true;
+      this.oldMsgHeight = jQuery("#messagebox").height();
+      // place of the parent dialog in the window, see restorePrevious
+      this.oldMsgRect = $("messagebox").getBoundingClientRect();
+      // the secondary dialog is centered (centerMessageBox), not placed where
+      // the parent was moved to or put by setTopInViewport
+      $("messagebox").style.top = "";
+      this.oldMsgResizable = disableDialogResize("#messagebox");
       this.oldMsgHtml = $("messagebox").innerHTML;
       this.oldMsgWidth = $("messagebox").getWidth();
       //$("messagebox").style.width = this.width + "px"; 
@@ -31464,11 +35176,13 @@ iseMessageBox.prototype =
       case ID_ROOMS:
         this.setTitle( translateKey("dialogEditRoom") /*"Raum bearbeiten"*/ );
         this.setWidth75Perc();
+        this.setResizable("rooms", "#tableContainer");
         this.setFile( "/pages/msg/popupPropEditor.htm" );
         break;
       case ID_FUNCTIONS: 
         this.setTitle( translateKey("dialogEditFunction") /*"Gewerk bearbeiten"*/ );
         this.setWidth75Perc();
+        this.setResizable("functions", "#tableContainer");
         this.setFile( "/pages/msg/popupPropEditor.htm" );
         break;
       case ID_TRANSFER_PARAMETERS:
@@ -31526,6 +35240,20 @@ iseMessageBox.prototype =
         this.setTitle( translateKey("dialogEditScript") /*"Skript bearbeiten"*/ );
         this.setWidth(parseInt(screenWidth * 0.8));
         this.setHeight(parseInt(screenHeight * 0.8));
+        // the size set by the grip last time: the page lays out its editors
+        // for frameHeight, and again by layoutScriptEditors() when resized
+        var scriptSize = loadDialogSize("editScript", DIALOG_EDIT_SCRIPT_MIN_WIDTH, DIALOG_EDIT_SCRIPT_MIN_HEIGHT);
+        if (scriptSize) {
+          this.setWidth(scriptSize.width);
+          this.setHeight(scriptSize.height);
+        }
+        this.setResizable("editScript", null, {
+          minWidth: DIALOG_EDIT_SCRIPT_MIN_WIDTH,
+          minHeight: DIALOG_EDIT_SCRIPT_MIN_HEIGHT,
+          onResize: function(width, height) {
+            if (typeof layoutScriptEditors == "function") { layoutScriptEditors(height); }
+          }
+        });
         this.addToPostBody( 'string sdid = "'+this.type+'";' );
         this.addToPostBody( 'string frameHeight = "'+this.height+'";' );
         this.setFile( "/pages/msg/editScript.htm" );
@@ -31562,6 +35290,7 @@ iseMessageBox.prototype =
         this.addToPostBody( 'integer iShowAll = ' + this.type + ';' );
         this.addToPostBody( 'integer iSecondary = '+(this.secondary?"1":"0")+';' );
         this.setWidth(1000);
+        this.setResizable("sysVarsSelection", ".CLASS00300");
         this.setFile( "/pages/msg/sysVarsSelection.htm" );
         this.draggable = false; // Scroll bar not working otherwise
         break;
@@ -31569,6 +35298,7 @@ iseMessageBox.prototype =
         this.setTitle( translateKey("dialogCreateFavChooseProg") /*"Favoritenerstellung - Programmauswahl" */);
         this.addToPostBody( 'integer iSecondary = '+(this.secondary?"1":"0")+';' );
         this.setWidth(1000);
+        this.setResizable("programChooser", ".CLASS01300");
         this.setFile( "/pages/msg/programChooser.htm" );
         break;
       case ID_TIMEMODULE:
@@ -31590,7 +35320,17 @@ iseMessageBox.prototype =
       case ID_USER_ACCOUNT_CONFIG_ADMIN:
         this.setTitle(translateKey("dialogUserAccountTitle")/*"Benutzerkonto - Konfiguration"*/);
         this.addToPostBody( 'integer userid = '+this.type+';' );
-        this.setWidth(800);
+        this.setWidthInViewport(Math.max(800, WebUI.getWidth() * DIALOG_USER_ACCOUNT_WIDTH_PERCENT / 100));
+        this.setTopInViewport(DIALOG_USER_ACCOUNT_TOP_PERCENT);
+        this.resizable = {
+          minWidth: DIALOG_USER_ACCOUNT_MIN_WIDTH,
+          minHeight: DIALOG_USER_ACCOUNT_MIN_HEIGHT,
+          height: WebUI.getHeight() * DIALOG_USER_ACCOUNT_HEIGHT_PERCENT / 100,
+          growElement: "#userSysVarTbl",
+          growElementMinHeight: DIALOG_USER_ACCOUNT_LIST_MIN_HEIGHT,
+          storageKey: "userAccount",
+          restoreSize: true
+        };
         this.setFile( "/pages/msg/userAccountConfigAdmin.htm" );
         break;   
       case ID_USER_ACCOUNT_CONFIG_USER:
@@ -31620,6 +35360,24 @@ iseMessageBox.prototype =
         this.setWidth(400);
         this.setFile( "/pages/msg/setOUCFMMode.htm" );
         break;
+        case ID_SET_HBOUCFM_MODE:
+        this.setTitle( translateKey("dialogEnterValue") /*"Wert eingeben" */);
+        this.addToPostBody( 'string type = "'+this.type+'";' );
+        this.setWidth(400);
+        this.setFile( "/pages/msg/setHBOUCFMMode.htm" );
+        break;
+        case ID_SET_HBRC6LED_MODE:
+        this.setTitle( translateKey("dialogEnterValue") /*"Wert eingeben" */);
+        this.addToPostBody( 'string type = "'+this.type+'";' );
+        this.setWidth(400);
+        this.setFile( "/pages/msg/setHBRC6LEDMode.htm" );
+        break;
+        case ID_SET_HBOURGBWLEDFX_MODE:
+        this.setTitle( translateKey("dialogEnterValue") /*"Wert eingeben" */);
+        this.addToPostBody( 'string type = "'+this.type+'";' );
+        this.setWidth(480);
+        this.setFile( "/pages/msg/setHBOURGBWLEDFXMode.htm" );
+        break;
         case ID_SET_STATUS_DISPLAY:
         this.setTitle( translateKey("dialogEnterValue") /*"Wert eingeben" */);
         this.addToPostBody( 'string type = "'+this.type+'";' );
@@ -31643,6 +35401,11 @@ iseMessageBox.prototype =
       jQuery("#messagebox").draggable({
         cancel: "input,textarea,button,select,option,.FooterButton,.StdButton,.CodeMirror,.CodeMirror-line,.cm-editor,.cm-line"
       });
+    } else if (this.secondary && jQuery("#messagebox").hasClass("ui-draggable")) {
+      // a secondary dialog shares #messagebox with its parent, whose draggable
+      // is still active: a drag on a list row would select that row
+      jQuery("#messagebox").draggable("disable");
+      this.oldMsgDraggable = true;
     }
 
   },
@@ -31710,9 +35473,45 @@ iseMessageBox.prototype =
       this.setWidth(maxWidth * perc);
     }
   },
+  /* like setWidth(), but at most as wide as the browser window allows */
+  setWidthInViewport: function(width)
+  {
+    this.setWidth(Math.min(width, getDialogMaxSize().width));
+  },
+  /* place the top edge at this percentage of the window height instead of centering */
+  setTopInViewport: function(percent)
+  {
+    this.topPercent = percent;
+  },
+  /* moves the dialog to the top as in setTopInViewport; measured in the window,
+     because #centerbox itself starts at 50% (initCenterBox); keeps the margins */
+  applyTopInViewport: function()
+  {
+    var box = jQuery("#messagebox"), rect = box[0].getBoundingClientRect();
+    var top = WebUI.getHeight() * this.topPercent / 100;
+    // higher up if the dialog does not fit below (e.g. in the size kept by the grip)
+    top += getDialogShiftIntoWindow(top, rect.height, WebUI.getHeight());
+    box.css("top", ((parseFloat(box.css("top")) || 0) + top - rect.top) + "px");
+  },
   setHeight: function(height)
   {
     this.height = height;
+  },
+  /* makes the dialog resizable by the grip in its lower right corner, see
+     enableDialogResize(): growArea (selector of an element of the page, e.g.
+     its list) takes the height, and the size set by the grip is kept in the
+     browser under storageKey and given to the dialog when opened again;
+     options can replace these settings */
+  setResizable: function(storageKey, growArea, options)
+  {
+    this.resizable = jQuery.extend({
+      minWidth: DIALOG_LIST_MIN_WIDTH,
+      minHeight: DIALOG_LIST_MIN_HEIGHT,
+      growElement: growArea,
+      growElementMinHeight: DIALOG_LIST_AREA_MIN_HEIGHT,
+      storageKey: storageKey,
+      restoreSize: true
+    }, options);
   },
   setLeftMargin: function(left)
   {
@@ -31754,6 +35553,7 @@ iseMessageBox.prototype =
   {
     if ( $('messagebox') )
     {
+      disableDialogResize("#messagebox");
       $('messagebox').remove();
     }
   },
@@ -31812,6 +35612,13 @@ iseMessageBox.prototype =
         centerMessageBox();
         iseRefr(true);
         translatePage("#messagebox");
+        if (t.resizable) {
+          enableDialogResize("#messagebox", t.resizable);
+          centerMessageBox();
+        }
+        if (t.topPercent !== null) {
+          t.applyTopInViewport();
+        }
         setTimeout(function() {
           eQ3.HomeMatic.Event.fire({type:'ContentLoaded'});
         }, 100);
@@ -31827,8 +35634,30 @@ iseMessageBox.prototype =
   },
   
   restorePrevious: function() {
+    // the secondary dialog may be resizable itself
+    disableDialogResize("#messagebox");
     $("messagebox").innerHTML = this.oldMsgHtml;
     $("messagebox").setStyle({width: this.oldMsgWidth + "px"});
+    if (this.oldMsgDraggable) {
+      jQuery("#messagebox").draggable("enable");
+    }
+    if (this.oldMsgResizable) {
+      jQuery("#messagebox").height(this.oldMsgHeight);
+    }
+    // The dialogs call readaptSize() after restorePrevious(), which sets the
+    // margins by the size the dialog has now: set them here already and move
+    // the dialog back to its place in the window by left and top, so it stays
+    // there also if it was resized or moved before
+    this.readaptSize();
+    var box = jQuery("#messagebox"), rect = box[0].getBoundingClientRect();
+    box.css({
+      left: ((parseFloat(box.css("left")) || 0) + this.oldMsgRect.left - rect.left) + "px",
+      top:  ((parseFloat(box.css("top"))  || 0) + this.oldMsgRect.top  - rect.top)  + "px"
+    });
+    if (this.oldMsgResizable) {
+      // keep the size the dialog had, not the one it opened with or the one kept
+      enableDialogResize("#messagebox", jQuery.extend({}, this.oldMsgResizable, {height: null, restoreSize: false}));
+    }
   },
   
   keepAlive: function() {
@@ -31898,6 +35727,8 @@ iseSubMenuControl.prototype = {
     
     this.top = $(topMenuId);
     this.sub = $(subMenuId);
+    // (to place a fixed menu again when the window changes its size)
+    if (this.sub) { this.sub.iseSubMenuControl = this; }
     this.offsetDiv = null;
     if (offsetDivId !== null) {
       this.offsetDiv = $(offsetDivId);
@@ -32037,6 +35868,18 @@ iseSubMenuControl.prototype = {
     this.sub.style.top = newY + "px";
     this.sub.style.left = newX + "px";
 
+    // In the sticky head of a list (table.StickyHeader in style.css) the menu
+    // is fixed: keep it inside the window, a long one scrolls its content.
+    // With less than 100px below the button (a small window) it is moved up.
+    if (jQuery(this.sub).css("position") == "fixed") {
+      var clientHeight = document.documentElement.clientHeight;
+      if (clientHeight - newY - 10 < 100) {
+        newY = Math.max(0, clientHeight - 110);
+        this.sub.style.top = newY + "px";
+      }
+      this.sub.style.maxHeight = (clientHeight - newY - 10) + "px";
+    }
+
     jQuery("#btnFilterFuncSub").draggable();
     jQuery("#btnFilterRoomSub").draggable();
   },
@@ -32094,7 +35937,18 @@ iseSubMenuControl.prototype = {
     if ($("dbgLog"))
       $("dbgLog").update(s);
   }
-};/**
+};
+
+// A menu in the sticky head of a list is fixed (see positionSubMenu()): when
+// the window changes its size, an open one is placed and limited again.
+jQuery(window).on("resize", function() {
+  jQuery(".StickyHeader > thead .FilterSubMenu").each(function() {
+    if ((this.style.display != "none") && this.iseSubMenuControl) {
+      this.iseSubMenuControl.positionSubMenu();
+    }
+  });
+});
+/**
  * ise/isePropEditorRow.js
  **/
 
@@ -32431,6 +36285,9 @@ ID_USER_ACCOUNT_CONFIG_USER  = 1017;
 ID_AUTO_LOGIN_CONFIG     = 1018;
 ID_PROGRAM_CHOOSER       = 1019;
 ID_EDIT_SYSVAR           = 1021;
+ID_SET_HBOUCFM_MODE      = 1923;
+ID_SET_HBRC6LED_MODE     = 1924;
+ID_SET_HBOURGBWLEDFX_MODE = 1925;
 ID_CHOOSE_LED            = 1022;
 ID_SET_OUCFM_MODE        = 1023;
 ID_SET_STATUS_DISPLAY    = 1024;
@@ -32486,6 +36343,12 @@ FIL_TIME     = 15;
 FIL_DATE     = 16;
 FIL_USERS    = 17;
 
+// Sorting table rows by dragging a handle, see enableRowSort() (sizes in px)
+ROW_SORT_DISTANCE           = 5;  // the mouse moves this far before the drag starts
+ROW_SORT_SCROLL_SENSITIVITY = 24; // a scrolling list scrolls when the mouse is this near to its edge
+ROW_SORT_SCROLL_SPEED       = 10; // pixels scrolled per step
+ROW_SORT_BUSY_KEY           = "rowSortBusy"; // jQuery data of a list whose new order is being saved
+
 TM_ONCE = 8; // ttCalOnce
 TM_PERIODIC = 4; // ttCalPeriodic
 TM_DAILY = 9; // ttCalDaily
@@ -32504,6 +36367,31 @@ TM_WORKDAYS = (TM_FRI * 2) - 1;
 
 CALL_STRCUT = 1;
 CALL_SPACECUT = 2;
+
+// Dialogs that adapt to the browser window, see getDialogMaxSize(),
+// enableDialogResize() and iseMessageBox.setWidthInViewport() (sizes in px)
+DIALOG_VIEWPORT_MARGIN              = 12;  // smallest gap between a dialog and the window edge (per side)
+DIALOG_VIEWPORT_MIN_WIDTH           = 240; // a dialog never gets narrower, even in a very small window
+DIALOG_VIEWPORT_MIN_HEIGHT          = 180; // a dialog never gets lower, even in a very small window
+DIALOG_USER_ACCOUNT_MIN_WIDTH       = 360; // user account dialog: smallest size when resized
+DIALOG_USER_ACCOUNT_MIN_HEIGHT      = 320;
+DIALOG_USER_ACCOUNT_LIST_MIN_HEIGHT = 100; // smallest height of its list of system variables
+DIALOG_USER_ACCOUNT_WIDTH_PERCENT   = 65;  // user account dialog when opened: width, top and
+DIALOG_USER_ACCOUNT_TOP_PERCENT     = 10;  // height in percent of the browser window
+DIALOG_USER_ACCOUNT_HEIGHT_PERCENT  = 80;
+DIALOG_LIST_MIN_WIDTH               = 400; // dialogs with a list or a long content, made resizable
+DIALOG_LIST_MIN_HEIGHT              = 250; // by iseMessageBox.setResizable() or cpMessageBox:
+DIALOG_LIST_AREA_MIN_HEIGHT         = 80;  // smallest size and smallest height of the list
+DIALOG_EDIT_SCRIPT_MIN_WIDTH        = 500; // dialog of the script of a program activity:
+DIALOG_EDIT_SCRIPT_MIN_HEIGHT       = 350; // smallest size when resized
+DIALOG_CHANNEL_CHOOSER_MIN_WIDTH    = 700; // channel selections (ChannelChooser, MultiChannelChooser):
+DIALOG_CHANNEL_CHOOSER_MIN_HEIGHT   = 300; // smallest size when resized
+DIALOG_CONFIG_MIN_WIDTH             = 800; // settings of a device or channel (DeviceConfigDialog,
+DIALOG_CONFIG_MIN_HEIGHT            = 300; // ChannelConfigDialog): smallest size when resized
+DIALOG_SHOW_WAIT_INTERVAL           = 50;  // cpMessageBox: a dialog shown after its translation is
+DIALOG_SHOW_WAIT_TRIES              = 40;  // made resizable then, checked every 50ms for at most 2s
+DIALOG_RESIZE_DATA_KEY              = "dialogResize"; // jQuery data of a resizable dialog
+DIALOG_SIZE_STORAGE_PREFIX          = "dialogSize_";  // localStorage key of a size set by the grip
 
 GROUPASSIGNMENT = null;
 
@@ -32623,7 +36511,7 @@ setValueOfEnergyCounters = function() {
     chnVal = homematic("Channel.getValue", {"id": id});
 
     // Setze EnergyCounter-Variable
-    homematic("SysVar.setFloat", {"name" : counter.name, "value" : chnVal});
+    homematic.send("SysVar.setFloat", {"name" : counter.name, "value" : chnVal});
   });
 };
 
@@ -32705,6 +36593,12 @@ updateContentCurrentPage = function()
 updateContentLoaded = function()
 {
   iseRefr(true);
+  // the error page of ReGaHss for an invalid or expired session is shown in
+  // the language of the WebUI (see translateSessionInvalid() in translate.js)
+  if( typeof translateSessionInvalid == "function" )
+  {
+    translateSessionInvalid();
+  }
   var keepsLock = (updateContentPending !== null);
   if( !keepsLock )
   {
@@ -32879,6 +36773,127 @@ reloadPage = function() {
   doClearTempView = true;
   updateContent(sActPage, sActPageArgs);
 };
+
+/**
+ * Sorting of table rows by dragging a handle (jQuery UI Sortable).
+ *
+ * The element around the rows (table or tbody) names its function in
+ * rowSortHandlers in data-row-sort. Each row that can be moved has the ID of
+ * its object in data-row-sort-id and the ID of its list in data-row-sort-group
+ * (a row only moves among the rows of its list); its handle has the class
+ * RowSortHandle. The sorting is set up when a handle is pressed, so it also
+ * works for rows written again later.
+ *
+ * The function gets (group, id, targetId, after): the object id was dropped
+ * directly before (after false) or after (after true) the object targetId. It
+ * saves the new order and then shows the list again as the CCU returns it;
+ * until then the list cannot be sorted again.
+ **/
+rowSortHandlers = {
+  favorites: function(group, id, targetId, after) {
+    iseFavorites.MovePositionTo(group, id, targetId, after);
+  },
+  userSysVars: function(group, id, targetId, after) {
+    iseUser.MoveSysVarTo(group, id, targetId, after);
+  }
+};
+
+/* IDs from the page are checked before they are sent to the CCU */
+isRowSortId = function(value) {
+  return /^[1-9][0-9]*$/.test(value || "");
+};
+
+enableRowSort = function(handle) {
+  var row = jQuery(handle).closest("[data-row-sort-id]");
+  var list = row.closest("[data-row-sort]");
+  var handlerName = list.attr("data-row-sort");
+  var group = row.attr("data-row-sort-group");
+  if ((list.length == 0) || (typeof jQuery.fn.sortable != "function") ||
+      !Object.prototype.hasOwnProperty.call(rowSortHandlers, handlerName) ||
+      !isRowSortId(group) || !isRowSortId(row.attr("data-row-sort-id"))) {
+    return;
+  }
+  // only the rows of the same list are moved and taken as target
+  var items = "[data-row-sort-id][data-row-sort-group='" + group + "']";
+  if (list.hasClass("ui-sortable")) {
+    list.sortable("option", "items", items);
+    return;
+  }
+
+  var canceled = false;
+  var rowHeight = 0;
+  var cancelOnEscape = function(event) {
+    if (event.key == "Escape") {
+      canceled = true;
+      list.sortable("cancel");
+    }
+  };
+
+  list.sortable({
+    items: items,
+    handle: ".RowSortHandle",
+    axis: "y",
+    tolerance: "pointer",
+    cursor: "grabbing",
+    distance: ROW_SORT_DISTANCE,
+    scrollSensitivity: ROW_SORT_SCROLL_SENSITIVITY,
+    scrollSpeed: ROW_SORT_SCROLL_SPEED,
+    placeholder: "RowSortPlaceholder",
+    forcePlaceholderSize: true,
+    // a copy of the row that keeps the widths of its cells
+    helper: function(event, item) {
+      rowHeight = item.outerHeight(); // the row is hidden once the drag has started
+      var cells = item.children();
+      var helper = item.clone().removeAttr("id data-row-sort-id data-row-sort-group");
+      helper.width(item.width());
+      helper.children().each(function(index) {
+        jQuery(this).width(cells.eq(index).width());
+      });
+      return helper;
+    },
+    start: function(event, ui) {
+      canceled = false;
+      // jQuery UI sizes the free place only if it would have no height at all,
+      // but its empty row is about one line high: it gets the height of the row
+      ui.placeholder.children().css("height", rowHeight + "px");
+      jQuery(document).on("keydown", cancelOnEscape);
+    },
+    stop: function() {
+      jQuery(document).off("keydown", cancelOnEscape);
+    },
+    // called only when the row is at another position
+    update: function(event, ui) {
+      if (canceled) { return; }
+      var itemsNow = list.sortable("option", "items");
+      var next = ui.item.nextAll(itemsNow).first();
+      var target = (next.length > 0) ? next : ui.item.prevAll(itemsNow).first();
+      var id = ui.item.attr("data-row-sort-id");
+      var targetId = target.attr("data-row-sort-id");
+      var groupNow = ui.item.attr("data-row-sort-group");
+      if (!isRowSortId(id) || !isRowSortId(targetId) || !isRowSortId(groupNow)) { return; }
+      list.data(ROW_SORT_BUSY_KEY, true);
+      rowSortHandlers[handlerName](groupNow, id, targetId, next.length == 0);
+    }
+  });
+};
+
+// Set up the sorting before the mousedown reaches the list (capture phase),
+// a list whose new order is being saved ignores the mousedown.
+document.addEventListener("mousedown", function(event) {
+  var handle = event.target.closest ? event.target.closest(".RowSortHandle") : null;
+  if (!handle) { return; }
+  if (jQuery(handle).closest("[data-row-sort]").data(ROW_SORT_BUSY_KEY)) {
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
+  enableRowSort(handle);
+}, true);
+
+// translatePage() only translates text, so the handle gets its tooltip here
+jQuery(document).on("mouseover", ".RowSortHandle", function() {
+  if (!this.title) { this.title = translateKey("lblRowSortHandle"); }
+});
 
 loadStartPage = function(fid)
 {
@@ -33209,6 +37224,250 @@ centerMessageBox = function() {
     } else {
       msgbox.style.marginTop = (dimMsgBox.height / 2) + 'px';
     }*/
+  }
+};
+
+/**
+ * Largest size of a dialog in the current browser window: the window without
+ * its margins, but at least the minimum size, and never more than the window.
+ **/
+getDialogMaxSize = function() {
+  var windowWidth = WebUI.getWidth(), windowHeight = WebUI.getHeight();
+  return {
+    width:  Math.min(windowWidth,  Math.max(DIALOG_VIEWPORT_MIN_WIDTH,  windowWidth  - 2 * DIALOG_VIEWPORT_MARGIN)),
+    height: Math.min(windowHeight, Math.max(DIALOG_VIEWPORT_MIN_HEIGHT, windowHeight - 2 * DIALOG_VIEWPORT_MARGIN))
+  };
+};
+
+/**
+ * Shift that brings a dialog into the browser window along one axis.
+ *
+ * start: left or top edge of the dialog in the window
+ * size:  width or height of the dialog
+ * room:  width or height of the window
+ *
+ * The margin to the window edge is kept only as far as there is room for it,
+ * and a dialog larger than the window keeps its left or top edge visible.
+ **/
+getDialogShiftIntoWindow = function(start, size, room) {
+  var margin = Math.min(DIALOG_VIEWPORT_MARGIN, Math.max(0, (room - size) / 2));
+  var lowest = margin;
+  var highest = Math.max(lowest, room - margin - size);
+  return Math.min(Math.max(start, lowest), highest) - start;
+};
+
+/**
+ * Size of a dialog (px, with border) last set by the grip and kept under
+ * storageKey by enableDialogResize(), within the minimum size and the size of
+ * the browser window (see getDialogMaxSize()). null if no valid size is kept.
+ **/
+loadDialogSize = function(storageKey, minWidth, minHeight) {
+  var value = null;
+  try { value = localStorage.getItem(DIALOG_SIZE_STORAGE_PREFIX + storageKey); } catch (e) {}
+  // written as "<width>x<height>", but the browser storage can be changed by anyone
+  var match = /^(\d{1,5})x(\d{1,5})$/.exec(value || "");
+  if (!match) { return null; }
+
+  var maxSize = getDialogMaxSize();
+  return {
+    width:  Math.min(maxSize.width,  Math.max(minWidth,  parseInt(match[1], 10))),
+    height: Math.min(maxSize.height, Math.max(minHeight, parseInt(match[2], 10)))
+  };
+};
+
+/**
+ * Makes a dialog resizable by the grip in its lower right corner. The dialog
+ * stays within the browser window, also when the window gets smaller.
+ *
+ * element: the dialog (element, selector or jQuery object)
+ * options: minWidth, minHeight  smallest size of the dialog
+ *          growElement          optional selector of an element inside the dialog
+ *                               whose height follows the height of the dialog
+ *          growElementMinHeight smallest height of growElement
+ *          height               optional height of the dialog when made resizable
+ *          onResize             optional function(width, height), called after
+ *                               each size change of the dialog
+ *          storageKey           optional key under which the size set by the grip
+ *                               is kept in the browser, see loadDialogSize()
+ *          restoreSize          with storageKey: the dialog gets the size kept
+ *                               under it when made resizable (instead of height)
+ **/
+enableDialogResize = function(element, options) {
+  var dialog = jQuery(element);
+  if ((dialog.length == 0) || (typeof jQuery.fn.resizable != "function")) { return; }
+
+  disableDialogResize(dialog);
+
+  var opts = jQuery.extend({
+    minWidth: 0,
+    minHeight: 0,
+    growElement: null,
+    growElementMinHeight: 0,
+    height: null,
+    onResize: null,
+    storageKey: null,
+    restoreSize: false
+  }, options);
+  var growElement = opts.growElement ? dialog.find(opts.growElement) : jQuery();
+
+  // largest overflow of the dialog and of the scrolling areas around growElement
+  var getOverflow = function() {
+    var overflow = 0;
+    growElement.parentsUntil(dialog).add(dialog).each(function() {
+      if (jQuery(this).css("overflow-y") != "visible") {
+        overflow = Math.max(overflow, this.scrollHeight - this.clientHeight);
+      }
+    });
+    return overflow;
+  };
+
+  // gives growElement the height that is left: first surely too high, then
+  // reduced by what overflows, so wrapped text and tables are measured as
+  // the browser lays them out; 1px less, because scrollHeight is rounded
+  var fitGrowElement = function() {
+    // (a max-height of the page, e.g. of #tableContainer, would keep it small)
+    growElement.css("max-height", "none");
+    var height = growElement.height() + dialog[0].clientHeight;
+    growElement.height(height);
+    growElement.height(Math.max(opts.growElementMinHeight, height - getOverflow() - 1));
+  };
+
+  var applySize = function() {
+    if (growElement.length) { fitGrowElement(); }
+    if (typeof opts.onResize == "function") {
+      opts.onResize(dialog.width(), dialog.height());
+    }
+  };
+
+  // move the dialog back into the window if a part of it is outside
+  var keepInWindow = function() {
+    var rect = dialog[0].getBoundingClientRect();
+    var dx = getDialogShiftIntoWindow(rect.left, rect.width,  WebUI.getWidth());
+    var dy = getDialogShiftIntoWindow(rect.top,  rect.height, WebUI.getHeight());
+    if (dx != 0) { dialog.css("left", (parseFloat(dialog.css("left")) + dx) + "px"); }
+    if (dy != 0) { dialog.css("top",  (parseFloat(dialog.css("top"))  + dy) + "px"); }
+  };
+
+  // limits of the size of the dialog, given as size including its border
+  var setLimits = function(maxWidth, maxHeight) {
+    var frameWidth  = dialog.outerWidth()  - dialog.width();
+    var frameHeight = dialog.outerHeight() - dialog.height();
+    dialog.resizable("option", {
+      minWidth:  Math.min(opts.minWidth,  maxWidth)  - frameWidth,
+      minHeight: Math.min(opts.minHeight, maxHeight) - frameHeight,
+      maxWidth:  maxWidth  - frameWidth,
+      maxHeight: maxHeight - frameHeight
+    });
+    return {width: maxWidth - frameWidth, height: maxHeight - frameHeight};
+  };
+
+  // at the start of a resize: the grip may not leave the window
+  var onResizeStart = function() {
+    var maxSize = getDialogMaxSize();
+    var rect = dialog[0].getBoundingClientRect();
+    setLimits(Math.min(maxSize.width,  WebUI.getWidth()  - DIALOG_VIEWPORT_MARGIN - rect.left),
+              Math.min(maxSize.height, WebUI.getHeight() - DIALOG_VIEWPORT_MARGIN - rect.top));
+  };
+
+  var limitToWindow = function() {
+    var maxSize = getDialogMaxSize();
+    var limit = setLimits(maxSize.width, maxSize.height);
+    if ((dialog.width() > limit.width) || (dialog.height() > limit.height)) {
+      dialog.width(Math.min(dialog.width(), limit.width));
+      dialog.height(Math.min(dialog.height(), limit.height));
+      applySize();
+    }
+    keepInWindow();
+  };
+
+  var onWindowResize = function(event) {
+    // the resize events of jQuery UI bubble up to the window as well
+    if (event.target !== window) { return; }
+    if (!jQuery.contains(document.documentElement, dialog[0])) {
+      jQuery(window).off("resize", onWindowResize);
+      return;
+    }
+    limitToWindow();
+  };
+
+  // at the end of a resize: keep the size the user has set (not a size the
+  // dialog gets from a smaller window), as "<width>x<height>" with border
+  var saveSize = function() {
+    if (!opts.storageKey) { return; }
+    try {
+      localStorage.setItem(DIALOG_SIZE_STORAGE_PREFIX + opts.storageKey,
+        Math.round(dialog.outerWidth()) + "x" + Math.round(dialog.outerHeight()));
+    } catch (e) {}
+  };
+
+  dialog.addClass("DialogResizable").resizable({
+    handles: "se",
+    start: onResizeStart,
+    resize: applySize,
+    stop: saveSize
+  });
+  // the larger grip icon of the jQuery UI theme, the small one is hard to see
+  dialog.children(".ui-resizable-se").removeClass("ui-icon-gripsmall-diagonal-se").addClass("ui-icon-grip-diagonal-se");
+  var savedSize = (opts.restoreSize && opts.storageKey) ?
+    loadDialogSize(opts.storageKey, opts.minWidth, opts.minHeight) : null;
+  if (savedSize) {
+    dialog.width(savedSize.width - (dialog.outerWidth() - dialog.width()));
+    dialog.height(savedSize.height - (dialog.outerHeight() - dialog.height()));
+  } else if (opts.height) {
+    dialog.height(opts.height - (dialog.outerHeight() - dialog.height()));
+  }
+  if (dialog[0].style.height) {
+    applySize();
+  }
+  limitToWindow();
+  jQuery(window).on("resize", onWindowResize);
+  dialog.data(DIALOG_RESIZE_DATA_KEY, {options: options, onWindowResize: onWindowResize});
+};
+
+/**
+ * Ends enableDialogResize() for a dialog. The dialog gets its automatic height
+ * back. Returns the options it was made resizable with (null if it was not).
+ **/
+disableDialogResize = function(element) {
+  var dialog = jQuery(element);
+  var state = dialog.data(DIALOG_RESIZE_DATA_KEY);
+  if (!state) { return null; }
+
+  jQuery(window).off("resize", state.onWindowResize);
+  if (dialog.hasClass("ui-resizable")) { dialog.resizable("destroy"); }
+  dialog.removeClass("DialogResizable").removeData(DIALOG_RESIZE_DATA_KEY).css("height", "");
+  return state.options;
+};
+
+/**
+ * Makes a dialog resizable that is built again from its template when its
+ * content changes (ChannelChooser, MultiChannelChooser: updateView() after a
+ * filter or sort), see enableDialogResize(): it gets the size and place of
+ * the dialog it replaces, previousRect (getBoundingClientRect() of it), or,
+ * when shown (previousRect null), the size kept under options.storageKey,
+ * centered in the window.
+ **/
+enableRebuiltDialogResize = function(element, previousRect, options) {
+  var dialog = jQuery(element);
+  if (dialog.length == 0) { return; }
+  if (previousRect) {
+    // (also if the browser could not keep the size)
+    dialog.width(previousRect.width - (dialog.outerWidth() - dialog.width()));
+    dialog.height(previousRect.height - (dialog.outerHeight() - dialog.height()));
+  }
+  enableDialogResize(dialog, jQuery.extend({restoreSize: !previousRect}, options));
+
+  var width = dialog.outerWidth(), height = dialog.outerHeight();
+  if (previousRect) {
+    var parentRect = dialog.offsetParent()[0].getBoundingClientRect();
+    var left = previousRect.left + getDialogShiftIntoWindow(previousRect.left, width,  WebUI.getWidth());
+    var top  = previousRect.top  + getDialogShiftIntoWindow(previousRect.top,  height, WebUI.getHeight());
+    dialog.css({position: "absolute", marginLeft: "0px", marginTop: "0px",
+      left: (left - parentRect.left) + "px", top: (top - parentRect.top) + "px"});
+  } else {
+    // centered by its left and top of 50%, in the size it has now
+    dialog.css({left: "50%", top: "50%",
+      marginLeft: -(width / 2) + "px", marginTop: -(height / 2) + "px"});
   }
 };
 
@@ -33909,6 +38168,31 @@ textEdit = function(ctrlId, id, allowEmptyString, callback, callStrFunc)
 };
 */
 
+// Text of a cell to edit with textEdit() or textEditInfo(): the name or
+// description is HTML encoded in the cell, and its input field gets the text
+// as value, not as markup, so that a quote or "<" in a text set by a script
+// stays text (OpenCCU/OpenCCU-Base#518).
+getTextEditValue = function(cell)
+{
+  var sValue = (typeof cell.textContent == "string") ? cell.textContent : cell.innerText;
+  return (sValue || "").replace(/^\s+|\s+$/g, ""); // trim, also &nbsp;
+};
+
+// Input field of textEdit() or textEditInfo() with the text of the cell as
+// its value (and as its default value, which saveEdit()/saveEditInfo()
+// compare it with). The default value is taken from the value, which the
+// input field has already normalized (it drops line breaks).
+createTextEditInput = function(ctrlId, sValue, iSize, maxLength)
+{
+  var inp = document.createElement("input");
+  inp.id = ctrlId + "inp";
+  inp.value = sValue;
+  inp.defaultValue = inp.value;
+  inp.size = iSize;
+  if (maxLength) inp.maxLength = maxLength;
+  return inp;
+};
+
 textEdit = function(ctrlId, id, allowEmptyString, callback, callStrFunc) 
 {
   bTxtEditMode = true;
@@ -33916,34 +38200,22 @@ textEdit = function(ctrlId, id, allowEmptyString, callback, callStrFunc)
   if (screen.availWidth >= 1024) iSize = 12;
   if (!$(ctrlId+"inp"))  
   {
-    sPrevVal = $(ctrlId).innerHTML;
-    var isEmptyAllowed = false;
-    var s;
-    if ((allowEmptyString !== null) && (allowEmptyString === true))
-    {
-      isEmptyAllowed = true;
-    }
-    var sValue = $(ctrlId).innerHTML;
-    while (sValue.indexOf("<br>") > -1){
-      sValue = sValue.replace("<br>","");
-    }
-    while (sValue.indexOf("<BR>") > -1){
-      sValue = sValue.replace("<BR>","");
-    }
-    sValue = sValue.replace(/^\s+/,""); // Left trim
-    sValue = sValue.replace(/$\s+/,""); // Left trim         
-    sValue = sValue.replace(/<br>/gi, "");
-   // var s = "<input id='"+ctrlId+"inp' value='"+sValue+"' size='"+iSize+"' maxlength='50' onblur='saveEdit(id, "+id+","+isEmptyAllowed+"," + callback +"," + callStrFunc+")' onkeypress='checkkey(id, "+id+","+isEmptyAllowed+"," + callback + "," + callStrFunc + ", event)'/>";
-    if (PLATFORM == "Central") {
-      s = "<input id='"+ctrlId+"inp' value='"+sValue+"' size='"+iSize+"' maxlength='100' onblur='saveEdit(id, "+id+","+isEmptyAllowed+"," + callback +"," + callStrFunc+")' onkeypress='checkkey(id, "+id+","+isEmptyAllowed+"," + callback + "," + callStrFunc + ", event)'/>";
-      s = s+"<input type=hidden id='"+ctrlId+"old' value='"+sValue+"'>";
-    } else {
-      s = "<input id='"+ctrlId+"inp' value='"+sValue+"' size='"+iSize+"' maxlength='100' onblur=\"saveEdit(id, '"+id+"',"+isEmptyAllowed+"," + callback +"," + callStrFunc+")\" onkeypress=\"checkkey(id, '"+id+"',"+isEmptyAllowed+"," + callback + "," + callStrFunc + ", event)\"/>";
-      s = s+"<input type=hidden id='"+ctrlId+"old' value='"+sValue+"'>";
-    }
-    $(ctrlId).innerHTML = s;
-    $(ctrlId+'inp').focus();
-    $(ctrlId+'inp').select();
+    var cell = $(ctrlId);
+    sPrevVal = cell.innerHTML;
+    var isEmptyAllowed = ((allowEmptyString !== null) && (allowEmptyString === true));
+    var sValue = getTextEditValue(cell);
+    var inp = createTextEditInput(ctrlId, sValue, iSize, 100);
+    inp.onblur = function() { saveEdit(this.id, id, isEmptyAllowed, callback, callStrFunc); };
+    inp.onkeypress = function(e) { checkkey(this.id, id, isEmptyAllowed, callback, callStrFunc, e); };
+    var inpOld = document.createElement("input");
+    inpOld.type = "hidden";
+    inpOld.id = ctrlId + "old";
+    inpOld.value = sValue;
+    cell.innerHTML = "";
+    cell.appendChild(inp);
+    cell.appendChild(inpOld);
+    inp.focus();
+    inp.select();
   }
 };
 
@@ -33970,20 +38242,16 @@ textEditInfo = function(ctrlId, id, allowEmptyString)
   if (screen.availWidth >= 1024) iSize = 12;
   if (!$(ctrlId+"inp"))  
   {
-    var isEmptyAllowed = false;
-    if ((allowEmptyString !== null) && (allowEmptyString === true))
-    {
-      isEmptyAllowed = true;
-    }
-    sPrevValInfo = $(ctrlId).innerHTML;
-    var sValue = $(ctrlId).innerHTML;
-    sValue = sValue.replace(/^\s+/,""); // Left trim    
-    sValue = sValue.replace(/$\s+/,""); // Left trim     
-    sValue = sValue.replace(/<br>/gi,"");
-    sValue = sValue.replace(/&nbsp;/gi,"");
-    $(ctrlId).innerHTML = "<input id='"+ctrlId+"inp' value='"+sValue+"' size='"+iSize+"' onblur='saveEditInfo(id, "+id+","+isEmptyAllowed+")' onkeypress='checkKeyInfo(id, "+id+","+isEmptyAllowed+", event)' />";
-    $(ctrlId+'inp').focus();
-    $(ctrlId+'inp').select();
+    var cell = $(ctrlId);
+    var isEmptyAllowed = ((allowEmptyString !== null) && (allowEmptyString === true));
+    sPrevValInfo = cell.innerHTML;
+    var inp = createTextEditInput(ctrlId, getTextEditValue(cell), iSize);
+    inp.onblur = function() { saveEditInfo(this.id, id, isEmptyAllowed); };
+    inp.onkeypress = function(e) { checkKeyInfo(this.id, id, isEmptyAllowed, e); };
+    cell.innerHTML = "";
+    cell.appendChild(inp);
+    inp.focus();
+    inp.select();
   }
 };
 
@@ -34014,6 +38282,14 @@ isTextAllowed = function(text, minLen, suppressAlert)
   }
   
   return !(isForbidden);
+};
+
+// true if the input field of textEdit()/textEditInfo() still has the text it
+// was opened with and isTextAllowed() would reject it (a name or description
+// set by a script): saving then leaves the text as it is, without an alert.
+isUnchangedTextNotAllowed = function(inp, minLen)
+{
+  return (inp.value == inp.defaultValue) && !isTextAllowed(inp.value, minLen, true);
 };
 
 
@@ -34047,7 +38323,11 @@ if (PLATFORM == "Central")
     {
       minLen = 0;
     }
-    if ( isTextAllowed(newVal,minLen) )
+    if ( isUnchangedTextNotAllowed($(ctrlId), minLen) )
+    {
+      $(divId).innerHTML = sPrevVal;
+    }
+    else if ( isTextAllowed(newVal,minLen) )
     {
       if( id !== 0 )
       {
@@ -34085,7 +38365,11 @@ if (PLATFORM == "Central")
     {
       minLen = 0;
     }
-    if ( isTextAllowed(newVal,minLen) )
+    if ( isUnchangedTextNotAllowed($(ctrlId), minLen) )
+    {
+      $(divId).innerHTML = sPrevValInfo;
+    }
+    else if ( isTextAllowed(newVal,minLen) )
     {
       $(divId).innerHTML = newVal;
       if( id !== 0 ) { iseSystem.saveDesc(id, newVal); }
@@ -34121,7 +38405,11 @@ else
     {
       minLen = 0;
     }
-    if ( isTextAllowed(newVal,minLen) )
+    if ( isUnchangedTextNotAllowed($(ctrlId), minLen) )
+    {
+      $(divId).innerHTML = sPrevVal;
+    }
+    else if ( isTextAllowed(newVal,minLen) )
     {
       if( id != 0 )
       {
@@ -34159,7 +38447,11 @@ else
     {
       minLen = 0;
     }
-    if ( isTextAllowed(newVal,minLen) )
+    if ( isUnchangedTextNotAllowed($(ctrlId), minLen) )
+    {
+      $(divId).innerHTML = sPrevValInfo;
+    }
+    else if ( isTextAllowed(newVal,minLen) )
     {
       $(divId).innerHTML = newVal;
       if( id != 0 ) iseSystem.saveDesc(id, newVal);
@@ -35557,7 +39849,7 @@ showHmAPITools = function()
     }
     jQuery("#btnRestartReGa").bind("click", function () {
       jQuery(this).children().first().css("color", "green");
-      homematic("CCU.restartReGa");
+      homematic.send("CCU.restartReGa");
       setReGaBtn();
     });
   }
@@ -35781,16 +40073,24 @@ getExtendedDescription = function(oChannelDescr)  {
     channelIsVisible = oChannelDescr.isVisible,
     multiMode = oChannelDescr.multiMode;
   var tmpDev;
+  var channel;
+
+  // The channel object is needed for more than the channel type (visibility,
+  // mode of a blind channel), so look it up even if the caller names the type.
+  if ((typeof channelAddress != "undefined") && (typeof DeviceList != "undefined")) {
+    channel = DeviceList.getChannelByAddress(channelAddress);
+  }
 
   if (typeof channelType != "undefined") {
     chType = channelType;
-  } else if (typeof channelAddress != "undefined") {
-    var channel = DeviceList.getChannelByAddress(channelAddress);
-    if (channel) {
-      chType = channel.channelType;
-      channelIsVisible = channel.isVisible;
-    }
-  } 
+  } else if (channel) {
+    chType = channel.channelType;
+  }
+
+  // The visibility named by the caller wins, the channel object is the fallback.
+  if ((typeof channelIsVisible == "undefined") && channel) {
+    channelIsVisible = channel.isVisible;
+  }
 
   if (chType == "KEY_TRANSCEIVER") {
     if (deviceType.toLowerCase().indexOf("hmip-asir") != -1) {
@@ -35857,7 +40157,8 @@ getExtendedDescription = function(oChannelDescr)  {
       || deviceType.toLowerCase() == "hmip-ps-uk"
       || deviceType.toLowerCase() == "hmip-psm-it"
       || deviceType.toLowerCase() == "hmip-psm-ch"
-      ) && (! channelIsVisible)) {
+      ) && (typeof channelIsVisible != "undefined") && (! channelIsVisible)) {
+      // (a channel of unknown visibility is not reported as unsupported)
       result = translateKey("lblHmIP_NotSupported");
     } else {
 
@@ -35869,7 +40170,6 @@ getExtendedDescription = function(oChannelDescr)  {
         case "hmip-wgt-a":
         case "hmip-wgtc":
         case "hmip-wgtc-a":
-          if (channel === undefined) { var channel = DeviceList.getChannelByAddress(channelAddress); }
           if (channel === undefined) {
             result = translateKey("chType_SWITCH_VIRTUAL_RECEIVER");
             break;
@@ -36020,9 +40320,12 @@ getExtendedDescription = function(oChannelDescr)  {
       result = translateKey("chType_BLIND_WEEK_PROFILE");
     } else {
       if (typeof channel != "undefined") {
-        var virtChannelType = channel.getVirtChannelType(),
-        devMode = virtChannelType.split("_")[0].toLowerCase();
-        result = (devMode == "shutter") ? translateKey("chType_" + chType.replace("BLIND", "SHUTTER")) : translateKey("chType_" + chType.replace("SHUTTER", "BLIND"));
+        // (the mode is unknown until the channel has set its virtual channel type)
+        var virtChannelType = channel.getVirtChannelType();
+        if (typeof virtChannelType == "string") {
+          var devMode = virtChannelType.split("_")[0].toLowerCase();
+          result = (devMode == "shutter") ? translateKey("chType_" + chType.replace("BLIND", "SHUTTER")) : translateKey("chType_" + chType.replace("SHUTTER", "BLIND"));
+        }
       }
     }
   }
@@ -36081,37 +40384,24 @@ getExtendedDescription = function(oChannelDescr)  {
     }
   }
 
+  // The user number follows from the channel number, as the list of direct
+  // links describes the same channel several times and in any order
+  // (OpenCCU/OpenCCU#2375).
   if (chType == "ACCESS_TRANSCEIVER") {
     if (deviceType.toLowerCase() == "hmip-fwi") {
-      tmpfCounter = (typeof tmpfCounter == "undefined") ? 1 : tmpfCounter;
-      result = translateKey("lblUser") + " " + tmpfCounter + " ";
-      tmpfCounter++;
-      if (typeof tmpfTimer == "undefined") {
-        tmpfTimer = window.setTimeout(function () {
-          delete tmpfCounter;
-          delete tmpfTimer;
-        }, 1000);
-      }
+      // channel 1 = user 1, channel 2 = user 2, ...
+      result = translateKey("lblUser") + " " + channelIndex + " ";
     }
 
     if (deviceType.toLowerCase() == "hmip-wkp") {
-      tmpCounter = (typeof tmpCounter == "undefined") ? 1 : tmpCounter;
-      result = translateKey("lblUser") + " " + tmpCounter + " ";
+      // channels 1 (lock) and 2 (unlock) = user 1, channels 3 and 4 = user 2, ...
+      result = translateKey("lblUser") + " " + Math.ceil(channelIndex / 2) + " ";
 
       if (channelIndex % 2 != 0) {
         result += translateKey("chType_ACCESS_TRANSCEIVER_LOCk");
       } else {
         result += translateKey("chType_ACCESS_TRANSCEIVER_UNLOCk");
-        tmpCounter++;
       }
-
-      if (typeof tmpTimer == "undefined") {
-        tmpTimer = window.setTimeout(function () {
-          delete tmpCounter;
-          delete tmpTimer;
-        }, 1000);
-      }
-      //result += (channelIndex % 2 == 0) ? translateKey("chType_ACCESS_TRANSCEIVER_UNLOCk") : translateKey("chType_ACCESS_TRANSCEIVER_LOCk");
     }
   }
 
@@ -37070,6 +41360,19 @@ showTimemodule = function() {
 FLT_OBJ_TYP_VARS = 1;
 bFilterUsed = false;           
 
+// text color of a filter button while its filter is active
+FILTER_BTN_ACTIVE_COLOR = 'red';
+// localStorage key prefix of the persisted variable type filter
+VAR_TYPE_FILTER_STORAGE_PREFIX = 'iseVarTypeFilters_';
+// variable type filter: checkbox id -> iseFilter flag
+VAR_TYPE_FILTER_CHECKBOXES = {
+  cbLogic: 'bTypeLogic',
+  cbValueList: 'bTypeValueList',
+  cbNumber: 'bTypeNumber',
+  cbAlarm: 'bTypeAlarm',
+  cbString: 'bTypeString'
+};
+
 /**
  * @class
  **/
@@ -37130,6 +41433,50 @@ iseFilter.prototype = {
       });
     } catch(e) {
       console.error(e);
+    }
+    var varTypes = null;
+    try {
+      varTypes = JSON.parse(localStorage.getItem(VAR_TYPE_FILTER_STORAGE_PREFIX + this.pageID));
+    } catch(e) {
+      // a stored value that is no JSON is dropped, so it is not read again
+      try { localStorage.removeItem(VAR_TYPE_FILTER_STORAGE_PREFIX + this.pageID); } catch (e2) {}
+    }
+    try {
+      var setBtn = document.querySelector('#btnFilterVarTypeSub .FilterSetButton[onclick*=' + this.pageID + ']');
+      if (varTypes && setBtn) {
+        Object.keys(VAR_TYPE_FILTER_CHECKBOXES).forEach(function(cbId) {
+          if ($(cbId)) {
+            $(cbId).checked = (varTypes[cbId] === true);
+          }
+        });
+        setBtn.click();
+      }
+    } catch(e) {
+      console.error(e);
+    }
+  },
+
+  /**
+   * Persists the variable type filter and marks its filter button.
+   **/
+  saveVarTypeFilter: function() {
+    var self = this;
+    var bSet = this.varTypeFilterSet();
+    try {
+      if (bSet) {
+        var state = {};
+        Object.keys(VAR_TYPE_FILTER_CHECKBOXES).forEach(function(cbId) {
+          state[cbId] = (self[VAR_TYPE_FILTER_CHECKBOXES[cbId]] === true);
+        });
+        localStorage.setItem(VAR_TYPE_FILTER_STORAGE_PREFIX + this.pageID, JSON.stringify(state));
+      } else {
+        localStorage.removeItem(VAR_TYPE_FILTER_STORAGE_PREFIX + this.pageID);
+      }
+    } catch(e) {
+      console.error(e);
+    }
+    if ($('btnFilterVarType')) {
+      $('btnFilterVarType').style.color = bSet ? FILTER_BTN_ACTIVE_COLOR : '';
     }
   },
   
@@ -37515,6 +41862,7 @@ iseFilter.prototype = {
     this.bTypeAlarm = false;
     this.bTypeString = false;
     try { localStorage.removeItem('iseSFilters_' + this.pageID); } catch (e) {}
+    try { localStorage.removeItem(VAR_TYPE_FILTER_STORAGE_PREFIX + this.pageID); } catch (e) {}
     var filterButtons = document.querySelectorAll('.FilterSetButton[onclick*=' + this.pageID + ']');
     filterButtons.forEach(function(el) {
       try {
@@ -37636,7 +41984,7 @@ setSFilter = function(fltObj, ctrlId, fId)
     var iseFilters = JSON.parse(localStorage.getItem('iseSFilters_' + fltObj.pageID)) || {};
     iseFilters[ctrlId] = $(ctrlId).value;
     localStorage.setItem('iseSFilters_' + fltObj.pageID, JSON.stringify(iseFilters));
-    $(ctrlId).parentElement.previous().style.color = $(ctrlId).value ? 'red' : 'black';
+    $(ctrlId).parentElement.previous().style.color = $(ctrlId).value ? FILTER_BTN_ACTIVE_COLOR : '';
   } catch(e) { console.error(e); }
 };
 
@@ -37690,6 +42038,7 @@ setAFilter = function(fltObj, sId)
       fltObj.bTypeNumber = $("cbNumber").checked;
       fltObj.bTypeAlarm = $("cbAlarm").checked;
       fltObj.bTypeString = $("cbString").checked;
+      fltObj.saveVarTypeFilter();
       break;
     case "colPos":
       fltObj.bColLeft = $("cbColLeft").checked; 
@@ -37764,6 +42113,205 @@ colorFilterBtns = function(fltObj)
   if (fltObj.filChnLink !== "") filterBtnSelected('btnFilterChn'); 
   else filterBtn('btnFilterChn');
   
+};
+/**
+ * iseScriptCheck.js
+ * Syntax check of a ReGa script in the script dialogs ("Skript testen" and
+ * the script editor of the program editor), with the reported error marked
+ * in the editor.
+ **/
+
+iseScriptCheck = {
+
+  /**
+   * system.SyntaxCheck() of ReGaHss reports the first error of a script as
+   * "Error <n> at row <row> col <col> near ^<text>^", row and col counted from
+   * one. Has to follow ReGaHss if it ever changes this text; without a match
+   * the reply is only shown in the output, as before.
+   **/
+  ERROR_PATTERN: /\bError\s+\d+\s+at\s+row\s+([1-9]\d*)\s+col\s+(\d+)/i,
+
+  /**
+   * After the error, the reply repeats the whole script behind this text.
+   * The output shows the full reply; the tooltip of the marker ends here.
+   **/
+  PARSE_DUMP_PATTERN: /Parse following code failed/i,
+
+  /**
+   * Longest tooltip text of the marker, in characters, in case the reply has
+   * no PARSE_DUMP_PATTERN.
+   **/
+  TOOLTIP_MAX_LENGTH: 300,
+
+  /**
+   * First and second unit of a surrogate pair (UTF-16), see editorColumn.
+   **/
+  HIGH_SURROGATE_MIN: 0xD800,
+  HIGH_SURROGATE_MAX: 0xDBFF,
+  LOW_SURROGATE_MIN: 0xDC00,
+  LOW_SURROGATE_MAX: 0xDFFF,
+
+  /**
+   * Size of the help window of the script dialogs (px), without and with the
+   * section about the placeholders.
+   **/
+  HELP_WIDTH: 480,
+  HELP_HEIGHT: 330,
+  HELP_HEIGHT_PLACEHOLDERS: 450,
+
+  /**
+   * Checks the script of editor by system.SyntaxCheck() of ReGaHss and shows
+   * the result in output. With run, a script that passed the check is executed
+   * then and output shows what it wrote; otherwise output shows lblNoError.
+   * A reported error is marked in editor (see markError).
+   *
+   * editor:   CodeMirror 6 adapter (CCUCodeMirror6.fromTextArea) of the script
+   * output:   adapter of the read-only output
+   * vars:     values of $val$, $this$ and $src$ for the check ({val, ths, src})
+   * run:      execute the script after a passed check
+   * withVars: execute it with vars, which ReGa.runScript replaces in the
+   *           script like a program does (the script editor of a program)
+   **/
+  check: function(editor, output, vars, run, withVars)
+  {
+    var code = editor.getValue();
+    var generation = editor.changeGeneration();
+    // only the reply of the last check of an editor is shown (an earlier one
+    // may come later)
+    var request = (editor.m_scriptCheckRequest || 0) + 1;
+    editor.m_scriptCheckRequest = request;
+    editor.clearError();
+
+    var pb = "";
+    pb += 'string action = "SyntaxCheck";';
+    pb += 'string code = ^'+code.replace(/\^/g, '^#\'^\'#^')+'^;';
+    pb += 'string val = "'+ReGa.escapeString(vars.val)+'";';
+    pb += 'string ths = "'+ReGa.escapeString(vars.ths)+'";';
+    pb += 'string src = "'+ReGa.escapeString(vars.src)+'";';
+    var opt =
+    {
+      postBody: ReGa.encode(pb),
+      onComplete: function(t)
+      {
+        if( editor.m_scriptCheckRequest !== request ) { return; }
+        conInfo( "iseScriptCheck: SyntaxCheck returned: ["+iseStripAll(t.responseText)+"]" );
+        if( t.status < 200 || t.status >= 300 )
+        {
+          output.setValue(translateKey("lblError") + ": HTTP " + t.status);
+        }
+        else if( iseStripAll(t.responseText).length == 0 )
+        {
+          if( run )
+          {
+            // only run the script that passed a completed syntax check
+            var params = {script: code};
+            if( withVars )
+            {
+              params = {script: code, val: vars.val, "this": vars.ths, src: vars.src};
+            }
+            homematic("ReGa.runScript", params, function(response, error)
+            {
+              // a later check of the editor has started meanwhile
+              if( editor.m_scriptCheckRequest !== request ) { return; }
+              if (error === null)
+              {
+                output.setValue(response);
+              }
+              else
+              {
+                output.setValue(translateKey("lblError") + ": " + Object.toJSON(error));
+              }
+            });
+          }
+          else
+          {
+            output.setValue(translateKey("lblNoError"));
+          }
+        }
+        else
+        {
+          output.setValue(t.responseText);
+          iseScriptCheck.markError(editor, generation, t.responseText);
+        }
+      }
+    };
+    new Ajax.Request('/esp/system.htm?sid='+SessionId, opt);
+  },
+
+  /**
+   * Marks the error of a SyntaxCheck reply in editor and moves the cursor to
+   * it. Nothing happens if the reply has no position (see ERROR_PATTERN), if
+   * the row is not in the script or if the script was edited after the check
+   * started (generation: changeGeneration() of editor then).
+   **/
+  markError: function(editor, generation, responseText)
+  {
+    if( editor.changeGeneration() !== generation ) { return; }
+    var error = iseScriptCheck.ERROR_PATTERN.exec(responseText || "");
+    if( !error ) { return; }
+    var row = Number(error[1]);
+    if( row > editor.lineCount() ) { return; }
+    var col = Number(error[2]);
+    var ch = iseScriptCheck.editorColumn(editor.getLine(row - 1), col);
+    editor.showError({line: row - 1, ch: ch}, iseScriptCheck.tooltipText(responseText));
+    editor.focus();
+  },
+
+  /**
+   * Shows the help of the script dialogs: the keys of the editor and, with
+   * placeholders (the script editor of a program), the placeholders $val$,
+   * $this$ and $src$ with their test values.
+   **/
+  showHelp: function(placeholders)
+  {
+    var text = translateKey("dialogScriptHelpKeys");
+    var height = iseScriptCheck.HELP_HEIGHT;
+    if( placeholders )
+    {
+      text += translateKey("dialogScriptHelpPlaceholders");
+      height = iseScriptCheck.HELP_HEIGHT_PLACEHOLDERS;
+    }
+    MessageBox.show(translateKey("HelpTitle"), text, "", iseScriptCheck.HELP_WIDTH, height);
+  },
+
+  /**
+   * Position in the editor (UTF-16 units) of the column col (counted from one)
+   * that SyntaxCheck reports for line. ReGa.encode() sends a character beyond
+   * ISO-8859-1 as one "?", also an emoji, which the editor counts as two units
+   * (a surrogate pair); a unit of a surrogate pair without its other unit
+   * is one "?" too. At most the length of line.
+   **/
+  editorColumn: function(line, col)
+  {
+    var ch = 0;
+    for( var n = 1; n < col && ch < line.length; ++n )
+    {
+      var code = line.charCodeAt(ch);
+      var next = line.charCodeAt(ch + 1);
+      var pair = code >= iseScriptCheck.HIGH_SURROGATE_MIN && code <= iseScriptCheck.HIGH_SURROGATE_MAX &&
+                 next >= iseScriptCheck.LOW_SURROGATE_MIN && next <= iseScriptCheck.LOW_SURROGATE_MAX;
+      ch += pair ? 2 : 1;
+    }
+    return ch;
+  },
+
+  /**
+   * Text of a SyntaxCheck reply for the tooltip of the marker: the error
+   * without the repeated script (see PARSE_DUMP_PATTERN), at most
+   * TOOLTIP_MAX_LENGTH characters.
+   **/
+  tooltipText: function(responseText)
+  {
+    var text = responseText;
+    var dump = iseScriptCheck.PARSE_DUMP_PATTERN.exec(text);
+    if( dump ) { text = text.substring(0, dump.index); }
+    text = text.trim();
+    if( text.length > iseScriptCheck.TOOLTIP_MAX_LENGTH )
+    {
+      text = text.substring(0, iseScriptCheck.TOOLTIP_MAX_LENGTH) + "...";
+    }
+    return text;
+  }
 };
 iseButtonsSwitch = Class.create();
 
@@ -39949,6 +44497,7 @@ iseButtonsWindow.prototype = {
     this.divOpenH = $(this.id + "OpenH");
     this.divOpenV = $(this.id + "OpenV");
     this.divClosed = $(this.id + "Closed");
+    this.divExtra = $(this.id + "Extra");
     
     switch (initState) {
       case 0:
@@ -39961,6 +44510,10 @@ iseButtonsWindow.prototype = {
       case 2:
       case true:
         ControlBtn.on(this.divOpenH);
+        break;
+      case 3:
+        // extra state of the HB-Sec-RHS-3 and compatible devices
+        if (this.divExtra) ControlBtn.on(this.divExtra);
         break;
       default:
         break;
@@ -40993,8 +45546,6 @@ shutterControl = Class.create();
 
 shutterControl.prototype = {
 
-  m_color: WebUI.getColor("shutterOpeningDegree"),
-  
   /*
    * id = id of div containing shutter-image
    * initState 
@@ -41662,12 +46213,16 @@ sysVarsPopupLoader.prototype = {
    * initState = Creation State 
    */
   
-  initialize: function(path,colName,iSec)
+  initialize: function(path,colName,iSec,fltObj)
   {
     this.currentIndex = 0;
     this.path = path;
     this.colName = colName;
     this.sec = iSec;
+    // optional iseFilter, applied to the rows when the table is (re)built
+    this.filter = fltObj;
+    // only the latest loader may fill the table, older ones are stale
+    sysVarsPopupLoader.activeLoader = this;
     this.loadPopupsysVars(this.currentIndex);
   },
 
@@ -41682,6 +46237,9 @@ sysVarsPopupLoader.prototype = {
       postBody: ReGa.encode(pb),
       onComplete: function(transParams)
       {
+        // stale: a newer loader took over or the selection was closed
+        if (sysVarsPopupLoader.activeLoader !== t) { return; }
+        if (!$("sysVarDisplay")) { sysVarsPopupLoader.activeLoader = null; return; }
         transParams.responseText.evalScripts();
         var resp = iseStripAll(transParams.responseText.stripScripts());
         if( resp == "true" )
@@ -41736,6 +46294,9 @@ sysVarsPopupLoader.prototype = {
         tr.appendChild(td);
 
         tableBody.appendChild(tr);       
+        if (this.filter && !this.filter.objPassFilter(arSysVars[i])) {
+          hide(tr);
+        }
       }
       Cursor.set(Cursor.NORMAL);   
    }
@@ -42518,7 +47079,7 @@ isePowerMeterESI.prototype = {
 
       if (this.measurementType != this.sensor) {
         console.log("set MetaData sensor: " + this.measurementType);
-        homematic("Interface.setMetadata", {"objectId": this.id, "dataId": "sensor", "value": this.measurementType});
+        homematic.send("Interface.setMetadata", {"objectId": this.id, "dataId": "sensor", "value": this.measurementType});
       }
 
     }
@@ -45264,7 +49825,7 @@ iseHmIPServo.prototype = {
   onSliderRampStop: function(val) {
     this.levelServoRampTime = val;
     this.sliderRampInfoElm.val(this.levelServoRampTime).change();
-    homematic("Interface.setMetadata", {"objectId": this.id, "dataId": "rampTime", "value": this.levelServoRampTime});
+    homematic.send("Interface.setMetadata", {"objectId": this.id, "dataId": "rampTime", "value": this.levelServoRampTime});
   },
 
 
@@ -46118,8 +50679,6 @@ iseDoorLockTransceiver.prototype = {
  **/
 
 //Defines
-BORDER_COLOR = WebUI.getColor("channelBorder");     //Border
-HL_COLOR = WebUI.getColor("channelHighlight");  //Highlight
 BG_COLOR = 'inherit'; //Background
 HL_STROKE = 4;//Background
 //-----
@@ -46129,7 +50688,7 @@ InitGD = function(jg, size)
   //alert(jg);
   
   ClearCanvas(jg, size);
-    jg.setColor(HL_COLOR);
+    jg.setColor(WebUI.getColor("channelHighlight"));
     jg.setStroke(parseInt(HL_STROKE));
 };
 
@@ -46139,7 +50698,7 @@ ClearCanvas = function(jg, size)
     jg.setColor(BG_COLOR);
   jg.fillRect(parseInt(0), parseInt(0), parseInt(size), parseInt(size));
   jg.paint();
-    jg.setColor(HL_COLOR);
+    jg.setColor(WebUI.getColor("channelHighlight"));
 };
 
 Draw = function(jg, devtype, size, formname)
@@ -46217,10 +50776,10 @@ DrawForm = function(jg, formname, devtype, size, x_offset, y_offset)
 
 DrawBorder = function(jg, size)
 {
-  jg.setColor(BORDER_COLOR);
+  jg.setColor(WebUI.getColor("channelBorder"));
   jg.drawRect(parseInt(0), parseInt(0), parseInt(size), parseInt(size));
   jg.paint();
-  jg.setColor(HL_COLOR);
+  jg.setColor(WebUI.getColor("channelHighlight"));
 };
  
 picDivShow = function(jg, devtype, size, formname, divelem)
@@ -47820,9 +52379,6 @@ InfoMessageBox.prototype = Object.extend(new MsgBox(), {
  **/
 
 //Defines
-PROGRESSBAR_HL_COLOR = WebUI.getColor("progressbarHighlight");  //Highlight
-PROGRESSBAR_BG_COLOR = WebUI.getColor("progressbarBackground"); //Background
-PROGRESSBAR_TX_COLOR = WebUI.getColor("progressbarText");       //Text-Color
 PROGRESSBAR_HL_STROKE = 4;//Strichstärke
 PROGRESSBAR_WIDTH = 300;//Breite des Balkens
 PROGRESSBAR_HEIGHT = 20;//Höhe des Balkens
@@ -47855,7 +52411,7 @@ ProgressBarMsgBox.prototype = Object.extend(new MsgBox(), {
   }
 
   this.AddDivWrapper("id_progressbar_wrapper");
-  $('id_progressbar_wrapper').style.border = "3px solid " +PROGRESSBAR_HL_COLOR;
+  $('id_progressbar_wrapper').style.border = "3px solid " +WebUI.getColor("progressbarHighlight");
   
   this.AddDivWrapper("id_progressbar_head", "id_progressbar_wrapper");
   this.AddDivWrapper("id_progressbar_body", "id_progressbar_wrapper");
@@ -47937,14 +52493,14 @@ ProgressBarMsgBox.prototype = Object.extend(new MsgBox(), {
   ClearCanvas: function ()
   {
     this.jg_progressbar.clear();
-      this.jg_progressbar.setColor(PROGRESSBAR_BG_COLOR);
+      this.jg_progressbar.setColor(WebUI.getColor("progressbarBackground"));
     this.jg_progressbar.fillRect(parseInt(0), parseInt(0), parseInt(PROGRESSBAR_WIDTH), parseInt(PROGRESSBAR_HEIGHT));
     this.jg_progressbar.paint();
-      this.jg_progressbar.setColor(PROGRESSBAR_HL_COLOR);
+      this.jg_progressbar.setColor(WebUI.getColor("progressbarHighlight"));
   },
 
   InitGD: function () {
-     this.jg_progressbar.setColor(PROGRESSBAR_HL_COLOR);
+     this.jg_progressbar.setColor(WebUI.getColor("progressbarHighlight"));
     this.jg_progressbar.setStroke(parseInt(PROGRESSBAR_HL_STROKE));
   },
 
@@ -47979,9 +52535,9 @@ ProgressBarMsgBox.prototype = Object.extend(new MsgBox(), {
     this.ClearCanvas();
     this.jg_progressbar.fillRect(parseInt(0), parseInt(0), w, parseInt(PROGRESSBAR_HEIGHT));
 
-    this.jg_progressbar.setColor(PROGRESSBAR_TX_COLOR);
+    this.jg_progressbar.setColor(WebUI.getColor("progressbarText"));
     this.jg_progressbar.drawString(percent + "%", parseInt(PROGRESSBAR_WIDTH/2), 2);
-    this.jg_progressbar.setColor(PROGRESSBAR_HL_COLOR);
+    this.jg_progressbar.setColor(WebUI.getColor("progressbarHighlight"));
 
     this.jg_progressbar.paint();
    }
@@ -49788,6 +54344,16 @@ SaveDeviceParameters = function()
       actions++;
     }
 
+    if (
+        ( (window.P1_tom) && (P1_tom.iface == $F('global_iface')) && (P1_tom.address == channel_address) && (P1_tom.tom_isDirty()) && (P1_tom.isHB) ) ||
+        ( (window.P2_tom) && (P2_tom.iface == $F('global_iface')) && (P2_tom.address == channel_address) && (P2_tom.tom_isDirty()) && (P2_tom.isHB) ) ||
+        ( (window.P3_tom) && (P3_tom.iface == $F('global_iface')) && (P3_tom.address == channel_address) && (P3_tom.tom_isDirty()) && (P3_tom.isHB) ) ||
+        ( (window.P4_tom) && (P4_tom.iface == $F('global_iface')) && (P4_tom.address == channel_address) && (P4_tom.tom_isDirty()) && (P4_tom.isHB) )
+        ) {
+        SetParameters ($F('global_iface'), channel_address, 'TIMEOUTMANAGER');
+        actions++;
+      }
+
     if($('chInternalPeers_' + i)) {
       // Alle Adressen der internen Links
       var _internalLinks = $('chInternalPeers_' + i).innerHTML,
@@ -49940,7 +54506,7 @@ SetParameters = function(iface, address, special_input_id)
       if (typeof relevantMultiModeTransmitter != "undefined") {
 
 
-        homematic("Interface.setMetadata_crRFD", {
+        homematic.send("Interface.setMetadata_crRFD", {
           'interface': iface,
           'objectId' : address.toString(),
           'dataId' : relevantMultiModeTransmitter.dataId,
@@ -49974,7 +54540,7 @@ SetParameters = function(iface, address, special_input_id)
            "valueKey": "UNIVERSAL_LIGHT_MAX_CAPABILITIES"
          });
          grpChannel = DeviceList.getChannelByAddress(devAddress + ":" + loop);
-         homematic("Interface.setMetadata", {"objectId": grpChannel.id , "dataId" : "maxCap", "value": maxCap});
+         homematic.send("Interface.setMetadata", {"objectId": grpChannel.id , "dataId" : "maxCap", "value": maxCap});
          DeviceList.channels[grpChannel.id].daliMaxCapabilities = maxCap;
         }
         window.setTimeout(function() {delete MetaDaliGroupHasBeenSet;},5000);
@@ -50584,9 +55150,9 @@ TimeoutManager.prototype = Object.extend(new MsgBox(), {
   checkDayTimeouts: function (dayidx) {
     var timeouts = this.week[dayidx];
 
-    for (i = 1; i < timeouts.length; i++) {
+    for (var i = 1; i < timeouts.length; i++) {
       if (timeouts[i][tom_endtime] <= timeouts[i - 1][tom_endtime]) {
-        alert("Der " + i + ". Zeitabschnitt hat eine ungültige Dauer");
+        alert(translateKey('timePeriodInvalidDuration').replace('%s', i + 1));
       }
     }
   },
@@ -50906,6 +55472,1335 @@ TimeoutManagerHmIPOnOff.prototype = Object.extend(new TimeoutManager(), {
     }
   }
 });/**
+ * ise/iseHBDevices.js
+ **/
+
+/**
+ * @fileOverview Controls, dialogs and the timeout manager of the HB
+ *               homebrew devices (HB-*), formerly part of the
+ *               JP-HB-Devices addon.
+ * @author jp112sdl
+ **/
+
+CC_save_Level = function(prgName)
+{
+  var prg = (typeof prgName != "undefined" && prgName != null) ? prgName : "";
+  for (var loop = 0; loop <= (document.getElementsByName(prg+'level_tmp').length -1); loop++)
+  {
+      document.getElementsByName(prg + 'level')[loop].value = parseInt(document.getElementsByName(prg +'level_tmp')[loop].value);
+  }
+};
+
+HBTimeoutManager = Class.create();
+
+HBTimeoutManager.prototype = Object.extend(new MsgBox(), {
+
+  initialize: function (iface, address, prgName) {
+
+    this.TOM_DAY  = new Array (
+      translateKey('timeModuleLblSelSerialPatternSaturday') ,
+      translateKey('timeModuleLblSelSerialPatternSunday') ,
+      translateKey('timeModuleLblSelSerialPatternMonday') ,
+      translateKey('timeModuleLblSelSerialPatternTuesday') ,
+      translateKey('timeModuleLblSelSerialPatternWednesday') ,
+      translateKey('timeModuleLblSelSerialPatternThursday') ,
+      translateKey('timeModuleLblSelSerialPatternFriday')
+    );
+
+    this.iface = iface;
+    this.address = address;
+    this.isHB = true;
+
+    this.prg = (prgName != undefined && prgName != null) ? prgName : "";
+
+    //Woche anlegen und initialisieren
+    this.week = new Array(7);
+    this.divname = new Array(7); //DIV-Container
+    this.weekdirty = new Array(7); //Sind Aenderungen erfolgt?
+
+    this.setMaxTimouts();
+
+    for (var dayidx = 0; dayidx < 7; dayidx++) {
+      this.week[dayidx] = new Array();
+      this.divname[dayidx] = '';
+      this.weekdirty[dayidx] = false;
+    }
+  },
+
+  setMaxTimouts: function() {
+    this.maxTimeOuts = 13;
+  },
+
+  setDivname: function (day, divid) {
+    var dayidx = TOM_DAYIDX[day];
+    this.divname[dayidx] = divid;
+  },
+
+  tom_toTime: function (timeout) {
+
+    var h = parseInt(timeout / 60);
+    var m = timeout - h * 60;
+
+    if (String(m).length == 1) m = "0" + m;
+    if (String(h).length == 1) h = "0" + h;
+
+    return h + ":" + m;
+  },
+
+  tom_toTimeout: function (time) {
+
+    var tokens;
+    var h, m;
+    var timeout = -1;
+
+    if (this.tom_isTime(time)) {
+      tokens = time.split(':');
+      h = tokens[0];
+      m = tokens[1];
+
+      timeout = parseInt(h, 10) * 60 + parseInt(m, 10);
+    }
+
+    return timeout;
+  },
+
+  tom_isTime: function (time) {
+    return time.match(/^[0-2]?[0-9]:[0-5][0,5]$/) != null;
+  },
+
+  tom_isLevel: function (level) {
+    return level.match(/\b([01]?[0-9][0-9]?|200)\b/) != null;
+  },
+
+  tom_checkAndSetTime: function (day, inputel, timeoutIdx) {
+
+    var dayidx = TOM_DAYIDX[day];
+    var timeouts = this.week[dayidx];
+    var elem = inputel.id.split("_");
+    var count = -1;
+    var inputelem;
+    var endtime;
+    var prev_endtime;
+    var next_endtime;
+    var time;
+
+    if (!this.prg) {
+      while ($(elem[0] + '_' + elem[1] + '_' + (count + 1))) {
+        count++;
+        timeouts[count][tom_endtime] = this.tom_toTimeout($(elem[0] + '_' + elem[1] + '_' + count).value);
+      }
+    } else {
+      while ($(this.prg + elem[1] + '_' + elem[2] + '_' + (count + 1))) {
+        count++;
+        timeouts[count][tom_endtime] = this.tom_toTimeout($(this.prg + elem[1] + '_' + elem[2] + '_' + count).value);
+      }
+    }
+
+    for (var loop = 0; loop <= (count - 1); loop++) {
+      timeoutIdx = loop;
+      if (!this.prg) {
+        inputelem = elem[0] + "_" + elem[1] + "_" + loop;
+      } else {
+        inputelem = this.prg + elem[1] + "_" + elem[2] + "_" + loop;
+      }
+      // Minuten der Zeit auf volle 5 pruefen und ggf. anpassen
+      var arTime = $(inputelem).value.split(":"),
+      hour = parseInt(arTime[0]),
+      min =Math.round(arTime[1] / 5) * 5 ;
+      if (min <= 9) {min = "0" + min;}
+      if (min == 60) {min = "00"; hour++;}
+      if (hour <= 9) {hour = "0" + hour;}
+      if (hour == 24) {hour = "23"; min = "55";}
+
+      $(inputelem).value = time = hour + ":" + min;
+      endtime = this.tom_toTimeout(time);
+      prev_endtime = -1;
+      next_endtime = -1;
+
+
+      if (timeoutIdx != 0) prev_endtime = timeouts[timeoutIdx - 1][tom_endtime];
+      if (timeoutIdx != timeouts.length - 1) next_endtime = timeouts[timeoutIdx + 1][tom_endtime];
+
+
+      $(inputelem).style.backgroundColor = WebUI.getColor("transparent");
+      if (endtime > 0
+        && endtime <= 1440
+        && (prev_endtime < 0 || prev_endtime < endtime)
+        && (next_endtime < 0 || next_endtime > endtime)) timeouts[timeoutIdx][tom_endtime] = parseInt(endtime);
+      else $(inputelem).style.backgroundColor = WebUI.getColor("red");
+
+      this.weekdirty[dayidx] = true;
+    }
+  },
+
+  tom_checkAndSetLevel: function (day, inputelem, timeoutIdx) {
+
+    var level = inputelem.value;
+    var dayidx = TOM_DAYIDX[day];
+    var timeouts = this.week[dayidx];
+
+    inputelem.style.backgroundColor = WebUI.getColor("transparent");
+
+    if (this.tom_isLevel(level)
+      && level >= 0
+      && level <= 200) timeouts[timeoutIdx][tom_level] = parseInt(level);
+    else                      inputelem.style.backgroundColor = WebUI.getColor("red");
+
+    this.weekdirty[dayidx] = true;
+  },
+
+  tom_setDirty: function (day, inputelem, timeoutIdx) {
+    CC_save_Level(this.prg);
+    var tmp = inputelem.id.split("_");
+
+    if (this.prg) {
+      var id = this.prg + tmp[1] + "_" + tmp[2] + "_" + tmp[3];
+    } else {
+      var id = tmp[0] + "_" + tmp[1] + "_" + tmp[2];
+    }
+    var level = $F(id);
+    var dayidx = TOM_DAYIDX[day];
+    var timeouts = this.week[dayidx];
+
+    inputelem.style.backgroundColor = WebUI.getColor("transparent");
+
+    if (this.tom_isLevel(level)
+      && level >= 0
+      && level <= 200) timeouts[timeoutIdx][tom_level] = parseInt(level);
+    else                      inputelem.style.backgroundColor = WebUI.getColor("red");
+
+    this.weekdirty[dayidx] = true;
+
+  },
+
+  tom_getPostStr: function () {
+
+    var postStr = "";
+
+    for (var dayidx = 0; dayidx < 7; dayidx++) {
+      //Welcher Tag enthaelt die relevanten Daten: "wie am Vortag"-Funktion?
+      var prev_day = $(this.prg + 'prevday_' + dayidx);
+      var p = dayidx;
+      while (prev_day.checked) {
+        p--;
+        prev_day = $(this.prg+ 'prevday_' + p);
+      }
+      //-----
+
+      if (this.weekdirty[dayidx] || this.weekdirty[p]) //Dieser Tag oder der Vortag "dirty"?
+      {
+        var timeouts = this.week[p];
+
+        if (timeouts && timeouts.length > 0) {
+          for (var i = 0; i < timeouts.length; i++) {
+            postStr += "&" + "LEVEL_" + TOM_DAY_ENG[dayidx] + "_" + (i + 1) + "=" + timeouts[i][tom_level];
+            postStr += "&" + "ENDTIME_" + TOM_DAY_ENG[dayidx] + "_" + (i + 1) + "=" + timeouts[i][tom_endtime];
+          }
+        }
+      }
+    }
+
+    return postStr;
+  },
+
+  tom_isDirty: function () {
+
+    for (var dayidx = 0; dayidx < 7; dayidx++) {
+      if (this.weekdirty[dayidx]) return true;
+    }
+    return false;
+  },
+
+  //day: MONDAY, TUESDAY, ...
+  //endtime: 0..1440
+  setLevel: function (day, endtime, level) {
+
+    var dayidx = TOM_DAYIDX[day];
+    var timeouts = this.week[dayidx];
+    var i = 0;
+    if (!timeouts) timeouts = new Array();
+
+    while (i < timeouts.length && endtime >= timeouts[i][tom_endtime]) {
+      if (timeouts[i][tom_endtime] == endtime) {
+        return;
+      }
+
+      i++;
+    }
+
+    if (i < timeouts.length) {
+      //Es muss einsortiert werden.
+      //Platz da!!!
+      for (j = timeouts.length; j > i; j--) {
+        timeouts[j] = timeouts[j - 1];
+      }
+    }
+
+    timeouts[i] = new Array(2);
+    timeouts[i][tom_endtime] = endtime;
+    timeouts[i][tom_level] = level;
+  },
+
+  delLevel: function (day, endtime) {
+
+    var dayidx = TOM_DAYIDX[day];
+    var timeouts = this.week[dayidx];
+
+    for (var i = 0; i < timeouts.length; i++) {
+      if (timeouts[i][tom_endtime] == endtime) {
+        timeouts.splice(i, 1);
+        break;
+      }
+    }
+  },
+
+  delLevelByIdx: function (day, timeoutIdx) {
+
+    var dayidx = TOM_DAYIDX[day];
+    var timeouts = this.week[dayidx];
+    timeouts.splice(timeoutIdx, 1);
+
+    this.weekdirty[dayidx] = true;
+  },
+
+  addLevelByIdx: function (day, timeoutIdx) {
+
+    var dayidx = TOM_DAYIDX[day];
+    var timeouts = this.week[dayidx];
+
+    if (timeouts.length >= this.maxTimeOuts ) {
+      //alert('Der Zeitabschnitt kann nicht angelegt werden. Es koennen nur bis zu '+this.maxTimeOuts+'  Zeitabschnitte angelegt werden.');
+      alert(translateKey('errorCreateTimePeriod') + translateKey('maxTimePeriodReachedA') + this.maxTimeOuts+translateKey('maxTimePeriodReachedB'));
+      return;
+    }
+    else if (timeouts[timeoutIdx][tom_endtime] - 10 == 0) {
+      //alert('Der Zeitabschnitt kann nicht angelegt werden. Die Endzeit kann nicht 00:00 Uhr sein.');
+      alert(translateKey('errorCreateTimePeriod') + translateKey('endtimeReached'));
+      return;
+    }
+    else if (timeoutIdx > 0 && timeouts[timeoutIdx][tom_endtime] - 10 <= timeouts[timeoutIdx - 1][tom_endtime]) {
+      //alert('Der Zeitabschnitt kann nicht angelegt werden. Er existiert schon.');
+      alert(translateKey('errorCreateTimePeriod') + translateKey('timePeriodAlreadyExists'));
+      return;
+    }
+    this.setLevel(day, timeouts[timeoutIdx][tom_endtime] - 10, timeouts[timeoutIdx][tom_level]);
+
+    this.weekdirty[dayidx] = true;
+  },
+
+  OnClickPrevDay: function (day) {
+    var dayidx = TOM_DAYIDX[day];
+    var elem = $(this.prg + 'prevday_' + dayidx);
+
+    if (elem.checked) {
+      $(this.prg+'levelprofile_' + dayidx).style.display = "none";
+      $(this.prg+'levelprofile_' + dayidx).style.visibility = "hidden";
+    }
+    else {
+      $(this.prg+'levelprofile_' + dayidx).style.display = "";
+      $(this.prg+'levelprofile_' + dayidx).style.visibility = "visible";
+    }
+    this.tom_setDirty('SATURDAY', $(this.prg + 'level_0_0_tmp'), 0);
+    this.weekdirty[dayidx] = true;
+  },
+
+  tom_equals_prevday: function (day) {
+
+    var dayidx = TOM_DAYIDX[day];
+
+    if (dayidx == 0) return false; //Starttag ist immer ungleich des Vortages
+
+    var this_timeouts = this.week[dayidx    ];
+    var prev_timeouts = this.week[dayidx - 1];
+
+    if (!prev_timeouts || !this_timeouts || prev_timeouts.length != this_timeouts.length) return false;
+
+    for (var i = 0; i < this_timeouts.length; i++) {
+      if (this_timeouts[i][tom_level] != prev_timeouts[i][tom_level]
+        || this_timeouts[i][tom_endtime] != prev_timeouts[i][tom_endtime]) return false;
+    }
+    return true;
+  },
+
+  checkDayTimeouts: function (dayidx) {
+    var timeouts = this.week[dayidx];
+
+    for (var i = 1; i < timeouts.length; i++) {
+      if (timeouts[i][tom_endtime] <= timeouts[i - 1][tom_endtime]) {
+        alert(translateKey('timePeriodInvalidDuration').replace('%s', i + 1));
+      }
+    }
+  },
+
+  checkTimeouts: function () {
+
+    for (i = 0; i < this.week.length; i++) {
+      checkDayTimeouts(i);
+    }
+  },
+
+  writeDay: function (day) {
+
+    var prgNr = this.prg;
+
+    var dayidx = TOM_DAYIDX[day];
+    var timeouts = this.week[dayidx];
+    var endtime;
+
+    if (!timeouts) return;
+
+    var equals_prevday = this.tom_equals_prevday(day);
+
+    var msg = "<hr class=\"CLASS10400\" />";
+    msg += "<table class=\"TimeoutTable\">";
+    msg += "<tbody>";
+    msg += "<tr>";
+
+    msg += "<td>" + translateKey('lblProgramLevelProfile') + "&nbsp;" + this.TOM_DAY[dayidx] + ":</td>";
+    msg += "<td>&nbsp;";
+    if (dayidx == 0) msg += "<div style=\"visibility: hidden; display: none;\">";
+
+    msg += "<input type=\"checkbox\" id=\""+prgNr+"prevday_" + dayidx + "\" onclick=\""+prgNr+"tom.OnClickPrevDay('" + day + "');\" " + (equals_prevday ? 'checked=\"checked\"' : '\"\"') + "\"/>" + translateKey('lblProgramPreviousDay');
+    if (dayidx == 0) msg += "</div>";
+    msg += "</td>";
+    msg += "</tr>";
+    msg += "</tbody>";
+    msg += "</table>";
+
+    msg += "<table class=\"TimeoutTable\" id=\""+prgNr+"levelprofile_" + dayidx + "\" " + (equals_prevday ? 'style=\"display: none; visibility: hidden;\"' : '') + ">";
+    msg += "<thead>";
+
+    msg += "<tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>" + translateKey('lblProgramTimeStart') + "</td><td>" + translateKey('lblProgramTimeEnd') + "</td><td>" + translateKey('lblLevel') + "</td></tr>";
+    msg += "</thead>";
+    msg += "<tbody>";
+
+    for (var i = 0; i < timeouts.length; i++) {
+      if (i == 0) endtime = tom_mintimeout;
+      else        endtime = timeouts[i - 1][tom_endtime];
+      
+      var selectedOff = "";
+      var selectedOn = "";
+      if (timeouts[i][tom_level] == 0) {
+        selectedOff = "selected";
+      } else {
+        selectedOn = "selected";
+      }
+
+      msg += "<tr>";
+      msg += "<td><img " + (i == timeouts.length - 1 ? 'style=\"visibility: hidden;\"' : '') + " title=\"" + translateKey('toolTipProgramDelPeriod') + "\" alt=\"Zeitabschnitt l&ouml;schen\" onclick=\""+prgNr+ "tom.delLevelByIdx('" + day + "'," + i + "); "+prgNr+ "tom.writeDay('" + day + "');\" style=\"cursor: pointer; width: 24px; height: 24px;\" src=\"/ise/img/cc_delete.png\"/></td>";
+      msg += "<td><img src=\"/ise/img/add.png\" title=\"" + translateKey('toolTipProgramAddPeriod') + "\" alt=\"Zeitabschnitt hinzuf&uuml;gen\" style=\"width: 24px; height: 24px; cursor: pointer;\" onclick=\""+prgNr+ "tom.addLevelByIdx('" + day + "'," + i + "); "+prgNr+ "tom.writeDay('" + day + "');\" /></td>";
+      msg += "<td>" + (i + 1) + ". " + translateKey('lblProgramPeriod') + "</td>";
+      msg += "<td><input style=\"text-align: right;\" maxLength=\"5\" size=\"7\" id=\""+prgNr+"starttime_" + dayidx + "_" + i + "\" disabled=\"disabled\" type=\"text\" value=\"" + this.tom_toTime(endtime) + "\">" + translateKey('lblProgramTimeExtension') + "</td>";
+      msg += "<td><input style=\"text-align: right;\" maxLength=\"5\" size=\"7\" id=\""+prgNr+"endtime_" + dayidx + "_" + i + "\" " + (i == timeouts.length - 1 ? 'disabled=\"disabled\"' : '') + " type=\"text\" value=\"" + this.tom_toTime(timeouts[i][tom_endtime]) + "\" onblur=\""+prgNr+"tom.tom_checkAndSetTime ('" + day + "', this, " + i + "); document.getElementById('"+prgNr+"starttime_" + dayidx + "_" + (i + 1) + "').value=this.value; \">" + translateKey('lblProgramTimeExtension') + "</td>";
+      msg += "<td><select name=\""+prgNr+"level_tmp\" id=\""+prgNr+"level_" + dayidx + "_" + i + "_tmp\" value=\"" + timeouts[i][tom_level] + "\" onchange=\""+prgNr+"tom.tom_setDirty ('" + day + "', this, " + i + ");\"><option "+selectedOff+" value=\"0\">AUS</option><option "+selectedOn+" value=\"200\">EIN</option></select>"
+      msg += "<td><input style=\"display:none\" size=\"3\" name=\""+prgNr+"level\" id=\""+prgNr+ "level_" + dayidx + "_" + i + "\" value=\"" + timeouts[i][tom_level] + "\"></td>";
+      msg += "</tr>";
+    }
+    msg += "</tbody>";
+    msg += "</table>";
+    $(this.divname[dayidx]).innerHTML = msg;
+  }
+
+});
+
+
+
+/* * * * * * * * * * * * * * * * * * * * * * * *
+ * iseButtonsServo                             *
+ * * * * * * * * * * * * * * * * * * * * * * * */
+
+/**
+ * @class
+ **/
+iseButtonsServo = Class.create();
+
+iseButtonsServo.prototype = {
+  /*
+   * id = DOM-ID of switch
+   * initState = Creation State 
+   */
+  initialize: function(id, initState, lvlDP, oldLvlDP, iViewOnly, bSliderPosFlag, label)
+  {
+    conInfo( "iseServo: initialize()" );
+    this.id = id;
+    this.state = initState;
+    this.lvlDP = lvlDP;
+    this.oldLvlDP = oldLvlDP;
+
+    if(bSliderPosFlag)
+    {
+        this.bSliderPosFlag = bSliderPosFlag;
+    }
+    else
+    {
+        this.bSliderPosFlag = false;
+    }
+    this.slider = new sliderControl("Servo", this.id, initState, iViewOnly,this.bSliderPosFlag, 0, 180, 0.555556, '&deg;');
+    
+    this.hasRampClicked = false;
+    
+    this.txtDeg = $(this.id + "Deg");
+    
+    // Add event handlers
+    if (iViewOnly === 0)
+    {
+      this.mouseOut = this.onMouseOut.bindAsEventListener(this);
+      Event.observe($("slidCtrl" + this.id), 'mouseout', this.mouseOut);
+    
+      this.rampClick = this.onRampClick.bindAsEventListener(this);
+      Event.observe(this.slider.e_base, 'mousedown', this.rampClick);
+      
+      this.handleClick = this.onHandleClick.bindAsEventListener(this);
+      Event.observe($("slidCtrl" + this.id), 'mouseup', this.handleClick);
+      
+      this.clickUp = this.onClickUp.bindAsEventListener(this);
+      Event.observe($(this.id + "Up"), 'click', this.clickUp);
+
+      this.clickDown = this.onClickDown.bindAsEventListener(this);
+      Event.observe($(this.id + "Down"), 'click', this.clickDown);
+      
+      this.DegChange = this.onDegChange.bindAsEventListener(this);
+      Event.observe($(this.id + "Deg"), 'change', this.DegChange);
+    }
+    this.refresh(false);
+  },
+  
+  onMouseOut: function(event)
+  {
+    var e = event;
+    if (!e) { e = window.event; }
+    var relTarg = e.relatedTarget || e.fromElement;
+    if( relTarg )
+    {
+      var b1 = (relTarg.id.indexOf("slider")!=-1);
+      var b2 = (relTarg.id.indexOf("base")!=-1);
+      var b3 = (relTarg.id.indexOf("green")!=-1);
+      if( !b1 && !b2 && !b3 ) 
+      {
+        if( this.hasRampClicked )
+        {
+          conInfo( "iseServo: onMouseOut() ["+relTarg.id+"] "+this.slider.n_value  );
+          this.hasRampClicked = false;
+          this.state = this.slider.n_value;
+          //this.refresh();
+        }
+      }
+    }
+  },
+ 
+  onRampClick: function(ev)
+  {
+     conInfo( "iseServo: onRampClick()" );
+     this.hasRampClicked = true;
+     var pos = Position.page(this.slider.e_base);
+     var offset = ev.clientX - pos[0];
+     var val = ( offset * 180 ) / this.slider.n_controlWidth;  
+     var oldstate = parseInt(this.state);
+     this.state = Math.floor(val);
+     if (this.state < (oldstate-3))
+     {
+       this.slider.f_setValue(val);     
+     }     
+     else if (this.state > (oldstate+3))
+     {
+       this.slider.f_setValue(val);     
+     } 
+     conInfo("setting Servo DP "+this.lvlDP+" State --> " + this.state + " -- old State --> "+oldstate);   
+     //window.setTimeout("ibd"+this.id+".refresh()",1000);
+  },
+  
+  onHandleClick: function()
+  {
+    conInfo( "iseServo: onHandleClick()" );
+    //this.state = this.txtDeg.value;
+    this.refresh();
+  },
+  
+  onClickUp: function()
+  {
+    conInfo( "iseServo: onClickUp()" );
+    this.state = this.slider.n_value;
+    this.state += 10; 
+    if (this.state > 180)
+    {
+      this.state = 180;
+    }
+    this.refresh();
+  },
+  
+  onClickDown: function()
+  {
+    conInfo( "iseServo: onClickDown()" );
+    this.state = this.slider.n_value;
+    this.state -= 10; 
+    if (this.state < 0)
+      this.state = 0;
+    this.refresh();
+  },
+   
+  
+  onDegChange: function()
+  {
+    conInfo( "iseServo: onDegChange()" );
+    if( isNaN(this.txtDeg.value) ) return;
+    if( parseInt(this.txtDeg.value) > 180 ) this.txtDeg.value = 180;
+    if( parseInt(this.txtDeg.value) < 0 ) this.txtDeg.value = 0;
+    this.state = this.txtDeg.value;
+    this.refresh();
+  },
+  
+  update: function(newVal)
+  {
+    conInfo( "iseServo: update()" );
+    this.state = newVal;
+    this.refresh(newVal);
+  },
+  
+  refresh: function(setstate)
+  {
+    conInfo( "iseServo: refresh() " + this.state );
+    this.slider.f_setValue(this.state, true);
+    this.txtDeg.value = this.state;
+
+    if(typeof setstate == "undefined")
+    {
+      conInfo("setting Servo DP "+this.lvlDP+" State -------> " + this.state);    
+      setDpState(this.lvlDP, (this.state / 180));
+    }
+  }
+};
+
+/**
+ * ise/iseButtonsAirFlap.js
+ **/
+
+/**
+ * @fileOverview ?
+ * @author ise, mod by jp112sdl
+ **/
+
+/**
+ * @class
+ **/ 
+iseButtonsAirFlap = Class.create();
+
+iseButtonsAirFlap.prototype = {
+  /*
+   * id = DOM-ID of switch
+   * initState = Creation State 
+   */
+  initialize: function(id, initState, lvlDP, oldLvlDP, iViewOnly, bSliderPosFlag, label)
+  {
+    conInfo( "iseAirFlap: initialize()" );
+    this.id = id;
+    this.state = initState;
+    this.lvlDP = lvlDP;
+    this.oldLvlDP = oldLvlDP;
+
+    if(bSliderPosFlag)
+    {
+        this.bSliderPosFlag = bSliderPosFlag;
+    }
+    else
+    {
+        this.bSliderPosFlag = false;
+    }
+    this.slider = new sliderControl("AirFlap", this.id, initState, iViewOnly,this.bSliderPosFlag);
+
+    
+    this.hasRampClicked = false;
+    
+    this.txtPerc = $(this.id + "Perc");
+    
+    // Add event handlers
+    if (iViewOnly === 0)
+    {
+      this.mouseOut = this.onMouseOut.bindAsEventListener(this);
+      Event.observe($("slidCtrl" + this.id), 'mouseout', this.mouseOut);
+    
+      this.rampClick = this.onRampClick.bindAsEventListener(this);
+      Event.observe(this.slider.e_base, 'mousedown', this.rampClick);
+      
+      this.handleClick = this.onHandleClick.bindAsEventListener(this);
+      Event.observe($("slidCtrl" + this.id), 'mouseup', this.handleClick);
+
+      this.PercChange = this.onPercChange.bindAsEventListener(this);
+      Event.observe($(this.id + "Perc"), 'change', this.PercChange);
+    }
+    this.refresh(false);
+  },
+  
+  onMouseOut: function(event)
+  {
+    var e = event;
+    if (!e) { e = window.event; }
+    var relTarg = e.relatedTarget || e.fromElement;
+    if( relTarg )
+    {
+      var b1 = (relTarg.id.indexOf("slider")!=-1);
+      var b2 = (relTarg.id.indexOf("base")!=-1);
+      var b3 = (relTarg.id.indexOf("green")!=-1);
+      if( !b1 && !b2 && !b3 ) 
+      {
+        if( this.hasRampClicked )
+        {
+          conInfo( "iseAirflap: onMouseOut() ["+relTarg.id+"] "+this.slider.n_value  );
+          this.hasRampClicked = false;
+          this.state = this.slider.n_value;
+          //this.refresh();
+        }
+      }
+    }
+  },
+ 
+  onRampClick: function(ev)
+  {
+     conInfo( "iseAirFlap: onRampClick()" );
+     this.hasRampClicked = true;
+     var pos = Position.page(this.slider.e_base);
+     var offset = ev.clientX - pos[0];
+     var val = ( offset * 100 ) / this.slider.n_controlWidth;  
+     var oldstate = parseInt(this.state);
+     this.state = Math.floor(val);
+     if (this.state < (oldstate-3))
+     {
+       this.slider.f_setValue(val);     
+     }     
+     else if (this.state > (oldstate+3))
+     {
+       this.slider.f_setValue(val);     
+     } 
+     conInfo("setting AirFlap DP "+this.lvlDP+" State --> " + this.state + " -- old State --> "+oldstate);   
+     //window.setTimeout("ibd"+this.id+".refresh()",1000);
+  },
+  
+  onHandleClick: function()
+  {
+    conInfo( "iseAirFlap: onHandleClick()" );
+    //this.state = this.txtPerc.value;
+    this.refresh();
+  },
+  
+  onPercChange: function()
+  {
+    conInfo( "iseAirFlap: onPercChange()" );
+    if( isNaN(this.txtPerc.value) ) return;
+    if( parseInt(this.txtPerc.value) > 100 ) this.txtPerc.value = 100;
+    if( parseInt(this.txtPerc.value) < 0 ) this.txtPerc.value = 0;
+    this.state = this.txtPerc.value;
+    this.refresh();
+  },
+  
+  update: function(newVal)
+  {
+    conInfo( "iseAirFlap: update()" );
+    this.state = newVal;
+    this.refresh(newVal);
+  },
+  
+  refresh: function(setstate)
+  {
+    conInfo( "iseAirFlap: refresh() " + this.state );
+    this.slider.f_setValue(this.state, true);
+    this.txtPerc.value = this.state;
+
+    if(typeof setstate == "undefined")
+    {
+      conInfo("setting Servo DP "+this.lvlDP+" State -------> " + this.state);    
+      setDpState(this.lvlDP, (this.state / 100));
+    }
+  }
+};
+
+/**
+ * @class
+ **/
+iseRFIDKey = Class.create();
+
+iseRFIDKey.prototype = {
+  /*
+   * id = datapoint-ID of switch
+   */
+  initialize: function(id, shortId, longId, iViewOnly) {
+    this.id = id;
+    this.divShort = $(this.id + "Short");
+    this.divLong = $(this.id + "Long");
+    this.shortId = shortId;
+    this.longId = longId;
+    
+    if( this.divShort ) { ControlBtn.off(this.divShort); }
+    if( this.divLong ) { ControlBtn.off(this.divLong); }
+    
+    // Add event handlers
+    if (iViewOnly === 0)
+    {
+      if (this.divShort) {
+        this.clickShort = this.onClickShort.bindAsEventListener(this);
+        Event.observe(this.divShort, 'mousedown', this.clickShort);
+      }
+      if (this.divLong) {
+        this.clickLong = this.onClickLong.bindAsEventListener(this);
+        Event.observe(this.divLong, 'mousedown', this.clickLong);
+      }
+    }
+  },
+  
+  onClickShort: function() {
+    setDpState(this.shortId, 1);
+    ControlBtn.pushed(this.divShort);
+    $("btn" + this.shortId + "s").src = "/ise/img/rfid_hold_80.png";
+    var t = this;
+    new PeriodicalExecuter(function(pe) {
+      ControlBtn.off(t.divShort);
+      $("btn" + t.shortId + "s").src = "/ise/img/rfid_80.png";
+      pe.stop();
+    }, 1);
+  },
+  
+  onClickLong: function() {
+    setDpState(this.longId, 1);
+    ControlBtn.pushed(this.divLong);
+    $("btn" + this.longId + "l").src = "/ise/img/rfid_hold_80.png";
+    var t = this;
+    new PeriodicalExecuter(function(pe) {
+      ControlBtn.off(t.divLong);
+      $("btn" + t.longId + "l").src = "/ise/img/rfid_80.png";
+      pe.stop();
+    }, 1);
+  }
+};
+
+/**
+ * @class
+ **/
+iseIRKey = Class.create();
+
+iseIRKey.prototype = {
+  /*
+   * id = datapoint-ID of switch
+   */
+  initialize: function(id, shortId, longId, iViewOnly) {
+    this.id = id;
+    this.divShort = $(this.id + "Short");
+    this.divLong = $(this.id + "Long");
+    this.shortId = shortId;
+    this.longId = longId;
+    
+    if( this.divShort ) { ControlBtn.off(this.divShort); }
+    if( this.divLong ) { ControlBtn.off(this.divLong); }
+    
+    // Add event handlers
+    if (iViewOnly === 0)
+    {
+      if (this.divShort) {
+        this.clickShort = this.onClickShort.bindAsEventListener(this);
+        Event.observe(this.divShort, 'mousedown', this.clickShort);
+      }
+      if (this.divLong) {
+        this.clickLong = this.onClickLong.bindAsEventListener(this);
+        Event.observe(this.divLong, 'mousedown', this.clickLong);
+      }
+    }
+  },
+  
+  onClickShort: function() {
+    setDpState(this.shortId, 1);
+    ControlBtn.pushed(this.divShort);
+    $("btn" + this.shortId + "s").src = "/ise/img/ir_hold_80.png";
+    var t = this;
+    new PeriodicalExecuter(function(pe) {
+      ControlBtn.off(t.divShort);
+      $("btn" + t.shortId + "s").src = "/ise/img/ir_80.png";
+      pe.stop();
+    }, 1);
+  },
+  
+  onClickLong: function() {
+    setDpState(this.longId, 1);
+    ControlBtn.pushed(this.divLong);
+    $("btn" + this.longId + "l").src = "/ise/img/ir_hold_80.png";
+    var t = this;
+    new PeriodicalExecuter(function(pe) {
+      ControlBtn.off(t.divLong);
+      $("btn" + t.longId + "l").src = "/ise/img/ir_80.png";
+      pe.stop();
+    }, 1);
+  }
+};
+
+
+HbStatusDisplayDialogEPaper = Class.create(StatusDisplayDialog, {
+
+  initEPaper: function () {
+    conInfo("HbStatusDisplayDialogEPaper - initEPaper");
+    this.displayType = "DIS-EP42BW";
+  },
+
+    // This creates the content of the dialog.
+  _addElements: function() {
+    var dialogContentElem = jQuery("#statusDisplayDialog"),
+    textOptions = this._getTextOptions(),
+    iconOptions = this._getIconOptions(),
+
+    freeTextValue = translateKey("statusDisplayOptionFreeText"),
+    arrDisabledElements = ["disabled", "","","","disabled","disabled"];
+
+    dialogContentElem.append(function(index,html){
+      //var content =  "<tr><th>&nbsp;</th><th>Text</th> <th id='headFreeText' class='hidden'></th><th name='optionHeader'>Color</th><th name='optionHeader'>Icon</th></tr>";
+      var content =  "<tr><th>&nbsp;</th><th>Text</th> <th id='headFreeText' class='hidden'></th><th name='optionHeader'>Icon</th></tr>";
+      for (var loop = 0; loop <= 9; loop++) {
+        content +=
+          "<tr>" +
+            "<td>"+translateKey("statusDisplayLine")+ " "+(loop + 1)+": </td>"+
+            "<td><select id='textSelect_"+loop+"' onchange='textOnChange(this)' >"+textOptions+"</select></td>" +
+            "<td id='cellFreeText_"+loop+"' class='hidden'><input id='freeText_"+loop+"' type='text' value='"+freeTextValue+"' maxlength='16' size='19' style='text-align:center'></td>" +
+            "<td id='placeHolder_"+loop+"' class='hidden'></td>" +
+            "<td name='optionContainer_"+loop+"' class='hidden'><select id='iconSelect_"+loop+"' onchange='iconOnChange(this)'>"+iconOptions+"</select></td>" +
+            "<td name='optionContainer_"+loop+"' class='hidden' id='iconPreview_"+loop+"'></td>"+
+          "</tr>";
+      }
+
+      content += "<tr><td colspan='4'><hr></td></tr>";
+
+      content += "<tr><td height='15px;'></td></tr>";
+
+      return content;
+    });
+  },
+
+    // Creates the options for the text selector
+  _getTextOptions: function() {
+    var options = "";
+    options += "<option value='-1'>"+translateKey("stringTableNotUsed")+"</option>";
+    for (var loop = 0; loop <= 19; loop++) {
+      options += "<option value='"+loop+"'>"+ translateKey("statusDisplayOptionText")+ " " +(loop + 1)+"</option>";
+    }
+    options += "<option value='99'>"+translateKey("statusDisplayOptionFreeText")+"</option>";
+    return options;
+  },
+
+    // Creates the options for the icon selector
+  _getIconOptions: function() {
+    var options = "",
+    arOptionText = [
+      translateKey("iconOff"),
+      translateKey("iconOn"),
+      translateKey("iconOpen"),
+      translateKey("iconClosed"),
+      translateKey("iconError"),
+      translateKey("iconOK"),
+      translateKey("iconInfo"),
+      translateKey("iconNewMessage"),
+      translateKey("iconServiceMessage"),
+      translateKey("iconHbGarage"),
+      translateKey("iconHbShutter"),
+      translateKey("iconHbShutterUp"),
+      translateKey("iconHbShutterDown"),
+      translateKey("iconHbUp"),
+      translateKey("iconHbDown"),
+      translateKey("iconHbSnowflake"),
+      translateKey("iconHbWarning"),
+      translateKey("iconHbError"),
+      translateKey("iconHbBell"),
+      translateKey("iconHbCalendar"),
+      translateKey("iconHbThermometer"),
+      translateKey("iconHbBattery"),
+      translateKey("iconHbRadiatorHorizontal"),
+      translateKey("iconHbRadiatorVertical"),
+      translateKey("iconHbBathtub"),
+      translateKey("iconHbValve"),
+      translateKey("iconHbSprinkler")
+
+    ];
+
+    options += "<option name='option_NotUsed' value='-1'>" + translateKey("stringTableNotUsed") + "</option>";
+    for (var loop = 0; loop < 27; loop++) {
+      options += "<option name='option_"+loop+"' value='"+loop+"'>" + arOptionText[loop] + "</option>";
+    }
+    return options;
+  },
+
+   // Creates the string, necessary for the text field within the program
+  _createConfigString: function() {
+    var textElm, freeTextElm,iconElm,
+    result = this.startKey + ","; // Start key
+
+    // Read 10 lines and create string
+    for (var loop = 0; loop < 10; loop++) {
+      textElm = jQuery("#textSelect_" + loop);
+      iconElm = jQuery("#iconSelect_" + loop);
+      freeTextElm = jQuery("#freeText_" + loop);
+
+      if (textElm.val() == -1) {
+        result+= this.lf + ",";
+      } else {
+        result += this.textKey + ",";
+        if (textElm.val() != "99") {
+          // Predefined text bloc
+          result += this._convertVal2HexVal(textElm.val()) + ",";
+        } else {
+          // Free user customized text
+          //result += freeTextElm.val() + ",";
+          result += this._convertPlainText2Hex(freeTextElm.val());
+        }
+        if (iconElm.val() != -1) {
+          result += this.iconKey + ",";
+          result += this._convertVal2HexVal(iconElm.val()) + ",";
+        }
+        result += this.lf + ",";
+      }
+    }
+    result+= this.endKey; // End key
+    this.configString = result;
+  },
+  /**
+   * Initializes the dialog
+   * @private
+   */
+  _initAllValues: function() {
+    var self = this,
+    arValues = this.channelValue.split(","),
+    sizeChannelValue = arValues.length,
+    arAllValues = this._getAllValues();
+
+    conInfo("DIS-EP42BW: All values of the channel: ");
+    conInfo(arAllValues);
+
+    jQuery.each(arAllValues, function(index, line) {
+      var textElm = jQuery("#textSelect_" + index),
+      iconElm = jQuery("#iconSelect_" + index),
+      freeTextElm = jQuery("#freeText_" + index);
+
+      if (line.text != "notUsed") {
+        textElm.val(self._convertHexVal2Val(line.text));
+        // User defined text
+        if (parseInt(line.text.split(",")[0],16) < 128) {
+          freeTextElm.val(decodeStringStatusDisplay(self._convertHexString2PlainText(line.text)));
+        }
+        if (line.icon != -1) {
+          iconElm.val(self._convertHexVal2Val(line.icon));
+          setIconPreview({index: index, value: iconElm.val()});
+        } else {
+          // Icon not in use
+          iconElm.val("-1");
+        }
+        displayStatusDisplayOptionContainer(index, true);
+      } else {
+        textElm.val("-1");
+      }
+    });
+
+    setFreeTextContainer();
+  },
+    // Returns an array of objects with the values of all lines.
+  // [Object {text="0x80, color="0x81", icon="0x82},.....]}
+  _getAllValues: function() {
+    var val = this.channelValue;
+    var arValues = val.split(","), //replace(/ /g, "").split(","),
+    arLines = []; // contains the lines 1,2,3
+
+    // Is a start key and end key available? Otherwise the string isn't valid.
+    if (arValues[0] == this.startKey && arValues[arValues.length - 1] == this.endKey) {
+      var lineIndex = 0,
+      textIndex,
+      nextTextBlockIndex = 0,
+      textOffset = 0;
+
+      arValues.shift(); // remove the start key 0x02
+      arValues.pop(); // remove the end key 0x03
+      //console.log("arValues: " + arValues);
+      for (var loopx = 0; loopx < arValues.length; loopx++) {
+        //console.log("current loopx: " + loopx);
+        var valueSet = {};
+        nextTextBlockIndex = 0;
+                // Is LF?
+        if (arValues[loopx] == this.lf) {
+          valueSet.text="notUsed";
+           arLines[lineIndex] = valueSet;
+          lineIndex++;
+        }
+
+        if (arValues[loopx] == this.textKey) {
+          valueSet.text = "";
+          // Read till icon or lf and increase loopx by the number of read chars
+          textIndex = loopx + 1;
+          do {
+            valueSet.text += arValues[textIndex];
+            if ((arValues[textIndex + 1] != this.iconKey) && (arValues[textIndex + 1] != this.lf)) {
+              valueSet.text += ",";
+            }
+
+            //console.log("added char: " + arValues[textIndex]);
+            textIndex++;
+            nextTextBlockIndex++;
+          } while ((arValues[textIndex] != this.iconKey) && (arValues[textIndex] != this.lf)) ;
+
+          // Icon hinzufuegen, entweder nicht benutzt (-1) oder den entsprechenden Wert
+          // Add the icon, either not used (-1) or the correspondent value
+          valueSet.icon = (arValues[textIndex] == this.iconKey) ? arValues[textIndex + 1] : -1;
+          arLines[lineIndex] = valueSet;
+          lineIndex++;
+          if (valueSet.icon == -1) {textOffset = 1;} else {textOffset = 3;}
+          // Jump to the next text block
+          loopx += nextTextBlockIndex + textOffset; // Springe zum naechsten Textblock
+          //console.log("new loopx : " + loopx);
+        }
+      }
+    } else {
+      conInfo("Value string invalid");
+    }
+    return arLines;
+  }
+});
+
+/* * * * * * * * * * * * * * * * * * * * * * * *
+ * iseButtonsHBWindowControls                  *
+ * * * * * * * * * * * * * * * * * * * * * * * */
+
+/**
+ * @class
+ **/ 
+iseButtonsHBWindowControls= Class.create();
+
+iseButtonsHBWindowControls.prototype = {
+  /*
+   * id = datapoint-ID of switch
+   * initState = Creation State (0 or 1)
+   */
+  initialize: function(id, opts, iViewOnly)
+  {
+    this.Window = "HBWindowControls";
+    conInfo(this.Window);
+    this.id = id;
+    this.opts = opts;
+    this.Circle = $(this.id + "Circle");
+    this.Perc = $(this.id + "Perc");
+    this.divPercUp = $(this.id + "PercUp");
+    this.divPercDown = $(this.id + "PercDown");
+    this.divStop = $(this.id + "Stop");
+    this.divOpen = $(this.id + "Open");
+    this.divClose = $(this.id + "Close");
+    this.state = this.opts.stLevel * 100;
+    // Draw WinMatic Control
+    var s = "<div id='spec"+this.id+"'><div id='"+this.id+"Ctrl' style='position:relative;top:0px;left:0px;line-height:0;background-color: White; width:100px;height:100px;'>" +
+            "<img src='/ise/img/window/circle.png' /></div></div>";
+    this.Circle.innerHTML = s;
+    this.graphics = new jsGraphics(this.id+"Ctrl");
+    this.graphics.setColor(WebUI.getColor("active")); // gruen
+    
+    // Add event handlers
+    if (iViewOnly === 0) {
+      this.bindEvents();
+      this.initSpecialDevice();
+    }
+    this.refresh(false);
+  },
+
+  onClickCtrl: function(ev) {
+    var pos = Position.page(this.Circle);
+    var offsetX = ev.clientX - pos[0];
+    var offsetY = ev.clientY - pos[1];
+    if (offsetX < 60)
+      this.state = 0;
+    else {
+      if (this.isInZone50(offsetX, offsetY) ) 
+        this.state = 50;
+      else
+        this.state = 100;
+    }
+    this.refresh();    
+  },
+  
+  isInZone50: function(x, y)
+  {
+    var px = x;
+    var py = y;
+    var x1 = 57;
+    var y1 = 0;
+    var x2 = 57;
+    var y2 = 100;
+    var x3 = 120;
+    var y3 = 0;
+
+    var fAB = (py-y1)*(x2-x1) - (px-x1)*(y2-y1);
+    var fCA = (py-y3)*(x1-x3) - (px-x3)*(y1-y3);
+    var fBC = (py-y2)*(x3-x2) - (px-x2)*(y3-y2);
+
+    var bRet = false;
+    if ( (fAB*fBC > 0) && (fBC*fCA > 0) )
+    {
+      bRet = true;
+    }
+    return bRet;
+  },
+  
+  onClickPercUp: function()
+  {
+    this.state += 10; 
+    if( this.state > 100 ) this.state = 100;
+    this.Perc.value = this.state;
+    this.refresh();
+  },
+  
+  onClickPercDown: function()
+  {
+    this.state -= 10; 
+    if( this.state < 0 ) this.state = 0;
+    this.refresh();
+  },
+  
+  onChangePerc: function()
+  {
+    if( !isNaN( this.Perc.value ) )
+    {
+      var iTmp = parseInt(this.Perc.value);
+      if (iTmp < 0)
+        iTmp = 0;
+      if (iTmp > 100)
+        iTmp = 100;
+      this.state = iTmp;
+      this.refresh();
+    }
+  },
+  
+  onClickOpen: function() {
+    this.state = 100;
+    ControlBtn.pushed(this.divOpen);
+    var t = this;
+    new PeriodicalExecuter(function(pe) {
+      ControlBtn.off(t.divOpen);
+      t.refresh();
+      pe.stop();
+    }, 1);
+  },
+  
+  onClickClose: function() {
+    this.state = 0;
+    this.Perc.value = this.state;
+    ControlBtn.pushed(this.divClose);
+    var t = this;
+    new PeriodicalExecuter(function(pe) {
+      ControlBtn.off(t.divClose);
+      t.refresh();
+      pe.stop();
+    }, 1);
+  },
+  
+  onClickStop: function()
+  {
+    var t = this;
+    conInfo( this.Window + " OnClickStop [ID:"+this.opts.idStop+"]" );
+    setDpState(this.opts.idStop, 1);
+    ControlBtn.pushed(this.divStop);
+    new PeriodicalExecuter(function(pe)
+    {
+      ControlBtn.off(t.divStop);
+      pe.stop();
+    }, 1);
+  },
+  
+
+  bindEvents: function() {
+    this.clickCtrl = this.onClickCtrl.bindAsEventListener(this);
+    Event.observe(this.Circle, 'mousedown', this.clickCtrl);
+
+    this.clickPercUp = this.onClickPercUp.bindAsEventListener(this);
+    Event.observe($(this.id + "PercUp"), 'click', this.clickPercUp);
+    this.clickPercDown = this.onClickPercDown.bindAsEventListener(this);
+    Event.observe($(this.id + "PercDown"), 'click', this.clickPercDown);
+    this.changePerc = this.onChangePerc.bindAsEventListener(this);
+    Event.observe(this.Perc, 'change', this.changePerc);
+
+    this.clickOpen = this.onClickOpen.bindAsEventListener(this);
+    Event.observe($(this.id + "Open"), 'mousedown', this.clickOpen);
+
+    this.clickClose = this.onClickClose.bindAsEventListener(this);
+    Event.observe($(this.id + "Close"), 'mousedown', this.clickClose);
+
+    this.clickStop = this.onClickStop.bindAsEventListener(this);
+    Event.observe($(this.id + "Stop"), 'mousedown', this.clickStop);
+  },
+
+
+  initSpecialDevice: function() {},
+
+  refresh: function(bRefresh)
+  {
+    this.Perc.value = this.state;
+    if (isNaN(this.state)) {
+      this.Perc.value = "0";
+    }
+
+
+    this.graphics.clear();
+    var startAngle = 90 - (this.state * 0.45);
+    if( (startAngle > 0) && (startAngle < 90))
+    {
+      // verhindern dass ein voller Kreis gezeichnet wird
+      this.graphics.fillArc(-65, 5, 188, 179 , startAngle, 90);
+    }
+    this.graphics.paint();
+
+    if( typeof( bRefresh ) == "undefined" )
+    {
+      setDpState(this.opts.idLevel, (this.state / 100));
+    }
+
+    if (this.state > 0)
+    {
+      ControlBtn.on(this.divOpen);
+      ControlBtn.off(this.divClose);
+    }
+    else
+    {
+      ControlBtn.off(this.divOpen);
+      ControlBtn.on(this.divClose);
+    }
+  }
+};
+
+GDSWindow = Class.create();
+
+GDSWindow.prototype = {
+
+  initialize: function(id, initState) {
+    this.id = id;
+    this.state = initState;
+    this.divOpenH = $(this.id + "OpenH-td");
+    this.divOpenV = $(this.id + "OpenV-td");
+    this.divClosed = $(this.id + "Closed-td");
+
+      
+    switch (initState) {
+      case 0:     
+        $(this.divClosed).style.display = "block";
+        break;
+      case 1:
+        $(this.divOpenV).style.display = "block";
+        break;
+      case 2:
+        $(this.divOpenH).style.display = "block";
+        break;
+      default:
+        break;
+    }    
+  }
+};
+
+SendInternalKeyPressNoPopup = function(iface, sender, receiver, longKeyPress)
+{
+  var simLongKeyPress = (longKeyPress) ? 1 : 0;
+  ResetPostString();
+  AddParam($('global_sid'));
+  poststr += "&iface=" + iface;
+  poststr += "&sender=" + sender;
+  poststr += "&receiver=" + receiver;
+  poststr += "&longKeyPress=" + simLongKeyPress;
+  poststr += "&noPopup=1";
+  poststr += "&cmd=SendInternalKeyPress";
+  SendRequest('ic_ifacecmd.cgi');
+};
+/**
  * ic_partyendtime.js
  **/
  
@@ -51176,10 +57071,53 @@ cpMessageBox.prototype =
   
   removeMessagebox: function()
   {
+    clearTimeout(this.resizeTimer);
     if ( $('messagebox') )
     {
+      disableDialogResize("#messagebox");
       $('messagebox').remove();
     }
+  },
+  /* makes the dialog resizable by the grip in its lower right corner if its
+     page marks the area that takes the height (its list or long content) with
+     the class DialogGrowArea, see enableDialogResize(); the size set by the
+     grip is kept per page, e.g. as "cp_software" or "Coupling" */
+  enableResize: function(src)
+  {
+    var t = this, tries = 0;
+    // the page loaded before into the dialog (e.g. the step before of an
+    // installation) may have made it resizable
+    clearTimeout(this.resizeTimer);
+    disableDialogResize("#messagebox");
+    if (jQuery("#messagebox .DialogGrowArea").length == 0) { return; }
+
+    // the page shows the dialog once its texts are translated (class
+    // j_translate, see translatePage()), measured only then
+    var enable = function() {
+      var box = jQuery("#messagebox");
+      if ((box.length == 0) || (box.find(".DialogGrowArea").length == 0)) { return; }
+      if (!box.is(":visible")) {
+        if (++tries < DIALOG_SHOW_WAIT_TRIES) { t.resizeTimer = setTimeout(enable, DIALOG_SHOW_WAIT_INTERVAL); }
+        return;
+      }
+      // translated: show() of translatePage() gave the dialog "display: block",
+      // which would replace the column layout of a resizable dialog (dialog.css)
+      box.removeClass("j_translate").css("display", "");
+      enableDialogResize(box, {
+        minWidth: DIALOG_LIST_MIN_WIDTH,
+        minHeight: DIALOG_LIST_MIN_HEIGHT,
+        growElement: ".DialogGrowArea",
+        growElementMinHeight: DIALOG_LIST_AREA_MIN_HEIGHT,
+        // e.g. "cp_software" of /config/cp_software.cgi, "Coupling" of the
+        // page of the HMServer /pages/jpages/system/Coupling/show
+        storageKey: src.replace(/[?#].*$/, "").replace(/\/show$/, "").replace(/^.*\//, "").replace(/\.cgi$/, ""),
+        restoreSize: true
+      });
+      // centered in the size it has now (the size kept or limited to the window)
+      box.css("top", "");
+      centerMessageBox();
+    };
+    enable();
   },
 
    // TODO Es wird zur Zeit nur die Höhe ausgewertet und angepasst, die Breite ist noch nicht implementiert.
@@ -51272,6 +57210,7 @@ cpMessageBox.prototype =
         }
         centerMessageBox();
         $('messagebox').style.display="";
+        t.enableResize(src);
       },
       onFailure: function(response) {
         showLoadError(response.statusText);
@@ -53581,7 +59520,7 @@ addHintHeatingGroupDevice = function (address) {
             jQuery.each(group.groupMembers, function (index, groupMember) {
               if ((groupMember.id == address) && (jQuery.inArray(groupMember.memberType.id, allowedGroupMembers) != -1)) {
                 showHint = true;
-                homematic("Interface.setMetadata", {"objectId": devId, "dataId": "inHeatingGroup", "value": "true"});
+                homematic.send("Interface.setMetadata", {"objectId": devId, "dataId": "inHeatingGroup", "value": "true"});
               }
             });
           });
@@ -53642,15 +59581,15 @@ resetChnMetaEnergyCounter = function(chn, opMode) {
       var arDataID = ["","","startValA","startValB","startValC"];
 
       var initialVal = "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0";
-      homematic("Interface.setMetadata", {
+      homematic.send("Interface.setMetadata", {
         "objectId": chn.id,
         "dataId": "energyCounter30Days",
         "value": initialVal
       });
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy0", "value": 0}); // Today
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy1", "value": 0}); // Yesterday
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy7", "value": 0}); // 1 Week
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy30", "value": 0}); // 1 Month
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy0", "value": 0}); // Today
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy1", "value": 0}); // Yesterday
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy7", "value": 0}); // 1 Week
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy30", "value": 0}); // 1 Month
 };
 
 // Resets the history data and the start value of all relevant channels
@@ -53666,33 +59605,33 @@ resetAllMetaEnergyCounter = function(dev, opMode) {
         This is being used to store the values of the last 30 days.
       */
       var initialVal = "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0";
-      homematic("Interface.setMetadata", {
+      homematic.send("Interface.setMetadata", {
         "objectId": chn.id,
         "dataId": "energyCounter30Days",
         "value": initialVal
       });
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy0", "value": 0}); // Today
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy1", "value": 0}); // Yesterday
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy7", "value": 0}); // 1 Week
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy30", "value": 0}); // 1 Month
-      homematic("Interface.setMetadata", {"objectId": chn.id, "dataId": "iecPrgFirstStart","value": 1});
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy0", "value": 0}); // Today
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy1", "value": 0}); // Yesterday
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy7", "value": 0}); // 1 Week
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "energy30", "value": 0}); // 1 Month
+      homematic.send("Interface.setMetadata", {"objectId": chn.id, "dataId": "iecPrgFirstStart","value": 1});
 
       if (opMode < 3) {
-        homematic('Interface.setMetadata', {'objectId': chn.id, 'dataId': arStartDataID[chn.index], 'value': 0}); // Reset start value
-        homematic('SysVar.setFloat', {'name': 'svEnergyCounter_' + chn.id + '_' + chn.address, 'value': 0});
-        homematic('SysVar.setFloat', {'name': 'svEnergyCounterOldVal_' + chn.id, 'value': 0});
-        homematic('Interface.setMetadata', {'objectId': chn.id, 'dataId': arTimeDataID[chn.index], 'value': getEsiStartTime()}); // Reset time stamp
+        homematic.send('Interface.setMetadata', {'objectId': chn.id, 'dataId': arStartDataID[chn.index], 'value': 0}); // Reset start value
+        homematic.send('SysVar.setFloat', {'name': 'svEnergyCounter_' + chn.id + '_' + chn.address, 'value': 0});
+        homematic.send('SysVar.setFloat', {'name': 'svEnergyCounterOldVal_' + chn.id, 'value': 0});
+        homematic.send('Interface.setMetadata', {'objectId': chn.id, 'dataId': arTimeDataID[chn.index], 'value': getEsiStartTime()}); // Reset time stamp
 
       } else {
         var devCounter = homematic("Interface.getValue", {'interface': 'HmIP-RF', 'address' : chn.address, 'valueKey': 'ENERGY_COUNTER'});
 
         //if (devCounter == "") {devCounter = "0.000";}
 
-        homematic('Interface.setMetadata', {'objectId': chn.id, 'dataId': arStartDataID[chn.index], 'value': devCounter}); // Reset start value
-        homematic('SysVar.setFloat', {'name': 'svEnergyCounter_' + chn.id + '_' + chn.address, 'value': devCounter});
-        homematic('SysVar.setFloat', {'name': 'svEnergyCounterOldVal_' + chn.id, 'value': devCounter});
-        homematic('Interface.setMetadata', {'objectId': chn.id, 'dataId': arTimeDataID[chn.index], 'value': getEsiStartTime()}); // Reset time stamp
-        homematic('Interface.setMetadata', {'objectId': chn.id, 'dataId': 'firstStart', 'value' : 1});
+        homematic.send('Interface.setMetadata', {'objectId': chn.id, 'dataId': arStartDataID[chn.index], 'value': devCounter}); // Reset start value
+        homematic.send('SysVar.setFloat', {'name': 'svEnergyCounter_' + chn.id + '_' + chn.address, 'value': devCounter});
+        homematic.send('SysVar.setFloat', {'name': 'svEnergyCounterOldVal_' + chn.id, 'value': devCounter});
+        homematic.send('Interface.setMetadata', {'objectId': chn.id, 'dataId': arTimeDataID[chn.index], 'value': getEsiStartTime()}); // Reset time stamp
+        homematic.send('Interface.setMetadata', {'objectId': chn.id, 'dataId': 'firstStart', 'value' : 1});
       }
     }
   });
@@ -53728,8 +59667,9 @@ powerIdentSensor = function(address) {
         if (typeof opMode != "undefined") {
           if ((opMode != -1) && (opMode != 0)) {
             clearInterval(intervalId);
-            DeviceListPage.showConfiguration(false, 'DEVICE', device.id);
             resetAllMetaEnergyCounter(device, opMode);
+            // the settings read the start values that the reset writes
+            homematic.whenSent(function() { DeviceListPage.showConfiguration(false, 'DEVICE', device.id); });
           } else {
             conInfo("ESI - searching sensor: " + counter);
             counter++;
@@ -53844,7 +59784,7 @@ storeWSMOutputBehaviour = function(address) {
     outBehaviour_B = jQuery("#outputBehaviour_"+ (chn-1)).val(),
     outBehaviour_C = jQuery("#outputBehaviour_"+ chn).val();
 
-  homematic("Interface.putParamset", {
+  homematic.send("Interface.putParamset", {
     'interface': "HmIP-RF",
     'address': arAddress[0] + ':' + parseInt(arAddress[1] - 2),
     'paramsetKey': 'VALUES',
@@ -53858,7 +59798,7 @@ storeWSMOutputBehaviour = function(address) {
       ]
   });
 
-  homematic("Interface.putParamset", {
+  homematic.send("Interface.putParamset", {
     'interface': "HmIP-RF",
     'address': arAddress[0] + ':' + parseInt(arAddress[1] - 1),
     'paramsetKey': 'VALUES',
@@ -53872,7 +59812,7 @@ storeWSMOutputBehaviour = function(address) {
       ]
   });
 
-  homematic("Interface.putParamset", {
+  homematic.send("Interface.putParamset", {
     'interface': "HmIP-RF",
     'address': arAddress[0] + ':' + parseInt(arAddress[1]),
     'paramsetKey': 'VALUES',
@@ -53890,7 +59830,7 @@ storeWSMOutputBehaviour = function(address) {
 
 storeOptionGasWater = function(elm, chnAddress) {
   var devId = DeviceList.getDeviceByAddress(chnAddress.split(":")[0]).id;
-  homematic("Interface.setMetadata", {"objectId": devId, "dataId": "modeGasWater", "value": elm.val()});
+  homematic.send("Interface.setMetadata", {"objectId": devId, "dataId": "modeGasWater", "value": elm.val()});
 };
 
 getOptionGasWater = function (chnAddress) {
@@ -53929,6 +59869,34 @@ getPathPNAME = function(actor, language) {
     result = '/config/easymodes/etc/localization/' + language + '/PNAME_TipTronic.txt';
   }
   return result;
+};
+
+/**
+ * Decodes URL-style escaped Latin-1 characters (e.g. "%FC" -> "\u00fc")
+ * in all string values of the given localization table.
+ * Several easymode localization files store umlauts as "%XX" sequences.
+ * Those strings are inserted into the page via TrimPath/innerHTML without
+ * any further decoding, which results in e.g. "T%FCr %F6ffnen" being shown.
+ * Only "%" followed by exactly two hex digits is decoded, so literal "%"
+ * characters stay untouched. Already decoded strings are not changed, so
+ * existing unescape() calls on localized values keep working.
+ * @param {Array} loc The localization table (e.g. localized)
+ */
+decodeLocalized = function(loc)
+{
+  var tbl = (loc && loc[0]) ? loc[0] : null,
+    re = /%([0-9A-Fa-f]{2})/g,
+    key;
+
+  if (tbl == null) return;
+
+  for (key in tbl) {
+    if (tbl.hasOwnProperty(key) && (typeof tbl[key] == "string") && (tbl[key].indexOf("%") != -1)) {
+      tbl[key] = tbl[key].replace(re, function(match, hex) {
+        return String.fromCharCode(parseInt(hex, 16));
+      });
+    }
+  }
 };
 
 getLangInfo = function(sender, actor)
@@ -54001,6 +59969,7 @@ getLangInfo = function(sender, actor)
     
      var dummy = "\"dummy\" : \"dummy\"}]" ; 
     localized = eval(set_description.concat(set_pname).concat(generic).concat(dummy));
+    decodeLocalized(localized);
 };
 
 getLangInfo_Special = function(file)
@@ -54028,6 +59997,7 @@ getLangInfo_Special = function(file)
 
     //localized = eval(set_Special);
     jQuery.extend(true, localized, eval(set_Special));
+    decodeLocalized(localized);
   }
 };
 

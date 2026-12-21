@@ -80,7 +80,7 @@
                 string sSelected = "";
                 if( id == oFavorite.ID() ) { sSelected = "selected";}
                 Write( '<option '#sSelected#' value="'#oFavorite.ID()#'">' );
-                Write( oFavorite.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;") );
+                Write( oFavorite.Name().HtmlEncode() );
                 Write( '</option>' );
               }
             }
@@ -104,15 +104,32 @@
           {
             if( objX.TypeName() == "FAVORITE" )
             {
+              ! entries shown as status only, internal ones included
+              object oEnumAll = objX.FavControlIDs();
+              string sEnumAllIDs = "";
+              Call("/esp/system.fn::EnumAllIDs()");
+              string sStatusIDs = sEnumAllIDs;
               foreach( sid, objX.EnumIDs() )
               {
                 object oEntry = dom.GetObject( sid );
+                ! programs not set "visible" are not shown (OpenCCU/OpenCCU#821)
+                boolean bShowEntry = false;
                 if( oEntry )
+                {
+                  bShowEntry = true;
+                  if( oEntry.IsTypeOf( OT_PROGRAM ) ) { bShowEntry = oEntry.Visible(); }
+                }
+                if( bShowEntry )
                 {
                   Write('<td>');
                   Write('<table cellpadding="0" cellspacing="0" class="CLASS01806">');
                   Write('<tr>');
-                  Write('<td class="CLASS01807">'#dom.GetObject(sid).Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#'</td>');
+                  Write('<td class="CLASS01807">'#dom.GetObject(sid).Name().HtmlEncode());
+                  ! hourglass next to the name while the channel has no status yet
+                  integer cId = oEntry.ID();
+                  integer iPendSize = 16;
+                  Call("/esp/system.fn::writeChnPendingIcon()");
+                  Write('</td>');
                   Write('</tr>');
                   Write('<tr>');
                   object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
@@ -130,7 +147,7 @@
                   boolean bInStatusList = false;
                   boolean bHasFullAccess = (oEntry.UserAccessRights(iulOtherThanAdmin) == iarFullAccess);
                   string s;
-                  foreach(s,objX.FavControlIDs().EnumIDs() )
+                  foreach(s,sStatusIDs )
                   {
                     if( s == oEntry.ID().ToString() )
                     {
@@ -226,11 +243,15 @@
               if (oUser) {
                 string tmp;
                 boolean hasSV = false;
-                foreach ( tmp, oUser.UserSharedObjects().EnumIDs()) {
+                ! all system variables of the home page, internal ones included
+                object oEnumAll = oUser.UserSharedObjects();
+                string sEnumAllIDs = "";
+                Call("/esp/system.fn::EnumAllIDs()");
+                foreach ( tmp, sEnumAllIDs) {
                   if (hasSV == false) { Write("<tr><td colspan='2'><hr/></td></tr>"); hasSV = true;}
                   object oDP = dom.GetObject(tmp);
                   Write("<tr class='UserSysVars'>");
-                  Write("<td>"#oDP.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#":</td>");
+                  Write("<td>"#oDP.Name().HtmlEncode()#":</td>");
                   if( oUser.UserLevel() == iulAdmin ) {
                     Write( '<td colspan="3" id="SYSVAR_' # tmp # '" onclick="{ reloadSysVars = function() { PopupClose(); reloadPage(); } } CreatePopup(ID_EDIT_SYSVAR_VALUE, '#oDP.ID()#');" onmouseover="this.className=\'DeviceListRow_Highlight\';" onmouseout="this.className=\'\';">' );
                   } else {
@@ -412,6 +433,7 @@
       StartPage.showCurrentFirmware();
       StartPage.showAllDeviceFirmware();
       StartPage.showDutyCycle();
+      translateAttribute("img.StatusPending", "title", "hintStatusPending");
       jQuery("#forceUpdate").remove();
   }
 

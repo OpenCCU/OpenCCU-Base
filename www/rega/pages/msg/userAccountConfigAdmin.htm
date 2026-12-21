@@ -446,15 +446,13 @@
         if (WebUI.USERNAME == bn) {
           WebUI.USERLANGUAGE = user.language;
           jQuery("#header").attr("lang", WebUI.USERLANGUAGE);
-          loadTextResource();
-          jQuery("#body").html("");
-          WebUI.start();
+          WebUI.start(true);
         }
       });
     }
     if (hideStickyUnreachChanged) {
       WebUI.HIDESTICKYUNREACH = jQuery("#cbHideStickyUnreachServiceMessage").prop("checked");
-      homematic("CCU.hideStickyUnreach", {"mode": WebUI.HIDESTICKYUNREACH});
+      homematic.send("CCU.hideStickyUnreach", {"mode": WebUI.HIDESTICKYUNREACH});
     }
 
     if ( <% Write(system.GetVar("userid") # "==" # system.GetSessionVar("sessionUserID")); %> )
@@ -519,7 +517,7 @@
       if (tmp != uid)
       {
         object o = dom.GetObject(tmp);
-        Write("arUserNames[arUserNames.length] = '"#o.Name().Replace("\\", "\\\\").Replace("'", "\\'").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#"';");
+        Write("arUserNames[arUserNames.length] = '"#o.Name().JsEncode()#"';");
       }
     }
     
@@ -531,7 +529,7 @@
         string sUserFullName = user.UserFirstName()#' '#user.UserLastName();
         if( sUserFullName == ' ' ){ sUserFullName = user.Name(); }
         ! sUserFullName        
-        Write("$('fullName').value = '"#sUserFullName.Replace("\\", "\\\\").Replace("'", "\\'").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#"';");
+        Write("$('fullName').value = '"#sUserFullName.JsEncode()#"';");
         Write("$('txtPw').value = '"#user.UserBlankPwd()#"';");
         Write("$('txtPw2').value = '"#user.UserBlankPwd()#"';");
         Write("$('cbUserS').checked = "#user.UserShowLogin()#";");
@@ -564,7 +562,11 @@
         }
         if (user.UserSharedObjects().Count() > 0) {
           string tmp = "";
-          foreach (tmp, user.UserSharedObjects().EnumIDs()) {
+          ! all system variables, internal ones included
+          object oEnumAll = user.UserSharedObjects();
+          string sEnumAllIDs = "";
+          Call("/esp/system.fn::EnumAllIDs()");
+          foreach (tmp, sEnumAllIDs) {
             Write("arSysVars[arSysVars.length] = "#tmp#";");
           }
         }

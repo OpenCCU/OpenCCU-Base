@@ -1118,7 +1118,7 @@ HmIPWeeklyProgram.prototype = {
       selected = (sel == loop) ? "selected='selected'" : "";
       result += "<option value='" + loop + "' " + selected + ">" + arOptions[loop] + "</option>";
     }
-    result += "</select";
+    result += "</select>";
 
     return result;
   },
@@ -1323,7 +1323,7 @@ HmIPWeeklyProgram.prototype = {
     var self = this;
 
     setSelectedWPMode = function (val, number) {
-      homematic("Interface.setMetadata", {
+      homematic.send("Interface.setMetadata", {
         "objectId": self.device.id,
         "dataId": "daliWPMode_" + number,
         "value": val
@@ -3418,7 +3418,7 @@ HmIPWeeklyProgram.prototype = {
       || (this._isDeviceType("HmIPW-WRC6"))
       || (this._isDeviceType("HmIPW-WRC6-A"))
       || (this.isWRC6230)
-      || (this.WATER_SWITCH)
+      || (this.chnType == this.WATER_SWITCH)
       || ((this._isDeviceType("HmIP-BSL")) && (this._getFwMajor() == 2)) // BSL with Fw. 2.x.x
     ) {return 69;}
 
@@ -3480,7 +3480,7 @@ HmIPWeeklyProgram.prototype = {
     if (this.isDoorLockDrive) {
       jQuery("#footerButtonTake, #footerButtonOK").click(function () {
         jQuery.each(self.arDoorLockMetaData, function(index,data) {
-          homematic("Interface.setMetadata", {
+          homematic.send("Interface.setMetadata", {
             "objectId": self.device.id,
             "dataId": "WPDoorLockMode_" + data.number,
             "value": data.value

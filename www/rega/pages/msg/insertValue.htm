@@ -86,59 +86,7 @@
         </select>
       </td>
       <td class="CLASS01204">
-        <%
-          if( bIsString )
-          {
-            Write('<div id="tdEdit">');
-              Write("<textarea id='txtVal' cols='20' rows='2' class='CLASS01205'>");
-              Write("</textarea>");
-            Write('</div>');
-          }
-          else
-          {
-            Write('<div id="tdEdit">');
-            !Write('<a class="CLASS01206">auf</a>');
-            Write('<a class="CLASS01206">${ruleDescrSetValueA}</a>');
-            ! Write('<input id="txtVal" type="text" class="CLASS01207" value="0" size="4" />');
-
-            Write('<select id="txtVal" class="CLASS01207">');
-
-              Write('<option value="0" selected>0</option>');
-              Write('<option value="10">10</option>');
-              Write('<option value="20">20</option>');
-              Write('<option value="30">30</option>');
-              Write('<option value="40">40</option>');
-              Write('<option value="50">50</option>');
-              Write('<option value="60">60</option>');
-              Write('<option value="70">70</option>');
-              Write('<option value="80">80</option>');
-              Write('<option value="90">90</option>');
-              Write('<option value="100">100</option>');
-              Write('<option value="100.5">${optionLastValue}</option>');
-              Write('<option value="101">${optionNoModification}</option>');
-
-            Write('</select>');
-
-
-            ! Write('<a class="CLASS01213">');
-            ! Write('<img src="/ise/img/up.png" onclick="valueUp()" class="CLASS01208"/>');
-            ! Write('</a>');
-            ! Write('<a class="CLASS01214">');
-            ! Write('<img src="/ise/img/down.png" onclick="valueDown()" class="CLASS01208"/>');
-            ! Write('</a>');
-            Write('<a class="CLASS01209">');
-            
-            if (oDP.ValueUnit() == "100%")
-            {
-              Write('%');
-            } else 
-            {
-              Write(oDP.ValueUnit());
-            }
-            Write('</a>');
-            Write('</div>');
-          }
-        %>
+        <div id="tdEdit"></div>
       </td>
     </tr>
     <tr class="popupTableRow">
@@ -154,33 +102,25 @@
 
 <script type="text/javascript">
   chnID = '<% Write( iVCH ); %>';
-  dpID = '<% Write( iV ); %>';
+  dpID = '<% Write( iV.ToString().JsEncode() ); %>';
   conInfo('channel id = '+chnID+' | dp id = '+dpID);
   
-  var oldVal = 0; 
-  <%
-    if( bIsString )
-    {
-      if( oSD )
-      {
-        Write('conInfo( "'#oSD.DestinationValue()#'" );');
-        Write('oldVal = "'#oSD.DestinationValue()#'";');
-      }
-    }
-    else
-    {
-      if( oSD && oDP )
-      {
-        Write('oldVal = '#oDP.ValueMin()#';'); 
-        if( oDP.ValueUnit() == "100%" )
-        {
-          Write('oldVal = oldVal * 100;');
-        }
-      }
-    }
-  %>
-  
-  $("txtVal").value = oldVal;
+  // the value the editor is preset with: the value of the activity, unless
+  // it sets a channel or a system state (then the minimum of the data point)
+  // (OpenCCU/OpenCCU#2287)
+  var isString = <% if( bIsString ) { Write("true"); } else { Write("false"); } %>;
+  var valueUnit = "<% Write( oDP.ValueUnit().JsEncode() ); %>";
+  var valueUnitHtml = "<% if( oDP.ValueUnit() == "100%" ) { Write("%"); } else { Write( oDP.ValueUnit().HtmlEncodeKeepEntities().JsEncode() ); } %>";
+  var oldVal = "<% if( oSD && ( iVT != ivtObjectId ) && ( iVT != ivtSystemId ) && ( iVT != ivtEmpty ) && ( iVT != ivtNull ) ) { Write( oSD.DestinationValue().ToString().JsEncode() ); } else { if( bIsString == false ) { Write( oDP.ValueMin().ToString().JsEncode() ); } } %>";
+  if (!isString)
+  {
+    var number = parseFloat(oldVal);
+    if (isNaN(number)) { number = parseFloat("<% Write( oDP.ValueMin().ToString().JsEncode() ); %>") || 0; }
+    // (percent values are stored as 0..1, "last value" as 1.005 and
+    // "no change" as 1.01; ReGaHss keeps 6 decimals, which are kept, so
+    // that an unchanged value is saved as it was)
+    oldVal = (valueUnit == "100%") ? Math.round(number * 1000000) / 10000 : number;
+  }
 
 convertValue = function(value, unit) {
   if (unit == "100%") {
@@ -222,22 +162,6 @@ SaveSettings = function()
         break;
     }
   }
-};
-
-valueUp = function()
-{
-  var newVal = 0;
-  newVal = parseInt($("txtVal").value) + 10;
-  if (newVal > 100) newVal = 100;
-  $("txtVal").value = newVal;
-};
-
-valueDown = function()
-{
-  var newVal = 0;
-  newVal = parseInt($("txtVal").value) - 10;
-  if (newVal <= 0) newVal = 0;
-  $("txtVal").value = newVal;
 };
 
 channelChooser = function()
@@ -294,54 +218,54 @@ channelChooser = function()
     }
   };
   
+  // The editor of a value, the same when the dialog opens and after another
+  // kind was chosen: percent values (unit 100%, e.g. the level of a dimmer
+  // or a blind) as a list with "last value" and "no change", other numbers
+  // (e.g. the on time in seconds) as text field, texts as text area; preset
+  // with the value of the activity (OpenCCU/OpenCCU#2287).
   loadInsertEdit = function()
   {
     $("chaType").selectedIndex = 0;
     bOkAllowed = false;
-    <%
-      string s = "";
-      if( bIsString )
+    var edit = jQuery("#tdEdit").empty();
+    if (isString)
+    {
+      edit.append(jQuery("<textarea id='txtVal' cols='20' rows='2' class='CLASS01205'></textarea>").val(oldVal));
+    }
+    else
+    {
+      edit.append(jQuery("<a class='CLASS01206'></a>").text(translateKey("ruleDescrSetValueA")));
+      if (valueUnit == "100%")
       {
-        s = s#"<div id='tdEdit'>";
-        s = s#"<textarea id='txtVal' cols='20' rows='2' class='CLASS1205'>";
-        s = s#"</textarea>";
-        s = s#"</div>";
+        var values = [];
+        for (var i = 0; i <= 100; i += 10) { values.push(i); }
+        // (a value set before which is not in the list is kept, also one
+        // outside 0..100, except "last value" and "no change")
+        if ((oldVal != 100.5) && (oldVal != 101) && (jQuery.inArray(oldVal, values) == -1))
+        {
+          values.push(oldVal);
+          values.sort(function(a, b) { return a - b; });
+        }
+        var select = jQuery("<select id='txtVal' class='CLASS01207'></select>");
+        jQuery.each(values, function(index, value) {
+          select.append(jQuery("<option></option>").val(String(value)).text(String(value)));
+        });
+        select.append(jQuery("<option value='100.5'></option>").text(translateKey("optionLastValue")));
+        select.append(jQuery("<option value='101'></option>").text(translateKey("optionNoModification")));
+        select.val(String(oldVal));
+        if (select.val() == null) { select.val("0"); }
+        edit.append(select);
       }
       else
       {
-        s = s#"<a class='CLASS01206'> auf </a>";
-        s = s#"<input id='txtVal' type='text' class='CLASS01207' value="; s = s#oDP.ValueMin(); s = s#" size='4'/>";
-        s = s#"<a class='CLASS01213'>";
-        s = s#"<img src='/ise/img/up.png' onclick='valueUp()' value='0' class='CLASS01208'/>";
-        s = s#"</a>";
-        s = s#"<a class='CLASS01214'>";
-        s = s#"<img src='/ise/img/down.png' onclick='valueDown()' class='CLASS01208'/>";
-        s = s#"</a>";
-        s = s#"<a class='CLASS01209'>";
-        
-        if (oDP.ValueUnit() == "100%")
-        {
-          s = s#"%";
-        } 
-        else 
-        {
-          s = s#oDP.ValueUnit();
-        }
-        s = s#"</a>";
-        s = s#"</div>";
+        edit.append(jQuery("<input id='txtVal' type='text' class='CLASS01207' size='8'/>").val(String(oldVal)));
       }
-    %>
-    //$("tdEdit").innerHTML = "<% Write(s); %>";
-    jQuery("#tdEdit").html("<% Write(s); %>");
-
-    var valElem = jQuery("#txtVal"),
-    val = parseInt(valElem.val());
-    valElem.val(val);
-    valElem.prev().html(translateKey("ruleDescrSetValueA"));
-
+      edit.append(" ");
+      edit.append(jQuery("<a class='CLASS01209'></a>").html(valueUnitHtml));
+    }
     bOkAllowed = true;
   };
-    
+
   loadChannelEdit = function()
   {
     bOkAllowed = false;  
@@ -448,6 +372,10 @@ channelChooser = function()
     if( iVT == ivtSystemId )
     {
       Write( 'loadSystemEdit();' );
+    }
+    if( ( iVT != ivtObjectId ) && ( iVT != ivtSystemId ) )
+    {
+      Write( 'loadInsertEdit();' );
     }
   %>
   

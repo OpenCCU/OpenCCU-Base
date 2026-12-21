@@ -1,5 +1,16 @@
 <div id="tmTitle" class="popupTitle" xmlns="http://www.w3.org/1999/html">&nbsp;<% Write(system.GetVar("title")); %></div>
 
+<style type="text/css">
+  .tmTimeCell { text-align: left; }
+  #tmRangeTable { margin-left: 22px; }
+  #tmRangeTable td { text-align: left; white-space: nowrap; padding: 2px 4px; }
+  #tmRangeTable td.tmRangeLbl { min-width: 50px; }
+  #tmPreview { text-align: left; margin: 6px 4px 4px 26px; padding: 6px 8px; border: 1px solid #b8b8b8; border-radius: 4px; background-color: #fbfbf2; color: #000000; }
+  #tmPreview .tmPreviewSum { font-weight: bold; margin-bottom: 4px; }
+  #tmPreview table td { text-align: left; white-space: nowrap; vertical-align: top; padding: 1px 8px 1px 0; }
+  #tmPreview td.tmPreviewWhy { color: #666666; font-size: 0.85em; white-space: normal; padding-bottom: 3px; }
+</style>
+
 <div style="left: 132px; top: 147px; display:none;" class="CLASS05100" id="hmOverlay">
     <select id="ovH">
         <option>00</option>
@@ -65,46 +76,80 @@
     
     <tr class="CLASS05105"><td colspan="4" >${timeModuleLblTimeTitle}</td></tr>
     
+    <!-- time: a point of time, all day or a time range whose begin and end are
+         a time, sunrise or sunset (with an offset and limits) or a duration -->
     <tr class="CLASS05107">
-      <td>
-        <input type="radio" id="tmRange" name="timerange" checked="checked" onclick="disableRangeControls(false);" />
-        ${timeModuleLblTimeRange}
-      </td>
-      <td>
-        <input type="radio" name="timespan" id="tsRange" />
-        ${timeModuleLblStart} <input type="text" size="5" id="rangestart" />&nbsp;<input id="btnRangeStart" type="button" value="v" onclick="showHMOverlay(id, 'rangestart');"/>
-      </td>
-      <td>
-        ${timeModuleLblEnd} <input type="text" size="5" id="rangeend" />&nbsp;<input id="btnRangeEnd" type="button" value="v" onclick="showHMOverlay(id, 'rangeend');"/>
-      </td>
-      <td>
-        <!-- Dauer:
-        <input id="txtDuration" type="text" size="3" onblur="calcRange(id);" />
-        <select id="typeDuration">
-          <option>Stunden</option>
-          <option>Minuten</option>
-        </select>
-        -->
+      <td colspan="4" class="tmTimeCell">
+        <input id="tmPoint" type="radio" name="timerange" onclick="tmUpdateControls();" />${timeModuleLblPointOfTime}&nbsp;&nbsp;<input type="text" size="8" maxlength="8" id="timebegin" />&nbsp;<input id="btntimebegin" type="button" value="v" onclick="showHMOverlay(id, 'timebegin');"/><br />
+        <input id="tsDay" type="radio" name="timerange" onclick="tmUpdateControls();" />${timeModuleLblAllDay}<br />
+        <input id="tmRange" type="radio" name="timerange" checked="checked" onclick="tmUpdateControls();" />${timeModuleLblTimeRange}
+        <table id="tmRangeTable" border="0">
+          <tr>
+            <td class="tmRangeLbl">${timeModuleLblRangeBegin}</td>
+            <td>
+              <select id="tmBeginType" onchange="tmUpdateControls();">
+                <option value="time">${timeModuleOptTime}</option>
+                <option value="sunrise">${timeModuleOptSunrise}</option>
+                <option value="sunset">${timeModuleOptSunset}</option>
+              </select>
+            </td>
+            <td>
+              <span id="tmBeginTimeBox"><input type="text" size="8" maxlength="8" id="rangestart" oninput="tmUpdatePreview();" />&nbsp;<input id="btnRangeStart" type="button" value="v" onclick="showHMOverlay(id, 'rangestart');"/></span>
+              <span id="tmBeginOffsetBox">${timeModuleLblShiftedBy}&nbsp;<input type="text" size="4" id="tmBeginOffset" oninput="tmUpdatePreview();" />&nbsp;min</span>
+            </td>
+          </tr>
+          <tr id="tmBeginLimitRow">
+            <td></td>
+            <td colspan="2">
+              <select id="tmBeginLimit" onchange="tmUpdateControls();">
+                <option value="none">${timeModuleOptNoLimit}</option>
+                <option value="notBefore">${timeModuleOptNotBefore}</option>
+                <option value="notAfter">${timeModuleOptNotAfter}</option>
+                <option value="between">${timeModuleOptBetween}</option>
+              </select>
+              <span id="tmBeginLimitABox"><input type="text" size="8" maxlength="8" id="tmBeginLimitA" oninput="tmUpdatePreview();" />&nbsp;<input id="btnBeginLimitA" type="button" value="v" onclick="showHMOverlay(id, 'tmBeginLimitA');"/></span>
+              <span id="tmBeginLimitBBox">${timeModuleLblAnd}&nbsp;<input type="text" size="8" maxlength="8" id="tmBeginLimitB" oninput="tmUpdatePreview();" />&nbsp;<input id="btnBeginLimitB" type="button" value="v" onclick="showHMOverlay(id, 'tmBeginLimitB');"/></span>
+            </td>
+          </tr>
+          <tr>
+            <td class="tmRangeLbl">${timeModuleLblRangeEnd}</td>
+            <td>
+              <select id="tmEndType" onchange="tmUpdateControls();">
+                <option value="time">${timeModuleOptTime}</option>
+                <option value="sunset">${timeModuleOptSunset}</option>
+                <option value="sunrise">${timeModuleOptSunrise}</option>
+                <option value="duration">${timeModuleOptDuration}</option>
+              </select>
+            </td>
+            <td>
+              <span id="tmEndTimeBox"><input type="text" size="8" maxlength="8" id="rangeend" oninput="tmUpdatePreview();" />&nbsp;<input id="btnRangeEnd" type="button" value="v" onclick="showHMOverlay(id, 'rangeend');"/></span>
+              <span id="tmEndOffsetBox">${timeModuleLblShiftedBy}&nbsp;<input type="text" size="4" id="tmEndOffset" oninput="tmUpdatePreview();" />&nbsp;min</span>
+              <span id="tmDurationBox">${timeModuleLblDurationOf}&nbsp;<input type="text" size="4" id="tmDuration" oninput="tmUpdatePreview();" />&nbsp;min</span>
+            </td>
+          </tr>
+          <tr id="tmEndLimitRow">
+            <td></td>
+            <td colspan="2">
+              <select id="tmEndLimit" onchange="tmUpdateControls();">
+                <option value="none">${timeModuleOptNoLimit}</option>
+                <option value="notBefore">${timeModuleOptNotBefore}</option>
+                <option value="notAfter">${timeModuleOptNotAfter}</option>
+                <option value="between">${timeModuleOptBetween}</option>
+              </select>
+              <span id="tmEndLimitABox"><input type="text" size="8" maxlength="8" id="tmEndLimitA" oninput="tmUpdatePreview();" />&nbsp;<input id="btnEndLimitA" type="button" value="v" onclick="showHMOverlay(id, 'tmEndLimitA');"/></span>
+              <span id="tmEndLimitBBox">${timeModuleLblAnd}&nbsp;<input type="text" size="8" maxlength="8" id="tmEndLimitB" oninput="tmUpdatePreview();" />&nbsp;<input id="btnEndLimitB" type="button" value="v" onclick="showHMOverlay(id, 'tmEndLimitB');"/></span>
+            </td>
+          </tr>
+        </table>
+        <!-- the time range as sentence and its times today, on the longest and the shortest day -->
+        <div id="tmPreview"></div>
       </td>
     </tr>
-    <tr>
-    <td></td>
-    <td colspan="3">
-      <input type="radio" name="timespan" id="tsDay" />${timeModuleLblAllDay}<br />
-      <input type="radio" name="timespan" id="tsDaytime" />${timeModuleLblAstroDay}&nbsp;<input type="text" id="tsDaytimeOffset" size="3" />&nbsp;min,&nbsp;${timeModuleLblAstroDayTill}&nbsp;<input type="text" id="tsDaytimeDuration" size="3" />&nbsp;min<br />
-      <input type="radio" name="timespan" id="tsNighttime" />${timeModuleLblAstroNight}&nbsp;<input type="text" id="tsNighttimeOffset" size="3" />&nbsp;min,&nbsp;${timeModuleLblAstroNightTill}&nbsp;<input type="text" id="tsNighttimeDuration" size="3" />&nbsp;min
-    </td>
-    </tr>
-    
+    <!-- random offset of the time range or the point of time -->
     <tr class="CLASS05107">
-      <td>
-        <input id="tmPoint" type="radio" name="timerange" onclick="disableRangeControls(true);" />${timeModuleLblPointOfTime}
+      <td colspan="4">
+        <input id="tmRandom" type="checkbox" onclick="tmUpdateControls();" />${timeModuleLblRandomOffset}&nbsp;<input type="text" size="5" id="timerandom" />&nbsp;${timeModuleLblRandomOffsetUnit}
       </td>
-      <td>
-        <input type="text" size="5" id="timebegin" />&nbsp;<input id="btntimebegin" type="button" value="v" onclick="showHMOverlay(id, 'timebegin');"/>
-      </td>
-      <td></td>
-      <td></td>
     </tr>
     <tr><td colspan="4"><hr /></td></tr>
     
@@ -150,16 +195,16 @@
          &nbsp;&nbsp;${timeModuleLblValidityBegin} <input id='tmBegin' type='text' name='valDate' size='13' /> <input type='button'  value="v" onclick="displayDatePicker('valDate', false, 'dmy', '.');" />
       </td>
       <td colspan="2">
-        <input id="tmNoEnd" type='radio' name='valPattern' checked /> ${timeModuleLblValidityNoEnd}
+        <input id="tmNoEnd" type='radio' name='valPattern' checked onclick="tmUpdateControls();" /> ${timeModuleLblValidityNoEnd}
       </td>
     </tr>
     <tr>
      <td colspan="2"></td>
-     <td colspan="2"><input id='tmEndN' type='radio' name='valPattern' /> ${timeModuleLblValidityXIterationsA} <input id='tmEndNTxt' type='text' size='3' /> ${timeModuleLblValidityXIterationsB}</td>
+     <td colspan="2"><input id='tmEndN' type='radio' name='valPattern' onclick="tmUpdateControls();" /> ${timeModuleLblValidityXIterationsA} <input id='tmEndNTxt' type='text' size='3' /> ${timeModuleLblValidityXIterationsB}</td>
      </tr>
     <tr>
       <td colspan="2"></td>
-      <td colspan="2"><input id='tmEnd' type='radio' name='valPattern' /> ${timeModuleLblValidityEndDate}  <input id='tmEndTxt' type='text' name='endDate' size='13' /> <input type='button'  value="v" onclick="displayDatePicker('endDate', false, 'dmy', '.');" /></td>
+      <td colspan="2"><input id='tmEnd' type='radio' name='valPattern' onclick="tmUpdateControls();" /> ${timeModuleLblValidityEndDate}  <input id='tmEndTxt' type='text' name='endDate' size='13' /> <input id='btnEndDate' type='button'  value="v" onclick="displayDatePicker('endDate', false, 'dmy', '.');" /></td>
     </tr>
   </table>
 </div>
@@ -181,8 +226,8 @@
   var mins = d.getMinutes();
   if (mins < 10) 
     mins = "0" + mins;
-  $("rangestart").value = hours + ":" + mins;
-  $("timebegin").value = hours + ":" + mins;
+  $("rangestart").value = hours + ":" + mins + ":00";
+  $("timebegin").value = hours + ":" + mins + ":00";
   d.setMinutes(d.getMinutes() + 30);
   var hours =  d.getHours();
   if (hours < 10) 
@@ -190,12 +235,13 @@
   var mins = d.getMinutes();
   if (mins < 10) 
     mins = "0" + mins;
-  $("rangeend").value = hours + ":" + mins;
+  $("rangeend").value = hours + ":" + mins + ":00";
 
   var lastTransTo = "";
   showHMOverlay = function(id, transferToId) {
     lastTransTo = transferToId;
-    var sTmpVal = $(transferToId).value;
+    // (an empty or invalid time: 00:00)
+    var sTmpVal = checkTimeOfDay($(transferToId).value) ? $(transferToId).value : "00:00";
     var arTmp = sTmpVal.split(':');
     $("ovH").selectedIndex = parseInt(arTmp[0],10);
     $("ovM").selectedIndex = Math.floor(parseInt(arTmp[1],10) / 5);
@@ -209,13 +255,430 @@
   useOverlayValues = function() {
     if (lastTransTo != "") {
       var sTmp = $("ovH")[$("ovH").selectedIndex].innerHTML + ":" + $("ovM")[$("ovM").selectedIndex].innerHTML;
-      $(lastTransTo).value = sTmp;
+      // (keeps the seconds of the time)
+      var arOld = $(lastTransTo).value.split(':');
+      var sSec = ( ( arOld.length == 3 ) && /^[0-9]{1,2}$/.test( arOld[2] ) && checkSeconds( arOld[2] ) ) ? addLeadingZero( parseInt( arOld[2], 10 ) ) : "00";
+      $(lastTransTo).value = sTmp + ":" + sSec;
     }
     hide("hmOverlay");
+    tmUpdatePreview();
   };
   
   hideHmOverlay = function() {
     hide("hmOverlay");
+  };
+
+  // disables or enables the given inputs (the inputs of a serial pattern
+  // exist only while the serial pattern is selected)
+  tmSetDisabled = function(arIds, bDisabled) {
+    for (var i = 0; i < arIds.length; i++) {
+      if ($(arIds[i])) { $(arIds[i]).disabled = bDisabled; }
+    }
+  };
+
+  tmIsChecked = function(id) {
+    return ($(id) != null) && $(id).checked;
+  };
+
+  // weekdays of the serial pattern "weekly": input, key of the short name,
+  // end of the key of the name (timeModuleLblSelSerialPattern...)
+  TM_WEEKDAYS = [["ptwMo", "Mon", "Monday"], ["ptwTu", "Tue", "Tuesday"], ["ptwWe", "Wed", "Wednesday"],
+    ["ptwTh", "Thu", "Thursday"], ["ptwFr", "Fri", "Friday"], ["ptwSa", "Sat", "Saturday"], ["ptwSu", "Sun", "Sunday"]];
+
+  // number of the selected weekdays of the serial pattern "weekly"
+  tmWeekdaysChecked = function() {
+    var iCount = 0;
+    for (var i = 0; i < TM_WEEKDAYS.length; i++) {
+      if (tmIsChecked(TM_WEEKDAYS[i][0])) { iCount++; }
+    }
+    return iCount;
+  };
+
+  // sunrise and sunset for the preview of a time range: today (and sunrise of the next
+  // day), on the longest and on the shortest day of this year
+  <%
+    string sYear = system.Date("%Y");
+    time tToday = (system.Date("%Y-%m-%d") # " 12:00:00").ToTime();
+    Write("TM_SUN = [");
+    string sDay;
+    foreach (sDay, "today\tlongest\tshortest") {
+      time tDay = tToday;
+      if (sDay == "longest") { tDay = (sYear # "-06-21 12:00:00").ToTime(); }
+      if (sDay == "shortest") { tDay = (sYear # "-12-21 12:00:00").ToTime(); }
+      time tNext = (tDay.ToInteger() + 86400).ToTime();
+      Write("{date: '" # tDay.Format("%d.%m.") # "', rise: '" # system.SunriseTime("%H:%M:%S", tDay) # "', set: '" # system.SunsetTime("%H:%M:%S", tDay) # "', rise2: '" # system.SunriseTime("%H:%M:%S", tNext) # "'}");
+      if (sDay != "shortest") { Write(", "); }
+    }
+    WriteLine("];");
+  %>
+
+  // --- time range: its begin is a time, sunrise or sunset, its end a time, sunset,
+  // sunrise or a duration; the begin and the end from sunrise or sunset have an offset
+  // and limits (not before, not after, only between). ReGaHss keeps a time range from
+  // sunrise ("day") or sunset ("night") with the offset of its begin, a duration or the
+  // offset of its end and the limits (CalStartEarliest() etc., -1: none); a fixed begin
+  // or end of such a time range is kept as its earliest and latest limit. The limits of
+  // a time range from sunrise are on its day, the ones of the end of a time range from
+  // sunset before 12:00 on the next day (OpenCCU/OpenCCU#4828). ---
+
+  TM_SECONDS_PER_DAY = 86400;
+  TM_NOON = 43200;
+
+  // replaces %1, %2 and %3 in the translation of a key
+  tmText = function(key, a, b, c) {
+    return translateKey(key).replace("%1", a).replace("%2", b).replace("%3", c);
+  };
+
+  // time of the day "HH:MM" or "HH:MM:SS" in seconds (null: no valid time)
+  tmTimeSeconds = function(s) {
+    s = String(s);
+    if (!checkTimeOfDay(s)) { return null; }
+    var ar = s.split(':');
+    return parseInt(ar[0], 10) * 3600 + parseInt(ar[1], 10) * 60 + ((ar.length > 2) ? parseInt(ar[2], 10) : 0);
+  };
+
+  // seconds as time of the day "HH:MM" (with the seconds if not 0), also of a time on another day
+  tmFormatSeconds = function(i) {
+    i = ((i % TM_SECONDS_PER_DAY) + TM_SECONDS_PER_DAY) % TM_SECONDS_PER_DAY;
+    var s = addLeadingZero(Math.floor(i / 3600)) + ":" + addLeadingZero(Math.floor(i / 60) % 60);
+    return (i % 60) ? s + ":" + addLeadingZero(i % 60) : s;
+  };
+
+  // seconds as time of the day "HH:MM:SS" of an input (like the other times of the dialog)
+  tmFormatInputTime = function(i) {
+    i = ((i % TM_SECONDS_PER_DAY) + TM_SECONDS_PER_DAY) % TM_SECONDS_PER_DAY;
+    return addLeadingZero(Math.floor(i / 3600)) + ":" + addLeadingZero(Math.floor(i / 60) % 60) + ":" + addLeadingZero(i % 60);
+  };
+
+  // minutes of an offset or a duration (empty: 0, NaN: no whole number)
+  tmMinutes = function(s) {
+    s = String(s).replace(/^\s+|\s+$/g, "");
+    if (s === "") { return 0; }
+    return /^-?[0-9]+$/.test(s) ? parseInt(s, 10) : NaN;
+  };
+
+  // the kind of a time range: "fixed" (a time range of times or with a duration),
+  // "day" (from sunrise) or "night" (from sunset), see tmRangeToModule()
+  tmRangeKind = function(r) {
+    if (r.beginType == "time") {
+      if (r.endType == "time" || r.endType == "duration") { return "fixed"; }
+      // (until sunrise: of the same morning from a time before 12:00, otherwise of the next morning)
+      if (r.endType == "sunrise" && r.beginTime !== null && r.beginTime >= TM_NOON) { return "night"; }
+      return "day";
+    }
+    return (r.beginType == "sunrise") ? "day" : "night";
+  };
+
+  // the earliest and the latest limit of a limit type ([-1, -1]: none)
+  tmLimitValues = function(sLimit, a, b) {
+    if (sLimit == "notBefore") { return [a, -1]; }
+    if (sLimit == "notAfter") { return [-1, a]; }
+    if (sLimit == "between") { return [a, b]; }
+    return [-1, -1];
+  };
+
+  // the limit type of an earliest and a latest limit and its times
+  tmLimitFromValues = function(iEarliest, iLatest) {
+    if (iEarliest >= 0 && iLatest >= 0) { return {limit: "between", a: iEarliest, b: iLatest}; }
+    if (iEarliest >= 0) { return {limit: "notBefore", a: iEarliest, b: null}; }
+    if (iLatest >= 0) { return {limit: "notAfter", a: iLatest, b: null}; }
+    return {limit: "none", a: null, b: null};
+  };
+
+  // the properties of a time module (see saveTimeVals()) of a time range
+  tmRangeToModule = function(r) {
+    var m = {sot: "sotNone", time: 0, caldur: 0, endoffset: 0, startmin: -1, startmax: -1, endmin: -1, endmax: -1, endsunrise: false};
+    var sKind = tmRangeKind(r);
+    if (sKind == "fixed") {
+      m.time = r.beginTime;
+      if (r.endType == "duration") {
+        m.caldur = r.duration * 60;
+      } else {
+        m.caldur = (r.endTime - r.beginTime + TM_SECONDS_PER_DAY) % TM_SECONDS_PER_DAY;
+      }
+      return m;
+    }
+    var iOffset = (r.beginType == "time") ? 0 : r.beginOffset;
+    if (sKind == "day") {
+      m.sot = (iOffset < 0) ? "sotBeforeSunrise" : "sotAfterSunrise";
+    } else {
+      m.sot = (iOffset < 0) ? "sotBeforeSunset" : "sotAfterSunset";
+    }
+    m.time = Math.abs(iOffset) * 60;
+    var arBegin = (r.beginType == "time") ? [r.beginTime, r.beginTime] : tmLimitValues(r.beginLimit, r.beginLimitA, r.beginLimitB);
+    m.startmin = arBegin[0];
+    m.startmax = arBegin[1];
+    if (r.endType == "duration") {
+      m.caldur = r.duration * 60;
+    } else if (r.endType == "time") {
+      m.endmin = r.endTime;
+      m.endmax = r.endTime;
+    } else {
+      m.endoffset = r.endOffset * 60;
+      var arEnd = tmLimitValues(r.endLimit, r.endLimitA, r.endLimitB);
+      m.endmin = arEnd[0];
+      m.endmax = arEnd[1];
+      m.endsunrise = (sKind == "day") && (r.endType == "sunrise");
+    }
+    return m;
+  };
+
+  // the time range of a time module from sunrise or sunset: m.sun ("sunrise" or "sunset"),
+  // m.offset (offset of the begin in seconds), m.duration, m.endOffset (seconds), the
+  // limits m.startMin, m.startMax, m.endMin, m.endMax (-1: none) and m.endAtSunrise
+  tmModuleToRange = function(m) {
+    var r = {beginType: m.sun, beginTime: null, beginOffset: Math.round(m.offset / 60), beginLimit: "none", beginLimitA: null, beginLimitB: null,
+      endType: (m.sun == "sunrise" && !m.endAtSunrise) ? "sunset" : "sunrise", endTime: null, endOffset: Math.round(m.endOffset / 60), duration: 0,
+      endLimit: "none", endLimitA: null, endLimitB: null};
+    var sKind = (m.sun == "sunrise") ? "day" : "night";
+    var beginLimits = function() {
+      var limit = tmLimitFromValues(m.startMin, m.startMax);
+      r.beginLimit = limit.limit; r.beginLimitA = limit.a; r.beginLimitB = limit.b;
+    };
+    // (a begin limited to one time is this time, but the begin limits of a time range
+    // from sunset before 12:00 are ignored)
+    if (m.startMin >= 0 && m.startMin == m.startMax && (sKind == "day" || m.startMin >= TM_NOON)) {
+      r.beginType = "time";
+      r.beginTime = m.startMin;
+      r.beginOffset = 0;
+    } else {
+      beginLimits();
+    }
+    if (m.duration > 0) {
+      r.endType = "duration";
+      r.duration = Math.round(m.duration / 60);
+      r.endOffset = 0;
+    } else if (m.endMin >= 0 && m.endMin == m.endMax) {
+      r.endType = "time";
+      r.endTime = m.endMin;
+      r.endOffset = 0;
+    } else {
+      var limitEnd = tmLimitFromValues(m.endMin, m.endMax);
+      r.endLimit = limitEnd.limit; r.endLimitA = limitEnd.a; r.endLimitB = limitEnd.b;
+    }
+    // (the begin stays from sunrise or sunset with its limits if a time as begin would
+    // change the time range, e.g. a time range ending before its begin as a fixed time
+    // range ending on the next day)
+    if (r.beginType == "time") {
+      var sNewKind = tmRangeKind(r);
+      var bSame = (sNewKind == sKind);
+      if (sNewKind == "fixed") {
+        var iEnd = (sKind == "night" && r.endTime < TM_NOON) ? r.endTime + TM_SECONDS_PER_DAY : r.endTime;
+        bSame = (r.endType == "duration") || (iEnd > r.beginTime);
+      }
+      if (!bSame) {
+        r.beginType = m.sun;
+        r.beginTime = null;
+        r.beginOffset = Math.round(m.offset / 60);
+        beginLimits();
+      }
+    }
+    return r;
+  };
+
+  // the time range of the inputs (times: seconds or null, offsets and durations: minutes or NaN)
+  tmReadRange = function() {
+    return {
+      beginType: $F("tmBeginType"), beginTime: tmTimeSeconds($F("rangestart")), beginOffset: tmMinutes($F("tmBeginOffset")),
+      beginLimit: $F("tmBeginLimit"), beginLimitA: tmTimeSeconds($F("tmBeginLimitA")), beginLimitB: tmTimeSeconds($F("tmBeginLimitB")),
+      endType: $F("tmEndType"), endTime: tmTimeSeconds($F("rangeend")), endOffset: tmMinutes($F("tmEndOffset")), duration: tmMinutes($F("tmDuration")),
+      endLimit: $F("tmEndLimit"), endLimitA: tmTimeSeconds($F("tmEndLimitA")), endLimitB: tmTimeSeconds($F("tmEndLimitB"))
+    };
+  };
+
+  // sets the inputs of a time range
+  tmWriteRange = function(r) {
+    var time = function(i) { return (i === null || i === undefined) ? "" : tmFormatInputTime(i); };
+    var minutes = function(i) { return i ? String(i) : ""; };
+    $("tmBeginType").value = r.beginType;
+    if (r.beginTime !== null) { $("rangestart").value = time(r.beginTime); }
+    $("tmBeginOffset").value = minutes(r.beginOffset);
+    $("tmBeginLimit").value = r.beginLimit;
+    $("tmBeginLimitA").value = time(r.beginLimitA);
+    $("tmBeginLimitB").value = time(r.beginLimitB);
+    $("tmEndType").value = r.endType;
+    if (r.endTime !== null) { $("rangeend").value = time(r.endTime); }
+    $("tmEndOffset").value = minutes(r.endOffset);
+    $("tmDuration").value = minutes(r.duration);
+    $("tmEndLimit").value = r.endLimit;
+    $("tmEndLimitA").value = time(r.endLimitA);
+    $("tmEndLimitB").value = time(r.endLimitB);
+  };
+
+  // loads a time module from sunrise or sunset into the inputs, see tmModuleToRange()
+  tmLoadRange = function(m) {
+    $("tmRange").checked = true;
+    tmWriteRange(tmModuleToRange(m));
+  };
+
+  // the alert of an invalid time range (the key of its translation, "": valid)
+  tmCheckRange = function(r) {
+    var bLimit = function(sLimit, a, b) {
+      return (sLimit == "none") || ((a !== null) && ((sLimit != "between") || (b !== null)));
+    };
+    if (r.beginType == "time") {
+      if (r.beginTime === null) { return "timeModuleAlertRangeStart"; }
+    } else {
+      if (isNaN(r.beginOffset) || Math.abs(r.beginOffset) > 720) { return "timeModuleAlertAstroOffset"; }
+      if (!bLimit(r.beginLimit, r.beginLimitA, r.beginLimitB)) { return "timeModuleAlertTimeLimit"; }
+    }
+    if (r.endType == "time") {
+      if (r.endTime === null) { return "timeModuleAlertRangeEnd"; }
+      // (a time range of equal times would be a point of time)
+      if (r.beginType == "time" && r.endTime == r.beginTime) { return "timeModuleAlertRangeEqual"; }
+    } else if (r.endType == "duration") {
+      if (isNaN(r.duration) || r.duration < 1 || r.duration > 1440) { return "timeModuleAlertDuration"; }
+    } else {
+      if (isNaN(r.endOffset) || Math.abs(r.endOffset) > 720) { return "timeModuleAlertAstroOffset"; }
+      if (!bLimit(r.endLimit, r.endLimitA, r.endLimitB)) { return "timeModuleAlertTimeLimit"; }
+    }
+    // (a time range from sunset beginning only on the next day is not supported)
+    if (r.beginType == "sunset" && r.beginLimit != "none") {
+      var arBegin = tmLimitValues(r.beginLimit, r.beginLimitA, r.beginLimitB);
+      if ((arBegin[0] >= 0 && arBegin[0] < TM_NOON) || (arBegin[1] >= 0 && arBegin[1] < TM_NOON)) { return "timeModuleAlertNightStartLimit"; }
+    }
+    return "";
+  };
+
+  // the time range as sentence, e.g. "From 15 min before sunrise, but not before 06:30 until sunset."
+  tmRangeSummary = function(r) {
+    var sunName = function(sType) { return translateKey((sType == "sunrise") ? "ruleConditionLblTimeSunrise" : "ruleConditionLblTimeSunset"); };
+    var point = function(sType, iTime, iOffset, sLimit, a, b) {
+      if (sType == "time") { return tmText("timeModuleSumTime", tmFormatSeconds(iTime)); }
+      var s = sunName(sType);
+      if (iOffset < 0) { s = tmText("timeModuleSumBefore", -iOffset, s); }
+      if (iOffset > 0) { s = tmText("timeModuleSumAfter", iOffset, s); }
+      if (sLimit == "notBefore") { s = tmText("timeModuleSumNotBefore", s, tmFormatSeconds(a)); }
+      if (sLimit == "notAfter") { s = tmText("timeModuleSumNotAfter", s, tmFormatSeconds(a)); }
+      if (sLimit == "between") { s = tmText("timeModuleSumBetween", s, tmFormatSeconds(a), tmFormatSeconds(b)); }
+      return s;
+    };
+    var sBegin = point(r.beginType, r.beginTime, r.beginOffset, r.beginLimit, r.beginLimitA, r.beginLimitB);
+    if (r.endType == "duration") { return tmText("timeModuleSumFromFor", sBegin, r.duration); }
+    return tmText("timeModuleSumFromUntil", sBegin, point(r.endType, r.endTime, r.endOffset, r.endLimit, r.endLimitA, r.endLimitB));
+  };
+
+  // the begin and the end of a time range on a day like ReGaHss computes them: seconds from
+  // midnight of the day (the end can be on the next day), the reasons and whether there is
+  // no time range on that day; sun: sunrise, sunset and sunrise of the next day (seconds)
+  tmRangeTimes = function(r, sun) {
+    var sKind = tmRangeKind(r);
+    var res = {begin: 0, end: 0, why: [], none: false};
+    var sunName = function(sType) { return translateKey((sType == "sunrise") ? "ruleConditionLblTimeSunrise" : "ruleConditionLblTimeSunset"); };
+    // a time from sunrise or sunset with offset and limits (bMorningNextDay: limits before 12:00 on the next day)
+    var astro = function(sType, iSun, iOffset, sLimit, a, b, bMorningNextDay, bBeginOfNight) {
+      var i = iSun + iOffset * 60;
+      var s = sunName(sType) + " " + tmFormatSeconds(iSun) + ((iOffset > 0) ? " + " + iOffset + " min" : "") + ((iOffset < 0) ? " &minus; " + (-iOffset) + " min" : "");
+      var arLimits = tmLimitValues(sLimit, a, b);
+      var at = function(t) { return (bMorningNextDay && t < TM_NOON) ? t + TM_SECONDS_PER_DAY : t; };
+      var sLimited = "";
+      if (arLimits[0] >= 0 && !(bBeginOfNight && arLimits[0] < TM_NOON) && at(arLimits[0]) > i) { i = at(arLimits[0]); sLimited = tmText("timeModulePreviewNotBefore", tmFormatSeconds(arLimits[0])); }
+      if (arLimits[1] >= 0 && !(bBeginOfNight && arLimits[1] < TM_NOON) && at(arLimits[1]) < i) { i = at(arLimits[1]); sLimited = tmText("timeModulePreviewNotAfter", tmFormatSeconds(arLimits[1])); }
+      if (sLimited) { s += (iOffset ? " = " + tmFormatSeconds(iSun + iOffset * 60) : "") + " &rarr; " + sLimited; }
+      res.why.push(s);
+      return i;
+    };
+    if (sKind == "fixed") {
+      res.begin = r.beginTime;
+      res.end = (r.endType == "duration") ? res.begin + r.duration * 60 : r.endTime;
+      if (res.end <= res.begin) { res.end += TM_SECONDS_PER_DAY; }
+      return res;
+    }
+    var bNight = (sKind == "night");
+    if (r.beginType == "time") {
+      res.begin = r.beginTime;
+    } else {
+      res.begin = astro(r.beginType, bNight ? sun.set : sun.rise, r.beginOffset, r.beginLimit, r.beginLimitA, r.beginLimitB, false, bNight);
+    }
+    if (r.endType == "duration") {
+      res.end = res.begin + r.duration * 60;
+    } else if (r.endType == "time") {
+      res.end = (bNight && r.endTime < TM_NOON) ? r.endTime + TM_SECONDS_PER_DAY : r.endTime;
+    } else {
+      var iSun = bNight ? sun.rise2 + TM_SECONDS_PER_DAY : ((r.endType == "sunrise") ? sun.rise : sun.set);
+      res.end = astro(r.endType, iSun, r.endOffset, r.endLimit, r.endLimitA, r.endLimitB, bNight, false);
+    }
+    // (ReGaHss uses a point of time at the end then)
+    if (res.end <= res.begin) {
+      res.none = true;
+    }
+    return res;
+  };
+
+  // shows the time range as sentence and its times today, on the longest and the shortest day
+  tmUpdatePreview = function() {
+    if (!$("tmPreview")) { return; }
+    if (!tmIsChecked("tmRange")) { $("tmPreview").hide(); return; }
+    $("tmPreview").show();
+    var r = tmReadRange();
+    if (tmCheckRange(r) !== "") { $("tmPreview").update(""); $("tmPreview").hide(); return; }
+    var h = "<div class='tmPreviewSum'>" + tmRangeSummary(r) + "</div><table>";
+    var arDays = [["timeModulePreviewToday", 0], ["timeModulePreviewLongest", 1], ["timeModulePreviewShortest", 2]];
+    for (var i = 0; i < arDays.length; i++) {
+      var d = TM_SUN[arDays[i][1]];
+      var t = tmRangeTimes(r, {rise: tmTimeSeconds(d.rise), set: tmTimeSeconds(d.set), rise2: tmTimeSeconds(d.rise2)});
+      h += "<tr><td>" + tmText(arDays[i][0], d.date) + ":</td><td><b>";
+      if (t.none) {
+        h += translateKey("timeModulePreviewNone") + "</b></td></tr>";
+        // (with the day of the times on different days)
+        var dayTime = function(i) {
+          return (Math.floor(t.begin / TM_SECONDS_PER_DAY) == Math.floor(t.end / TM_SECONDS_PER_DAY) || i < TM_SECONDS_PER_DAY)
+            ? tmFormatSeconds(i) : tmText("timeModulePreviewNextDay", tmFormatSeconds(i));
+        };
+        t.why.push(tmText("timeModulePreviewNoneWhy", dayTime(t.end), dayTime(t.begin)));
+      } else {
+        h += tmText("timeModulePreviewRange", tmFormatSeconds(t.begin), tmFormatSeconds(t.end)) + "</b></td></tr>";
+      }
+      if (t.why.length > 0) { h += "<tr><td></td><td class='tmPreviewWhy'>" + t.why.join("; ") + "</td></tr>"; }
+    }
+    $("tmPreview").update(h + "</table>");
+  };
+
+  // shows the inputs of the selected begin, end and limits
+  tmUpdateRangeControls = function() {
+    if (!$("tmRangeTable")) { return; }
+    var bRange = tmIsChecked("tmRange");
+    if (bRange) { $("tmRangeTable").show(); } else { $("tmRangeTable").hide(); }
+    var sBegin = $F("tmBeginType");
+    // (the end: a time, the other sun time than the begin or a duration)
+    var oEnd = $("tmEndType");
+    var bSunBegin = (sBegin == "sunrise") || (sBegin == "sunset");
+    for (var i = 0; i < oEnd.options.length; i++) {
+      oEnd.options[i].disabled = bSunBegin && (oEnd.options[i].value == sBegin);
+    }
+    if (bSunBegin && (oEnd.value == sBegin)) { oEnd.value = (sBegin == "sunrise") ? "sunset" : "sunrise"; }
+    var sEnd = oEnd.value;
+    var show = function(id, b) { if (b) { $(id).show(); } else { $(id).hide(); } };
+    show("tmBeginTimeBox", sBegin == "time");
+    show("tmBeginOffsetBox", sBegin != "time");
+    show("tmBeginLimitRow", sBegin != "time");
+    show("tmBeginLimitABox", sBegin != "time" && $F("tmBeginLimit") != "none");
+    show("tmBeginLimitBBox", sBegin != "time" && $F("tmBeginLimit") == "between");
+    show("tmEndTimeBox", sEnd == "time");
+    show("tmEndOffsetBox", sEnd == "sunrise" || sEnd == "sunset");
+    show("tmDurationBox", sEnd == "duration");
+    show("tmEndLimitRow", sEnd == "sunrise" || sEnd == "sunset");
+    show("tmEndLimitABox", (sEnd == "sunrise" || sEnd == "sunset") && $F("tmEndLimit") != "none");
+    show("tmEndLimitBBox", (sEnd == "sunrise" || sEnd == "sunset") && $F("tmEndLimit") == "between");
+    tmUpdatePreview();
+  };
+
+  // enables only the inputs of the selected options
+  tmUpdateControls = function() {
+    tmSetDisabled(["timebegin", "btntimebegin"], !tmIsChecked("tmPoint"));
+    tmSetDisabled(["timerandom"], !tmIsChecked("tmRandom"));
+
+    tmSetDisabled(["txtptdN"], !tmIsChecked("ptdN"));
+    tmSetDisabled(["txtptwN"], !tmIsChecked("ptwN"));
+    tmSetDisabled(["ptmN1", "ptmN2"], !tmIsChecked("ptmN"));
+    tmSetDisabled(["ptmCount", "ptmDays", "txtptmN"], !tmIsChecked("ptmS"));
+    tmSetDisabled(["txtptyN", "selptyN"], !tmIsChecked("ptyN"));
+    tmSetDisabled(["ptyCount", "ptyDays", "ptyMonth"], !tmIsChecked("ptyS"));
+
+    tmSetDisabled(["tmEndNTxt"], !tmIsChecked("tmEndN"));
+    tmSetDisabled(["tmEndTxt", "btnEndDate"], !tmIsChecked("tmEnd"));
+
+    tmUpdateRangeControls();
   };
     
   onChangePattern = function(id) {
@@ -236,28 +699,23 @@
     
     if (id == "ptDaily") {
      s += "<table class='popupTable CLASS05110' border='0' >";
-     s += "<tr><td><input id='ptdDaily' type='radio' name='dailyPattern' checked='checked' />"+translateKey("timeModuleLblSerialPatternEveryDay")+"</td></tr>";
-     s += "<tr><td><input id='ptdN' type='radio' name='dailyPattern' />"+translateKey("timeModuleLblSerialPatternEveryXDaysA")+" <input id='txtptdN' type='text' size='3' />  "+translateKey("timeModuleLblSerialPatternEveryXDaysB")+"</td></tr>";
-     s += "<tr><td><input id='ptdWE' type='radio' name='dailyPattern' />"+translateKey("timeModuleLblSerialPatternWeekend")+"</td></tr>";
-     s += "<tr><td><input id='ptdNoWE' type='radio' name='dailyPattern' />"+translateKey("timeModuleLblSerialPatternWeekday")+" </td></tr>";
+     s += "<tr><td><input id='ptdDaily' type='radio' name='dailyPattern' onclick='tmUpdateControls();' checked='checked' />"+translateKey("timeModuleLblSerialPatternEveryDay")+"</td></tr>";
+     s += "<tr><td><input id='ptdN' type='radio' name='dailyPattern' onclick='tmUpdateControls();' />"+translateKey("timeModuleLblSerialPatternEveryXDaysA")+" <input id='txtptdN' type='text' size='3' />  "+translateKey("timeModuleLblSerialPatternEveryXDaysB")+"</td></tr>";
+     s += "<tr><td><input id='ptdWE' type='radio' name='dailyPattern' onclick='tmUpdateControls();' />"+translateKey("timeModuleLblSerialPatternWeekend")+"</td></tr>";
+     s += "<tr><td><input id='ptdNoWE' type='radio' name='dailyPattern' onclick='tmUpdateControls();' />"+translateKey("timeModuleLblSerialPatternWeekday")+" </td></tr>";
      s += "</table>";
     }
     
     if (id == "ptWeekly") {
+      // (the weekdays in one row, preselected as each week on each day)
       s += "<table class='popupTable CLASS05110' border='0' >";
-      s += "<tr>";
-        s += "<td><input id='ptwE' type='radio' name='weeklyPattern' /> "+translateKey("timeModuleLblSerialPatternEveryWeek")+" </td>";
-        s += "<td><input id='ptwMo' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternMonday")+"</td>";
-        s += "<td><input id='ptwSa' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternSaturday")+"</td>";
-      s += "</tr>";
-      s += "<tr>";
-        s += "<td><input id='ptwN' type='radio' name='weeklyPattern' /> "+translateKey("timeModuleLblSerialPatternEveryXWeeksA")+" <input id='txtptwN' type='text' size='3' /> "+translateKey("timeModuleLblSerialPatternEveryXWeeksB")+"</td>";
-        s += "<td><input id='ptwTu' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternTuesday")+"</td>";
-        s += "<td><input id='ptwSu' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternSunday")+"</td>";
-      s += "</tr>";
-      s += "<tr><td></td><td><input id='ptwWe' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternWednesday")+"</td><td></td></tr>";
-      s += "<tr><td></td><td><input id='ptwTh' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternThursday")+"</td><td></td></tr>";
-      s += "<tr><td></td><td><input id='ptwFr' type='checkbox' />"+translateKey("timeModuleLblSelSerialPatternFriday")+"</td><td></td></tr>";
+      s += "<tr><td><input id='ptwE' type='radio' name='weeklyPattern' onclick='tmUpdateControls();' checked='checked' /> "+translateKey("timeModuleLblSerialPatternEveryWeek")+"</td></tr>";
+      s += "<tr><td><input id='ptwN' type='radio' name='weeklyPattern' onclick='tmUpdateControls();' /> "+translateKey("timeModuleLblSerialPatternEveryXWeeksA")+" <input id='txtptwN' type='text' size='3' /> "+translateKey("timeModuleLblSerialPatternEveryXWeeksB")+"</td></tr>";
+      s += "<tr><td style='white-space:nowrap;'>";
+      for (var i = 0; i < TM_WEEKDAYS.length; i++) {
+        s += "<label title='"+translateKey("timeModuleLblSelSerialPattern"+TM_WEEKDAYS[i][2])+"' style='margin-right:10px;'><input id='"+TM_WEEKDAYS[i][0]+"' type='checkbox' checked='checked' />"+translateKey(TM_WEEKDAYS[i][1])+"</label>";
+      }
+      s += "</td></tr>";
       s += "</table>";
     }
     
@@ -265,12 +723,12 @@
       s += "<table class='popupTable CLASS05110' border='0' >";
       s += "<tr>";
         s += "<td>";
-        s += "<input id='ptmN' type='radio' name='monthlyPattern' />";
+        s += "<input id='ptmN' type='radio' name='monthlyPattern' onclick='tmUpdateControls();' />";
         //s += "Am <input type='text' id='ptmN1' name='montlyPattern' size='3' />. Tag jedes <input id='ptmN2' type='text' size='2' />. Monats";
         s += translateKey("timeModuleLblSerialPatternMonthlyAt")+" <input type='text' id='ptmN1' name='montlyPattern' size='3' /> "+translateKey("timeModuleLblSerialPatternMonthlyA")+" <input id='ptmN2' type='text' size='2' /> " + translateKey("timeModuleLblSerialPatternMonthlyMonth");
         s += "</td></tr>";
         s += "<td>";
-        s += "<input id='ptmS' type='radio' name='monthlyPattern' />";
+        s += "<input id='ptmS' type='radio' name='monthlyPattern' onclick='tmUpdateControls();' />";
         s += translateKey("timeModuleLblSerialPatternMonthlyAt");
         s += " <select id='ptmCount' >";
         s += "<option>"+translateKey("timeModuleSelectSerialPatternFirst")+"</option><option>"+translateKey("timeModuleSelectSerialPatternSecond")+"</option><option>"+translateKey("timeModuleSelectSerialPatternThird")+"</option><option>"+translateKey("timeModuleSelectSerialPatternFourth")+"</option><option>"+translateKey("timeModuleSelectSerialPatternFifth")+"</option>";
@@ -289,7 +747,7 @@
        s += "<table class='popupTable CLASS05110' border='0' >";
        s += "<tr>";
          s += "<td>";
-           s += "<input id='ptyN' type='radio' name='yearlyPattern' /> "+translateKey("timeModuleLblSerialPatternEach")+" "; // Jeden
+           s += "<input id='ptyN' type='radio' name='yearlyPattern' onclick='tmUpdateControls();' /> "+translateKey("timeModuleLblSerialPatternEach")+" "; // Jeden
            s += "<input id='txtptyN' type='text' size='3' />.";
            s += "<select id='selptyN'>";
             s += "<option>"+translateKey("timeModuleSelectSerialPatternJan")+"</option><option>"+translateKey("timeModuleSelectSerialPatternFeb")+"</option><option>"+translateKey("timeModuleSelectSerialPatternMar")+"</option><option>"+translateKey("timeModuleSelectSerialPatternApr")+"</option><option>"+translateKey("timeModuleSelectSerialPatternMay")+"</option>";
@@ -298,7 +756,7 @@
            s += "</select>";
          s += "</td>";
          s += "<tr><td>";
-          s += "<input id='ptyS' type='radio' name='yearlyPattern' /> "+translateKey("timeModuleLblSerialPatternMonthlyAt");
+          s += "<input id='ptyS' type='radio' name='yearlyPattern' onclick='tmUpdateControls();' /> "+translateKey("timeModuleLblSerialPatternMonthlyAt");
           s += " <select id='ptyCount' >";
            s += "<option>"+translateKey("timeModuleSelectSerialPatternFirst")+"</option><option>"+translateKey("timeModuleSelectSerialPatternSecond")+"</option><option>"+translateKey("timeModuleSelectSerialPatternThird")+"</option><option>"+translateKey("timeModuleSelectSerialPatternFourth")+"</option><option>"+translateKey("timeModuleSelectSerialPatternFifth")+"</option>";
           s += "</select>&nbsp;";
@@ -315,27 +773,63 @@
        s += "</table>";
     }
     $("patternStuff").innerHTML = s;
+    tmUpdateControls();
   };
   
+  // time of the day: HH:MM:SS (or HH:MM)
+  checkTimeOfDay = function(val)
+  {
+    var arTmp = val.split(':');
+    if( ( arTmp.length < 2 ) || ( arTmp.length > 3 ) ) return false;
+    if( !checkTime( arTmp[0] + ":" + arTmp[1] ) ) return false;
+    // (the seconds with 1 or 2 digits, checkSeconds() also accepts an empty string)
+    return ( arTmp.length == 2 ) || ( /^[0-9]{1,2}$/.test( arTmp[2] ) && checkSeconds( arTmp[2] ) );
+  };
+
+  // time of the day of a time of the time module ("2007-01-01 HH:MM:SS") as HH:MM:SS
+  formatDomTime = function(domTime)
+  {
+    if( domTime.length === 0 ) { return ""; }
+    var arTmp = domTime.split(' ');
+    arTmp = arTmp[arTmp.length - 1].split(':');
+    var sSec = ( arTmp.length > 2 ) ? arTmp[2] : "00";
+    return arTmp[0] + ":" + arTmp[1] + ":" + sSec;
+  };
+
+  // offset of a time range from sunrise or sunset in minutes: empty or -720 to 720
+  checkAstroOffset = function(val)
+  {
+    if( val === "" ) return true;
+    return /^-?[0-9]+$/.test( val ) && ( Math.abs( parseInt( val, 10 ) ) <= 720 );
+  };
+
   checkInputs = function()
   {
-    if( !checkTime( $("rangestart").value ) )
+    if( $("tmRange").checked )
     {
-      //alert("Bitte geben Sie eine gültige Zeit ein: Zeitbereich Beginn");
-      alert(translateKey("timeModuleAlertRangeStart"));
-      return false;
+      // (the begin and the end of the time range, see tmCheckRange())
+      var sRangeAlert = tmCheckRange( tmReadRange() );
+      if( sRangeAlert !== "" )
+      {
+        alert(translateKey(sRangeAlert));
+        return false;
+      }
     }
-    if( !checkTime( $("rangeend").value ) )
-    {
-      //alert("Bitte geben Sie eine gültige Zeit ein: Zeitbereich Ende");
-      alert(translateKey("timeModuleAlertRangeEnd"));
-      return false;
-    }
-    if( !checkTime( $("timebegin").value ) )
+    if( !checkTimeOfDay( $("timebegin").value ) )
     {
       //alert("Bitte geben Sie eine gültige Zeit ein: Zeitpunkt Beginn");
       alert(translateKey("timeModuleAlertTimeBegin"));
       return false;
+    }
+    if( $("tmRandom").checked )
+    {
+      // maximum random offset: 1 to 86400 seconds
+      var iRandom = parseInt( $("timerandom").value, 10 );
+      if( !checkDigitsOnly( $("timerandom").value ) || isNaN( iRandom ) || ( iRandom < 1 ) || ( iRandom > 86400 ) )
+      {
+        alert(translateKey("timeModuleAlertRandomOffset"));
+        return false;
+      }
     }
     if( $("ptOnce").checked )
     {
@@ -411,6 +905,12 @@
         alert(translateKey("timeModuleAlertWeekly"));
         return false;
       }
+    }
+    // (a time module without weekday would be due each day)
+    if( $("ptWeekly").checked && ( tmWeekdaysChecked() == 0 ) )
+    {
+      alert(translateKey("timeModuleAlertWeeklyDays"));
+      return false;
     }
     if( $("ptMonthly").checked )
     {
@@ -537,129 +1037,41 @@
     tm.calcount = 0;
     tm.end      = "0";
     tm.sot      = "sotNone";
+    // (0: no random offset)
+    tm.random   = $("tmRandom").checked ? parseInt( $("timerandom").value, 10 ) : 0;
+    // (offset of the end of a time range from sunrise or sunset, 0: none)
+    tm.endoffset = 0;
+
+    // (the limits of a time range from sunrise or sunset, -1: none)
+    tm.startmin = -1;
+    tm.startmax = -1;
+    tm.endmin = -1;
+    tm.endmax = -1;
+    tm.endsunrise = 0;
 
     if( $("tmRange").checked )
     {
-      if( $("tsRange").checked )
+      // a time range of times or from sunrise or sunset, see tmRangeToModule()
+      var m = tmRangeToModule( tmReadRange() );
+      tm.sot = m.sot;
+      if( m.sot == "sotNone" )
       {
-        var tmp = $("rangestart").value;
-        var arStart = tmp.split(':');
-        switch( arStart.length )
-        {
-          case 3:
-            var iHours   = parseInt(arStart[0],10);
-            var iMinutes = parseInt(arStart[1],10);
-            var iSeconds = parseInt(arStart[2],10);
-            break;
-          case 2:
-            var iHours   = parseInt(arStart[0],10);
-            var iMinutes = parseInt(arStart[1],10);
-            var iSeconds = 0;
-            break;
-          case 1:
-            var iHours   = parseInt(arStart[0],10);
-            var iMinutes = 0;
-            var iSeconds = 0;
-          case 0:
-          default:
-            var iHours   = 0;
-            var iMinutes = 0;
-            var iSeconds = 0;
-            break;
-        }
-        
-        var sHours = addLeadingZero(iHours);
-        var sMinutes = addLeadingZero(iMinutes);
-        var sSeconds = addLeadingZero(iSeconds);
-        
-        if( tmp.length == 1 ) { tmp = "0"+tmp; }
-        tm.time = "2007-01-01 "+sHours+":"+sMinutes+":"+sSeconds;
-        
-        conInfo( "Timemodule: START = "+sHours+":"+sMinutes+":"+sSeconds );
-        
-        var secStart = (iHours * 60 * 60) + (iMinutes * 60);
-        
-        tmp = $("rangeend").value;
-        var arEnd = tmp.split(':');
-        
-        switch( arEnd.length )
-        {
-          case 3:
-            var iHours   = parseInt(arEnd[0],10);
-            var iMinutes = parseInt(arEnd[1],10);
-            var iSeconds = parseInt(arEnd[2],10);
-            break;
-          case 2:
-            var iHours   = parseInt(arEnd[0],10);
-            var iMinutes = parseInt(arEnd[1],10);
-            var iSeconds = 0;
-            break;
-          case 1:
-            var iHours   = parseInt(arEnd[0],10);
-            var iMinutes = 0;
-            var iSeconds = 0;
-          case 0:
-          default:
-            var iHours   = 0;
-            var iMinutes = 0;
-            var iSeconds = 0;
-            break;
-        }
-        
-        var sHours = addLeadingZero(iHours);
-        var sMinutes = addLeadingZero(iMinutes);
-        var sSeconds = addLeadingZero(iSeconds);
-        conInfo( "Timemodule: END = "+sHours+":"+sMinutes+":"+sSeconds );
-
-        var secEnd = (iHours * 60 * 60) + (iMinutes * 60);
-        
-        if( secEnd < secStart )
-        {
-          tm.caldur = (24 * 60 * 60) + secEnd - secStart;
-        }
-        else
-        {
-          tm.caldur = secEnd - secStart;
-        }
+        tm.time = "2007-01-01 " + addLeadingZero( Math.floor( m.time / 3600 ) ) + ":" + addLeadingZero( Math.floor( m.time / 60 ) % 60 ) + ":" + addLeadingZero( m.time % 60 );
       }
-      else if ($("tsDay").checked) {  }
-      else if ($("tsDaytime").checked) {
-        tm.time = parseInt($("tsDaytimeOffset").value,10);
-        if(isNaN(tm.time)) {
-          tm.time = 0;
-        }
-        if (tm.time < 0) {
-          tm.sot = "sotBeforeSunrise";
-          tm.time = -tm.time;
-        } else {
-          tm.sot = "sotAfterSunrise";
-        }
-        tm.caldur = parseInt($("tsDaytimeDuration").value,10);
-        if(isNaN(tm.caldur) || tm.caldur < 0) {
-          tm.caldur = 0;
-        }
-        tm.time *= 60
-        tm.caldur *= 60
+      else
+      {
+        tm.time = m.time;
       }
-      else if ($("tsNighttime").checked) {
-        tm.time = parseInt($("tsNighttimeOffset").value,10);
-        if(isNaN(tm.time)) {
-          tm.time = 0;
-        }
-        if (tm.time < 0) {
-          tm.sot = "sotBeforeSunset";
-          tm.time = -tm.time;
-        } else {
-          tm.sot = "sotAfterSunset";
-        }
-        tm.caldur = parseInt($("tsNighttimeDuration").value,10);
-        if(isNaN(tm.caldur) || tm.caldur < 0) {
-          tm.caldur = 0;
-        }
-        tm.time *= 60
-        tm.caldur *= 60
-      }
+      tm.caldur = m.caldur;
+      tm.endoffset = m.endoffset;
+      tm.startmin = m.startmin;
+      tm.startmax = m.startmax;
+      tm.endmin = m.endmin;
+      tm.endmax = m.endmax;
+      tm.endsunrise = m.endsunrise ? 1 : 0;
+      conInfo( "Timemodule: range " + JSON.stringify( m ) );
     }
+    // (all day: no time, no duration)
     if( $("tmPoint").checked )
     {
       var tmp = $("timebegin").value;
@@ -888,7 +1300,6 @@
   $("ptDaily").checked = true;
   onChangePattern('ptDaily');
   setYesterday('tmBegin'); 
-  $("tsRange").checked = true; 
   
   saveTimeVals = function(id, tmJson)
   {
@@ -928,6 +1339,16 @@
     pb += "integer tmCalcount = " + tmJson.calcount + ";";
     pb += "string  tmEnd = '" + tmJson.end + "';";
     pb += "integer tmSot = " + tmJson.sot + ";";
+    if( isNaN( tmJson.random ) ) tmJson.random = 0;
+    pb += "integer tmRandom = " + tmJson.random + ";";
+    if( isNaN( tmJson.endoffset ) ) tmJson.endoffset = 0;
+    pb += "integer tmEndOffset = " + tmJson.endoffset + ";";
+    // (the limits of a time range from sunrise or sunset, -1: none)
+    pb += "integer tmStartEarliest = " + ( isNaN( tmJson.startmin ) ? -1 : tmJson.startmin ) + ";";
+    pb += "integer tmStartLatest = " + ( isNaN( tmJson.startmax ) ? -1 : tmJson.startmax ) + ";";
+    pb += "integer tmEndEarliest = " + ( isNaN( tmJson.endmin ) ? -1 : tmJson.endmin ) + ";";
+    pb += "integer tmEndLatest = " + ( isNaN( tmJson.endmax ) ? -1 : tmJson.endmax ) + ";";
+    pb += "integer tmEndAtSunrise = " + ( tmJson.endsunrise ? 1 : 0 ) + ";";
     
     var opts =
     {
@@ -963,7 +1384,8 @@
     arTmp = arTmp[1].split(':');
     var iSec1 = parseInt( arTmp[0], 10 ) * 3600;
     var iSec2 = parseInt( arTmp[1], 10 ) * 60;
-    var secTotal = (iSec1+iSec2+secCount)%86400;
+    var iSec3 = ( arTmp.length > 2 ) ? parseInt( arTmp[2], 10 ) : 0;
+    var secTotal = (iSec1+iSec2+iSec3+secCount)%86400;
     var ifHours = Math.floor( secTotal / 3600 );
     var hours = parseInt( ifHours, 10 );
     if( hours < 10 )
@@ -976,27 +1398,9 @@
     {
       mins = "0" + mins;
     }
-    return hours + ":" + mins;
+    return hours + ":" + mins + ":" + addLeadingZero( secTotal % 60 );
   };
   
-  disableRangeControls = function(bDisabled) {
-    $("tsRange").disabled = bDisabled;
-    $("rangestart").disabled = bDisabled;
-    $("rangeend").disabled = bDisabled;
-    $("btnRangeStart").disabled = bDisabled;
-    $("btnRangeEnd").disabled = bDisabled;
-    $("tsDay").disabled = bDisabled;
-    $("tsDaytime").disabled = bDisabled;
-    $("tsDaytimeOffset").disabled = bDisabled;
-    $("tsDaytimeDuration").disabled = bDisabled;
-    $("tsNighttime").disabled = bDisabled;
-    $("tsNighttimeOffset").disabled = bDisabled;
-    $("tsNighttimeDuration").disabled = bDisabled;
-    $("timebegin").disabled = !bDisabled;
-    $("btntimebegin").disabled = !bDisabled;
-  };
-
-  disableRangeControls(false);
   <% 
   if (system.IsVar("tmId") && (system.GetVar("tmId") != 0)) {
     object tmObj = dom.GetObject(system.GetVar("tmId"));
@@ -1008,40 +1412,24 @@
         else {
           if (tmObj.CalDuration() != 0) {
             WriteLine("$('tmRange').checked = true;");
-            WriteLine("$('rangestart').value = convertDomTime('"#tmObj.Time()#"');");
+            WriteLine("$('rangestart').value = formatDomTime('"#tmObj.Time()#"');");
             WriteLine("$('rangeend').value = calcEndTime('"#tmObj.Time()#"', "#tmObj.CalDuration()#");");
           }
           else {
             WriteLine("$('tmPoint').checked = true;");
-            WriteLine("$('timebegin').value = convertDomTime('"#tmObj.Time()#"');");
-            WriteLine("disableRangeControls(true);");
+            WriteLine("$('timebegin').value = formatDomTime('"#tmObj.Time()#"');");
           }
         }
       }
-      elseif (tmObj.SunOffsetType() == sotSunrise) {
-        WriteLine("$('tsDaytime').checked = true;");
-        WriteLine("$('tsDaytimeOffset').value = '';");
-        WriteLine("$('tsDaytimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
-      } elseif (tmObj.SunOffsetType() == sotBeforeSunrise) {
-        WriteLine("$('tsDaytime').checked = true;");
-        WriteLine("$('tsDaytimeOffset').value = '-"#(tmObj.TimeSeconds()/60)#"';");
-        WriteLine("$('tsDaytimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
-      } elseif (tmObj.SunOffsetType() == sotAfterSunrise) {
-        WriteLine("$('tsDaytime').checked = true;");
-        WriteLine("$('tsDaytimeOffset').value = '"#(tmObj.TimeSeconds()/60)#"';");
-        WriteLine("$('tsDaytimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
-      } elseif (tmObj.SunOffsetType() == sotSunset) {
-        WriteLine("$('tsNighttime').checked = true;");
-        WriteLine("$('tsNighttimeOffset').value = '';");
-        WriteLine("$('tsNighttimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
-      } elseif (tmObj.SunOffsetType() == sotBeforeSunset) {
-        WriteLine("$('tsNighttime').checked = true;");
-        WriteLine("$('tsNighttimeOffset').value = '-"#(tmObj.TimeSeconds()/60)#"';");
-        WriteLine("$('tsNighttimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
-      } elseif (tmObj.SunOffsetType() == sotAfterSunset) {
-        WriteLine("$('tsNighttime').checked = true;");
-        WriteLine("$('tsNighttimeOffset').value = '"#(tmObj.TimeSeconds()/60)#"';");
-        WriteLine("$('tsNighttimeDuration').value = '"#(tmObj.CalDuration()/60)#"';");
+      if (tmObj.SunOffsetType() != sotNone) {
+        ! (a time range from sunrise or sunset: see tmLoadRange())
+        string sSun = "sunset";
+        if ((tmObj.SunOffsetType() == sotSunrise) || (tmObj.SunOffsetType() == sotBeforeSunrise) || (tmObj.SunOffsetType() == sotAfterSunrise)) {
+          sSun = "sunrise";
+        }
+        string sEndAtSunrise = "false";
+        if (tmObj.CalEndAtSunrise()) { sEndAtSunrise = "true"; }
+        WriteLine("tmLoadRange({sun: '"#sSun#"', offset: "#tmObj.CalStartOffset()#", duration: "#tmObj.CalDuration()#", endOffset: "#tmObj.CalEndOffset()#", startMin: "#tmObj.CalStartEarliest()#", startMax: "#tmObj.CalStartLatest()#", endMin: "#tmObj.CalEndEarliest()#", endMax: "#tmObj.CalEndLatest()#", endAtSunrise: "#sEndAtSunrise#"});");
       }
     
       string sCalRep = tmObj.CalRepeatTime();  
@@ -1132,13 +1520,16 @@
         else {
           Write("$('ptwE').checked = true;");
         }
-        if ( (iWdays & 1) != 0) { Write("$('ptwMo').checked = true;"); }
-        if ( (iWdays & 2) != 0) { Write("$('ptwTu').checked = true;"); }
-        if ( (iWdays & 4) != 0) { Write("$('ptwWe').checked = true;"); }
-        if ( (iWdays & 8) != 0) { Write("$('ptwTh').checked = true;"); }
-        if ( (iWdays & 16) != 0) { Write("$('ptwFr').checked = true;"); }
-        if ( (iWdays & 32) != 0) { Write("$('ptwSa').checked = true;"); }
-        if ( (iWdays & 64) != 0) { Write("$('ptwSu').checked = true;"); }
+        ! (all weekdays are preselected: a time module without weekday is due each day)
+        if ( (iWdays & 127) != 0) {
+          if ( (iWdays & 1) == 0) { Write("$('ptwMo').checked = false;"); }
+          if ( (iWdays & 2) == 0) { Write("$('ptwTu').checked = false;"); }
+          if ( (iWdays & 4) == 0) { Write("$('ptwWe').checked = false;"); }
+          if ( (iWdays & 8) == 0) { Write("$('ptwTh').checked = false;"); }
+          if ( (iWdays & 16) == 0) { Write("$('ptwFr').checked = false;"); }
+          if ( (iWdays & 32) == 0) { Write("$('ptwSa').checked = false;"); }
+          if ( (iWdays & 64) == 0) { Write("$('ptwSu').checked = false;"); }
+        }
       }
       if (iType == ttCalMonthly) {
         WriteLine("$('ptMonthly').checked = true;");
@@ -1208,10 +1599,16 @@
           WriteLine("$('tmEndNTxt').value = '"#iCalCount#"';");
         }
       }
+
+      if (tmObj.CalRandomOffset() > 0)
+      {
+        WriteLine("$('tmRandom').checked = true;");
+        WriteLine("$('timerandom').value = '"#tmObj.CalRandomOffset()#"';");
+      }
       
     }
   }
 %>
-  
+  tmUpdateControls();
 </script>
 

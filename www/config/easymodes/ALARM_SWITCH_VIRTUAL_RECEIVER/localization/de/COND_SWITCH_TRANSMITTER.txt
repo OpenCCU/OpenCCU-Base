@@ -4,5 +4,5 @@
 "helpBtnSenderConf" : "<span class=\"translated\">Damit das Profil wunschgem&auml;&szlig; arbeitet, m&uuml;ssen die Kanalparameter des Sensors entsprechend konfiguriert sein. Die Einstellungen k&ouml;nnen von hier aus gemacht werden, indem die Taste 'Sender-Kanaleinstellung bearbeiten' bet&auml;tigt wird.</span><br/><br/>",
 
 "hintAlarmInvalidValue" :
-  "Aufrund gesetzlicher Vorgaben ist die Zeitdauer des Alarms auf 10 Minuten begrenzt. Bitte benutzen Sie die vorgegebenen Werte der Auswahlliste. " +
+  "Aufgrund gesetzlicher Vorgaben ist die Zeitdauer des Alarms auf 10 Minuten begrenzt. Bitte benutzen Sie die vorgegebenen Werte der Auswahlliste. " +
   "Wenn Sie die Einschaltdauer per Experteneinstellung vornehmen, achten Sie darauf, dass Sie keinen Wert gr%F6%DFer 10 Minuten verwenden.",

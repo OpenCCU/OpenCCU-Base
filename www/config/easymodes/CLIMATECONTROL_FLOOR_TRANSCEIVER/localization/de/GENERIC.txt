@@ -9,8 +9,8 @@
 "humidityLimitValue" : "Luftfeuchtigkeitswert f&uuml;r die Ansteuerung<br/>eines externen Luftentfeuchters",
 "minimalFloorTemperatur" : "* minimalFloorTemperatur <span class='attention'>not in use</span>",
 
-"optionFloorHeatingStandard" : "Standard Fussbodenheizung",
-"optionFloorHeatingLowEnergy" : "Niedrigenergie-Fussbodenheizung",
+"optionFloorHeatingStandard" : "Standard Fu&szlig;bodenheizung",
+"optionFloorHeatingLowEnergy" : "Niedrigenergie-Fu&szlig;bodenheizung",
 "optionRadiator" : "Radiator",
 "optionConvectorPassiv" : "Passiver Konvektor",
 "optionConvectorActive" : "Aktiver Konvektor (mit L&uuml;fter)",
