@@ -6,6 +6,18 @@ BidCos-Wired devices. Newest version first.
 Changes not yet released are collected under `Unreleased` and get the
 OpenCCU-Base release they are part of when it is published.
 
+## Unreleased
+
+* add the device descriptions of the homebrew devices HB-UNI-Sensor1,
+  HB-SEN-LJet and HB-Sec-WDS-2 of the
+  [HB-TM-Devices-AddOn](https://github.com/TomMajor/SmartHome/tree/master/HB-TM-Devices-AddOn)
+  (`hb-uni-sensor1*.xml`, `hb-sen-ljet*.xml`, `hb-sec-wds-2.xml`), including
+  those for the older firmware versions of the HB-UNI-Sensor1 and the
+  HB-SEN-LJet. The other device types of the addon (HB-UNI-Sensor2 to 6,
+  HB-UNI-Sensor-Heizung, HB-UNI-Sensor-Blitz) are no longer supported by
+  their author and are not taken over.
+  ([#529](https://github.com/OpenCCU/OpenCCU-Base/pull/529), @jp112sdl, @TomMajor)
+
 ## 3.89.15 (2026-12-21)
 
 * add the device descriptions of the 86 homebrew device types of the

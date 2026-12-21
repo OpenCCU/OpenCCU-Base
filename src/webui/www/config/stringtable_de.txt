@@ -316,6 +316,9 @@ CAPACITIVE_FILLING_LEVEL_SENSOR|FILLING_HEIGHT	${stringTableCapacitiveFillingSen
 CAPACITIVE_FILLING_LEVEL_SENSOR|FILLING_LITER	${stringTableCapacitiveFillingSensorFillingLiter}
 CAPACITIVE_FILLING_LEVEL_SENSOR|SENSOR_TYPE	${stringTableCapacitiveFillingSensorSensorType}
 CAPACITIVE_FILLING_LEVEL_SENSOR|TOF_DISTANCE_OFFSET	${stringTableCapacitiveFillingSensorTofDistanceOffset}
+CAPACITIVE_FILLING_LEVEL_SENSOR|Distanz	${stringTableHbLJetDistance}
+CAPACITIVE_FILLING_LEVEL_SENSOR|Pegel	${stringTableHbLJetLevel}
+CAPACITIVE_FILLING_LEVEL_SENSOR|Tankinhalt	${stringTableHbLJetTankContent}
 ERROR=TEMP_SENSOR_FAIL	${stringTableHBTempSensorFailure}
 FAN|ERROR=FAN_RPM_FAIL	${stringTableHBFanRpmFailure}
 FAN|LEVEL	${stringTableHbFanLevel}
@@ -336,6 +339,11 @@ FD_SIMULATE_DEVICETYPE_SENSOR	${stringTableFdSimulateDeviceTypeSensor}
 FD_STATUS	${stringTableFdStatus}
 HBWEA_ALTITUDE	${stringTableHbWeaAltitude}
 HBWEA_TRANSMIT_INTERVAL	${stringTableHbWeaTransmitInterval}
+Hoehe ueber NN	${stringTableHbWeaAltitude}
+Luftdruck-Offset	${stringTableHbPressureOffset}
+Luftfeuchte-Offset	${stringTableHbHumidityOffset}
+Sendeintervall	${stringTableHbWeaTransmitInterval}
+Temperatur-Offset	${stringTableTemperatureOffset}
 HB_ACTIVE_HSV_COLOR	${stringTableHbActiveHsvColor}
 HB_ANALOG_HIGH_THRESHOLD	${stringTableHbAnalogHighThreshold}
 HB_ANALOG_LOW_THRESHOLD	${stringTableHbAnalogLowThreshold}
@@ -546,6 +554,7 @@ UNI_PRESSURE	${stringTableUniPressure}
 WEATHER|HUMIDITY_OFFSET	${stringTableHbHumidityOffset}
 WEATHER|ANEMOMETER_CALIBRATION_FACTOR	${stringTableWeatherAnemometerCalibrationFactor}
 WEATHER|ANEMOMETER_RADIUS	${stringTableWeatherAnemometerRadius}
+WEATHER|Abs_Luftfeuchte	${stringTableHbAbsHumidity}
 WEATHER|BATTERY_VOLTAGE	${stringTableWeatherBatteryVoltage}
 WEATHER|CAP_MOIST_HIGH_VALUE	${stringTableHbCapMoistHighValue}
 WEATHER|CAP_MOIST_LOW_VALUE	${stringTableHbCapMoistLowValue}
@@ -579,6 +588,7 @@ WEATHER|RD_STALLBIZ_HI_THRESHOLD_HEATER	${stringTableWeatherRdStallBizHiThreshol
 WEATHER|RD_STALLBIZ_HI_THRESHOLD_RAIN	${stringTableWeatherRdStallBizHiThresholdRain}
 WEATHER|RD_STALLBIZ_LO_THRESHOLD_HEATER	${stringTableWeatherRdStallBizLoThresholdHeater}
 WEATHER|RD_STALLBIZ_LO_THRESHOLD_RAIN	${stringTableWeatherRdStallBizLoThresholdRain}
+WEATHER|Taupunkt	${stringTableHbDewPoint}
 WEATHER|UVINDEX	${stringTableWeatherUvIndex}
 ERROR=CURRENTSENSOR_FAIL	${stringTableHBCurrentSensorFailure}
 ERROR=FAN_RPM_FAIL	${stringTableHBFanRpmFailure}
