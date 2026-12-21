@@ -15,13 +15,16 @@ is published.
   programs and direct links in "Programme und Verknüpfungen", the devices,
   rooms and functions with their channels, the programs, system variables
   and the system protocol in "Status und Bedienung", the service and alarm
-  messages and the channel selection of the program editor. Only these
-  lists get a sticky head: the tables in the device parameters, e.g. the
-  weekly programs of HmIP devices, scroll with their content as before, and
-  the margins of the pages are unchanged. A filter menu opened in a sticky
-  head stays below its button, and a long one (e.g. the rooms or functions
-  to filter by) now stays inside the window or the visible part of its
-  list and scrolls its entries, so that its buttons can be reached
+  messages and the channel selection of the program editor. The head stops
+  where it is before the list scrolls. Only these lists get a sticky head:
+  the tables in the device parameters, e.g. the weekly programs of HmIP
+  devices, scroll with their content as before, and the margins of the
+  pages are unchanged. A filter menu opened in a sticky head stays below
+  its button (in a very small window it moves up and may cover the
+  button), and a long one (e.g. the rooms or functions to filter by) now
+  stays inside the window or the visible part of its list and scrolls its
+  entries, so that its buttons can be reached; long names without spaces
+  wrap there
   ([#525](https://github.com/OpenCCU/OpenCCU-Base/pull/525), refs
   [OpenCCU/OpenCCU#3174](https://github.com/OpenCCU/OpenCCU/pull/3174),
   @jens-maus, @jp112sdl)

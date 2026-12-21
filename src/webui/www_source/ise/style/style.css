@@ -905,6 +905,13 @@ a img {
   position: fixed;
 }
 
+/* A long name without spaces wraps, so that a filter menu in the sticky head
+   (fixed, or absolute below it) does not reach beyond the window. */
+.StickyHeader > thead .FilterSubMenu td,
+.StickyHeader > thead .FilterBodyCell {
+  overflow-wrap: anywhere;
+}
+
 .FilterSubMenu td {
   background-color: $_(inactiveBackground);
   color: $_(textColorB); /* black */

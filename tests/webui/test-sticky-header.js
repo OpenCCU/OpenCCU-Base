@@ -207,27 +207,46 @@ test('a long list filter in a sticky head is kept inside the visible area of its
   // 1800px of rooms below a head at 150px, the list ends at 645px
   const long = showListFilter({inStickyHead: true, formTop: 150, formHeight: 1800, paneBottom: 645});
   assert.equal(long.shown, true);
-  assert.deepEqual({...long.style}, {maxHeight: '485px', overflowY: 'auto', boxSizing: 'border-box'});
+  assert.deepEqual({...long.style}, {maxHeight: '485px', overflowY: 'auto', boxSizing: 'border-box', visibility: ''});
   // little space below the head: at least 60px, but never beyond the list
   assert.equal(showListFilter({inStickyHead: true, formTop: 150, formHeight: 1800, paneBottom: 250}).style.maxHeight, '90px');
   assert.equal(showListFilter({inStickyHead: true, formTop: 150, formHeight: 1800, paneBottom: 200}).style.maxHeight, '50px');
-  assert.equal(showListFilter({inStickyHead: true, formTop: 150, formHeight: 1800, paneBottom: 120}).style.maxHeight, '0px');
   for (let paneBottom = 100; paneBottom <= 1200; paneBottom += 5) {
     const {style} = showListFilter({inStickyHead: true, formTop: 150, formHeight: 1800, paneBottom});
-    if (paneBottom <= 150) {
-      // the list ends above the filter (a window smaller than the head of
-      // the list): it gets no height
-      assert.equal(style.maxHeight, '0px', 'filter below its list at ' + paneBottom);
+    if (paneBottom - 150 < 20) {
+      // no room below the head for the border, the padding and a line (a
+      // window smaller than the head of the list): the filter is hidden
+      assert.equal(style.visibility, 'hidden', 'filter shown below its list at ' + paneBottom);
     } else {
-      assert.ok(parseInt(style.maxHeight, 10) > 0, 'no height at ' + paneBottom);
+      assert.equal(style.visibility, '', 'filter hidden at ' + paneBottom);
+      // (border-box: its border and padding, 12px, are part of the height)
+      assert.equal(style.boxSizing, 'border-box');
+      assert.ok(parseInt(style.maxHeight, 10) >= 20, 'no room for a line at ' + paneBottom);
       assert.ok(150 + parseInt(style.maxHeight, 10) <= paneBottom, 'filter below its list at ' + paneBottom);
     }
   }
   // a short one, and one outside a sticky head, keep their height
-  assert.deepEqual({...showListFilter({inStickyHead: true, formTop: 150, formHeight: 300, paneBottom: 645}).style}, {maxHeight: '', overflowY: ''});
+  const empty = {maxHeight: '', overflowY: '', boxSizing: '', visibility: ''};
+  assert.deepEqual({...showListFilter({inStickyHead: true, formTop: 150, formHeight: 300, paneBottom: 645}).style}, empty);
   const outside = showListFilter({inStickyHead: false, formTop: 150, formHeight: 1800, paneBottom: 645});
   assert.equal(outside.shown, true);
-  assert.deepEqual({...outside.style}, {maxHeight: '', overflowY: ''});
+  assert.deepEqual({...outside.style}, empty);
+});
+
+test('a text filter in a sticky head is fitted to its list like a list filter', () => {
+  const template = read('www_source', 'webui', 'resource', 'stringfilter.jst');
+  assert.match(template, /<div class="FilterBodyWrapper"[^>]*>\s*<div class="FilterBody">/);
+  const code = read('www_source', 'webui', 'js', 'filter', 'stringfilter.js');
+  const show = code.slice(code.indexOf('this.show = function()'), code.indexOf('\n  };', code.indexOf('this.show = function()')));
+  assert.match(show, /var body = jQuery\(filterElement\)\.children\("\.FilterBody"\)\[0\];\n\s*if \(body\) \{ ListFilter\.fitToList\(filterElement, body\); \}/);
+});
+
+test('long names without spaces wrap in the filter menus of a sticky head', () => {
+  const css = read('www_source', 'ise', 'style', 'style.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((m) => /overflow-wrap/.test(m[2]));
+  assert.ok(rule, 'no overflow-wrap rule');
+  assert.deepEqual(rule[1].trim().split(/\s*,\s*/), ['.StickyHeader > thead .FilterSubMenu td', '.StickyHeader > thead .FilterBodyCell']);
+  assert.match(rule[2], /overflow-wrap\s*:\s*anywhere/);
 });
 
 test('open list filters are fitted again when the channel selection or the window changes its size', () => {
