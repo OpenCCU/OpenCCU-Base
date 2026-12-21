@@ -9,7 +9,7 @@ Changes not yet released are collected under `Unreleased` and get the
 version and date with the next version bump (`version.sh` and
 `generated-rfd-version.h`).
 
-## Unreleased
+## 2.7.2 (2026-12-21)
 
 * apply approved BidCos-RF gateway serial replacements when starting,
   retaining each device's roaming setting; a device whose file cannot be

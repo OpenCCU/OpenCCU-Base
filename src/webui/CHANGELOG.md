@@ -7,7 +7,7 @@ The WebUI has no version of its own: changes not yet released are collected
 under `Unreleased` and get the OpenCCU-Base release they are part of when it
 is published.
 
-## Unreleased
+## 3.89.15 (2026-12-21)
 
 * the help next to the "Sender-Kanaleinstellung bearbeiten" button of the
   link profiles names the right sensor again: the English texts of the
