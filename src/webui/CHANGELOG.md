@@ -14,7 +14,8 @@ is published.
   wrote its upper bound U+00FF as a literal character, which became two
   characters when the browser read the CodeMirror bundle as Windows-1252.
   The bound is now an escape, so the bundle is ASCII only again.
-  (fixes [OpenCCU#4945](https://github.com/OpenCCU/OpenCCU/issues/4945), @MichaelN0815)
+  ([#532](https://github.com/OpenCCU/OpenCCU-Base/pull/532),
+  fixes [OpenCCU#4945](https://github.com/OpenCCU/OpenCCU/issues/4945), @MichaelN0815)
 
 ## 3.89.15 (2026-12-21)
 
