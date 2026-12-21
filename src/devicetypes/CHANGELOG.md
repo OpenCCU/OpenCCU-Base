@@ -16,7 +16,7 @@ OpenCCU-Base release they are part of when it is published.
   HB-SEN-LJet. The other device types of the addon (HB-UNI-Sensor2 to 6,
   HB-UNI-Sensor-Heizung, HB-UNI-Sensor-Blitz) are no longer supported by
   their author and are not taken over.
-  ([#XXX](https://github.com/OpenCCU/OpenCCU-Base/pull/XXX), @jp112sdl, @TomMajor)
+  ([#529](https://github.com/OpenCCU/OpenCCU-Base/pull/529), @jp112sdl, @TomMajor)
 * add the device descriptions of the 86 homebrew device types of the
   [JP-HB-Devices addon](https://github.com/jp112sdl/JP-HB-Devices-addon)
   (`hb-*.xml`, `hb_switch_tp.xml`). A doubled quote in

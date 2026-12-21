@@ -15,7 +15,7 @@ is published.
   English descriptions with a link to their project page and the names of
   the data points "Abs. Luftfeuchte" and "Taupunkt" of the HB-UNI-Sensor1,
   now also in English, are part of the WebUI.
-  ([#XXX](https://github.com/OpenCCU/OpenCCU-Base/pull/XXX), @jp112sdl, @TomMajor)
+  ([#529](https://github.com/OpenCCU/OpenCCU-Base/pull/529), @jp112sdl, @TomMajor)
 * the help next to the "Sender-Kanaleinstellung bearbeiten" button of the
   link profiles names the right sensor again: the English texts of the
   humidity senders spoke of the brightness sensor, those of the rain drop
