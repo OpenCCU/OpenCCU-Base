@@ -479,7 +479,9 @@ MultiChannelChooser = Singleton.create({
     enableRebuiltDialogResize("#MultiChannelChooserDialog", previousRect, {
       minWidth: DIALOG_CHANNEL_CHOOSER_MIN_WIDTH,
       minHeight: DIALOG_CHANNEL_CHOOSER_MIN_HEIGHT,
-      storageKey: "multiChannelChooser"
+      storageKey: "multiChannelChooser",
+      // (open filters keep inside the list)
+      onResize: function() { ListFilter.fitVisible("#MultiChannelChooserDialog"); }
     });
 
     DeviceList.updateDeviceStatus();

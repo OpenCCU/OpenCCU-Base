@@ -83,9 +83,8 @@ ListFilter = Class.create({
   },
     
   /**
-   * Shows the filter. In the sticky head of a list (table.StickyHeader in
-   * style.css) the filter does not move when the list scrolls: a long one is
-   * kept inside the visible area of the list and scrolls its entries.
+   * Shows the filter, in the sticky head of a list inside the visible area of
+   * the list (ListFilter.fitToList()).
    **/
   show: function()
   {
@@ -93,24 +92,7 @@ ListFilter = Class.create({
     var form = $(this.formId);
     if (!wrapper || !form) { return; }
     wrapper.show();
-    form.style.maxHeight = "";
-    form.style.overflowY = "";
-    if (jQuery(wrapper).closest(".StickyHeader > thead").length === 0) { return; }
-
-    // the element that scrolls the list
-    var pane = wrapper.parentNode;
-    while (pane && (pane.nodeType === 1) && !/(auto|scroll)/.test(jQuery(pane).css("overflow-y"))) {
-      pane = pane.parentNode;
-    }
-    var bottom = ((pane && (pane.nodeType === 1)) ? pane.getBoundingClientRect().bottom : document.documentElement.clientHeight);
-    var space = Math.floor(bottom - form.getBoundingClientRect().top);
-    var available = space - 10;
-    if (form.offsetHeight > available) {
-      form.style.boxSizing = "border-box";
-      // at least 60px, unless the list leaves less space below the head
-      form.style.maxHeight = Math.max(0, Math.min(Math.max(available, 60), space)) + "px";
-      form.style.overflowY = "auto";
-    }
+    ListFilter.fitToList(wrapper, form);
   },
 
   /**
@@ -239,3 +221,50 @@ ListFilter = Class.create({
 });
 
 ListFilter.TEMPLATE = TrimPath.parseTemplate(LISTFILTER_JST);
+
+/**
+ * In the sticky head of a list (table.StickyHeader in style.css) a filter does
+ * not move when the list scrolls: a long one is kept inside the visible area
+ * of the list and scrolls its entries. Called when the filter is shown and
+ * when the list changes its size.
+ **/
+ListFilter.fitToList = function(wrapper, form)
+{
+  form.style.maxHeight = "";
+  form.style.overflowY = "";
+  if (jQuery(wrapper).closest(".StickyHeader > thead").length === 0) { return; }
+
+  // the element that scrolls the list
+  var pane = wrapper.parentNode;
+  while (pane && (pane.nodeType === 1) && !/(auto|scroll)/.test(jQuery(pane).css("overflow-y"))) {
+    pane = pane.parentNode;
+  }
+  var bottom = ((pane && (pane.nodeType === 1)) ? pane.getBoundingClientRect().bottom : document.documentElement.clientHeight);
+  var space = Math.floor(bottom - form.getBoundingClientRect().top);
+  var available = space - 10;
+  if (form.offsetHeight > available) {
+    form.style.boxSizing = "border-box";
+    // at least 60px, unless the list leaves less space below the head
+    form.style.maxHeight = Math.max(0, Math.min(Math.max(available, 60), space)) + "px";
+    form.style.overflowY = "auto";
+  }
+};
+
+/**
+ * Fits the open filters in container (e.g. a dialog that was resized) to
+ * their lists again.
+ **/
+ListFilter.fitVisible = function(container)
+{
+  jQuery(container).find(".FilterBodyWrapper").each(function() {
+    var form = jQuery(this).children("form")[0];
+    if ((this.style.display != "none") && form) {
+      ListFilter.fitToList(this, form);
+    }
+  });
+};
+
+// (the device list, whose filters are open while the window is resized)
+jQuery(window).on("resize", function() {
+  ListFilter.fitVisible(document.body);
+});

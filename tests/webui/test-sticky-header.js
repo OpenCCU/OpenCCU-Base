@@ -181,11 +181,13 @@ function showListFilter({inStickyHead, formTop, formHeight, paneBottom}) {
     Class: {create: (proto) => { const Constructor = function () {}; Constructor.prototype = proto; return Constructor; }},
     TrimPath: {parseTemplate: () => ({})},
     LISTFILTER_JST: '',
+    window: {},
     document: {documentElement: {clientHeight: 2000}},
     $: (id) => elements[id],
     jQuery: (element) => ({
       closest: (selector) => ({length: (element === wrapper && selector === '.StickyHeader > thead' && inStickyHead) ? 1 : 0}),
       css: (name) => (element === pane && name === 'overflow-y' ? 'auto' : 'visible'),
+      on: () => undefined,
     }),
   };
   vm.createContext(context);
@@ -212,11 +214,47 @@ test('a long list filter in a sticky head is kept inside the visible area of its
   assert.equal(showListFilter({inStickyHead: true, formTop: 150, formHeight: 1800, paneBottom: 120}).style.maxHeight, '0px');
   for (let paneBottom = 100; paneBottom <= 1200; paneBottom += 5) {
     const {style} = showListFilter({inStickyHead: true, formTop: 150, formHeight: 1800, paneBottom});
-    assert.ok(150 + parseInt(style.maxHeight, 10) <= Math.max(150, paneBottom), 'filter below its list at ' + paneBottom);
+    if (paneBottom <= 150) {
+      // the list ends above the filter (a window smaller than the head of
+      // the list): it gets no height
+      assert.equal(style.maxHeight, '0px', 'filter below its list at ' + paneBottom);
+    } else {
+      assert.ok(parseInt(style.maxHeight, 10) > 0, 'no height at ' + paneBottom);
+      assert.ok(150 + parseInt(style.maxHeight, 10) <= paneBottom, 'filter below its list at ' + paneBottom);
+    }
   }
   // a short one, and one outside a sticky head, keep their height
   assert.deepEqual({...showListFilter({inStickyHead: true, formTop: 150, formHeight: 300, paneBottom: 645}).style}, {maxHeight: '', overflowY: ''});
   const outside = showListFilter({inStickyHead: false, formTop: 150, formHeight: 1800, paneBottom: 645});
   assert.equal(outside.shown, true);
   assert.deepEqual({...outside.style}, {maxHeight: '', overflowY: ''});
+});
+
+test('open list filters are fitted again when the channel selection or the window changes its size', () => {
+  const code = read('www_source', 'webui', 'js', 'filter', 'listfilter.js');
+  assert.match(code, /jQuery\(window\)\.on\("resize", function\(\) \{\n\s*ListFilter\.fitVisible\(document\.body\);/);
+  for (const [file, dialog] of [['channelchooser.js', 'ChannelChooserDialog'], ['multichannelchooser.js', 'MultiChannelChooserDialog']]) {
+    const source = read('www_source', 'webui', 'js', 'dialog', file);
+    const resize = source.slice(source.indexOf('enableRebuiltDialogResize("#' + dialog + '"'));
+    assert.match(resize.slice(0, resize.indexOf('});')), new RegExp('onResize: function\\(\\) \\{ ListFilter\\.fitVisible\\("#' + dialog + '"\\); \\}'), file);
+  }
+  // fitVisible() fits the open filters only
+  const fitted = [];
+  const wrappers = [{style: {display: ''}, form: 'open'}, {style: {display: 'none'}, form: 'closed'}];
+  const context = {
+    Class: {create: (proto) => { const Constructor = function () {}; Constructor.prototype = proto; return Constructor; }},
+    TrimPath: {parseTemplate: () => ({})},
+    LISTFILTER_JST: '',
+    window: {},
+    jQuery: (element) => ({
+      on: () => undefined,
+      find: () => ({each: (callback) => wrappers.forEach((wrapper) => callback.call(wrapper))}),
+      children: () => [element.form],
+    }),
+  };
+  vm.createContext(context);
+  vm.runInContext(code, context);
+  context.ListFilter.fitToList = (wrapper, form) => fitted.push(form);
+  context.ListFilter.fitVisible('#ChannelChooserDialog');
+  assert.deepEqual(fitted, ['open']);
 });
