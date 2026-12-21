@@ -103,10 +103,12 @@ ListFilter = Class.create({
       pane = pane.parentNode;
     }
     var bottom = ((pane && (pane.nodeType === 1)) ? pane.getBoundingClientRect().bottom : document.documentElement.clientHeight);
-    var available = Math.floor(bottom - form.getBoundingClientRect().top - 10);
+    var space = Math.floor(bottom - form.getBoundingClientRect().top);
+    var available = space - 10;
     if (form.offsetHeight > available) {
       form.style.boxSizing = "border-box";
-      form.style.maxHeight = Math.max(available, 60) + "px";
+      // at least 60px, unless the list leaves less space below the head
+      form.style.maxHeight = Math.max(0, Math.min(Math.max(available, 60), space)) + "px";
       form.style.overflowY = "auto";
     }
   },

@@ -194,6 +194,14 @@ test('a long list filter in a sticky head is kept inside the visible area of its
   const long = showListFilter({inStickyHead: true, formTop: 150, formHeight: 1800, paneBottom: 645});
   assert.equal(long.shown, true);
   assert.deepEqual({...long.style}, {maxHeight: '485px', overflowY: 'auto', boxSizing: 'border-box'});
+  // little space below the head: at least 60px, but never beyond the list
+  assert.equal(showListFilter({inStickyHead: true, formTop: 150, formHeight: 1800, paneBottom: 250}).style.maxHeight, '90px');
+  assert.equal(showListFilter({inStickyHead: true, formTop: 150, formHeight: 1800, paneBottom: 200}).style.maxHeight, '50px');
+  assert.equal(showListFilter({inStickyHead: true, formTop: 150, formHeight: 1800, paneBottom: 120}).style.maxHeight, '0px');
+  for (let paneBottom = 100; paneBottom <= 1200; paneBottom += 5) {
+    const {style} = showListFilter({inStickyHead: true, formTop: 150, formHeight: 1800, paneBottom});
+    assert.ok(150 + parseInt(style.maxHeight, 10) <= Math.max(150, paneBottom), 'filter below its list at ' + paneBottom);
+  }
   // a short one, and one outside a sticky head, keep their height
   assert.deepEqual({...showListFilter({inStickyHead: true, formTop: 150, formHeight: 300, paneBottom: 645}).style}, {maxHeight: '', overflowY: ''});
   const outside = showListFilter({inStickyHead: false, formTop: 150, formHeight: 1800, paneBottom: 645});
