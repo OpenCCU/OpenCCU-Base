@@ -6,7 +6,7 @@ rfd and hs485d. Newest version first.
 Changes not yet released are collected under `Unreleased` and get the
 version and date with the next version bump (`version.sh`).
 
-## Unreleased
+## 1.0.1 (2026-12-21)
 
 * send the values of the maintenance channels (`<device>:0`, e.g. `UNREACH`,
   `STICKY_UNREACH`, `CONFIG_PENDING`, `LOWBAT`) whose events to a receiver

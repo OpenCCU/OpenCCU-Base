@@ -7,7 +7,7 @@ The WebUI has no version of its own: changes not yet released are collected
 under `Unreleased` and get the OpenCCU-Base release they are part of when it
 is published.
 
-## Unreleased
+## 3.89.15 (2026-12-21)
 
 * the lists of the WebUI keep their column titles and filter row at the top
   while they scroll: the device list and the device inbox, the lists of

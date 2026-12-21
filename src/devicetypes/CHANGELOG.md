@@ -6,7 +6,7 @@ BidCos-Wired devices. Newest version first.
 Changes not yet released are collected under `Unreleased` and get the
 OpenCCU-Base release they are part of when it is published.
 
-## Unreleased
+## 3.89.15 (2026-12-21)
 
 * add the device descriptions of the 86 homebrew device types of the
   [JP-HB-Devices addon](https://github.com/jp112sdl/JP-HB-Devices-addon)
