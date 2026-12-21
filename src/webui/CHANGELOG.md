@@ -16,6 +16,16 @@ is published.
   The bound is now an escape, so the bundle is ASCII only again.
   ([#532](https://github.com/OpenCCU/OpenCCU-Base/pull/532),
   fixes [OpenCCU#4945](https://github.com/OpenCCU/OpenCCU/issues/4945), @MichaelN0815)
+* the homebrew devices HB-UNI-Sensor1, HB-SEN-LJet and HB-Sec-WDS-2 of the
+  [HB-TM-Devices-AddOn](https://github.com/TomMajor/SmartHome/tree/master/HB-TM-Devices-AddOn)
+  are supported without the addon: their device images, their German and
+  English descriptions with a link to their project page and the names of
+  the data points "Abs. Luftfeuchte" and "Taupunkt" of the HB-UNI-Sensor1,
+  now also in English, are part of the WebUI. The parameters and data points
+  the addon left without a name are named in German and English, e.g.
+  "Höhe über NN", "Sendeintervall" and the offsets of the HB-UNI-Sensor1 and
+  "Distanz", "Pegel" and "Tankinhalt" of the HB-SEN-LJet.
+  ([#529](https://github.com/OpenCCU/OpenCCU-Base/pull/529), @jp112sdl, @TomMajor)
 
 ## 3.89.15 (2026-12-21)
 

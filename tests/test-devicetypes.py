@@ -16,6 +16,8 @@ PROJECT_URL = re.compile(r'^set\s+PROJECT_URL\s+"([^"]*)"', re.MULTILINE)
 DESCRIPTION = re.compile(r'^set\s+DESCRIPTION\s+"([^"]*)"', re.MULTILINE)
 LANG = WWW / "webui/js/lang"
 LANG_KEY = re.compile(r'^\s*"([^"]+)"\s*:', re.MULTILINE)
+# device descriptions taken over from the HB-TM-Devices-AddOn
+HB_TM_DEVICES = ("hb-uni-sensor1*.xml", "hb-sen-ljet*.xml", "hb-sec-wds-2.xml")
 
 
 def device_files():
@@ -76,6 +78,39 @@ class DeviceTypesTest(unittest.TestCase):
             for lang in ("de", "en"):
                 with self.subTest(file=path.name, lang=lang):
                     self.assertIn(description, keys[lang])
+
+    def test_hb_tm_parameters_named(self):
+        """The parameters of the HB-TM devices with ids of their own have a German and an English name."""
+        table = {}
+        for line in (WWW / "config/stringtable_de.txt").read_text(encoding="iso-8859-1").splitlines():
+            key, tab, value = line.partition("\t")
+            if tab:
+                table[key] = value.strip()
+        texts = {}
+        for lang in ("de", "en"):
+            text = (LANG / lang / "translate.lang.stringtable.js").read_text(encoding="iso-8859-1")
+            texts[lang] = set(LANG_KEY.findall(text))
+        files = [path for pattern in HB_TM_DEVICES
+                 for path in sorted((DEVICETYPES / "rftypes").glob(pattern))]
+        self.assertEqual(len(files), 9)
+        for path in files:
+            root = ET.fromstring(path.read_bytes())
+            # the key ic_common.tcl gives the name of a parameter
+            params = [(p.get("id"), p.get("id"))
+                      for ps in root.findall("paramset") for p in ps.findall("parameter")]
+            params += [(p.get("id"), f"{channel.get('type')}|{p.get('id')}")
+                       for channel in root.iter("channel")
+                       for ps in channel.findall("paramset") for p in ps.findall("parameter")]
+            for param, key in params:
+                # the ids of the standard parameters are upper case
+                if not re.search(r"[a-z ]", param):
+                    continue
+                with self.subTest(file=path.name, key=key):
+                    self.assertIn(key, table)
+                    name = re.fullmatch(r"\$\{(\w+)\}", table[key])
+                    self.assertIsNotNone(name, table[key])
+                    for lang in ("de", "en"):
+                        self.assertIn(name.group(1), texts[lang], lang)
 
 
 if __name__ == "__main__":
