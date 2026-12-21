@@ -16,7 +16,8 @@ is published.
   empty files and files larger than 512 kB are rejected. The script of a
   program is saved under the name of the program, with a number if the
   program has more than one script. "Skript testen" is at least 505 instead
-  of 360 pixels wide to fit the buttons (@MichaelN0815)
+  of 360 pixels wide to fit the buttons
+  ([#531](https://github.com/OpenCCU/OpenCCU-Base/pull/531), @MichaelN0815)
 
 ## 3.89.15 (2026-12-21)
 
