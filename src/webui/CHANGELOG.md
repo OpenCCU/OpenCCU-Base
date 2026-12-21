@@ -9,6 +9,12 @@ is published.
 
 ## Unreleased
 
+* the help next to the "Sender-Kanaleinstellung bearbeiten" button of the
+  link profiles names the right sensor again: the English texts of the
+  humidity senders spoke of the brightness sensor, those of the rain drop
+  senders of blinds and shutters of the wind sensor, and the German text of
+  the rain drop sender of shutters said "Regensensors des Windsensors".
+  ([#526](https://github.com/OpenCCU/OpenCCU-Base/pull/526), @jens-maus)
 * the lists of the WebUI keep their column titles and filter row at the top
   while they scroll: the device list and the device inbox, the lists of
   rooms, functions, system variables and favorites in "Einstellungen", the
