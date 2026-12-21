@@ -7,7 +7,7 @@ The WebUI has no version of its own: changes not yet released are collected
 under `Unreleased` and get the OpenCCU-Base release they are part of when it
 is published.
 
-## Unreleased
+## 3.89.15 (2026-12-21)
 
 * the script editor no longer marks umlauts and the other characters from
   U+00C4 to U+00FF as not storable by the CCU: the check for such characters
