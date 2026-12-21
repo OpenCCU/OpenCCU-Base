@@ -133,3 +133,14 @@
   width: 16px;
 }
 
+/* Same widths as the buttons of the header above */
+@media screen and (min-width: 1100px) {
+  #menuNewDevicesPage_TITLE {
+    width: var(--headerMessageWidth);
+  }
+
+  #menuHelpPage_TITLE {
+    width: calc(var(--headerNavWidth) - 10px); /* .NavButton has no horizontal padding */
+    margin-left: 4px; /* border-spacing of the header table */
+  }
+}

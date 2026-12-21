@@ -4854,6 +4854,14 @@ color: $_(textColorA); /* white */
   vertical-align:top;
 }
 
+/* copy button above the system info */
+.CLASS21307 {
+  display: inline-block;
+  width: auto;
+  padding: 0 10px;
+  margin: 10px 0 5px 0;
+}
+
 /* config\cp_software.cgi */
 
 .CLASS21400 {
