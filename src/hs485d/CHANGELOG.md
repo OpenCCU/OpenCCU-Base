@@ -9,7 +9,7 @@ Changes not yet released are collected under `Unreleased` and get the
 version and date with the next version bump (`version.sh` and
 `generated-hs485d-version.h`).
 
-## Unreleased
+## 1.5.1 (2026-12-21)
 
 * fix hs485d never connecting again to a Wired LAN gateway (HMW-LGW) whose
   IP address is set in the WebUI, once its keepalive was not answered (e.g.

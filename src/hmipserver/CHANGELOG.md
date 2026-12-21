@@ -6,7 +6,7 @@ is only provided as a binary. Newest version first.
 Changes not yet released are collected under `Unreleased` and get the
 OpenCCU-Base release they are part of when it is published.
 
-## Unreleased
+## 3.89.15 (2026-12-21)
 
 * update `HMIPServer.jar` and `ESHBridge.jar` to version 1.5.3 (build 6378
   of 2026-12-16) from eQ-3. An empty or broken `metaData.conf` (e.g. after a

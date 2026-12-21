@@ -6,4 +6,4 @@
 
 "switch_toggle" : "Beleuchtung toggle",
 "change_signal_on" : "Bei &Auml;nderungssignal ein",
-"change_signal_off" : "Bei &Auml;enderungssignal aus",
+"change_signal_off" : "Bei &Auml;nderungssignal aus",

@@ -1,7 +1,14 @@
 <%
   Write( '<div id="rule'#oR.ID()#'">' );
+  ! Notes of the branch, its conditions and activities (programs.fn::WriteProgramNoteIcon()).
+  object oPNoteObj;
+  string sPNoteRid = "";
+  string sPNoteKey = "";
+  integer iPNoteMax = 0;
+  string sPNoteText = "";
   if( oR )
   {
+    sPNoteRid = oR.ID().ToString();
     if( oR.ElseIfFlag() )
     {
       Write( '<div class="Rule j_translate">' );
@@ -16,9 +23,13 @@
         else
         {
           !Write( '<select onchange="DeleteSubRuleSelectChange(this.selectedIndex,'#oR.RuleParentID()#');" class="SelectBox BigFont"><option>Sonst...</option><option selected>Sonst Wenn...</option></select>' );
-          Write( '<select onchange="DeleteSubRuleSelectChange(this.selectedIndex,'#oR.RuleParentID()#');" class="SelectBox BigFont"><option>${ruleSelectElse}</option><option selected>${ruleSelectElseIf}</option></select>' );
+          Write( '<select onchange="DeleteSubRuleSelectChange(this.selectedIndex,'#oR.RuleParentID()#',this);" class="SelectBox BigFont"><option>${ruleSelectElse}</option><option selected>${ruleSelectElseIf}</option></select>' );
         }
+        oPNoteObj = oR;
+        Write( ' ' );
+        Call("/esp/programs.fn::WriteProgramNoteIcon()");
         Write( '</div>' );
+        Call("/esp/programs.fn::WriteProgramNoteText()");
         integer iRuleCondCount = oR.RuleConditions().Count();
         if( iRuleCondCount > 0 )
         {
@@ -50,9 +61,14 @@
                       #inc("/esp/sico.inc");
                       Write( '</span>' );
                       Write( ' ' );
+                      oPNoteObj = oSC;
+                      Call("/esp/programs.fn::WriteProgramNoteIcon()");
+                      Write( ' ' );
                       Write( '<img src="/ise/img/delete.png" class="CLASS02301" onclick="isePrograms.DeleteSingleCondition('#oR.ID()#','#oC.ID()#','#oSC.ID()#');" />' );
+                      Call("/esp/programs.fn::WriteProgramNoteText()");
                       Write( '</div>' );
-                      if( sSingleIndex > 1 )
+                      ! (not for the print view, which only reads the program: programs.fn::LoadRule())
+                      if( (sSingleIndex > 1) && (!system.IsVar("ruleReadOnly")) )
                       {
                         oSC.OperatorType( oC.CndSingleCondition(0).OperatorType() );
                       }
@@ -62,7 +78,7 @@
                 Write( '<span><img src="/ise/img/add.png" onclick="AddSingleCondition('#oR.ID()#','#oC.ID()#');" /></span>' );
                 if( iSingleCount == 1 )
                 {
-                  Write( '<span><select onchange="iseSingleCondition.OperatorType('#oC.ID()#','#oSC.ID()#',this.selectedIndex+1);" class="SelectBox">' );
+                  Write( '<span><select onchange="iseSingleCondition.OperatorType('#oC.ID()#','#oSC.ID()#',this.selectedIndex+1,'#oR.ID()#');" class="SelectBox">' );
                   string sSelected = "";
                   if( oSC.OperatorType() == 1 ) { sSelected = " selected"; } else { sSelected = ""; }
                   Write( '<option'#sSelected#'>${ruleSelectAND}</option>' );
@@ -117,7 +133,13 @@
           string sChecked = "";
           if( oD.BreakOnRestart() ) { sChecked = "checked"; }
           !Write( '<div class="CLASS02300">Aktivität: <select onchange="AddSubRuleSelectChange(this.selectedIndex,'#oR.ID()#');" class="SelectBox BigFont"><option selected>Sonst...</option><option>Sonst Wenn...</option></select><label><input type="checkbox" '#sChecked#' onclick="isePrograms.SetBreakOnRestart('#oR.ID()#','#oD.ID()#',this.checked);" class="SelectBox">Vor dem Ausführen alle laufenden Verzögerungen für diese Aktivitäten beenden (z.B. Retriggern).</label></div>' );
-          Write( '<div class="CLASS02300">${ruleActivity} <select onchange="AddSubRuleSelectChange(this.selectedIndex,'#oR.ID()#');" class="SelectBox BigFont"><option selected>${ruleSelectElse}</option><option>${ruleSelectElseIf}</option></select><label><input type="checkbox" '#sChecked#' onclick="isePrograms.SetBreakOnRestart('#oR.ID()#','#oD.ID()#',this.checked);" class="SelectBox">${ruleLblStopAllDelays}</label></div>' );
+          Write( '<div class="CLASS02300">${ruleActivity} <select onchange="AddSubRuleSelectChange(this.selectedIndex,'#oR.ID()#');" class="SelectBox BigFont"><option selected>${ruleSelectElse}</option><option>${ruleSelectElseIf}</option></select><label><input type="checkbox" '#sChecked#' onclick="isePrograms.SetBreakOnRestart('#oR.ID()#','#oD.ID()#',this.checked);" class="SelectBox">${ruleLblStopAllDelays}</label>' );
+          ! The ELSE branch has no condition part, its note is shown here.
+          oPNoteObj = oR;
+          Write( ' ' );
+          Call("/esp/programs.fn::WriteProgramNoteIcon()");
+          Write( '</div>' );
+          Call("/esp/programs.fn::WriteProgramNoteText()");
         }
 
         integer iSingleDestCount = oD.DestSingleCount();
@@ -131,7 +153,12 @@
             Write( '<span id="side'#oSD.ID()#'">' );
             #inc("/esp/side.inc");
             Write( '</span>' );
-            Write( ' <img src="/ise/img/delete.png" class="CLASS02301" onclick="isePrograms.DeleteSingleDestination('#oR.ID()#','#oD.ID()#','#oSD.ID()#');" /></div>' );
+            Write( ' ' );
+            oPNoteObj = oSD;
+            Call("/esp/programs.fn::WriteProgramNoteIcon()");
+            Write( ' <img src="/ise/img/delete.png" class="CLASS02301" onclick="isePrograms.DeleteSingleDestination('#oR.ID()#','#oD.ID()#','#oSD.ID()#');" />' );
+            Call("/esp/programs.fn::WriteProgramNoteText()");
+            Write( '</div>' );
           }
         }
       }

@@ -72,7 +72,8 @@ input[type=checkbox], input[type=radio] {
   /* padding: 4px; */
 }
 
-.colorGradient {
+.colorGradient,
+#sessionInvalid a {
   /*background-image:url(/ise/img/gradientButton25px.png) !important;*/
   /*background-image: linear-gradient(to bottom, white 40%, gray) !important;*/
   background-image: var(--btnGradient) !important;
@@ -399,7 +400,8 @@ a img {
 }
 
 /* Standard-Button (z.B. Benutzernamen bei Login) */
-.Button {
+.Button,
+#sessionInvalid a {
   background-color: $_(clickable);
   /*background-image:url(/ise/img/gradientButton50px.png) !important;*/
   /*background-image: linear-gradient(to bottom, white 40%, gray) !important;*/
@@ -858,6 +860,56 @@ a img {
   border: solid 1px $_(black); /* black */
   color: $_(textColorA); /* white */
   z-index:500;
+}
+
+/* Head of a list (column titles and filter row) which stays at the top of
+   its scrolling area: <table class="StickyHeader"> with a <thead>. Only these
+   tables, a <thead> elsewhere (e.g. weekly programs in the device
+   parameters) keeps scrolling with its content. */
+.StickyHeader > thead {
+  position: sticky;
+  /* the head stops where it is before the list scrolls: below the margin
+     (10px) and the border (1px) above the lists of the pages */
+  top: 11px;
+  z-index: 10;
+}
+
+/* Covers the space above the stopped head, through which the list would
+   scroll, with what is there before: the margin and the border of the
+   table. */
+.StickyHeader > thead::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: 100%;
+  height: 10px;
+  background-color: $_(contentBackground); /* white */
+  border-bottom: 1px solid $_(black); /* black */
+}
+
+/* The channel selection dialogs have no margin above their list. */
+#ChannelChooserTable > thead,
+#MultiChannelChooserTable > thead {
+  top: 0;
+}
+
+#ChannelChooserTable > thead::before,
+#MultiChannelChooserTable > thead::before {
+  display: none;
+}
+
+/* iseSubMenuControl places the filter menus in viewport coordinates, which
+   absolute positions inside the sticky head would no longer be. */
+.StickyHeader > thead .FilterSubMenu {
+  position: fixed;
+}
+
+/* A long name without spaces wraps, so that a filter menu in the sticky head
+   (fixed, or absolute below it) does not reach beyond the window. */
+.StickyHeader > thead .FilterSubMenu td,
+.StickyHeader > thead .FilterBodyCell {
+  overflow-wrap: anywhere;
 }
 
 .FilterSubMenu td {
@@ -1523,6 +1575,35 @@ div.caption  { display: table-caption; }
   background-repeat: round;
   cursor: pointer;
   mix-blend-mode: darken;
+}
+
+/* Table rows sorted by dragging, see enableRowSort() in ise/js/functions.js:
+   handle, handle next to other controls, free place while dragging */
+.RowSortHandle
+{
+  display: inline-block;
+  width: 24px;
+  margin: 0 4px;
+  font-size: 20px;
+  line-height: 24px;
+  text-align: center;
+  vertical-align: middle;
+  color: $_(textColorB); /* black */
+  cursor: grab;
+  user-select: none;
+}
+
+.RowSortControls
+{
+  display: flex;
+  align-items: center;
+}
+
+tr.RowSortPlaceholder > td
+{
+  box-sizing: border-box;
+  background-color: $_(inactiveBackground);
+  border: 2px dashed $_(black); /* black */
 }
 
 .oLine
@@ -2469,6 +2550,37 @@ progress[value] {
 progress::-moz-progress-bar { background: #3678c9; }
 progress::-webkit-progress-value { background: #3678c9; }
 
+/* Expired-session message of ReGaHss (message with the link "Weiter" to
+   /index.htm). ReGaHss marks it with the id "sessionInvalid":
+   <div id="sessionInvalid" role="alert"><p>...<br><a href="/index.htm">Weiter</a></p></div>
+   The message is shown centered like the login mask, the link gets the
+   look of the WebUI buttons (.Button, .colorGradient in ise/style/style.css). */
+#sessionInvalid {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px;
+}
+/* #content is a flex container: the message fills its whole height */
+#content > #sessionInvalid {
+  align-self: stretch;
+}
+#sessionInvalid > p {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+  font-weight: bold;
+  background-color: $_(inactiveBackground);
+  border: solid 1px $_(black); /* black */
+}
+#sessionInvalid > p > a {
+  display: block;
+  margin: 16px auto 0;
+  text-decoration: none;
+}
 .Filter {
   margin:0;
   border:1px solid $_(black); /* black */
@@ -2554,7 +2666,45 @@ progress::-webkit-progress-value { background: #3678c9; }
   text-align:center;
   vertical-align:middle;
   cursor:pointer;
-}/*
+}.RuleSortHandle { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; min-width:22px; min-height:22px; margin:0 5px 0 0; padding:2px 4px; color:#305979; background:#eaf1f7; border:1px solid #aabecf; border-radius:3px; vertical-align:middle; cursor:grab; user-select:none; touch-action:none; }
+.RuleSortHandle::before { content:"\2261"; font-size:17px; line-height:17px; }
+.RuleSortHandle:hover { background:#d7e8f6; border-color:#729cbd; }
+.RuleSortHandle.RuleSortGroupHandle::before { content:""; }
+.RuleSortHandle.RuleSortLocked::before { content:"\1f512"; font-size:11px; }
+.RuleSortToolbar { height: 40px; box-sizing: border-box; overflow: hidden; margin: 4px 0 6px 0; padding: 3px 6px; font-size: 12px; color: #555; background: #f3f3f3; border: 1px solid #ddd; border-radius: 3px; display: flex; align-items: center; gap: 14px; }
+.RuleSortToolbar label { cursor: pointer; }
+.RuleSortStatus { flex: 1 1 auto; min-width: 0; max-height: 31px; overflow: hidden; line-height: 15px; color: #2a7d2a; }
+.RuleSortStatus.RuleSortBad { color: #b3261e; font-weight: bold; }
+
+.RuleSortBranchBar > .RuleSortHandle::before { width:14px; flex-basis:14px; }
+.RuleSortGroupHandle::before { margin-right:5px; }
+.RuleSortHandle.RuleSortLocked { color:#65798b; background:#eef2f5; border-color:#a4b1bd; cursor:not-allowed; }
+.RuleSortGroupBar { margin:0 0 5px; border-bottom:1px dashed #94aabd; padding-bottom:3px; }
+.RuleSortGroupHandle { width:auto; font-size:11px; letter-spacing:0; padding:0 7px; }
+body.RuleSortDragMode, body.RuleSortDragMode * { cursor: grabbing !important; user-select: none !important; }
+
+.RuleSortBranchRail { position:relative; padding-left:36px!important; box-sizing:border-box; }
+.RuleSortBranchBar { position:absolute; left:2px; top:3px; bottom:3px; width:29px; box-sizing:border-box; margin:0; padding:2px; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:11px; color:#234866; background:#edf3f8; border:1px solid #b5c7d6; border-radius:3px; }
+.RuleSortBranchBar > .RuleSortHandle { flex:0 0 24px; width:24px; height:24px; margin:0; font-size:21px; }
+.RuleSortBranchBar > .RuleSortLocked { flex-basis:16px; height:16px; font-size:14px; }
+.RuleSortBranchLabel { flex:1 1 auto; min-height:0; overflow:hidden; writing-mode:vertical-rl; text-orientation:mixed; transform:rotate(180deg); white-space:nowrap; text-align:center; font-weight:bold; letter-spacing:.04em; }
+.RuleSortBranchBar:has(> .RuleSortLocked) > .RuleSortBranchLabel { font-size:9px; letter-spacing:0; }
+
+
+.RuleSortDragging { opacity: .45; }
+.RuleSortDropBefore { box-shadow: 0 -3px 0 0 #3b7ddd; }
+.RuleSortDropAfter { box-shadow: 0 3px 0 0 #3b7ddd; }
+.RuleSortBranchRail.RuleSortDropAfter{box-shadow:none}
+.RuleSortBranchRail.RuleSortDropAfter::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:3px;z-index:2;background:#3b7ddd;pointer-events:none}
+.RuleSortBranchRail.RuleSortDropAfter:has(.RuleSortEmptyElse)::after{bottom:var(--ruleSortTailHeight,0px)}
+.RuleSortDropInvalid { outline: 2px dashed #c0392b; outline-offset: -2px; }
+.RuleSortGhost { position: fixed; z-index: 100000; pointer-events: none; padding: 2px 8px; font-size: 12px; color: #fff; background: #3b7ddd; border-radius: 3px; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.RuleSortGhostBad { background: #c0392b; }
+/* The empty ELSE part gets the other block colour, as the next block of the alternating colouring would. */
+.conditionEven.RuleSortBranchRail:has(.RuleSortEmptyElse) { background-image: linear-gradient(to bottom, transparent calc(100% - var(--ruleSortTailHeight, 0px)), $_(programOdd) calc(100% - var(--ruleSortTailHeight, 0px))); }
+.conditionOdd.RuleSortBranchRail:has(.RuleSortEmptyElse) { background-image: linear-gradient(to bottom, transparent calc(100% - var(--ruleSortTailHeight, 0px)), $_(programEven) calc(100% - var(--ruleSortTailHeight, 0px))); }
+.RuleSortRetry { margin-left: 8px; cursor: pointer; text-decoration: underline; color: #3b7ddd; }
+/*
 html, body {
   margin: 0;
   border: 0 none;
@@ -2636,6 +2786,24 @@ html, body {
   background-color: $_(clickable);
   color: $_(textColorA); /* white */
   cursor: pointer;
+}
+
+/* #messagebox made resizable by enableDialogResize() (ise/js/functions.js): title
+   and content as a column, so a content area with height: 100% takes the space
+   below the title and scrolls itself; other dialogs keep their own layout */
+#messagebox.DialogResizable {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  /* without a background Firefox draws dark scrollbars (dark layer behind) */
+  background-color: $_(white); /* white */
+}
+
+/* size of the larger grip icon (ui-icon-grip-diagonal-se), for every dialog
+   made resizable by enableDialogResize() */
+.DialogResizable > .ui-resizable-se {
+  width: 16px;
+  height: 16px;
 }
 #menubar {
   height: 34px;
@@ -2834,11 +3002,13 @@ html, body {
   background-color: $_(black); /* black */
 }
 
+/* the parts of the dialog follow its size when it is resized by the grip
+   (enableRebuiltDialogResize()): 1000 x 600 by default */
 #ChannelChooserTitle {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 996px;
+  right: 2px;
   height: 20px;
   background-color: $_(white); /* white */
   text-indent: 5px;
@@ -2853,19 +3023,21 @@ html, body {
   position: absolute;
   top: 24px;
   left: 2px;
-  width: 996px;
-  height: 522px;
+  right: 2px;
+  bottom: 54px;
   background-color: $_(white); /* white */
   overflow: auto;
 }
 
 #ChannelChooserFooter {
   position: absolute;
-  top: 548px;
+  bottom: 2px;
   left: 2px;
-  width: 996px;
+  right: 2px;
   height: 50px;
-  background-color: $_(white); /* white */
+  background-color: $_(white); /* white */  /* a narrow dialog scrolls its buttons (see the buttons on the right) */
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .ChannelChooserButton {
@@ -2888,13 +3060,15 @@ html, body {
   width: 100px;
 }
 
+/* right of the footer, left of the grip (right: 19px and 224px), but never
+   over the buttons on the left in a narrow dialog */
 #ChannelChooserResetFiltersButton {
-  left: 791px;
+  left: max(338px, calc(100% - 221px));
   width: 200px;
 }
 
 #ChannelChooserVirtualButton {
-  left: 566px;
+  left: max(111px, calc(100% - 446px));
   width: 220px;
 }
 
@@ -2974,11 +3148,13 @@ html, body {
   background-color: $_(black); /* black */
 }
 
+/* the parts of the dialog follow its size when it is resized by the grip
+   (enableRebuiltDialogResize()): 1000 x 600 by default */
 #MultiChannelChooserTitle {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 996px;
+  right: 2px;
   height: 20px;
   background-color: $_(white); /* white */
   text-indent: 5px;
@@ -2993,19 +3169,21 @@ html, body {
   position: absolute;
   top: 24px;
   left: 2px;
-  width: 996px;
-  height: 520px;
+  right: 2px;
+  bottom: 56px;
   background-color: $_(white); /* white */
   overflow: auto;
 }
 
 #MultiChannelChooserFooter {
   position: absolute;
-  top: 548px;
+  bottom: 2px;
   left: 2px;
-  width: 996px;
+  right: 2px;
   height: 50px;
-  background-color: $_(white); /* white */
+  background-color: $_(white); /* white */  /* a narrow dialog scrolls its buttons (see the buttons on the right) */
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .MultiChannelChooserButton {
@@ -3033,13 +3211,15 @@ html, body {
   width: 100px;
 }
 
+/* right of the footer, left of the grip (right: 19px and 224px), but never
+   over the buttons on the left in a narrow dialog */
 #MultiChannelChooserResetFiltersButton {
-  left: 791px;
+  left: max(443px, calc(100% - 221px));
   width: 200px;
 }
 
 #MultiChannelChooserVirtualButton {
-  left: 566px;
+  left: max(216px, calc(100% - 446px));
   width: 220px;
 }
 
@@ -3222,11 +3402,14 @@ html, body {
   background-color: $_(black); /* black */
 }
 
+/* the parts of the dialog follow its size when it is resized by the grip
+   (enableRebuiltDialogResize()): 800 x 600 by default; the OK button left of
+   the grip, the main column takes the width */
 #ChannelConfigDialogTitle {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 796px;
+  right: 2px;
   height: 20px;
   background-color: $_(white); /* white */
   text-indent: 5px;
@@ -3241,8 +3424,8 @@ html, body {
   position: absolute;
   top: 24px;
   left: 2px;
-  width: 796px;
-  height: 520px;
+  right: 2px;
+  bottom: 56px;
   background-color: $_(white); /* white */
   color: $_(textColorB); /* black */
   overflow: auto;
@@ -3250,9 +3433,9 @@ html, body {
 
 #ChannelConfigDialogFooter {
   position: absolute;
-  top: 548px;
+  bottom: 2px;
   left: 2px;
-  width: 796px;
+  right: 2px;
   height: 50px;
   background-color: $_(white); /* white */
 }
@@ -3272,7 +3455,7 @@ html, body {
 }
 
 #ChannelConfigDialogOkButton {
-  left: 691px;
+  right: 19px;
   width: 100px;
 }
 
@@ -3296,7 +3479,8 @@ html, body {
   margin:10px;
   top:0px;
   left:280px;
-  width:480px;
+  right:16px;
+  min-width:480px;
 }
 
 .ChannelConfigDialogSection {
@@ -3344,11 +3528,14 @@ html, body {
   background-color: $_(black); /* black */
 }
 
+/* the parts of the dialog follow its size when it is resized by the grip
+   (enableRebuiltDialogResize()): 800 x 470 by default; the OK button left of
+   the grip, the main column takes the width */
 #DeviceConfigDialogTitle {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 796px;
+  right: 2px;
   height: 20px;
   background-color: $_(white); /* white */
   text-indent: 5px;
@@ -3363,8 +3550,8 @@ html, body {
   position: absolute;
   top: 24px;
   left: 2px;
-  width: 796px;
-  height: 391px;
+  right: 2px;
+  bottom: 55px;
   background-color: $_(white); /* white */
   color: $_(textColorB); /* black */
   overflow: auto;
@@ -3372,9 +3559,9 @@ html, body {
 
 #DeviceConfigDialogFooter {
   position: absolute;
-  top: 418px;
+  bottom: 2px;
   left: 2px;
-  width: 796px;
+  right: 2px;
   height: 50px;
   background-color: $_(white); /* white */
 }
@@ -3394,7 +3581,7 @@ html, body {
 }
 
 #DeviceConfigDialogOkButton {
-  left: 691px;
+  right: 19px;
   width: 100px;
 }
 
@@ -3418,7 +3605,8 @@ html, body {
   margin:10px;
   top:0px;
   left:280px;
-  width:480px;
+  right:16px;
+  min-width:480px;
 }
 
 .DeviceConfigDialogSection {
@@ -3545,6 +3733,12 @@ html, body {
   left: 4px;
   width: 100px;
 }
+
+/* OK button without function (YesNoDialog.btnYesDisable()) */
+.YesNoDialog_buttonDisabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .EulaDialogLayer {
   position: absolute;
   width: 100%;
@@ -3568,7 +3762,7 @@ html, body {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 596px;
+  right: 2px;
   height: 20px;
   background-color: $_(white); /* white */
   text-indent: 5px;
@@ -3583,7 +3777,7 @@ html, body {
   position: absolute;
   top: 24px;
   left: 2px;
-  width: 596px;
+  right: 2px;
   /* height: 70px; */
   height: auto;
   background-color: $_(white); /* white */
@@ -3601,7 +3795,7 @@ html, body {
   position: absolute;
   top: 98px;
   left: 2px;
-  width: 596px;
+  right: 2px;
   height: 80px;
   background-color: $_(white); /* white */
 }
@@ -3634,8 +3828,21 @@ html, body {
   cursor: pointer;
   background-color: $_(clickable);
   overflow: hidden;
-  left: 491px;
+  /* left of the grip */
+  right: 19px;
   width: 100px;
+}
+
+/* made resizable by EulaDialog.enableResize(): the text takes the height,
+   the footer stays at the bottom */
+.EulaDialog.DialogResizable > .EulaDialogContentWrapper {
+  bottom: 84px;
+  overflow: auto;
+}
+
+.EulaDialog.DialogResizable > .EulaDialogFooter {
+  top: auto;
+  bottom: 2px;
 }
 
 .EulaDialog_checkBox {
@@ -3711,6 +3918,27 @@ html, body {
   width: 55px;
 }
 
+/* gateway column: the assigned gateway no longer exists, rfd uses its default interface */
+.bidcosrf_assignment_missing {
+  color: $_(attention);
+  font-weight: bold;
+}
+
+/* gateway column: an approved serial change takes over the assignment at the next restart */
+.bidcosrf_assignment_pending {
+  font-style: italic;
+}
+
+.bidcosrf_assignment_hint {
+  margin: 0px 0px 10px 0px;
+}
+
+.bidcosrf_hintbutton {
+  display: inline-block;
+  margin-left: 20px;
+  padding: 2px 10px;
+}
+
 html, body {
   border: 0 none;
   margin: 0;
@@ -3779,6 +4007,12 @@ application {
   overflow: hidden;
   background-color: $_(white); /* white */
   color: $_(textColorB); /* black */
+}
+
+/* a frame made resizable by UI.Frame.setResizable(): its content area
+   scrolls when it is smaller than its components */
+.UIFrameResizable > .UIFrameContent {
+  overflow: auto;
 }
 
 .UILabel {
@@ -5215,6 +5449,52 @@ application {
 	font-weight: bold;
 }
 
+/* double the gap to the delete icon next to it, against wrong clicks */
+.ProgramNoteIcon {
+	margin-right: 4px;
+}
+
+.ProgramNoteText {
+	color: $_(gray);
+	font-weight: normal;
+	font-style: italic;
+	white-space: pre-wrap;
+	margin: 2px 0px 4px 20px;
+}
+
+/* rega\pages\tabs\admin\views\programs.htm */
+
+.ProgramNoteEditorBox {
+	position: relative;
+}
+
+/* room on the right for the clear icon (ProgramNoteClear) */
+.ProgramNoteEditor {
+	width: 100%;
+	height: 150px;
+	box-sizing: border-box;
+	padding-right: 24px;
+	resize: none;
+}
+
+.ProgramNoteClear {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	cursor: pointer;
+}
+
+.ProgramNoteCounter {
+	margin-top: 2px;
+	text-align: right;
+	font-weight: normal;
+}
+
+.ProgramNoteCounterOver {
+	color: $_(red);
+	font-weight: bold;
+}
+
 .CLASS02301 {
 	cursor:pointer;
 }
@@ -5377,6 +5657,26 @@ application {
 	color: $_(textColorB); /* black */
 	border:none;
 	background-color:$_(activeBackground);
+}
+
+/* hourglass of a channel without a status since the start of the CCU (writeChnPendingIcon(), Device.getPendingIconHTML()) */
+.StatusPending {
+	vertical-align: middle;
+	cursor: help;
+}
+
+/* "no change since start" in the column of the last change (writeChnNoChangeText()) */
+.StatusNoChange {
+	color: #707070;
+	cursor: help;
+}
+
+/* next to the name of the channel (favorites, flat list of devices) */
+.CLASS01807 .StatusPending,
+.CLASS02502 .StatusPending,
+.CLASS02509 .StatusPending,
+.StatusPendingName .StatusPending {
+	margin-left: 4px;
 }
 
 .CLASS02521 {
@@ -9359,6 +9659,11 @@ color: $_(textColorA); /* white */
   border-bottom: 1px solid black;
   text-align: left;
   font-family: monospace;
+}
+
+/* an editor in full screen (F11) cannot be resized by a divider */
+.cm6-fullscreen > .ui-resizable-handle {
+  display: none;
 }
 
 .cm-editor {

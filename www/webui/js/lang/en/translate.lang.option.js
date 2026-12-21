@@ -62,7 +62,7 @@ jQuery.extend(true, langJSON, {
     "optionInfiniteRepetition" : "Permanent",
     "optionLong" :  "Long",
     "optionLongA" : "Long",
-    "optionModeConsumption" : "Consumtion mode",
+    "optionModeConsumption" : "Consumption mode",
     "optionModeFeeding" : "Feed mode",
     "optionNoEffect" : "End effect",
     "optionNoRepetition" : "No repetition",

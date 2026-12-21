@@ -3,11 +3,33 @@
 // as that is lateron used for indication of loaded Ressources
 var EscapedLangDict = {};
 
+/**
+ * Whether setTextContent() may put a text with a word like roomX or funcX into
+ * ${...} to translate it: not in the rules of the program editor. The scripts
+ * of the script editors and of the activities are not translated at all, they
+ * are in j_noTranslate elements (see isNoTranslateNode()).
+ * @param {string} cont The container given to setTextContent()
+ * @return {boolean}
+ */
 function isNoProgramScript(cont) {
-  if ((cont == "#prgrulecontent") || (jQuery("#scrinp").length > 0)) {
-    return false;
+  return cont != "#prgrulecontent";
+}
+
+/**
+ * Whether a node is inside an element with the class j_noTranslate, whose
+ * text is user text that is shown as written (e.g. the notes of the program
+ * editor): setTextContent() neither translates ${key} placeholders in it nor
+ * trims it.
+ * @param {Node} node A node of the page, e.g. a text node
+ * @return {boolean}
+ */
+function isNoTranslateNode(node) {
+  for (var elem = node ? node.parentNode : null; elem && elem.nodeType === 1; elem = elem.parentNode) {
+    if ((" " + elem.className + " ").indexOf(" j_noTranslate ") != -1) {
+      return true;
+    }
   }
-  return true;
+  return false;
 }
 
 function setTextContent(cont, callback) {
@@ -21,7 +43,7 @@ function setTextContent(cont, callback) {
     .addBack()
     .contents()
     .filter(function () {
-      return this.nodeType === 3;
+      return this.nodeType === 3 && !isNoTranslateNode(this);
     })
     .filter(function () {
       if (this.nodeValue.match(/room[A-Z]/) || this.nodeValue.match(/func[A-Z]/)) {
@@ -159,6 +181,19 @@ function translateJSTemplate(container) {
       }
     }
   });
+}
+
+/**
+ * Translates the error page of ReGaHss for an invalid or expired session,
+ * which the WebUI loads into its content area: its message and link carry the
+ * keys of their translations as name ("sessionInvalid", "sessionInvalidLogin"), see
+ * translateJSTemplate(). Without the page (or with an older ReGaHss, which
+ * does not mark it) nothing is changed.
+ */
+function translateSessionInvalid() {
+  if (jQuery("#sessionInvalid").length > 0) {
+    translateJSTemplate("#sessionInvalid");
+  }
 }
 
 /**

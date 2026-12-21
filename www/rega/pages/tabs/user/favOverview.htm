@@ -70,7 +70,7 @@ Bitte w&auml;hlen Sie "Neu", um einen Favoriten anzulegen.</td>
 <td class="CLASS06402"></td>
 </tr>
 </table>
-<table id="tblFavs" class="tMain" cellpadding="0" cellspacing="0" style="display:none">
+<table id="tblFavs" class="tMain StickyHeader" cellpadding="0" cellspacing="0" style="display:none" data-row-sort="favorites">
   <colgroup>
   <col />
   <col />
@@ -81,6 +81,7 @@ Bitte w&auml;hlen Sie "Neu", um einen Favoriten anzulegen.</td>
   <col />
   <col style="width:100px;" />
   </colgroup>
+  <thead>
   <tr>
     <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="pos"){sCssName="SortSelected";} %>
     <th class="thCell CLASS02803"><div class="pt11 <%Write(sCssName);%>" onclick="IseSort(arFavs,'pos',true);" >${thPosition}</div></th>
@@ -163,7 +164,7 @@ Bitte w&auml;hlen Sie "Neu", um einen Favoriten anzulegen.</td>
               if (elem && elem.Visible()) {
                 string divId = "udiv"#tmp;
                   Write("<tr>");
-                    Write("<td  class='CLASS06407 leftAlign jCheckBox'>"#elem.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#"</td>");
+                    Write("<td  class='CLASS06407 leftAlign jCheckBox'>"#elem.Name().HtmlEncode()#"</td>");
                     Write("<td  class='CLASS06407'><input type='checkbox' id='uf"#elem.ID()#"'/></td>");
                   Write("</tr>");
               }
@@ -177,6 +178,8 @@ Bitte w&auml;hlen Sie "Neu", um einen Favoriten anzulegen.</td>
     </td>
     <td class="CLASS06408">&nbsp;</td>
   </tr>
+  </thead>
+  <tbody>
   <%
     integer iCount =  0;
     string usID;
@@ -215,9 +218,9 @@ Bitte w&auml;hlen Sie "Neu", um einen Favoriten anzulegen.</td>
             if( !sInfo.Length() ) { sInfo = "${lblWithoutDescription}"; }
 
             ! Escape the user-defined name and description for HTML and JavaScript output
-            string sNameHtml = sName.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
-            string sInfoHtml = sInfo.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
-            string sJsName = oFav.Name().Replace("\\", "\\x5C").Replace("'", "\\x27").Replace("\"", "\\x22").Replace("<", "\\x3C").Replace(">", "\\x3E").Replace("&", "\\x26");
+            string sNameHtml = sName.HtmlEncode();
+            string sInfoHtml = sInfo.HtmlEncode();
+            string sJsName = oFav.Name().JsEncode();
             
             string sColumnCount = oFav.FavColumnCount().ToString();
             if( sColumnCount == "0" ) { sColumnCount = "${lblAuto}"; }
@@ -230,13 +233,14 @@ Bitte w&auml;hlen Sie "Neu", um einen Favoriten anzulegen.</td>
             if( sNamePosition == "0" ) { sNamePosition = "${lblLeft}"; }
             if( sNamePosition == "1" ) { sNamePosition = "${lblTop}"; }
             string trid = "tf" # oUserFav.ID() # "_" # oFav.ID();
-            Write('<tr id="'#trid#'">');
+            Write('<tr id="'#trid#'" data-row-sort-id="'#oFav.ID()#'" data-row-sort-group="'#oUserFav.ID()#'">');
               Write('<td class="bcWhite CLASS06311">');
                 Write('<table class="CLASS06312">');
                   Write('<tr>');
                     Write('<td rowspan="2" id="favPosCount" class="CLASS06313">');
                       string iIpP = localCount;
                       Write( iIpP );
+                      Write('<span class="RowSortHandle" aria-hidden="true">&#8801;</span>');
                     Write('</td>');
                     Write('<td class="tMoveUp CLASS06315" onclick="MoveUp('#oUserFav.ID()#','#oFav.ID()#');"></td>');
                   Write('</tr>');
@@ -371,6 +375,7 @@ Bitte w&auml;hlen Sie "Neu", um einen Favoriten anzulegen.</td>
       }
     }
   %>
+  </tbody>
 </table>
 
 <script type="text/javascript">

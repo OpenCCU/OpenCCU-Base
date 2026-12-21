@@ -7,7 +7,7 @@ The WebUI has no version of its own: changes not yet released are collected
 under `Unreleased` and get the OpenCCU-Base release they are part of when it
 is published.
 
-## Unreleased
+## 3.89.15 (2026-12-21)
 
 * the homebrew devices HB-UNI-Sensor1, HB-SEN-LJet and HB-Sec-WDS-2 of the
   [HB-TM-Devices-AddOn](https://github.com/TomMajor/SmartHome/tree/master/HB-TM-Devices-AddOn)

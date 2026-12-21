@@ -2,6 +2,8 @@ function ::dcCreateTable()
 {
   object c2Obj = dom.GetObject( system.GetVar("cId") );
   string sName = c2Obj.Name();
+  ! hourglass next to the name while the channel has no status yet
+  integer iPendSize = 16;
 
   WriteLine('<table cellpadding="0" cellspacing="0" class="CLASS02500">');
 
@@ -9,7 +11,9 @@ function ::dcCreateTable()
   {
     WriteLine('<tr>');
       WriteLine('<td class="CLASS02501">');
-      WriteLine('<div class="CLASS02502">' # sName.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;") # '</div>');
+      Write('<div class="CLASS02502">' # sName.HtmlEncode());
+      Call("/esp/system.fn::writeChnPendingIcon()");
+      WriteLine('</div>');
       WriteLine('<td>');
     WriteLine('</tr>');
   
@@ -35,7 +39,9 @@ function ::dcCreateTable()
   
     WriteLine('<tr>');
       WriteLine('<td class="CLASS02507">');
-      WriteLine('<div class="CLASS02509">'#sName#'</div></td>');
+      Write('<div class="CLASS02509">'#sName);
+      Call("/esp/system.fn::writeChnPendingIcon()");
+      WriteLine('</div></td>');
       WriteLine('<td id="dpc'#cId#'" class="CLASS02508">');
         Call("/esp/datapointconfigurator.fn::dcCreate()");
       WriteLine('</td>');
@@ -179,6 +185,20 @@ function ::dcCreate()
     var CN_EVENT_INTERFACE = "EVENT_INTERFACE.";
     var CN_NOT_ACTIVE = "CHANNEL_NOT_ACTIVE";
 
+    var CN_RFID_BUTTON     = "RFIDBTN.";
+    var CN_IRRC_BUTTON     = "IRRCBTN.";
+    var CN_IBTN_BUTTON     = "IBTN.";
+    var CN_SERVO           = "SERVO.";
+    var CN_AIRFLAP         = "AIRFLAP.";
+    var CN_HBWINDOW        = "JPWND.";
+    var CN_GDS             = "GDS.";
+    var CN_FAN             = "FAN.";
+    var CN_PFS             = "PFS.";
+    var CN_LDRSC           = "LDRSC.";
+    var CN_CRGSC           = "CRGSC.";
+    var CN_PWRSC           = "PWRSC.";
+    var CN_CONDSC          = "CONDSC.";
+    
     var isInvisible = false;
     var isKnownControl = false;
 
@@ -397,7 +417,140 @@ function ::dcCreate()
             sLastControlName = CN_BTN_SHORT_ONLY;
             Call("/esp/controls/button.fn::CreateKeyShortOnly()");
           }
-
+          
+          !# RFID
+          bIsControl = ( sControlName.Find(CN_RFID_BUTTON) > -1 );
+          if( bIsControl && (sLastControlName!=CN_RFID_BUTTON) )
+          {
+            WriteLine( "<script>conInfo('Control CN_RFID_BUTTON found.');</script>" );
+            isKnownControl = true;
+            sLastControlName = CN_RFID_BUTTON;
+            Call("/esp/controls/rfid_rc.fn::CreateRfidKey()");
+          }
+                    
+          !# IRRC
+          bIsControl = ( sControlName.Find(CN_IRRC_BUTTON) > -1 );
+          if( bIsControl && (sLastControlName!=CN_IRRC_BUTTON) )
+          {
+            WriteLine( "<script>conInfo('Control CN_IRRC_BUTTON found.');</script>" );
+            isKnownControl = true;
+            sLastControlName = CN_IRRC_BUTTON;
+            Call("/esp/controls/ir_rc.fn::CreateIRKey()");
+          }
+          
+          !# iBUTTON
+          bIsControl = ( sControlName.Find(CN_IBTN_BUTTON) > -1 );
+          if( bIsControl && (sLastControlName!=CN_IBTN_BUTTON) )
+          {
+            WriteLine( "<script>conInfo('Control CN_IBTN_BUTTON found.');</script>" );
+            isKnownControl = true;
+            sLastControlName = CN_IBTN_BUTTON;
+            Call("/esp/controls/ibutton.fn::CreateIButtonKey()");
+          }
+                    
+          !# SERVO
+          bIsControl = ( sControlName.Find(CN_SERVO) > -1 );
+          if( bIsControl && (sLastControlName!=CN_SERVO) )
+          {
+            object ch = dom.GetObject(chnId);
+            isKnownControl = true;
+            sLastControlName = CN_SERVO;
+            WriteLine( "<script>conInfo('Control SERVO found.');</script>" );
+            Call("/esp/controls/servo.fn::CreateServoActuator()");
+          } 
+ 
+          !# HBWINDOW (HB-OU-MOT-WIN, control JPWND.*)
+          bIsControl = ( sControlName.Find(CN_HBWINDOW) > -1 );
+          if( bIsControl && (sLastControlName!=CN_HBWINDOW) )
+          {
+            WriteLine( "<script>conInfo('Control HBWINDOW found.');</script>" );
+            isKnownControl = true;
+            sLastControlName = CN_HBWINDOW;
+            Call("/esp/controls/hbwindow.fn::CreateHBWindowControls()");
+          }
+          
+          !# GDS
+          bIsControl = ( sControlName.Find(CN_GDS) > -1 );
+          if( bIsControl && (sLastControlName!=CN_GDS) )
+          {
+            WriteLine( "<script>conInfo('Control CN_GDS found.');</script>" );
+            isKnownControl = true;
+            sLastControlName = CN_GDS;
+            Call("/esp/controls/gds.fn::CreateGDSSensor()");
+          }
+          
+          !# AIRFLAP
+          bIsControl = ( sControlName.Find(CN_AIRFLAP) > -1 );
+          if( bIsControl && (sLastControlName!=CN_AIRFLAP) )
+          {
+            object ch = dom.GetObject(chnId);
+            isKnownControl = true;
+            sLastControlName = CN_AIRFLAP;
+            WriteLine( "<script>conInfo('Control AIRFLAP found.');</script>" );
+            Call("/esp/controls/airflap.fn::CreateAirflapActuator()");
+          } 
+                    
+          !# FAN
+          bIsControl = ( sControlName.Find(CN_FAN) > -1 );
+          if( bIsControl && (sLastControlName!=CN_FAN) )
+          {
+            object ch = dom.GetObject(chnId);
+            isKnownControl = true;
+            sLastControlName = CN_FAN;
+            WriteLine( "<script>conInfo('Control FAN found.');</script>" );
+            Call("/esp/controls/fan.fn::CreateFanActuator()");
+          } 
+                    
+          !# PFS (Pet Flap Sensor - Tierklappensensor)
+          bIsControl = ( sControlName.Find(CN_PFS) > -1 );
+          if( bIsControl && (sLastControlName!=CN_PFS) )
+          {
+            WriteLine( "<script>conInfo('Control PFS found.');</script>" );
+            isKnownControl = true;
+            sLastControlName = CN_PFS;
+            Call("/esp/controls/pfs.fn::CreatePFSensor()");
+          }
+          
+          !# LDRSC
+          bIsControl = ( sControlName.Find(CN_LDRSC) > -1 );
+          if( bIsControl && (sLastControlName!=CN_LDRSC) )
+          {
+            WriteLine( "<script>conInfo('Control LDRSC found.');</script>" );
+            isKnownControl = true;
+            sLastControlName = CN_LDRSC;
+            Call("/esp/controls/ldrsc.fn::CreateLDRSC()");
+          }
+          
+          !# CRGSC
+          bIsControl = ( sControlName.Find(CN_CRGSC) > -1 );
+          if( bIsControl && (sLastControlName!=CN_CRGSC) )
+          {
+            WriteLine( "<script>conInfo('Control CRGSC found.');</script>" );
+            isKnownControl = true;
+            sLastControlName = CN_CRGSC;
+            Call("/esp/controls/crgsc.fn::CreateCRGSC()");
+          }
+          
+          !# PWRSC
+          bIsControl = ( sControlName.Find(CN_PWRSC) > -1 );
+          if( bIsControl && (sLastControlName!=CN_PWRSC) )
+          {
+            WriteLine( "<script>conInfo('Control PWRSC found.');</script>" );
+            isKnownControl = true;
+            sLastControlName = CN_PWRSC;
+            Call("/esp/controls/pwrsc.fn::CreatePWRSC()");
+          }
+          
+          !# CONDSC
+          bIsControl = ( sControlName.Find(CN_CONDSC) > -1 );
+          if( bIsControl && (sLastControlName!=CN_CONDSC) )
+          {
+            WriteLine( "<script>conInfo('Control CONDSC found.');</script>" );
+            isKnownControl = true;
+            sLastControlName = CN_CONDSC;
+            Call("/esp/controls/condsc.fn::CreateCONDSC()");
+          }
+          
           !# BUTTON
           bIsControl = ( sControlName.Find(CN_BUTTON) > -1 );
           if( bIsControl && (sLastControlName!=CN_BUTTON) )
@@ -948,9 +1101,9 @@ function ::dcCreate()
             isKnownControl = true;
             sLastControlName = CN_POWERMETER_PSM;
 
-            if ((ch.Label() != "HmIP-ESI") && (ch.Label() != "HmIP-ESI-IND")) {
+            if ((ch.Label() != "HmIP-ESI") && (ch.Label() != "HmIP-ESI-I")) {
               Call("/esp/controls/powermeter.fn::CreatePowermeterPSMControl()");
-            } elseif (ch.Label() == "HmIP-ESI-IND") {
+            } elseif (ch.Label() == "HmIP-ESI-I") {
                 if (chnNumber == 1) {
                   Call("/esp/controls/powermeter.fn::CreatePowermeterESIIndControl_1()");
                 }
@@ -1435,16 +1588,16 @@ function ::StringCut()
 
       if( (iCurrCut % iLength) == 0 )
       {
-        sWorkingName = sWorkingName#sName.Substr(iLastCut,iLength).Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#'<br />';
+        sWorkingName = sWorkingName#sName.Substr(iLastCut,iLength).HtmlEncode()#'<br />';
         iLastCut = iCurrCut;
       }
     }
-    sWorkingName = sWorkingName#sName.Substr(iLastCut,sName.Length()).Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#' ';
+    sWorkingName = sWorkingName#sName.Substr(iLastCut,sName.Length()).HtmlEncode()#' ';
     sName = sWorkingName;
   }
   else
   {
-    sName = sName.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+    sName = sName.HtmlEncode();
   }
 }
 
@@ -1618,18 +1771,30 @@ function ::CreateUnknown()
                   sTitle = web.webKeyFromStringTable( sShortKey );
                   if( !sTitle.Length() )
                   {
+                    if( bHideValue )
+                    {
+                      ! No text for this value: show the value with the name of the parameter, if the channel type has one
+                      sTitle = web.webKeyFromStringTable( cObj.HssType()#"|"#oDP.HSSID() );
+                      if( sTitle.Length() )
+                      {
+                        bHideValue = false;
+                      }
+                    }
+                  }
+                  if( !sTitle.Length() )
+                  {
                     sTitle = "["#sShortKey#"]";
                   }
                 }
               }
               else
               {
-                sTitle = oDP.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+                sTitle = oDP.Name().HtmlEncode();
               }
             }
             else
             {
-              sTitle = oDP.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+              sTitle = oDP.Name().HtmlEncode();
             }
 
             string sValueUnit = oDP.ValueUnit();
@@ -1751,27 +1916,43 @@ function ::CreateUnknown()
                   {
                     if( !bBoolean )
                     {
-                      if( (bStatusOnly) && (!bIsSysVar) && (sLastControlName == ""))
+                      boolean bValveLevel = false;
+                      if( bChannel && bIsHssDp )
                       {
-                        string sDivider = "";
-                        if( oDP.ValueUnit() == "100%" ) { sDivider = "/100"; }
-                        WriteLine( "<input size='6' value='"#sValue#"' onblur='setDpState("#oDP.ID()#", value"#sDivider#")' />"#sSpace#sValueUnit );
+                        if( (cObj.HssType() == "VALVE_ACTUATOR_RECEIVER") && (oDP.HSSID() == "LEVEL") )
+                        {
+                          bValveLevel = true;
+                        }
+                      }
+                      if( bValveLevel )
+                      {
+                        ! Valve of a water stop valve (e.g. HmIP-WSS): position with buttons to open and close it
+                        Call("/esp/controls/valve_actuator.fn::CreateValveActuatorLevel()");
                       }
                       else
                       {
-                        string sSysVarVal = "";
-                        object cObjTmp = oDP;
-                        integer iVT = oDP.ValueType();
-                        integer iST = oDP.ValueSubType();
-                        boolean bLogic  = ( (iVT==ivtBinary)  && (iST==istBool)    );
-                        boolean bList   = ( (iVT==ivtInteger) && (iST==istEnum)    );
-                        boolean bNumber = ( (iVT==ivtFloat)   && (iST==istGeneric) );
-                        boolean bAlarm  = ( (iVT==ivtBinary)  && (iST==istAlarm)   );
-                        boolean bString = ( (iVT==ivtString)  && (iST==istChar8859));
-                        Call( "/esp/system.fn::getSysVarValAsString()" );
-                        Write( '<span>' );
-                        Call( "/esp/system.fn::writeSysVarVal()" );
-                        WriteLine( '</span>' );
+                        if( (bStatusOnly) && (!bIsSysVar) && (sLastControlName == ""))
+                        {
+                          string sDivider = "";
+                          if( oDP.ValueUnit() == "100%" ) { sDivider = "/100"; }
+                          WriteLine( "<input size='6' value='"#sValue#"' onblur='setDpState("#oDP.ID()#", value"#sDivider#")' />"#sSpace#sValueUnit );
+                        }
+                        else
+                        {
+                          string sSysVarVal = "";
+                          object cObjTmp = oDP;
+                          integer iVT = oDP.ValueType();
+                          integer iST = oDP.ValueSubType();
+                          boolean bLogic  = ( (iVT==ivtBinary)  && (iST==istBool)    );
+                          boolean bList   = ( (iVT==ivtInteger) && (iST==istEnum)    );
+                          boolean bNumber = ( (iVT==ivtFloat)   && (iST==istGeneric) );
+                          boolean bAlarm  = ( (iVT==ivtBinary)  && (iST==istAlarm)   );
+                          boolean bString = ( (iVT==ivtString)  && (iST==istChar8859));
+                          Call( "/esp/system.fn::getSysVarValAsString()" );
+                          Write( '<span>' );
+                          Call( "/esp/system.fn::writeSysVarVal()" );
+                          WriteLine( '</span>' );
+                        }
                       }
                     }
                     else
@@ -1793,11 +1974,11 @@ function ::CreateUnknown()
                       {
                         if (oDP.Value())
                         {
-                          WriteLine(oDP.ValueName1().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;"));
+                          WriteLine(oDP.ValueName1().HtmlEncode());
                         }
                         else
                         {
-                          WriteLine(oDP.ValueName0().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;"));
+                          WriteLine(oDP.ValueName0().HtmlEncode());
                         }
                       }
                     }
@@ -1900,7 +2081,7 @@ function ::CreateSysVars()
 !        if( !(i%2) ) { WriteLine( '<tr>' ); }
         WriteLine( '<td class="CLASS02540">' );
           WriteLine( '<div class="ControlBtnInfo CLASS02538" >' );
-            WriteLine( '<span class="CLASS02534">'#oSV.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#':</span>' );
+            WriteLine( '<span class="CLASS02534">'#oSV.Name().HtmlEncode()#':</span>' );
             
             string sSysVarVal = "";
             object cObjTmp = oSV;
