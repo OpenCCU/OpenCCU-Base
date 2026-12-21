@@ -7,6 +7,15 @@ The WebUI has no version of its own: changes not yet released are collected
 under `Unreleased` and get the OpenCCU-Base release they are part of when it
 is published.
 
+## Unreleased
+
+* the script editor no longer marks umlauts and the other characters from
+  U+00C4 to U+00FF as not storable by the CCU: the check for such characters
+  wrote its upper bound U+00FF as a literal character, which became two
+  characters when the browser read the CodeMirror bundle as Windows-1252.
+  The bound is now an escape, so the bundle is ASCII only again.
+  (fixes [OpenCCU#4945](https://github.com/OpenCCU/OpenCCU/issues/4945), @MichaelN0815)
+
 ## 3.89.15 (2026-12-21)
 
 * the help next to the "Sender-Kanaleinstellung bearbeiten" button of the
