@@ -646,7 +646,9 @@ ChannelChooser = Singleton.create({
     enableRebuiltDialogResize("#ChannelChooserDialog", previousRect, {
       minWidth: DIALOG_CHANNEL_CHOOSER_MIN_WIDTH,
       minHeight: DIALOG_CHANNEL_CHOOSER_MIN_HEIGHT,
-      storageKey: "channelChooser"
+      storageKey: "channelChooser",
+      // (open filters keep inside the list)
+      onResize: function() { ListFilter.fitVisible("#ChannelChooserDialog"); }
     });
 
     // Add extended channel description

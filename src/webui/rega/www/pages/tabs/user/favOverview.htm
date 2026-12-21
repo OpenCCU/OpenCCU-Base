@@ -70,7 +70,7 @@ Bitte w&auml;hlen Sie "Neu", um einen Favoriten anzulegen.</td>
 <td class="CLASS06402"></td>
 </tr>
 </table>
-<table id="tblFavs" class="tMain" cellpadding="0" cellspacing="0" style="display:none" data-row-sort="favorites">
+<table id="tblFavs" class="tMain StickyHeader" cellpadding="0" cellspacing="0" style="display:none" data-row-sort="favorites">
   <colgroup>
   <col />
   <col />
@@ -81,6 +81,7 @@ Bitte w&auml;hlen Sie "Neu", um einen Favoriten anzulegen.</td>
   <col />
   <col style="width:100px;" />
   </colgroup>
+  <thead>
   <tr>
     <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="pos"){sCssName="SortSelected";} %>
     <th class="thCell CLASS02803"><div class="pt11 <%Write(sCssName);%>" onclick="IseSort(arFavs,'pos',true);" >${thPosition}</div></th>
@@ -177,6 +178,8 @@ Bitte w&auml;hlen Sie "Neu", um einen Favoriten anzulegen.</td>
     </td>
     <td class="CLASS06408">&nbsp;</td>
   </tr>
+  </thead>
+  <tbody>
   <%
     integer iCount =  0;
     string usID;
@@ -372,6 +375,7 @@ Bitte w&auml;hlen Sie "Neu", um einen Favoriten anzulegen.</td>
       }
     }
   %>
+  </tbody>
 </table>
 
 <script type="text/javascript">

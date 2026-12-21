@@ -56,7 +56,7 @@
 </script>
 
 <div id="prgcontent">
-<table id="ProgramListTable" class="tTable"  border="0" cellpadding="0" cellspacing="0" style="display:none">
+<table id="ProgramListTable" class="tTable StickyHeader"  border="0" cellpadding="0" cellspacing="0" style="display:none">
   <colgroup>
     <col />
     <col />
@@ -65,6 +65,7 @@
     <col style="width:165px;" />
     <col style="width:250px;" />
   </colgroup>
+  <thead>
     <tr>
       <%string sCssName="Sort"; if(firstSort||(system.GetSessionVar("sessionLS")=="name")){sCssName="SortSelected";} %>
       <td class="thCell CLASS03302"><div id="name" class="<%Write(sCssName); %>" onclick="IseSort(arItems,'name',true);">${thName}</div></td>
@@ -75,7 +76,6 @@
       <td class="thCell CLASS03302"><div id="saved" class="<%Write(sCssSaved); %>" onclick="IseSort(arItems,'saved',true);">${thProgramLastSaved}</div></td>
       <td class="thCell CLASS04900" >${thAction}</td>
     </tr>
-  <tbody>
     <tr>
       <td class="CLASS03304">
         <div id="btnFilterName" class="FilterBtn">${thFilter}</div>
@@ -98,6 +98,8 @@
       <td class="CLASS03304"></td>
       <td class="CLASS03304"></td>
     </tr>
+  </thead>
+  <tbody>
     <%
       object oPrograms = dom.GetObject( ID_PROGRAMS );
       if(oPrograms)

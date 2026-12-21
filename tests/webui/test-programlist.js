@@ -49,7 +49,9 @@ test('the header, the filter row and the column group have a column for the last
   const table = SOURCE.slice(SOURCE.indexOf('<table id="ProgramListTable"'), SOURCE.indexOf('<%', SOURCE.indexOf('<tbody>')));
   const cols = table.match(/<col\b/g).length;
   const header = table.slice(table.indexOf('<tr>'), table.indexOf('</tr>'));
-  const filter = table.slice(table.indexOf('<tbody>'), table.indexOf('</tr>', table.indexOf('<tbody>')));
+  // (the filter row follows the header in the sticky table head)
+  const filterStart = table.indexOf('<tr>', table.indexOf('</tr>'));
+  const filter = table.slice(filterStart, table.indexOf('</tr>', filterStart));
   assert.equal(header.match(/<td class="thCell/g).length, cols);
   assert.equal(filter.match(/^ {6}<td class="CLASS03304">/gm).length, cols);
   // (after the activities, a line of ReGa code may stand in between)

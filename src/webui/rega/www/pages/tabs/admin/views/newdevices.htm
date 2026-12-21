@@ -62,7 +62,7 @@
 <div id="dummy" class="CLASS04300"></div>
 <div class="CLASS04301">
 <div id="noNewDevs" class="CLASS04302" style="display:none;">${noDeviceInPostBox}</div>
-<table id="newDevTbl" class="tblList CLASS04303" cellpadding="0" cellspacing="0"
+<table id="newDevTbl" class="tblList CLASS04303 StickyHeader" cellpadding="0" cellspacing="0"
        style="display:none;">
 <colgroup>
   <col style="width:25px;"/>
@@ -84,7 +84,7 @@
   <col style="width:100px;"/>
   <col style="width:100px;"/>
 </colgroup>
-<tbody id="tblNewDevices">
+<thead>
 <tr id="tblNewDevicesHeader">
   <th id="tblListFold"></th>
 
@@ -101,6 +101,8 @@
   <th class="DeviceListHead">${thAction}</th>
   <th class="DeviceListHead">${thReady}</th>
 </tr>
+</thead>
+<tbody id="tblNewDevices">
 
 <script type="text/javascript">
 translatePage("tblNewDevicesHeader");
@@ -447,7 +449,7 @@ for (var i = 0; i < arDevices.length; i++) {
   InitGD(jg_0, 50);
   Draw(jg_0, arDevices[i]['type'], 50, '-1');
 
-  arDevPosis[arDevPosis.length] = i + 2;
+  arDevPosis[arDevPosis.length] = i + 1;
 
   // Zeilenumbruch im Gerätenamen
   var devNameElm = jQuery("#tdn" + arDevices[i]['id']);

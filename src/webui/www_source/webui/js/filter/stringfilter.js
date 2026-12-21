@@ -100,6 +100,9 @@ StringFilter = function(name, callback)
     if ((filterElement) && (textElement))
     {
       filterElement.show();
+      // (in the sticky head of a list: inside the visible area of the list)
+      var body = jQuery(filterElement).children(".FilterBody")[0];
+      if (body) { ListFilter.fitToList(filterElement, body); }
       textElement.focus();
     }
   };

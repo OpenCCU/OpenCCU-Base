@@ -862,6 +862,56 @@ a img {
   z-index:500;
 }
 
+/* Head of a list (column titles and filter row) which stays at the top of
+   its scrolling area: <table class="StickyHeader"> with a <thead>. Only these
+   tables, a <thead> elsewhere (e.g. weekly programs in the device
+   parameters) keeps scrolling with its content. */
+.StickyHeader > thead {
+  position: sticky;
+  /* the head stops where it is before the list scrolls: below the margin
+     (10px) and the border (1px) above the lists of the pages */
+  top: 11px;
+  z-index: 10;
+}
+
+/* Covers the space above the stopped head, through which the list would
+   scroll, with what is there before: the margin and the border of the
+   table. */
+.StickyHeader > thead::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: 100%;
+  height: 10px;
+  background-color: $_(contentBackground); /* white */
+  border-bottom: 1px solid $_(black); /* black */
+}
+
+/* The channel selection dialogs have no margin above their list. */
+#ChannelChooserTable > thead,
+#MultiChannelChooserTable > thead {
+  top: 0;
+}
+
+#ChannelChooserTable > thead::before,
+#MultiChannelChooserTable > thead::before {
+  display: none;
+}
+
+/* iseSubMenuControl places the filter menus in viewport coordinates, which
+   absolute positions inside the sticky head would no longer be. */
+.StickyHeader > thead .FilterSubMenu {
+  position: fixed;
+}
+
+/* A long name without spaces wraps, so that a filter menu in the sticky head
+   (fixed, or absolute below it) does not reach beyond the window. */
+.StickyHeader > thead .FilterSubMenu td,
+.StickyHeader > thead .FilterBodyCell {
+  overflow-wrap: anywhere;
+}
+
 .FilterSubMenu td {
   background-color: $_(inactiveBackground);
   color: $_(textColorB); /* black */

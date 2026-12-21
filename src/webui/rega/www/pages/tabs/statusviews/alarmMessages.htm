@@ -39,7 +39,7 @@ iseInitUpdateArrays();
 <script type="text/javascript">
   Cursor.set(Cursor.NORMAL);
 </script>
-<table id="tblAlarms" class="filterTable tTable CLASS02601" border="0" cellpadding="0" cellspacing="0" style="display:none;">
+<table id="tblAlarms" class="filterTable tTable CLASS02601 StickyHeader" border="0" cellpadding="0" cellspacing="0" style="display:none;">
 <colgroup>
   <col style="width:100px;" />
   <col style="width:100px;" />
@@ -51,6 +51,7 @@ iseInitUpdateArrays();
   <col />
   <col style="width:100px;" />
 </colgroup>
+<thead>
 <tr>
   <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="first"){sCssName="SortSelected";} %>
   <th align="center" class="thCell CLASS02803"><div id="first" class="pt11 <%Write(sCssName);%>" onclick="IseSort(arAlarms,'first',true);">${thFirstTriggerDateTime}</div></th>
@@ -115,6 +116,8 @@ iseInitUpdateArrays();
   </td>
   <td style="text-align:center; vertical-align: middle;" class="CLASS02804"></td>
 </tr>
+</thead>
+<tbody>
 <%
   integer iAlCount = 0;
 

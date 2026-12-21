@@ -38,7 +38,7 @@
 
 <img id="ajaxLoad" style="margin: 30px;" alt="Loading..." src="/ise/img/loading.gif" />
 
-<table id="tblHDeviChannel" class="filterTable CLASS03500 j_translate" cellpadding="0" cellspacing="0" border="1" >
+<table id="tblHDeviChannel" class="filterTable CLASS03500 j_translate StickyHeader" cellpadding="0" cellspacing="0" border="1" >
   <colgroup>
      <col />
      <col style="width:55px;" />
@@ -47,6 +47,7 @@
      <col style="width:100px;" />
      <col />
   </colgroup>
+  <thead>
   <tr>
   <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="name"){sCssName="SortSelected";} %>
   <th><div id="name" class="pt11 <%Write(sCssName); %>" onclick="IseSort(arChns,'name',true);">${thChannel}</div></th>
@@ -129,6 +130,8 @@
   <td class="CLASS03501">
   </td>
   </tr>
+  </thead>
+  <tbody>
    <%
 
     object oUser = dom.GetObject( system.GetSessionVar('sessionUserID'));

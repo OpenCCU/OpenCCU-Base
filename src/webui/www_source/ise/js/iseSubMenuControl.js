@@ -40,6 +40,8 @@ iseSubMenuControl.prototype = {
     
     this.top = $(topMenuId);
     this.sub = $(subMenuId);
+    // (to place a fixed menu again when the window changes its size)
+    if (this.sub) { this.sub.iseSubMenuControl = this; }
     this.offsetDiv = null;
     if (offsetDivId !== null) {
       this.offsetDiv = $(offsetDivId);
@@ -179,6 +181,18 @@ iseSubMenuControl.prototype = {
     this.sub.style.top = newY + "px";
     this.sub.style.left = newX + "px";
 
+    // In the sticky head of a list (table.StickyHeader in style.css) the menu
+    // is fixed: keep it inside the window, a long one scrolls its content.
+    // With less than 100px below the button (a small window) it is moved up.
+    if (jQuery(this.sub).css("position") == "fixed") {
+      var clientHeight = document.documentElement.clientHeight;
+      if (clientHeight - newY - 10 < 100) {
+        newY = Math.max(0, clientHeight - 110);
+        this.sub.style.top = newY + "px";
+      }
+      this.sub.style.maxHeight = (clientHeight - newY - 10) + "px";
+    }
+
     jQuery("#btnFilterFuncSub").draggable();
     jQuery("#btnFilterRoomSub").draggable();
   },
@@ -237,3 +251,13 @@ iseSubMenuControl.prototype = {
       $("dbgLog").update(s);
   }
 };
+
+// A menu in the sticky head of a list is fixed (see positionSubMenu()): when
+// the window changes its size, an open one is placed and limited again.
+jQuery(window).on("resize", function() {
+  jQuery(".StickyHeader > thead .FilterSubMenu").each(function() {
+    if ((this.style.display != "none") && this.iseSubMenuControl) {
+      this.iseSubMenuControl.positionSubMenu();
+    }
+  });
+});
