@@ -40,6 +40,8 @@ iseSubMenuControl.prototype = {
     
     this.top = $(topMenuId);
     this.sub = $(subMenuId);
+    // (to place a fixed menu again when the window changes its size)
+    if (this.sub) { this.sub.iseSubMenuControl = this; }
     this.offsetDiv = null;
     if (offsetDivId !== null) {
       this.offsetDiv = $(offsetDivId);
@@ -249,3 +251,13 @@ iseSubMenuControl.prototype = {
       $("dbgLog").update(s);
   }
 };
+
+// A menu in the sticky head of a list is fixed (see positionSubMenu()): when
+// the window changes its size, an open one is placed and limited again.
+jQuery(window).on("resize", function() {
+  jQuery(".StickyHeader > thead .FilterSubMenu").each(function() {
+    if ((this.style.display != "none") && this.iseSubMenuControl) {
+      this.iseSubMenuControl.positionSubMenu();
+    }
+  });
+});

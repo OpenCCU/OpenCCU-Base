@@ -132,9 +132,11 @@ function positionSubMenu(position, clientHeight) {
     Class: {create: () => function () {}},
     Position: {page: () => [100, 150]},
     document: {documentElement: {clientHeight}, body: {clientHeight}},
+    window: {},
     jQuery: (element) => ({
       css: (name) => (element === sub && name === 'position' ? position : ''),
       draggable: () => undefined,
+      on: () => undefined,
     }),
   };
   vm.createContext(context);
@@ -276,4 +278,30 @@ test('open list filters are fitted again when the channel selection or the windo
   context.ListFilter.fitToList = (wrapper, form) => fitted.push(form);
   context.ListFilter.fitVisible('#ChannelChooserDialog');
   assert.deepEqual(fitted, ['open']);
+});
+
+test('open fixed filter menus are placed again when the window changes its size', () => {
+  const code = read('www_source', 'ise', 'js', 'iseSubMenuControl.js');
+  assert.match(code, /this\.sub = \$\(subMenuId\);\n.*\n\s*if \(this\.sub\) \{ this\.sub\.iseSubMenuControl = this; \}/);
+  // run the resize handler with an open and a closed menu
+  let handler = null;
+  const placed = [];
+  const menus = [{style: {display: ''}, iseSubMenuControl: {positionSubMenu: () => placed.push('open')}},
+    {style: {display: 'none'}, iseSubMenuControl: {positionSubMenu: () => placed.push('closed')}},
+    {style: {display: ''}}];
+  const context = {
+    NAV_IE: false,
+    NAV_MOZ: false,
+    Class: {create: () => function () {}},
+    window: {},
+    jQuery: (target) => ({
+      on: (event, callback) => { if (target === context.window && event === 'resize') { handler = callback; } },
+      each: (callback) => { assert.equal(target, '.StickyHeader > thead .FilterSubMenu'); menus.forEach((menu) => callback.call(menu)); },
+    }),
+  };
+  vm.createContext(context);
+  vm.runInContext(code, context);
+  assert.equal(typeof handler, 'function');
+  handler();
+  assert.deepEqual(placed, ['open']);
 });

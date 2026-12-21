@@ -20,11 +20,14 @@ is published.
   the tables in the device parameters, e.g. the weekly programs of HmIP
   devices, scroll with their content as before, and the margins of the
   pages are unchanged. A filter menu opened in a sticky head stays below
-  its button (in a very small window it moves up and may cover the
-  button), and a long one (e.g. the rooms or functions to filter by) now
-  stays inside the window or the visible part of its list and scrolls its
+  its button, and a long one (e.g. the rooms or functions to filter by)
+  now stays inside the window or the visible part of its list, also when
+  the window or the channel selection is resized, and scrolls its
   entries, so that its buttons can be reached; long names without spaces
-  wrap there
+  wrap there. In a very small window, the filter menus of most lists move
+  up and may cover their button, while those of the device list and the
+  channel selection are not shown if no space is left below the head of
+  the list
   ([#525](https://github.com/OpenCCU/OpenCCU-Base/pull/525), refs
   [OpenCCU/OpenCCU#3174](https://github.com/OpenCCU/OpenCCU/pull/3174),
   @jens-maus, @jp112sdl)
