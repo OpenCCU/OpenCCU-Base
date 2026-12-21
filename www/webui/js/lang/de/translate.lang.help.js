@@ -48,7 +48,7 @@ jQuery.extend(true, langJSON, {
       "<h1>Bitte beachten Sie:</h1>" +
       "<ul>"+
       "<li>Die Philips Hue Kopplung hat Beta-Status.</li>" +
-      "<li>Das Gateway wird unter Zuhilfenahme eines Internetdienstens von Philips gefunden (NUPNP).<br/>" +
+      "<li>Das Gateway wird unter Zuhilfenahme eines Internetdienstes von Philips gefunden (NUPNP).<br/>" +
       "Die "+HMIdentifier.de.CCUShortName+" und das Philips-Gateway ben%F6tigen daher Zugang zum Internet.</li>" +
       "<li>Es darf nur ein Philips-Gateway im Netzwerk vorhanden sein.</li>" +
       "<li>Das Gateway sollte vom DHCP-Server (WLAN-Router) immer die gleiche IP-Adresse bekommen!</li>" +
@@ -111,22 +111,22 @@ jQuery.extend(true, langJSON, {
       "M%F6chten Sie nur die Lamellenposition %E4ndern, verwenden Sie den Parameter Kanalaktion und w%E4hlen f%FCr die Behangh%F6he den Wert 'Ignorieren'.",
 
     "helpAlarmSwitchParamDurationValue":
-      "Aufrund gesetzlicher Vorgaben ist die Zeitdauer des Alarms auf 10 Minuten begrenzt.  " +
-      "Das hei%DFt, eine Eingabe von Werten gr%F6sser 10 Minuten bzw. 600 Sekunden wird ignoriert.",
+      "Aufgrund gesetzlicher Vorgaben ist die Zeitdauer des Alarms auf 10 Minuten begrenzt.  " +
+      "Das hei%DFt, eine Eingabe von Werten gr%F6%DFer 10 Minuten bzw. 600 Sekunden wird ignoriert.",
 
     "helpCombinedParameterTimeLimit" :
-      "Eine nicht aktivierte Checkbox bedeutet 'dauerhaft ein'.<br/></br>" +
+      "Eine nicht aktivierte Checkbox bedeutet 'dauerhaft ein'.<br/><br/>" +
       "Wenn Sie diese Checkbox aktivieren, k%F6nnen Sie die Einschaltdauer bestimmen. " +
-      "Zu beachten ist, dass die Einschaltdauer auf 30 Stunden begrenzt ist. Ein Wert von 31 Stunden bedeuted 'dauerhaft ein'.",
+      "Zu beachten ist, dass die Einschaltdauer auf 30 Stunden begrenzt ist. Ein Wert von 31 Stunden bedeutet 'dauerhaft ein'.",
     "helpCombinedParameterTimeLimitWithRampOff" :
-      "Eine nicht aktivierte Checkbox bedeutet 'dauerhaft ein'.<br/></br>" +
+      "Eine nicht aktivierte Checkbox bedeutet 'dauerhaft ein'.<br/><br/>" +
       "Wenn Sie diese Checkbox aktivieren, k%F6nnen Sie die Einschaltdauer, sowie die Ausschalt-Rampenzeit bestimmen. " +
-      "Zu beachten ist, dass die Einschaltdauer auf 30 Stunden begrenzt ist. Ein Wert von 31 Stunden bedeuted 'dauerhaft ein'.",
+      "Zu beachten ist, dass die Einschaltdauer auf 30 Stunden begrenzt ist. Ein Wert von 31 Stunden bedeutet 'dauerhaft ein'.",
 
     "helpCombinedParameterTimeLimitWindowDrive" :
-      "Eine nicht aktivierte Checkbox bedeutet 'dauerhaft ge%F6ffnet'.<br/></br>" +
+      "Eine nicht aktivierte Checkbox bedeutet 'dauerhaft ge%F6ffnet'.<br/><br/>" +
       "Wenn Sie diese Checkbox aktivieren, k%F6nnen Sie die %D6ffnungsdauer bestimmen. " +
-      "Zu beachten ist, dass die %D6ffnungsdauer auf 30 Stunden begrenzt ist. Ein Wert von 31 Stunden bedeuted 'dauerhaft ge%F6ffnet'.",
+      "Zu beachten ist, dass die %D6ffnungsdauer auf 30 Stunden begrenzt ist. Ein Wert von 31 Stunden bedeutet 'dauerhaft ge%F6ffnet'.",
 
     "helpAccessReceiverUserAccessAuth" :
       "Bei manueller %C4nderung der Berechtigung schaltet der Benutzerkanal in den Manu-Modus. " +
@@ -165,8 +165,8 @@ jQuery.extend(true, langJSON, {
       "Bet%E4tigen Sie die Entriegelungstaste des zugewiesenen Keypads, um die Konfigurationsdaten zu %FCbertragen.",
 
     "helpPrgPermanentFullRX" :
-      "Diese Funktionen k%F6nnen nur korrekt ausgef%FChrt werden, wenn als Spannungsversorgung 'Netzbetrieb' ausgew%E4hlt wird. Aktuell ist jedoch 'Batteriebetrieb' eingestellt.<br/></br>" +
-      "Wenn Sie diese Funktionalit%E4t ben%F6tigen, schalten Sie den Parameter 'Spannungsverorgung' unter Ger%E4teeinstellung (Kanal 0) auf 'Netzbetrieb'.",
+      "Diese Funktionen k%F6nnen nur korrekt ausgef%FChrt werden, wenn als Spannungsversorgung 'Netzbetrieb' ausgew%E4hlt wird. Aktuell ist jedoch 'Batteriebetrieb' eingestellt.<br/><br/>" +
+      "Wenn Sie diese Funktionalit%E4t ben%F6tigen, schalten Sie den Parameter 'Spannungsversorgung' unter Ger%E4teeinstellung (Kanal 0) auf 'Netzbetrieb'.",
 
     "helpColorBehaviour" : "Das eingestellte Verhalten wird nur f%FCr die Zielkan%E4le 8 und 12 ber%FCcksichtigt!",
     "helpColorBehaviour_8" : "Das eingestellte Verhalten wird nur f%FCr Kanal 8 ber%FCcksichtigt!",
@@ -175,6 +175,27 @@ jQuery.extend(true, langJSON, {
     "helpConditionWaterFlow" :
       "Bestimmen Sie hier die %D6ffnungsdauer des Bew%E4sserungsaktors. Sie k%F6nnen zwischen der Zeitdauer und der Durchflussmenge w%E4hlen.<br/><br/>" +
       "Wenn die Zeitdauer und die Durchflussmenge angegeben sind, wird gestoppt, sobald das Erste von beiden erreicht ist.",
+
+    "dialogScriptHelpKeys" :
+      "<b>Tastenk%FCrzel</b><br/><br/>" +
+      "<table>" +
+      "<tr><td>Strg+F, Alt+F</td><td>Suchen und Ersetzen</td></tr>" +
+      "<tr><td>Strg+Alt+G</td><td>Gehe zu Zeile</td></tr>" +
+      "<tr><td>Strg+/</td><td>Zeile mit ! auskommentieren bzw. Kommentar entfernen</td></tr>" +
+      "<tr><td>Strg+Leertaste</td><td>W%F6rter aus dem Skript vorschlagen</td></tr>" +
+      "<tr><td>Strg+Q</td><td>Block einklappen</td></tr>" +
+      "<tr><td>Tab, Shift+Tab</td><td>Einr%FCcken, Ausr%FCcken</td></tr>" +
+      "<tr><td>Alt+Pfeil hoch/runter</td><td>Zeile verschieben</td></tr>" +
+      "<tr><td>Shift+Alt+Pfeil runter</td><td>Zeile duplizieren</td></tr>" +
+      "<tr><td>Strg+Z, Strg+Y</td><td>R%FCckg%E4ngig, Wiederholen</td></tr>" +
+      "<tr><td>F11, Esc</td><td>Vollbild ein, aus</td></tr>" +
+      "</table>",
+    "dialogScriptHelpPlaceholders" :
+      "<br/><b>Platzhalter</b><br/><br/>" +
+      "L%E4uft das Skript in einem Programm, ersetzt die CCU $val$ durch den Wert des Ausl%F6sers, " +
+      "$this$ durch die ID des Programms und $src$ durch die ID des Ausl%F6sers. " +
+      "F%FCr \"Fehlerpr%FCfung\" und \"Ausf%FChren\" k%F6nnen hier Testwerte eingetragen werden. " +
+      "Leere Felder werden nicht ersetzt.",
 
     "END" : ""
   }

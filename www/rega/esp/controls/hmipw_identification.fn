@@ -101,7 +101,7 @@ function ::CreateIdentification() {
     WriteLine("setBacklight = function(elm, duration, chAddress) {");
       WriteLine("jQuery(elm).switchClass('ControlBtnOff', 'ControlBtnOn', 0);");
 
-      WriteLine("homematic('Interface.putParamset', {");
+      WriteLine("homematic.send('Interface.putParamset', {");
         WriteLine(" 'interface' : 'HmIP-RF', ");
         WriteLine(" 'address' : chAddress, ");
         WriteLine(" 'paramsetKey' : 'VALUES', ");
@@ -116,7 +116,7 @@ function ::CreateIdentification() {
 
     WriteLine("setVisualKey = function(elm, duration, chAddress) {");
       WriteLine("jQuery(elm).switchClass('ControlBtnOff', 'ControlBtnOn', 0);");
-      WriteLine("homematic('Interface.putParamset', {");
+      WriteLine("homematic.send('Interface.putParamset', {");
         WriteLine(" 'interface' : 'HmIP-RF', ");
         WriteLine(" 'address' : chAddress, ");
         WriteLine(" 'paramsetKey' : 'VALUES', ");

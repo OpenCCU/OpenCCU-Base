@@ -1,6 +1,6 @@
 "dimmer_on_brighter" : "Brightness (V) - on/brighter",
 "dimmer_off_darker" : "Brightness (V) - off/darker",
-"dimmer_on_off_b_d" : "Helligkeit (V) - on/off &amp; brighter/darker",
+"dimmer_on_off_b_d" : "Brightness (V) - on/off &amp; brighter/darker",
 
 "dimmer_on_v" : "Brightness (V) - on",
 "dimmer_off_v" : "Brightness (V) - off",
@@ -22,13 +22,13 @@
 "saturation_down" : "Saturation (S) - down",
 "saturation_up_down" : "Saturation (S) - up/down",
 
-"dimmer_on" : "Helligkeit - ein",
-"dimmer_off" : "Helligkeit - aus",
-"dimmer_on_off" : "Helligkeit - ein/aus",
+"dimmer_on" : "Brightness - on",
+"dimmer_off" : "Brightness - off",
+"dimmer_on_off" : "Brightness - on/off",
 
-"colortemp_a" : "Farbtemperatur - A",
-"colortemp_b" : "Farbtemperatur - B",
-"colortemp_a_b" : "Farbtemperatur - A/B",
+"colortemp_a" : "Colour temperature - A",
+"colortemp_b" : "Colour temperature - B",
+"colortemp_a_b" : "Colour temperature - A/B",
 
 "hcl_on" : "HCL - ein",
 "hcl_off" : "HCL - aus",

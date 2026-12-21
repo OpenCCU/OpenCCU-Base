@@ -312,6 +312,7 @@ proc getTextField {param value chn prn {extraparam ""} {superExtra ""}} {
       set minValue "stringUTF8"
       set maxValue "stringUTF8"
       set maxLength "maxLength=16"
+      set sizeTextfield 16
     }
   }
 
@@ -416,7 +417,15 @@ set comment {
     } elseif {($param == "VOLTAGE_0") || ($param == "VOLTAGE_100")} {
         set s "<input id=$elemId type=\"text\" size=\"$sizeTextfield\" value=$value name=$param onblur=\"ProofAndSetValue(this.id, this.id, '$minValue', '$maxValue', 1);$extraparam\">"
     } elseif {$minValue == "stringUTF8"} {
-        set s "<input id=$elemId type=\"text\" size=\"$sizeTextfield\" value=\"$value\" $maxLength name=$param>"
+        set textCheck ""
+        if {$param == "MAIN_TEXT" || $param == "SUB_TEXT"} {
+          # (characters beyond ISO-8859-1 as "?" and at most 16 characters, see
+          # encode_param_value; not with maxlength, which counts a character
+          # beyond the BMP twice)
+          set maxLength ""
+          set textCheck " oninput=\"var r = /\[\\uD800-\\uDBFF\]\[\\uDC00-\\uDFFF\]|\[^\\u0000-\\u00FF\]/g, v = this.value.replace(r, '?'), p = this.value.slice(0, this.selectionStart).replace(r, '?').length, n = Math.min(v.length - 16, p); if (n > 0) { v = v.slice(0, p - n) + v.slice(p); p -= n; } if (v != this.value) { this.value = v; this.setSelectionRange(p, p); }\""
+        }
+        set s "<input id=$elemId type=\"text\" size=\"$sizeTextfield\" value=\"[cgi_quote_html $value]\" $maxLength name=$param$textCheck>"
     } else {
       set s "<input id=$elemId type=\"text\" size=\"$sizeTextfield\" value=$value name=$param onblur=\"ProofAndSetValue(this.id, this.id, '$minValue', '$maxValue', 1);\" $extraparam $superExtra>"
     }

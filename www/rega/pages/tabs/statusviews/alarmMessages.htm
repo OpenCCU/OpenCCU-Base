@@ -39,7 +39,7 @@ iseInitUpdateArrays();
 <script type="text/javascript">
   Cursor.set(Cursor.NORMAL);
 </script>
-<table id="tblAlarms" class="filterTable tTable CLASS02601" border="0" cellpadding="0" cellspacing="0" style="display:none;">
+<table id="tblAlarms" class="filterTable tTable CLASS02601 StickyHeader" border="0" cellpadding="0" cellspacing="0" style="display:none;">
 <colgroup>
   <col style="width:100px;" />
   <col style="width:100px;" />
@@ -51,6 +51,7 @@ iseInitUpdateArrays();
   <col />
   <col style="width:100px;" />
 </colgroup>
+<thead>
 <tr>
   <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="first"){sCssName="SortSelected";} %>
   <th align="center" class="thCell CLASS02803"><div id="first" class="pt11 <%Write(sCssName);%>" onclick="IseSort(arAlarms,'first',true);">${thFirstTriggerDateTime}</div></th>
@@ -101,7 +102,7 @@ iseInitUpdateArrays();
             if (elem) {
               string divId = "rdiv"#tmp;
                 Write("<tr>");
-                  Write("<td  class='CLASS02814'>"#elem.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#"</td>");
+                  Write("<td  class='CLASS02814'>"#elem.Name().HtmlEncode()#"</td>");
                   Write("<td  class='CLASS02814'><input type='checkbox' id='vf"#elem.ID()#"'/></td>");
                 Write("</tr>");
             }
@@ -115,6 +116,8 @@ iseInitUpdateArrays();
   </td>
   <td style="text-align:center; vertical-align: middle;" class="CLASS02804"></td>
 </tr>
+</thead>
+<tbody>
 <%
   integer iAlCount = 0;
 
@@ -146,7 +149,7 @@ iseInitUpdateArrays();
       string sDestDPName = "";
       if( oDestDP )
       {
-        sDestDPName = '<a href="#" class="CLASS02805">&lt;'#oDestDP.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#'&gt;</a>';
+        sDestDPName = '<a href="#" class="CLASS02805">&lt;'#oDestDP.Name().HtmlEncode()#'&gt;</a>';
       }
       else
       {
@@ -159,7 +162,7 @@ iseInitUpdateArrays();
         sAlarmName = "no name";
       }
       
-      string sAlarmDescription = oSV.DPInfo().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace('\r\n', '<br/>').Replace('\r', '<br/>').Replace('\n', '<br/>');
+      string sAlarmDescription = oSV.DPInfo().HtmlEncode().Replace("\r\n", "<br/>").Replace("\r", "<br/>").Replace("\n", "<br/>");
       if( !sAlarmDescription.Length() )
       {
         sAlarmDescription = "no description";
@@ -193,7 +196,7 @@ iseInitUpdateArrays();
             object oRoom = dom.GetObject( sRID );
             if( oRoom )
             {
-              sRooms = sRooms#"<br />"#oRoom.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+              sRooms = sRooms#"<br />"#oRoom.Name().HtmlEncode();
               roomIDs = roomIDs#sRID# "\t";
             }
           }
@@ -210,9 +213,9 @@ iseInitUpdateArrays();
             ! sAlarmMessage = web.webKeyFromStringTable( sLongKey );
 
             if ((oSV.Value() == false) || (oSV.Value() == "")) {
-              sAlarmMessage = oSV.ValueName0().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+              sAlarmMessage = oSV.ValueName0().HtmlEncode();
             } else {
-              sAlarmMessage = oSV.ValueName1().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+              sAlarmMessage = oSV.ValueName1().HtmlEncode();
             }
 
             if( !sAlarmMessage.Length() )
@@ -243,10 +246,10 @@ iseInitUpdateArrays();
       if( (!sAlarmMessage.Length()) && oSV.IsTypeOf(OT_ALARMDP) )
       {
         if ((oSV.Value() == false) || (oSV.Value() == "")) {
-          sAlarmMessage = oSV.ValueName0().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+          sAlarmMessage = oSV.ValueName0().HtmlEncode();
         }
         else {
-          sAlarmMessage = oSV.ValueName1().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+          sAlarmMessage = oSV.ValueName1().HtmlEncode();
         }
       }
       
@@ -255,12 +258,12 @@ iseInitUpdateArrays();
         Write( '<td style="text-align:center; vertical-align: middle;" class="CLASS02806">'#sFirstTimestamp#'</td>' );
         Write( '<td style="text-align:center; vertical-align: middle;" class="CLASS02806">'#sLastTimestamp#'</td>' );
         Write( '<td style="text-align:center; vertical-align: middle;" class="CLASS02807">'#oSV.AlCounter()#'</td>' );
-        Write( '<td style="text-align:center; vertical-align: middle;" class="CLASS02807">'#sAlarmName.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#'</td>' );
+        Write( '<td style="text-align:center; vertical-align: middle;" class="CLASS02807">'#sAlarmName.HtmlEncode()#'</td>' );
         Write( '<td style="text-align:center; vertical-align: middle;" class="CLASS02807">${triggered}</td>' );
         Write( '<td style="text-align:center; vertical-align: middle;" class="CLASS02806">'#sAlarmDescription#'</td>' );
         if (sLastTriggerName != "")
         {
-          sLastTriggerName = "<p class='CLASS02808'>"#sLastTriggerName.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#"</p>";
+          sLastTriggerName = "<p class='CLASS02808'>"#sLastTriggerName.HtmlEncode()#"</p>";
         }
         Write( '<td style="text-align:center; vertical-align: middle;"class="CLASS02806">'#sLastTriggerName#'<p>'#sAlarmMessage#'</p></td>' );
         Write( '<td style="text-align:center; vertical-align: middle;"class="CLASS02807">'#sRooms#'</td>' );
@@ -274,8 +277,8 @@ iseInitUpdateArrays();
       WriteLine( 'tmp["id"] = '#oSV.ID()#'; ' );
       WriteLine( 'tmp["trid"] = "'#sTrId#'"; ' );
       WriteLine( 'tmp["first"] = "'#sFirstTimestamp#'"; ' );
-      WriteLine( 'tmp["name"] = "'#oSV.Name().Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#'"; ' );
-      WriteLine( 'tmp["message"] = "'#sLastTriggerName.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#'"; ' );
+      WriteLine( 'tmp["name"] = "'#oSV.Name().JsEncode()#'"; ' );
+      WriteLine( 'tmp["message"] = "'#sLastTriggerName.JsEncode()#'"; ' );
       WriteLine( 'tmp["room"] = "'#sRoom#'"; ' );
       WriteLine( 'tmp["fltOpts"] = new Object();' );
       WriteLine( 'tmp["fltOpts"]["rooms"] = "'#roomIDs#'";' );

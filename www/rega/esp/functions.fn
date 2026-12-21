@@ -18,22 +18,22 @@ function ::WriteDPText()
         {
           if ( (sValue == "0") || (sValue == "") )
           {
-            sRet=sRet#to.ValueName0().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+            sRet=sRet#to.ValueName0().HtmlEncode();
           }
           else
           {
-            sRet=sRet#to.ValueName1().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+            sRet=sRet#to.ValueName1().HtmlEncode();
           }
         }
         if( btoList ) 
         { 
           if( sValue == "" )
           {
-            sRet=sRet#web.webGetValueFromList(to.ValueList(),0).Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+            sRet=sRet#web.webGetValueFromList(to.ValueList(),0).HtmlEncode();
           }
           else
           {
-            sRet=sRet#web.webGetValueFromList(to.ValueList(),sValue.ToInteger()).Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+            sRet=sRet#web.webGetValueFromList(to.ValueList(),sValue.ToInteger()).HtmlEncode();
           }
         }
         if( btoNumber ) 
@@ -61,7 +61,7 @@ function ::WriteDPText()
         }
         if( to.ValueUnit() != "" )
         {
-          sRet=sRet#" "#to.ValueUnit().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+          sRet=sRet#" "#to.ValueUnit().HtmlEncodeKeepEntities();
           if( btoNumber )
           {
             sRet = sRet # ")";
@@ -334,7 +334,7 @@ function ::buildFuncOverlay() {
     foreach( tmp, rooms.EnumEnabledIDs() ) {
        object func = dom.GetObject(tmp);
        s = s# "<tr>";
-       s = s# "<td>"# func.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;") # "</td>";
+       s = s# "<td>"# func.Name().HtmlEncode() # "</td>";
        s = s#"<td><input id='chk"#func.ID()#"' type='checkbox' onclick='addFunc(id, "#tmp#")' /></td>";
        s = s# "</tr>";
     }
@@ -367,6 +367,18 @@ function ::showHideRFChannel() {
     bShowChannel = false;
   }
 
+  ! HB Status Display EPaper 42BW
+  if(( (oDevHssType == "HB-DIS-EP-42BW") || (oDevHssType == "HB-DIS-EP-42BW-MAINS") ) && (chNumber == 11)) {
+    ! Hide channel 11 of this device
+    bShowChannel = false;
+  }
+
+  ! HB Status Display EPaper 75BW
+  if(( (oDevHssType == "HB-DIS-EP-75BW") || (oDevHssType == "HB-DIS-EP-75BW-MAINS") ) && (chNumber == 9)) {
+    ! Hide channel 9 of this device
+    bShowChannel = false;
+  }
+  
   ! Status Display EPaper
   if(( (oDevHssType == "HM-Dis-EP-WM55") ) && (chNumber == 3)) {
     ! Hide channel 3 of this device
@@ -1257,7 +1269,7 @@ function ::getSpecialTranslationPrgCond() {
 
 
   if (oCC.HssType().Find("ENERGIE_METER_TRANSMITTER") != -1) {
-    if ((oCC.Label() == "HmIP-ESI-IND")) {
+    if ((oCC.Label() == "HmIP-ESI-I")) {
       object oDevice = dom.GetObject(oCC.Device());
       integer devMode = oDevice.MetaData("modeGasWater");
 

@@ -6,5 +6,5 @@
 
 "switchPoint" : "Switching at",
 
-"subset_1": "Reaching the upper brightness threshold",
-"subset_1": "Value falls below lower brightness threshold",
+"subset_1": "Reaching the upper humidity threshold",
+"subset_2": "Value falls below lower humidity threshold",

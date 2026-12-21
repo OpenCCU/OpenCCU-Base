@@ -20,11 +20,11 @@
         <tr>
           <td style="vertical-align: top; border: 0px;">
             <div id="divFL" class="CLASS04201">
-              <table id="tblFunctionNames" class="StatViewTbl CLASS04006 j_translate" cellpadding="0" cellspacing="0" style="width: 100%;">
+              <table id="tblFunctionNames" class="StatViewTbl CLASS04006 j_translate StickyHeader" cellpadding="0" cellspacing="0" style="width: 100%;">
+                <thead>
                 <tr>
                   <th>${thFunc}</th>
                 </tr>
-                <tbody>
                 <tr>
                   <td class="CLASS03501">
                     <div id="btnFilterFunc" class="FilterBtn">${thFilter}</div>
@@ -35,6 +35,8 @@
                     </div>
                   </td>
                 </tr>
+                </thead>
+                <tbody>
                 <%
                   string sEnumFunctionIds = "";
                   object obj = dom.GetObject(ID_FUNCTIONS);
@@ -52,12 +54,12 @@
                         string trId = "funcs"#func.ID();
                         Write("<tr id='"#trId#"'>");
                           Write("<td id='"#func.ID()#"name' class='ButtonStatusRooms CLASS04007' onclick='fltHF.clearFilters();updateTable();loadChannels("#func.ID()#")' onmouseover='this.addClassName(\"DeviceListRow_Highlight\")' onmouseout='this.removeClassName(\"DeviceListRow_Highlight\")'>");
-                            Write(func.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;"));
+                            Write(func.Name().HtmlEncode());
                           Write("</td>");
                           Write("<script type='text/javascript'>");
                           Write("var tmp = new Object();");
                           Write("tmp['id'] = '"#func.ID()#"';");
-                          Write("tmp['name'] = '"#func.Name().Replace("\\", "\\\\").Replace("'", "\\'").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#"';");
+                          Write("tmp['name'] = '"#func.Name().JsEncode()#"';");
                           Write("tmp['trid'] = '"#trId#"';");
                           Write("arItems[arItems.length] = tmp;");
                           Write("Cursor.set(Cursor.NORMAL);");

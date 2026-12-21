@@ -20,11 +20,11 @@
         <tr>
           <td style="vertical-align: top; border: 0px">
             <div id="divRL" class="CLASS04201">
-            <table id="tblRoomNames" class="StatViewTbl CLASS04006 j_translate"  cellpadding="0" cellspacing="0" width="100%">
+            <table id="tblRoomNames" class="StatViewTbl CLASS04006 j_translate StickyHeader"  cellpadding="0" cellspacing="0" width="100%">
+              <thead>
               <tr>
                 <th>${thRoom}</th>
               </tr>
-              <tbody>
               <tr>
                 <td class="CLASS03501">
                   <div id="btnFilterRoom" class="FilterBtn">${thFilter}</div>
@@ -35,6 +35,8 @@
                   </div>
                 </td>
               </tr>
+              </thead>
+              <tbody>
               <%
                 string sEnumRoomIds = "";
                 object obj = dom.GetObject(ID_ROOMS);
@@ -52,12 +54,12 @@
                       string trId = "rooms"#room.ID();
                       Write("<tr id='"#trId#"'>");
                         Write("<td id='"#room.ID()#"name' class='ButtonStatusRooms CLASS04007' onclick='fltHR.clearFilters();updateTable();loadChannels("#room.ID()#")' onmouseover='this.addClassName(\"DeviceListRow_Highlight\")' onmouseout='this.removeClassName(\"DeviceListRow_Highlight\")'>");
-                          Write(room.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;"));     
+                          Write(room.Name().HtmlEncode());     
                         Write("</td>");
                         Write("<script type='text/javascript'>");
                         Write("var tmp = new Object();");
                         Write("tmp['id'] = '"#room.ID()#"';");
-                        Write("tmp['name'] = '"#room.Name().Replace("\\", "\\\\").Replace("'", "\\'").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#"';");
+                        Write("tmp['name'] = '"#room.Name().JsEncode()#"';");
                         Write("tmp['trid'] = '"#trId#"';");
                         Write("arItems[arItems.length] = tmp;");
                         Write("Cursor.set(Cursor.NORMAL);");
