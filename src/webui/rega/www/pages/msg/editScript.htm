@@ -113,10 +113,12 @@
                     cm.replaceRange('', {line: c.line, ch: c.ch - m[1].length}, {line: c.line, ch: c.ch});
                 }}
   });
-  // no second check, execution or import while one is running (see iseScriptCheck.isBusy)
+  // no second check, execution or import while one is running (see iseScriptCheck.isBusy);
+  // the buttons of this dialog, a dialog opened later has its own
+  var busyButtons = jQuery("#messagebox .j_scriptBusy");
   editor_code.onScriptBusy = function(isBusy)
   {
-    jQuery("#messagebox .j_scriptBusy").toggleClass(UI.Button.DISABLED_CLASS_NAME, isBusy);
+    busyButtons.toggleClass(UI.Button.DISABLED_CLASS_NAME, isBusy);
   };
 
   var editor_output = CodeMirror.fromTextArea(document.getElementById('scrout'), {

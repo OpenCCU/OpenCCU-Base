@@ -250,6 +250,8 @@ test('both script dialogs disable their buttons while the script is busy', () =>
     assert.match(editScript, new RegExp('class="[^"]*j_scriptBusy[^"]*" onclick="' + action + '\\(\\);"'));
   }
   assert.match(editScript, /editor_code\.onScriptBusy = function/);
+  // the buttons of its own dialog, also when another dialog is open when it ends
+  assert.match(editScript, /var busyButtons = jQuery\("#messagebox \.j_scriptBusy"\);\s*editor_code\.onScriptBusy = function\(isBusy\)\s*\{\s*busyButtons\.toggleClass\(/);
 });
 
 test('the tooltip is shortened without the repeated script', () => {
