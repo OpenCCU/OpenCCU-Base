@@ -19,6 +19,9 @@ HMScriptExecutor = Class.create({
     var screenHeight = WebUI.getHeight();
     var frameWidth   = parseInt(screenWidth * HMScriptExecutor.WIDTH_RATIO);
     var frameHeight  = parseInt(screenHeight * HMScriptExecutor.HEIGHT_RATIO);
+    // wide enough for the buttons also in a narrow browser window
+    var minWidth     = Math.min(HMScriptExecutor.MIN_WIDTH, getDialogMaxSize().width);
+    frameWidth = Math.max(frameWidth, HMScriptExecutor.getContentSize(minWidth, 0).width);
     // the size set by the grip last time, if there is one
     var savedSize    = loadDialogSize(HMScriptExecutor.STORAGE_KEY, HMScriptExecutor.MIN_WIDTH, HMScriptExecutor.MIN_HEIGHT);
     if (savedSize) {
@@ -45,6 +48,10 @@ HMScriptExecutor = Class.create({
     this.m_closeButton = new UI.Button()
       .setText(HMScriptExecutor.TEXT_CLOSE)
       .setAction(this.close, this);
+    this.m_importButton = new UI.Button()
+      .setAction(function() { iseScriptFile.load(this.m_input); }, this);
+    this.m_exportButton = new UI.Button()
+      .setAction(function() { iseScriptFile.save(this.m_input); }, this);
     this.m_helpImage = new UI.Image()
       .setPath(HMScriptExecutor.HELP_IMAGE)
       .setWidth(HMScriptExecutor.HELP_IMAGE_SIZE)
@@ -77,6 +84,8 @@ HMScriptExecutor = Class.create({
       )
       .add(this.m_runButton)
       .add(this.m_helpImage)
+      .add(this.m_importButton)
+      .add(this.m_exportButton)
       .add(this.m_closeButton);
       
     this.m_layer.appendChild(this.m_frame.getElement());
@@ -159,20 +168,40 @@ HMScriptExecutor = Class.create({
   /**
    * Lays out the dialog for a content area of the given size (px): the
    * buttons at its bottom, the close button left of the resize grip, and the
-   * input and output editor in the height left by the labels and buttons.
+   * input and output editor in the height left by the labels and buttons. The
+   * import and export button are centered in the dialog, as far as the help
+   * and the close button leave room, and get a short text in a narrow dialog.
    **/
   m_layout: function(contentWidth, contentHeight)
   {
     var buttonY = contentHeight - HMScriptExecutor.BUTTON_BOTTOM;
+    var helpX = HMScriptExecutor.BUTTON_MARGIN + UI.Button.DEFAULT_WIDTH + HMScriptExecutor.HELP_IMAGE_GAP;
+    var closeX = contentWidth - UI.Button.DEFAULT_WIDTH - HMScriptExecutor.BUTTON_MARGIN - HMScriptExecutor.RESIZE_GRIP_SIZE;
+    // room for the import and export button between the help and the close button
+    var fileMinX = helpX + HMScriptExecutor.HELP_IMAGE_SIZE + HMScriptExecutor.HELP_IMAGE_GAP;
+    var fileMaxX = closeX - HMScriptExecutor.HELP_IMAGE_GAP;
+    var isNarrow = (2 * HMScriptExecutor.FILE_BUTTON_WIDTH) + HMScriptExecutor.FILE_BUTTON_GAP > fileMaxX - fileMinX;
+    var fileButtonWidth = isNarrow ? HMScriptExecutor.FILE_BUTTON_SHORT_WIDTH : HMScriptExecutor.FILE_BUTTON_WIDTH;
+    var fileGroupWidth = (2 * fileButtonWidth) + HMScriptExecutor.FILE_BUTTON_GAP;
+    var importX = Math.max(fileMinX, Math.min(parseInt((contentWidth - fileGroupWidth) / 2), fileMaxX - fileGroupWidth));
 
     this.m_editorHeight = contentHeight - HMScriptExecutor.EDITOR_RESERVED_HEIGHT;
     this.m_frame.setContentSize(contentWidth, contentHeight);
     this.m_runButton.setPosition(HMScriptExecutor.BUTTON_MARGIN, buttonY);
-    this.m_helpImage.setPosition(HMScriptExecutor.BUTTON_MARGIN + UI.Button.DEFAULT_WIDTH + HMScriptExecutor.HELP_IMAGE_GAP,
-                                 buttonY + (UI.Button.DEFAULT_HEIGHT - HMScriptExecutor.HELP_IMAGE_SIZE) / 2);
-    this.m_closeButton.setPosition(contentWidth - UI.Button.DEFAULT_WIDTH - HMScriptExecutor.BUTTON_MARGIN
-                                   - HMScriptExecutor.RESIZE_GRIP_SIZE, buttonY);
+    this.m_helpImage.setPosition(helpX, buttonY + (UI.Button.DEFAULT_HEIGHT - HMScriptExecutor.HELP_IMAGE_SIZE) / 2);
+    this.m_importButton.setWidth(fileButtonWidth).setPosition(importX, buttonY);
+    this.m_exportButton.setWidth(fileButtonWidth).setPosition(importX + fileButtonWidth + HMScriptExecutor.FILE_BUTTON_GAP, buttonY);
+    this.m_setFileButtonText(this.m_importButton, "dialogScriptFileBtnImport", isNarrow);
+    this.m_setFileButtonText(this.m_exportButton, "dialogScriptFileBtnExport", isNarrow);
+    this.m_closeButton.setPosition(closeX, buttonY);
     this.m_layoutEditors(this.m_getOutputHeight(this.m_outputHeight));
+  },
+
+  /* text of the import or export button: if short, the full text is its tooltip */
+  m_setFileButtonText: function(button, key, isShort)
+  {
+    button.setText(translateKey(isShort ? key + "Short" : key));
+    button.getElement().title = isShort ? translateKey(key) : "";
   },
 
   /**
@@ -253,7 +282,7 @@ HMScriptExecutor = Class.create({
 
 HMScriptExecutor.WIDTH_RATIO  = 0.65; // content area when opened, as part of the
 HMScriptExecutor.HEIGHT_RATIO = 0.8;  // browser window
-HMScriptExecutor.MIN_WIDTH    = 360;  // smallest size of the dialog (px, with border)
+HMScriptExecutor.MIN_WIDTH    = 505;  // smallest size of the dialog (px, with border)
 HMScriptExecutor.MIN_HEIGHT   = 300;  // when resized by the grip
 HMScriptExecutor.EDITOR_RESERVED_HEIGHT = 70;  // height of the content area not used by the editors
 HMScriptExecutor.OUTPUT_HEIGHT_RATIO    = 0.3; // default height of the output: part of the editor
@@ -266,6 +295,9 @@ HMScriptExecutor.BUTTON_BOTTOM    = 30; // top of the buttons above the bottom o
 HMScriptExecutor.HELP_IMAGE       = "/ise/img/help.png"; // opens the help, right of the run button
 HMScriptExecutor.HELP_IMAGE_SIZE  = 18; // (px), like the help images of the other dialogs
 HMScriptExecutor.HELP_IMAGE_GAP   = 10; // gap to the run button (px)
+HMScriptExecutor.FILE_BUTTON_WIDTH       = 80; // import and export button, centered (px),
+HMScriptExecutor.FILE_BUTTON_SHORT_WIDTH = 50; // and with the short text in a narrow dialog
+HMScriptExecutor.FILE_BUTTON_GAP         = 15; // gap between the import and the export button (px)
 HMScriptExecutor.RESIZE_GRIP_SIZE = 16; // grip of enableDialogResize(), see
                                         // ".DialogResizable > .ui-resizable-se" in dialog.css
 HMScriptExecutor.STORAGE_KEY = "scriptExecutor"; // the size set by the grip, see loadDialogSize()

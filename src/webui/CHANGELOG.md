@@ -7,6 +7,17 @@ The WebUI has no version of its own: changes not yet released are collected
 under `Unreleased` and get the OpenCCU-Base release they are part of when it
 is published.
 
+## Unreleased
+
+* the script editors ("Skript testen" and the script of a program) have the
+  buttons "Import" and "Export" to load a script from a text file and to save
+  it as one (`.hm`). An import replaces the script in the editor, after a
+  question if it was changed, and can be undone with Ctrl+Z; binary files,
+  empty files and files larger than 512 kB are rejected. The script of a
+  program is saved under the name of the program, with a number if the
+  program has more than one script. "Skript testen" is at least 505 instead
+  of 360 pixels wide to fit the buttons (@MichaelN0815)
+
 ## 3.89.15 (2026-12-21)
 
 * the help next to the "Sender-Kanaleinstellung bearbeiten" button of the

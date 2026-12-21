@@ -123,6 +123,16 @@ iseScriptCheck = {
   },
 
   /**
+   * Discards the reply of a check of editor that is still running and the
+   * marked error, for a script that replaces the checked one.
+   **/
+  discard: function(editor)
+  {
+    editor.m_scriptCheckRequest = (editor.m_scriptCheckRequest || 0) + 1;
+    editor.clearError();
+  },
+
+  /**
    * Marks the error of a SyntaxCheck reply in editor and moves the cursor to
    * it. Nothing happens if the reply has no position (see ERROR_PATTERN), if
    * the row is not in the script or if the script was edited after the check

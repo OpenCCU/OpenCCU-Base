@@ -37,6 +37,10 @@
     <td class="CLASS00011">
     <div class="StdButton CLASS00012" onclick="CheckSyntax();">${lblErrorCheck}</div>
     <div class="StdButton CLASS00012" onclick="RunScript();">${dialogScriptExecuterBtnExecute}</div>
+    <div class="scriptFileButtons">
+      <div class="StdButton CLASS00012" onclick="ImportScript();">${dialogScriptFileBtnImport}</div>
+      <div class="StdButton CLASS00012" onclick="ExportScript();">${dialogScriptFileBtnExport}</div>
+    </div>
     </td>
     </tr>
     
@@ -155,5 +159,13 @@
   CheckSyntax = function()
   {
     iseScriptCheck.check(editor_code, editor_output, {val: $F('Text1'), ths: $F('Text2'), src: $F('Text3')}, false);
+  }
+  ImportScript = function()
+  {
+    iseScriptFile.load(editor_code);
+  }
+  ExportScript = function()
+  {
+    iseScriptFile.save(editor_code, iseScriptFile.programScriptName);
   }
 </script>

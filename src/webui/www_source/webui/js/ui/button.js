@@ -55,6 +55,16 @@ UI.Button = Class.create(UI.Component, {
     return this;
   },
 
+  /**
+   * Setzt die Breite des Button in Pixeln
+   **/
+  setWidth: function(width)
+  {
+    Element.setStyle(this.m_element, { width: width + "px" });
+    Element.setStyle(this.m_text, { width: (width - (2 * UI.Button.BORDER_SIZE)) + "px" });
+    return this;
+  },
+
   setId: function(id) {
     this.m_text.id = id;
     return this;
