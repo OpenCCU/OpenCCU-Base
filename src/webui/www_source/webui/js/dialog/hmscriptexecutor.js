@@ -148,6 +148,8 @@ HMScriptExecutor = Class.create({
       lineWrapping: true,
       lineNumbers: false
     });
+    // no second execution or import while one is running
+    this.m_input.onScriptBusy = this.m_setBusy.bind(this);
     // height of the output set by the divider last time, null until it is moved
     this.m_outputHeight = HMScriptExecutor.loadOutputHeight();
     this.m_layout(frameWidth, frameHeight);
@@ -170,38 +172,48 @@ HMScriptExecutor = Class.create({
    * buttons at its bottom, the close button left of the resize grip, and the
    * input and output editor in the height left by the labels and buttons. The
    * import and export button are centered in the dialog, as far as the help
-   * and the close button leave room, and get a short text in a narrow dialog.
+   * and the close button leave room. In a narrow dialog the import and export
+   * button get a short text, then the run and close button get narrower, and
+   * at last the import and export button show only a letter (see
+   * getButtonWidths).
    **/
   m_layout: function(contentWidth, contentHeight)
   {
     var buttonY = contentHeight - HMScriptExecutor.BUTTON_BOTTOM;
-    var helpX = HMScriptExecutor.BUTTON_MARGIN + UI.Button.DEFAULT_WIDTH + HMScriptExecutor.HELP_IMAGE_GAP;
-    var closeX = contentWidth - UI.Button.DEFAULT_WIDTH - HMScriptExecutor.BUTTON_MARGIN - HMScriptExecutor.RESIZE_GRIP_SIZE;
+    var widths = HMScriptExecutor.getButtonWidths(contentWidth);
+    var helpX = HMScriptExecutor.BUTTON_MARGIN + widths.main + HMScriptExecutor.HELP_IMAGE_GAP;
+    var closeX = contentWidth - widths.main - HMScriptExecutor.BUTTON_MARGIN - HMScriptExecutor.RESIZE_GRIP_SIZE;
     // room for the import and export button between the help and the close button
     var fileMinX = helpX + HMScriptExecutor.HELP_IMAGE_SIZE + HMScriptExecutor.HELP_IMAGE_GAP;
     var fileMaxX = closeX - HMScriptExecutor.HELP_IMAGE_GAP;
-    var isNarrow = (2 * HMScriptExecutor.FILE_BUTTON_WIDTH) + HMScriptExecutor.FILE_BUTTON_GAP > fileMaxX - fileMinX;
-    var fileButtonWidth = isNarrow ? HMScriptExecutor.FILE_BUTTON_SHORT_WIDTH : HMScriptExecutor.FILE_BUTTON_WIDTH;
+    var fileButtonWidth = widths.file;
     var fileGroupWidth = (2 * fileButtonWidth) + HMScriptExecutor.FILE_BUTTON_GAP;
     var importX = Math.max(fileMinX, Math.min(parseInt((contentWidth - fileGroupWidth) / 2), fileMaxX - fileGroupWidth));
 
     this.m_editorHeight = contentHeight - HMScriptExecutor.EDITOR_RESERVED_HEIGHT;
     this.m_frame.setContentSize(contentWidth, contentHeight);
-    this.m_runButton.setPosition(HMScriptExecutor.BUTTON_MARGIN, buttonY);
+    this.m_runButton.setWidth(widths.main).setPosition(HMScriptExecutor.BUTTON_MARGIN, buttonY);
     this.m_helpImage.setPosition(helpX, buttonY + (UI.Button.DEFAULT_HEIGHT - HMScriptExecutor.HELP_IMAGE_SIZE) / 2);
     this.m_importButton.setWidth(fileButtonWidth).setPosition(importX, buttonY);
     this.m_exportButton.setWidth(fileButtonWidth).setPosition(importX + fileButtonWidth + HMScriptExecutor.FILE_BUTTON_GAP, buttonY);
-    this.m_setFileButtonText(this.m_importButton, "dialogScriptFileBtnImport", isNarrow);
-    this.m_setFileButtonText(this.m_exportButton, "dialogScriptFileBtnExport", isNarrow);
-    this.m_closeButton.setPosition(closeX, buttonY);
+    this.m_setFileButtonText(this.m_importButton, "dialogScriptFileBtnImport", widths.textSuffix);
+    this.m_setFileButtonText(this.m_exportButton, "dialogScriptFileBtnExport", widths.textSuffix);
+    this.m_closeButton.setWidth(widths.main).setPosition(closeX, buttonY);
     this.m_layoutEditors(this.m_getOutputHeight(this.m_outputHeight));
   },
 
-  /* text of the import or export button: if short, the full text is its tooltip */
-  m_setFileButtonText: function(button, key, isShort)
+  /* disables the run and the import button while the script is busy (see iseScriptCheck.isBusy) */
+  m_setBusy: function(isBusy)
   {
-    button.setText(translateKey(isShort ? key + "Short" : key));
-    button.getElement().title = isShort ? translateKey(key) : "";
+    this.m_runButton.setEnabled(!isBusy);
+    this.m_importButton.setEnabled(!isBusy);
+  },
+
+  /* text of the import or export button: if shortened, the full text is its tooltip */
+  m_setFileButtonText: function(button, key, textSuffix)
+  {
+    button.setText(translateKey(key + textSuffix));
+    button.getElement().title = textSuffix ? translateKey(key) : "";
   },
 
   /**
@@ -297,7 +309,13 @@ HMScriptExecutor.HELP_IMAGE_SIZE  = 18; // (px), like the help images of the oth
 HMScriptExecutor.HELP_IMAGE_GAP   = 10; // gap to the run button (px)
 HMScriptExecutor.FILE_BUTTON_WIDTH       = 80; // import and export button, centered (px),
 HMScriptExecutor.FILE_BUTTON_SHORT_WIDTH = 50; // and with the short text in a narrow dialog
+HMScriptExecutor.FILE_BUTTON_LETTER_WIDTH = 25; // and with a letter only in a very narrow dialog
 HMScriptExecutor.FILE_BUTTON_GAP         = 15; // gap between the import and the export button (px)
+HMScriptExecutor.MAIN_BUTTON_MIN_WIDTH   = 90; // run and close button, at least (px)
+// added to the translation key of the import and export text for the short
+// text and the letter (dialogScriptFileBtnImportShort, ...Letter)
+HMScriptExecutor.FILE_TEXT_SHORT  = "Short";
+HMScriptExecutor.FILE_TEXT_LETTER = "Letter";
 HMScriptExecutor.RESIZE_GRIP_SIZE = 16; // grip of enableDialogResize(), see
                                         // ".DialogResizable > .ui-resizable-se" in dialog.css
 HMScriptExecutor.STORAGE_KEY = "scriptExecutor"; // the size set by the grip, see loadDialogSize()
@@ -332,5 +350,34 @@ HMScriptExecutor.getContentSize = function(frameWidth, frameHeight)
     width:  frameWidth  - (2 * UI.Frame.BORDER_SIZE),
     height: frameHeight - (3 * UI.Frame.BORDER_SIZE) - UI.Frame.TITLE_HEIGHT
   };
+};
+
+/**
+ * Widths of the buttons at the bottom for a content area contentWidth wide
+ * (px): {main: run and close button, file: import and export button,
+ * textSuffix: added to the translation key of the import and export text}.
+ * As long as there is room, the import and export button show their text,
+ * then a short text, then the run and close button get narrower down to
+ * MAIN_BUTTON_MIN_WIDTH, and at last the import and export button show only
+ * a letter. Below that the buttons overlap.
+ **/
+HMScriptExecutor.getButtonWidths = function(contentWidth)
+{
+  // room left for the run and the close button with import and export buttons fileWidth wide
+  var mainWidth = function(fileWidth) {
+    return parseInt((contentWidth - (2 * HMScriptExecutor.BUTTON_MARGIN) - HMScriptExecutor.RESIZE_GRIP_SIZE
+                     - (3 * HMScriptExecutor.HELP_IMAGE_GAP) - HMScriptExecutor.HELP_IMAGE_SIZE
+                     - (2 * fileWidth) - HMScriptExecutor.FILE_BUTTON_GAP) / 2);
+  };
+  if (mainWidth(HMScriptExecutor.FILE_BUTTON_WIDTH) >= UI.Button.DEFAULT_WIDTH) {
+    return {main: UI.Button.DEFAULT_WIDTH, file: HMScriptExecutor.FILE_BUTTON_WIDTH, textSuffix: ""};
+  }
+  if (mainWidth(HMScriptExecutor.FILE_BUTTON_SHORT_WIDTH) >= HMScriptExecutor.MAIN_BUTTON_MIN_WIDTH) {
+    return {main: Math.min(UI.Button.DEFAULT_WIDTH, mainWidth(HMScriptExecutor.FILE_BUTTON_SHORT_WIDTH)),
+            file: HMScriptExecutor.FILE_BUTTON_SHORT_WIDTH, textSuffix: HMScriptExecutor.FILE_TEXT_SHORT};
+  }
+  return {main: Math.max(HMScriptExecutor.MAIN_BUTTON_MIN_WIDTH,
+                         Math.min(UI.Button.DEFAULT_WIDTH, mainWidth(HMScriptExecutor.FILE_BUTTON_LETTER_WIDTH))),
+          file: HMScriptExecutor.FILE_BUTTON_LETTER_WIDTH, textSuffix: HMScriptExecutor.FILE_TEXT_LETTER};
 };
 

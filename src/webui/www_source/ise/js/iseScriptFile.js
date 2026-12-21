@@ -96,6 +96,8 @@ iseScriptFile = {
    **/
   load: function(editor)
   {
+    // not while a check or an execution is running (see iseScriptCheck.isBusy)
+    if( iseScriptCheck.isBusy(editor) ) { return; }
     var input = document.createElement("input");
     input.type = "file";
     input.onchange = function()
@@ -118,13 +120,24 @@ iseScriptFile = {
       iseScriptFile.showError("dialogScriptFileTooLarge");
       return;
     }
+    // no check or execution while the file is read
+    iseScriptCheck.setBusy(editor, true);
     var reader = new FileReader();
-    reader.onerror = function() { iseScriptFile.showError("dialogScriptFileReadError"); };
+    // only for the file chosen last, while the dialog is open
+    var isCurrent = function()
+    {
+      return editor.m_scriptFileRequest === request && document.body.contains(editor.view.dom);
+    };
+    reader.onerror = function()
+    {
+      if( !isCurrent() ) { return; }
+      iseScriptCheck.setBusy(editor, false);
+      iseScriptFile.showError("dialogScriptFileReadError");
+    };
     reader.onload = function()
     {
-      if( editor.m_scriptFileRequest !== request ) { return; }
-      // the dialog was closed meanwhile
-      if( !document.body.contains(editor.view.dom) ) { return; }
+      if( !isCurrent() ) { return; }
+      iseScriptCheck.setBusy(editor, false);
 
       var result = iseScriptFile.decode(new Uint8Array(reader.result));
       if( result.error )

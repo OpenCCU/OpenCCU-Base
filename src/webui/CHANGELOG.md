@@ -16,7 +16,10 @@ is published.
   empty files and files larger than 512 kB are rejected. The script of a
   program is saved under the name of the program, with a number if the
   program has more than one script. "Skript testen" is at least 505 instead
-  of 360 pixels wide to fit the buttons
+  of 360 pixels wide to fit the buttons. While a syntax check, an execution
+  or the read of an imported file runs, the buttons that would start another
+  one are disabled, so that the output of a running script is no longer
+  replaced by that of a second one or dropped by an import
   ([#531](https://github.com/OpenCCU/OpenCCU-Base/pull/531), @MichaelN0815)
 
 ## 3.89.15 (2026-12-21)

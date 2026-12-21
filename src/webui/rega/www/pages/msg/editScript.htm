@@ -35,10 +35,10 @@
     </td>
     
     <td class="CLASS00011">
-    <div class="StdButton CLASS00012" onclick="CheckSyntax();">${lblErrorCheck}</div>
-    <div class="StdButton CLASS00012" onclick="RunScript();">${dialogScriptExecuterBtnExecute}</div>
+    <div class="StdButton CLASS00012 j_scriptBusy" onclick="CheckSyntax();">${lblErrorCheck}</div>
+    <div class="StdButton CLASS00012 j_scriptBusy" onclick="RunScript();">${dialogScriptExecuterBtnExecute}</div>
     <div class="scriptFileButtons">
-      <div class="StdButton CLASS00012" onclick="ImportScript();">${dialogScriptFileBtnImport}</div>
+      <div class="StdButton CLASS00012 j_scriptBusy" onclick="ImportScript();">${dialogScriptFileBtnImport}</div>
       <div class="StdButton CLASS00012" onclick="ExportScript();">${dialogScriptFileBtnExport}</div>
     </div>
     </td>
@@ -113,6 +113,11 @@
                     cm.replaceRange('', {line: c.line, ch: c.ch - m[1].length}, {line: c.line, ch: c.ch});
                 }}
   });
+  // no second check, execution or import while one is running (see iseScriptCheck.isBusy)
+  editor_code.onScriptBusy = function(isBusy)
+  {
+    jQuery("#messagebox .j_scriptBusy").toggleClass(UI.Button.DISABLED_CLASS_NAME, isBusy);
+  };
 
   var editor_output = CodeMirror.fromTextArea(document.getElementById('scrout'), {
     mode: "default",

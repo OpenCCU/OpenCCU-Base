@@ -67,6 +67,12 @@
 }
 
 /* import and export button side by side */
+/* a button that is disabled for a while (UI.Button.setEnabled()) */
+.StdButton.StdButtonDisabled {
+	color: $_(gray);
+	cursor: default;
+}
+
 .scriptFileButtons {
 	display: flex;
 	gap: 15px;

@@ -45,7 +45,10 @@ function load(answer) {
   YesNoDialog.RESULT_YES = 1;
   class FileReader {
     readAsArrayBuffer(file) {
-      if (file.broken) { this.onerror(); return; }
+      if (file.broken) {
+        if (state.pendingErrors && state.pending) { state.pending.push(() => this.onerror()); } else { this.onerror(); }
+        return;
+      }
       this.result = file.data.buffer.slice(file.data.byteOffset, file.data.byteOffset + file.data.length);
       // with state.pending, the test finishes the reading
       if (state.pending) { state.pending.push(() => this.onload()); } else { this.onload(); }
@@ -155,6 +158,31 @@ test('only the file chosen last is imported', () => {
   assert.equal(calls.questions, 0);
 });
 
+test('a read error is reported only for the file chosen last while the dialog is open', () => {
+  const { file, calls, state } = load();
+  const editor = makeEditor('old');
+  state.pending = [];
+  const broken = { name: 'a', size: 1, broken: true };
+  state.pendingErrors = true;
+  file.readFile(editor, broken);
+  file.readFile(editor, makeFile('new'));
+  state.pending.forEach((read) => read());
+  assert.deepEqual(calls.messages, []);
+  assert.equal(editor.code, 'new');
+
+  state.pending = [];
+  file.readFile(editor, broken);
+  state.open = false;
+  state.pending.forEach((read) => read());
+  assert.deepEqual(calls.messages, []);
+
+  state.pending = [];
+  state.open = true;
+  file.readFile(editor, broken);
+  state.pending.forEach((read) => read());
+  assert.deepEqual(calls.messages, ['dialogScriptFileReadError']);
+});
+
 test('an import discards a running check and the marked error', () => {
   const { file } = load();
   const editor = makeEditor('old');
@@ -162,6 +190,25 @@ test('an import discards a running check and the marked error', () => {
   file.readFile(editor, makeFile('new'));
   assert.equal(editor.m_scriptCheckRequest, 4);
   assert.ok(editor.errorCleared);
+});
+
+test('no import while a check or execution runs, and none of them while the file is read', () => {
+  const { file, calls, state } = load();
+  const editor = makeEditor('old');
+  const states = [];
+  editor.onScriptBusy = (isBusy) => states.push(isBusy);
+  editor.m_scriptBusy = true;
+  calls.download = null;
+  file.load(editor);
+  assert.equal(editor.m_scriptFileInput, undefined);
+  editor.m_scriptBusy = false;
+
+  state.pending = [];
+  file.readFile(editor, makeFile('new'));
+  assert.deepEqual(states, [true]);
+  state.pending.forEach((read) => read());
+  assert.deepEqual(states, [true, false]);
+  assert.equal(editor.code, 'new');
 });
 
 test('nothing happens when the dialog was closed meanwhile', () => {
@@ -210,7 +257,9 @@ test('the texts exist in all languages', () => {
     path.join(ROOT, 'www_source', 'webui', 'js', 'dialog', 'hmscriptexecutor.js')]) {
     for (const key of fs.readFileSync(file, 'latin1').match(/dialogScriptFile\w+/g)) { used.add(key); }
   }
-  used.add('dialogScriptFileBtnImportShort').add('dialogScriptFileBtnExportShort');
+  for (const suffix of ['Short', 'Letter']) {
+    used.add('dialogScriptFileBtnImport' + suffix).add('dialogScriptFileBtnExport' + suffix);
+  }
   for (const lang of ['de', 'en']) {
     const texts = fs.readFileSync(path.join(ROOT, 'www', 'webui', 'js', 'lang', lang, 'translate.lang.extension.js'), 'latin1');
     for (const key of used) { assert.ok(texts.includes(`"${key}" :`), `${lang}: ${key}`); }
