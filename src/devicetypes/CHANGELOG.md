@@ -6,7 +6,7 @@ BidCos-Wired devices. Newest version first.
 Changes not yet released are collected under `Unreleased` and get the
 OpenCCU-Base release they are part of when it is published.
 
-## Unreleased
+## 3.89.15 (2026-12-21)
 
 * add the device descriptions of the homebrew devices HB-UNI-Sensor1,
   HB-SEN-LJet and HB-Sec-WDS-2 of the
