@@ -316,6 +316,9 @@ CAPACITIVE_FILLING_LEVEL_SENSOR|FILLING_HEIGHT	${stringTableCapacitiveFillingSen
 CAPACITIVE_FILLING_LEVEL_SENSOR|FILLING_LITER	${stringTableCapacitiveFillingSensorFillingLiter}
 CAPACITIVE_FILLING_LEVEL_SENSOR|SENSOR_TYPE	${stringTableCapacitiveFillingSensorSensorType}
 CAPACITIVE_FILLING_LEVEL_SENSOR|TOF_DISTANCE_OFFSET	${stringTableCapacitiveFillingSensorTofDistanceOffset}
+CAPACITIVE_FILLING_LEVEL_SENSOR|Distanz	${stringTableHbLJetDistance}
+CAPACITIVE_FILLING_LEVEL_SENSOR|Pegel	${stringTableHbLJetLevel}
+CAPACITIVE_FILLING_LEVEL_SENSOR|Tankinhalt	${stringTableHbLJetTankContent}
 ERROR=TEMP_SENSOR_FAIL	${stringTableHBTempSensorFailure}
 FAN|ERROR=FAN_RPM_FAIL	${stringTableHBFanRpmFailure}
 FAN|LEVEL	${stringTableHbFanLevel}
@@ -336,6 +339,11 @@ FD_SIMULATE_DEVICETYPE_SENSOR	${stringTableFdSimulateDeviceTypeSensor}
 FD_STATUS	${stringTableFdStatus}
 HBWEA_ALTITUDE	${stringTableHbWeaAltitude}
 HBWEA_TRANSMIT_INTERVAL	${stringTableHbWeaTransmitInterval}
+Hoehe ueber NN	${stringTableHbWeaAltitude}
+Luftdruck-Offset	${stringTableHbPressureOffset}
+Luftfeuchte-Offset	${stringTableHbHumidityOffset}
+Sendeintervall	${stringTableHbWeaTransmitInterval}
+Temperatur-Offset	${stringTableTemperatureOffset}
 HB_ACTIVE_HSV_COLOR	${stringTableHbActiveHsvColor}
 HB_ANALOG_HIGH_THRESHOLD	${stringTableHbAnalogHighThreshold}
 HB_ANALOG_LOW_THRESHOLD	${stringTableHbAnalogLowThreshold}
