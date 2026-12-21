@@ -9,6 +9,13 @@ is published.
 
 ## Unreleased
 
+* the script editor no longer marks umlauts and the other characters from
+  U+00C4 to U+00FF as not storable by the CCU: the check for such characters
+  wrote its upper bound U+00FF as a literal character, which became two
+  characters when the browser read the CodeMirror bundle as Windows-1252.
+  The bound is now an escape, so the bundle is ASCII only again.
+  ([#532](https://github.com/OpenCCU/OpenCCU-Base/pull/532),
+  fixes [OpenCCU#4945](https://github.com/OpenCCU/OpenCCU/issues/4945), @MichaelN0815)
 * the homebrew devices HB-UNI-Sensor1, HB-SEN-LJet and HB-Sec-WDS-2 of the
   [HB-TM-Devices-AddOn](https://github.com/TomMajor/SmartHome/tree/master/HB-TM-Devices-AddOn)
   are supported without the addon: their device images, their German and
