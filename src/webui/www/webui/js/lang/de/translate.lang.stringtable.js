@@ -341,6 +341,8 @@ jQuery.extend(true,langJSON, {
     "stringTableHbFlowrateQFactor" : "Flow-Sensor Q-Faktor",
     "stringTableHbWndCtrlRunningTimeBottomTop" : "Fahrzeit von vollst%E4ndiger Kippstellung nach geschlossen",
     "stringTableHbWndCtrlRunningTimeTopBottom" : "Fahrzeit von geschlossen nach vollst%E4ndiger Kippstellung",
+    "stringTableHbAbsHumidity" : "Abs. Luftfeuchte",
+    "stringTableHbDewPoint" : "Taupunkt",
     "stringTableCharacteristicHalfConstant" : "halbe/konstante Leistung",
     "stringTableCharacteristicLevelLimit" : "Pegelbegrenzung",
     "stringTableCharacteristicLinSquareType" : "Ausgangskennlinie",

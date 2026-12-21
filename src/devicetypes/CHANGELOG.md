@@ -8,6 +8,15 @@ OpenCCU-Base release they are part of when it is published.
 
 ## Unreleased
 
+* add the device descriptions of the homebrew devices HB-UNI-Sensor1,
+  HB-SEN-LJet and HB-Sec-WDS-2 of the
+  [HB-TM-Devices-AddOn](https://github.com/TomMajor/SmartHome/tree/master/HB-TM-Devices-AddOn)
+  (`hb-uni-sensor1*.xml`, `hb-sen-ljet*.xml`, `hb-sec-wds-2.xml`), including
+  those for the older firmware versions of the HB-UNI-Sensor1 and the
+  HB-SEN-LJet. The other device types of the addon (HB-UNI-Sensor2 to 6,
+  HB-UNI-Sensor-Heizung, HB-UNI-Sensor-Blitz) are no longer supported by
+  their author and are not taken over.
+  ([#XXX](https://github.com/OpenCCU/OpenCCU-Base/pull/XXX), @jp112sdl, @TomMajor)
 * add the device descriptions of the 86 homebrew device types of the
   [JP-HB-Devices addon](https://github.com/jp112sdl/JP-HB-Devices-addon)
   (`hb-*.xml`, `hb_switch_tp.xml`). A doubled quote in

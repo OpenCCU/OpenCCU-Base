@@ -13,6 +13,7 @@ lib/libXmlRpc.so | LGPL-2.1
 lib/libxmlparser.so | LGPL-2.1
 src/bcm2835_raw_uart/bcm2835_raw_uart.c | GPL-2.0
 src/devicetypes/rftypes/hb-\*.xml, src/devicetypes/rftypes/hb_switch_tp.xml | Apache 2.0 (device descriptions of the HB devices from the [JP-HB-Devices addon](https://github.com/jp112sdl/JP-HB-Devices-addon), licensed by their authors, see [#414](https://github.com/OpenCCU/OpenCCU-Base/pull/414))
+src/devicetypes/rftypes/hb-uni-sensor1\*.xml, src/devicetypes/rftypes/hb-sen-ljet\*.xml, src/devicetypes/rftypes/hb-sec-wds-2.xml | Apache 2.0 (device descriptions of the HB devices from the [HB-TM-Devices-AddOn](https://github.com/TomMajor/SmartHome/tree/master/HB-TM-Devices-AddOn) by TomMajor, licensed by their author, see [#XXX](https://github.com/OpenCCU/OpenCCU-Base/pull/XXX))
 src/eq3_char_loop/eq3_char_loop.c | GPL-2.0+
 src/eq3_char_loop/mxs_raw_auart.c | GPL-2.0+
 src/libxmlrpc | LGPL-2.1

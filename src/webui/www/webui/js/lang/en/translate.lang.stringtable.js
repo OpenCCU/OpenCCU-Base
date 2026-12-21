@@ -341,6 +341,8 @@ jQuery.extend(true,langJSON, {
     "stringTableHbFlowrateQFactor" : "Flow sensor Q factor",
     "stringTableHbWndCtrlRunningTimeBottomTop" : "Running time from fully tilted to closed",
     "stringTableHbWndCtrlRunningTimeTopBottom" : "Running time from closed to fully tilted",
+    "stringTableHbAbsHumidity" : "Abs. humidity",
+    "stringTableHbDewPoint" : "Dew point",
     "stringTableCharacteristicHalfConstant" : "half/constant power",
     "stringTableCharacteristicLevelLimit" : "Level limitation",
     "stringTableCharacteristicLinSquareType" : "Output characteristic",

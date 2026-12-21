@@ -546,6 +546,7 @@ UNI_PRESSURE	${stringTableUniPressure}
 WEATHER|HUMIDITY_OFFSET	${stringTableHbHumidityOffset}
 WEATHER|ANEMOMETER_CALIBRATION_FACTOR	${stringTableWeatherAnemometerCalibrationFactor}
 WEATHER|ANEMOMETER_RADIUS	${stringTableWeatherAnemometerRadius}
+WEATHER|Abs_Luftfeuchte	${stringTableHbAbsHumidity}
 WEATHER|BATTERY_VOLTAGE	${stringTableWeatherBatteryVoltage}
 WEATHER|CAP_MOIST_HIGH_VALUE	${stringTableHbCapMoistHighValue}
 WEATHER|CAP_MOIST_LOW_VALUE	${stringTableHbCapMoistLowValue}
@@ -579,6 +580,7 @@ WEATHER|RD_STALLBIZ_HI_THRESHOLD_HEATER	${stringTableWeatherRdStallBizHiThreshol
 WEATHER|RD_STALLBIZ_HI_THRESHOLD_RAIN	${stringTableWeatherRdStallBizHiThresholdRain}
 WEATHER|RD_STALLBIZ_LO_THRESHOLD_HEATER	${stringTableWeatherRdStallBizLoThresholdHeater}
 WEATHER|RD_STALLBIZ_LO_THRESHOLD_RAIN	${stringTableWeatherRdStallBizLoThresholdRain}
+WEATHER|Taupunkt	${stringTableHbDewPoint}
 WEATHER|UVINDEX	${stringTableWeatherUvIndex}
 ERROR=CURRENTSENSOR_FAIL	${stringTableHBCurrentSensorFailure}
 ERROR=FAN_RPM_FAIL	${stringTableHBFanRpmFailure}
