@@ -144,7 +144,59 @@ function positionSubMenu(position, clientHeight) {
 test('a filter menu in a sticky head is kept inside the window', () => {
   // (below the button: 150 + 20)
   assert.deepEqual(positionSubMenu('fixed', 700), {top: '170px', left: '100px', maxHeight: '520px'});
-  assert.deepEqual(positionSubMenu('fixed', 200), {top: '170px', left: '100px', maxHeight: '100px'});
+  // less than 100px below the button: the menu is moved up, at most to the top
+  assert.deepEqual(positionSubMenu('fixed', 200), {top: '90px', left: '100px', maxHeight: '100px'});
+  assert.deepEqual(positionSubMenu('fixed', 80), {top: '0px', left: '100px', maxHeight: '70px'});
+  for (let height = 20; height <= 1200; height += 10) {
+    const style = positionSubMenu('fixed', height);
+    assert.ok(parseInt(style.top, 10) >= 0, 'menu above the window at ' + height);
+    assert.ok(parseInt(style.top, 10) + parseInt(style.maxHeight, 10) <= height - 10, 'menu below the window at ' + height);
+  }
   // a menu which is not fixed keeps its height
   assert.deepEqual(positionSubMenu('absolute', 700), {top: '170px', left: '100px'});
+});
+
+// ListFilter.show() (device list, channel selection) with a filter of the
+// given height whose list is scrolled by an element ending at paneBottom
+function showListFilter({inStickyHead, formTop, formHeight, paneBottom}) {
+  const code = read('www_source', 'webui', 'js', 'filter', 'listfilter.js');
+  const form = {nodeType: 1, style: {}, offsetHeight: formHeight, getBoundingClientRect: () => ({top: formTop})};
+  const pane = {nodeType: 1, style: {}, getBoundingClientRect: () => ({bottom: paneBottom})};
+  const cell = {nodeType: 1, parentNode: pane};
+  const wrapper = {nodeType: 1, parentNode: cell, shown: false, show() { this.shown = true; }};
+  const elements = {Filter: wrapper, FilterForm: form};
+  const context = {
+    Class: {create: (proto) => { const Constructor = function () {}; Constructor.prototype = proto; return Constructor; }},
+    TrimPath: {parseTemplate: () => ({})},
+    LISTFILTER_JST: '',
+    document: {documentElement: {clientHeight: 2000}},
+    $: (id) => elements[id],
+    jQuery: (element) => ({
+      closest: (selector) => ({length: (element === wrapper && selector === '.StickyHeader > thead' && inStickyHead) ? 1 : 0}),
+      css: (name) => (element === pane && name === 'overflow-y' ? 'auto' : 'visible'),
+    }),
+  };
+  vm.createContext(context);
+  vm.runInContext(code, context);
+  const filter = Object.create(context.ListFilter.prototype);
+  Object.assign(filter, {id: 'Filter', formId: 'FilterForm'});
+  filter.show();
+  return {shown: wrapper.shown, style: form.style};
+}
+
+test('the caption of a list filter opens it with show()', () => {
+  const template = read('www_source', 'webui', 'resource', 'listfilter.jst');
+  assert.match(template, /class="FilterCaption"[^>]*onclick="\$\{name\}\.show\(\);"/);
+});
+
+test('a long list filter in a sticky head is kept inside the visible area of its list', () => {
+  // 1800px of rooms below a head at 150px, the list ends at 645px
+  const long = showListFilter({inStickyHead: true, formTop: 150, formHeight: 1800, paneBottom: 645});
+  assert.equal(long.shown, true);
+  assert.deepEqual({...long.style}, {maxHeight: '485px', overflowY: 'auto', boxSizing: 'border-box'});
+  // a short one, and one outside a sticky head, keep their height
+  assert.deepEqual({...showListFilter({inStickyHead: true, formTop: 150, formHeight: 300, paneBottom: 645}).style}, {maxHeight: '', overflowY: ''});
+  const outside = showListFilter({inStickyHead: false, formTop: 150, formHeight: 1800, paneBottom: 645});
+  assert.equal(outside.shown, true);
+  assert.deepEqual({...outside.style}, {maxHeight: '', overflowY: ''});
 });

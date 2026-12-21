@@ -20,8 +20,8 @@ is published.
   weekly programs of HmIP devices, scroll with their content as before, and
   the margins of the pages are unchanged. A filter menu opened in a sticky
   head stays below its button, and a long one (e.g. the rooms or functions
-  to filter by) now stays inside the window and scrolls its entries, so
-  that its buttons can be reached
+  to filter by) now stays inside the window or the visible part of its
+  list and scrolls its entries, so that its buttons can be reached
   ([#525](https://github.com/OpenCCU/OpenCCU-Base/pull/525), refs
   [OpenCCU/OpenCCU#3174](https://github.com/OpenCCU/OpenCCU/pull/3174),
   @jens-maus, @jp112sdl)

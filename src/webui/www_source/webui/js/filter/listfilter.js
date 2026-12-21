@@ -83,6 +83,35 @@ ListFilter = Class.create({
   },
     
   /**
+   * Shows the filter. In the sticky head of a list (table.StickyHeader in
+   * style.css) the filter does not move when the list scrolls: a long one is
+   * kept inside the visible area of the list and scrolls its entries.
+   **/
+  show: function()
+  {
+    var wrapper = $(this.id);
+    var form = $(this.formId);
+    if (!wrapper || !form) { return; }
+    wrapper.show();
+    form.style.maxHeight = "";
+    form.style.overflowY = "";
+    if (jQuery(wrapper).closest(".StickyHeader > thead").length === 0) { return; }
+
+    // the element that scrolls the list
+    var pane = wrapper.parentNode;
+    while (pane && (pane.nodeType === 1) && !/(auto|scroll)/.test(jQuery(pane).css("overflow-y"))) {
+      pane = pane.parentNode;
+    }
+    var bottom = ((pane && (pane.nodeType === 1)) ? pane.getBoundingClientRect().bottom : document.documentElement.clientHeight);
+    var available = Math.floor(bottom - form.getBoundingClientRect().top - 10);
+    if (form.offsetHeight > available) {
+      form.style.boxSizing = "border-box";
+      form.style.maxHeight = Math.max(available, 60) + "px";
+      form.style.overflowY = "auto";
+    }
+  },
+
+  /**
    * Liefert den HTML-Code des Filters
    **/
   getHTML: function()
