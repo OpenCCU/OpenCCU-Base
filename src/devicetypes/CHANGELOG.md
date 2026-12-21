@@ -6,7 +6,7 @@ BidCos-Wired devices. Newest version first.
 Changes not yet released are collected under `Unreleased` and get the
 OpenCCU-Base release they are part of when it is published.
 
-## 3.89.15 (2026-12-21)
+## Unreleased
 
 * add the device descriptions of the homebrew devices HB-UNI-Sensor1,
   HB-SEN-LJet and HB-Sec-WDS-2 of the
@@ -17,6 +17,9 @@ OpenCCU-Base release they are part of when it is published.
   HB-UNI-Sensor-Heizung, HB-UNI-Sensor-Blitz) are no longer supported by
   their author and are not taken over.
   ([#529](https://github.com/OpenCCU/OpenCCU-Base/pull/529), @jp112sdl, @TomMajor)
+
+## 3.89.15 (2026-12-21)
+
 * add the device descriptions of the 86 homebrew device types of the
   [JP-HB-Devices addon](https://github.com/jp112sdl/JP-HB-Devices-addon)
   (`hb-*.xml`, `hb_switch_tp.xml`). A doubled quote in

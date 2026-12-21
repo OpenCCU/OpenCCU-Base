@@ -7,7 +7,7 @@ The WebUI has no version of its own: changes not yet released are collected
 under `Unreleased` and get the OpenCCU-Base release they are part of when it
 is published.
 
-## 3.89.15 (2026-12-21)
+## Unreleased
 
 * the homebrew devices HB-UNI-Sensor1, HB-SEN-LJet and HB-Sec-WDS-2 of the
   [HB-TM-Devices-AddOn](https://github.com/TomMajor/SmartHome/tree/master/HB-TM-Devices-AddOn)
@@ -16,6 +16,9 @@ is published.
   the data points "Abs. Luftfeuchte" and "Taupunkt" of the HB-UNI-Sensor1,
   now also in English, are part of the WebUI.
   ([#529](https://github.com/OpenCCU/OpenCCU-Base/pull/529), @jp112sdl, @TomMajor)
+
+## 3.89.15 (2026-12-21)
+
 * the help next to the "Sender-Kanaleinstellung bearbeiten" button of the
   link profiles names the right sensor again: the English texts of the
   humidity senders spoke of the brightness sensor, those of the rain drop
