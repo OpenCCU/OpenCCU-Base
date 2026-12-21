@@ -91,7 +91,19 @@ test('style.css makes only the heads of StickyHeader tables sticky', () => {
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({selector: m[1].trim(), body: m[2]}));
   const sticky = rules.filter((rule) => /position\s*:\s*sticky/.test(rule.body));
   assert.deepEqual(sticky.map((rule) => rule.selector), ['.StickyHeader > thead']);
-  assert.match(sticky[0].body, /top\s*:\s*0/);
+  // the head stops where it is before the list scrolls, below the margin
+  // (10px) and the border (1px) of the table, and covers that space above it
+  assert.match(sticky[0].body, /top\s*:\s*11px/);
+  const cover = rules.find((rule) => rule.selector === '.StickyHeader > thead::before');
+  assert.ok(cover, 'no rule for the space above the sticky head');
+  assert.match(cover.body, /position\s*:\s*absolute/);
+  assert.match(cover.body, /bottom\s*:\s*100%/);
+  assert.match(cover.body, /height\s*:\s*10px/);
+  assert.match(cover.body, /border-bottom\s*:\s*1px solid/);
+  // the channel selection dialogs have no margin above their list
+  const dialogs = rules.find((rule) => rule.selector.replace(/\s+/g, ' ') === '#ChannelChooserTable > thead, #MultiChannelChooserTable > thead');
+  assert.ok(dialogs, 'no rule for the heads of the channel selection');
+  assert.match(dialogs.body, /top\s*:\s*0/);
   const fixed = rules.find((rule) => rule.selector === '.StickyHeader > thead .FilterSubMenu');
   assert.ok(fixed, 'no rule for the filter menus in the sticky head');
   assert.match(fixed.body, /position\s*:\s*fixed/);
