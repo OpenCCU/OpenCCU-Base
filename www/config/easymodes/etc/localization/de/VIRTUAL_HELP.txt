@@ -9,14 +9,14 @@ jQuery.extend(true,langJSON, {
     "&nbsp;B = Pegel des zweiten virtuellen Kanals<br/>" +
     "&nbsp;C = Pegel des dritten virtuellen Kanals<br/><br/>" +
     "o = Verkn&uuml;pfungsregel des dazugeh&ouml;rigen Kanals<br/>" +
-    "&nbsp;Klammern werden von innen nach aussen abgearbeitet.<br/><br/>" +
+    "&nbsp;Klammern werden von innen nach au&szlig;en abgearbeitet.<br/><br/>" +
     "Bedeutung der einzelnen Verkn&uuml;pfungsregeln:<br/>" +
     "<ul><li>Kanal inaktiv: Der Kanal wird bei der Verkn&uuml;pfung ignoriert.</li>" +
     "<li>OR: Das Verkn&uuml;pfungsergebnis ist der h&ouml;here Pegel der verkn&uuml;pften Kan&auml;le.</li>" +
     "<li>AND: Das Verkn&uuml;pfungsergebnis ist der niedrigere Pegel der verkn&uuml;pften Kan&auml;le.</li>" +
     "<li>XOR: Das Verkn&uuml;pfungsergebnis ist 0%, wenn beide Kan&auml;le AN oder AUS sind. Ist nur ein Kanal AN, ist das Ergebnis der Pegel dieses Kanals.</li>" +
-    "<li>NOR: Es wird die Verkn&uuml;pfung OR ausgef&uuml;hrt und das Ergebniss anschlie&szlig;end invertiert (100% - Pegel).</li>" +
-    "<li>NAND: Es wird die Verkn&uuml;pfung AND ausgef&uuml;hrt und das Ergebniss anschlie&szlig;end invertiert (100% - Pegel).</li>" +
+    "<li>NOR: Es wird die Verkn&uuml;pfung OR ausgef&uuml;hrt und das Ergebnis anschlie&szlig;end invertiert (100% - Pegel).</li>" +
+    "<li>NAND: Es wird die Verkn&uuml;pfung AND ausgef&uuml;hrt und das Ergebnis anschlie&szlig;end invertiert (100% - Pegel).</li>" +
     "<li>OR_INVERS: Der zu verkn&uuml;pfende Kanal (rechts vom 'o') wird zuerst invertiert (100% - Pegel) und anschlie&szlig;end die Verkn&uuml;pfung OR ausgef&uuml;hrt.</li>" +
     "<li>AND_INVERS: Der zu verkn&uuml;pfende Kanal (rechts vom 'o') wird zuerst invertiert (100% - Pegel) und anschlie&szlig;end die Verkn&uuml;pfung AND ausgef&uuml;hrt.</li>" +
     "<li>PLUS: Die beiden Pegel werden addiert (max. 100%).</li><li>MINUS: Die beiden Pegel werden subtrahiert (min. 0%).</li>" +
@@ -42,11 +42,11 @@ jQuery.extend(true,langJSON, {
     "B = Farbwerte des zweiten virtuellen Kanals<br/>&nbsp;" +
     "C = Farbwerte des dritten virtuellen Kanals<br/><br/>" +
     "o = Verkn&uuml;pfungsregel des dazugeh&ouml;rigen Kanals<br/>" +
-    "&nbsp;Klammern werden von innen nach aussen abgearbeitet.<br/><br/>" +
+    "&nbsp;Klammern werden von innen nach au&szlig;en abgearbeitet.<br/><br/>" +
     "Bedeutung der einzelnen Verkn&uuml;pfungsregeln:<br/>" +
     "<ul><li>Kanal inaktiv: Der Kanal wird bei der Verkn&uuml;pfung ignoriert.</li>" +
     "<li>OR: Das Verkn&uuml;pfungsergebnis sind alle aktiven Prim&auml;rfarben (RGB) der verkn&uuml;pften Kan&auml;le.</li>" +
-    "<li>AND: Das Verkn&uuml;pfungsergebnis sind die gemeinsammen aktiven Prim&auml;rfarben (RGB) der verkn&uuml;pften Kan&auml;le.</li>" +
+    "<li>AND: Das Verkn&uuml;pfungsergebnis sind die gemeinsamen aktiven Prim&auml;rfarben (RGB) der verkn&uuml;pften Kan&auml;le.</li>" +
     "<table border=\"1\">" +
     "<tr><td>Rot-Bit</td><td>Gr&uuml;n-Bit</td><td>Blau-Bit</td><td>Farbe</td><td>Farbwert (bin&auml;r)</td></tr>" +
     "<tr><td>0</td><td>0</td><td>0</td><td>Aus /Schwarz</td><td>0 (0b000)</td></tr>" +
@@ -77,7 +77,7 @@ jQuery.extend(true,langJSON, {
     "&nbsp;B = Zustand des zweiten virtuellen Kanals<br/>" +
     "&nbsp;C = Zustand des dritten virtuellen Kanals<br/><br/>" +
     "o = Verkn&uuml;pfungsregel des dazugeh&ouml;rigen Kanals<br/>" +
-    "&nbsp;Klammern werden von innen nach aussen abgearbeitet.<br/><br/>" +
+    "&nbsp;Klammern werden von innen nach au&szlig;en abgearbeitet.<br/><br/>" +
     "Bedeutung der einzelnen Verkn&uuml;pfungsregeln:<br/>" +
     "<ul><li>Kanal inaktiv: Der Kanal wird bei der Verkn&uuml;pfung ignoriert.</li>" +
 

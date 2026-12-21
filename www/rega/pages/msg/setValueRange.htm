@@ -58,7 +58,7 @@
 <div class="CLASS00800">
   <table class="popupTableScript CLASS00801" >
     <tr class="popupTableRow">
-    <td class="CLASS00802">
+    <td class="CLASS00802" colspan="2">
     <!-- for testing <div class="CLASS00803"><b>${lblValueRange}: <% Write(valMin # " - " # valMax # " - " # oLV.ValueType() # " - Unit: " # sValueUnit); %></b></div> -->
     <!-- <div class="CLASS00803"><b>${lblValueRange}: <% Write(valMin # " - " # valMax # " " # sValueUnit); %></b></div> -->
     <div class="CLASS00803"><b>${lblValueRange} / ${lblValue}:</b></div>
@@ -165,8 +165,18 @@
       </td>
     </tr>
 
+    <tr>
+      <td>
+        <% string sChecked = ""; if(iCT==16) { sChecked="checked"; } %>
+        <input id="Radio7" type="radio" <% Write(sChecked); %> onclick="SetCT(this);" name="valueRange"/>
+        <span class="CLASS00804">${ruleConditionLblAnyValue}</span>
+      </td>
+      <td></td>
+    </tr>
+
     </table>
     </td>
+    </tr>
     <tr class="popupTableRow">
       <td>
 				<div class="FooterButton CLASS00809" onclick="PopupClose();" >${btnCancel}</div>
@@ -174,7 +184,6 @@
       <td>
 				<div class="FooterButton CLASS00809" onclick="SaveValueRange();" >${btnOk}</div>
 			</td>
-    </td>
     </tr>
 
   </table>
@@ -183,7 +192,7 @@
   ct = <% Write(iCT); %>;
   var go = -1;
 
-  vu = "<% Write(oLV.ValueUnit().Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")); %>";
+  vu = "<% Write(oLV.ValueUnit().JsEncode()); %>";
   min ="<% Write(oLV.ValueMin()); %>";
   max ="<% Write(oLV.ValueMax()); %>";
 
@@ -200,6 +209,7 @@
     if( elem.id=="Radio4" ) ct = 9;
     if( elem.id=="Radio5" ) ct = 11;
     if( elem.id=="Radio6" ) ct = 12;
+    if( elem.id=="Radio7" ) ct = 16;
   }
   SaveValueRange = function()
   {
@@ -320,6 +330,10 @@
             go = 6;
           }
         }
+        break;
+      case 16:
+        // any value: met by each value, the values above are kept
+        go = 0;
         break;
       default:
         break;

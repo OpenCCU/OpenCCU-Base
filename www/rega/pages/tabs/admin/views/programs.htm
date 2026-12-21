@@ -101,6 +101,43 @@
       ReloadSingleDestination(sdid);
     };
   };  
+  
+  // HB-RC-6-PBU-LED
+  ChangeHBRC6LEDValue = function(sdid)
+  {
+    iseSingleDestination.reload = false;
+    dlgResult = "";
+    CreatePopup(ID_SET_HBRC6LED_MODE, "X:"+sdid);
+    PopupClose = function()
+    {
+      dlgPopup.hide();
+      ReloadSingleDestination(sdid);
+    };
+  };
+  // HB-OU-RGBW-LED-FX
+  ChangeHBOURGBWLEDFXValue = function(sdid)
+  {
+    iseSingleDestination.reload = false;
+    dlgResult = "";
+    CreatePopup(ID_SET_HBOURGBWLEDFX_MODE, "X:"+sdid);
+    PopupClose = function()
+    {
+      dlgPopup.hide();
+      ReloadSingleDestination(sdid);
+    };
+  };
+  // MP3 HB Funkgong
+  ChangeHBOUCFMValue = function(sdid)
+  {
+    iseSingleDestination.reload = false;
+    dlgResult = "";
+    CreatePopup(ID_SET_HBOUCFM_MODE, "X:"+sdid);
+    PopupClose = function()
+    {
+      dlgPopup.hide();
+      ReloadSingleDestination(sdid);
+    };
+  };
 
   // Heating thermostate
   SetPartyMode = function(elm) {
@@ -162,6 +199,9 @@
       case "ACOUSTIC_DIS-EP":
         elm = jQuery("#ePaperAcousticDisplay" + regaDialogID);
         break;
+      case "DIS-EP42BW":
+        elm = jQuery("#setHbStatusDisplayEPaper" + regaDialogID);
+        break;
     }
 
     jQuery(elm).prop("disabled", true);
@@ -198,6 +238,19 @@
             conInfo(cfgString);
             inputElm.val(cfgString); //.change();
             encodeStringStatusDisplay(inputElm.prop("id"));
+            inputElm.change();
+          }
+        }, "html");
+      } else if (mode == "DIS-EP42BW") {
+         statusDisplayDialog = new HbStatusDisplayDialogEPaper(translateKey("statusDisplayDialogTitle"), htmlContent, jQuery(inputElm).val(), function (result) {
+          jQuery(elm).prop("disabled", false);
+          if (result == 1) {
+            conInfo("SetStatusDisplay: Yes pressed");
+            var inputElm = jQuery(elm).prev();
+            var cfgString = this.getConfigString();
+            conInfo(cfgString);
+            inputElm.val(cfgString); //.change();
+            encodeStringStatusDisplay(inputElm.prop("id"),false, '0x7e');
             inputElm.change();
           }
         }, "html");
@@ -805,6 +858,65 @@
     };
   };
 
+  // Edits the note of the rule rid itself (id == rid) or of one of its conditions or activities.
+  // icon: the note icon, its data-note holds the stored note (esp/programs.fn: WriteProgramNoteIcon()).
+  // maxLength: the most characters the CCU stores (esp/programs.fn: ProgramNoteConst()). The textarea has
+  // no maxlength: the browser would cut pasted text without a hint. A counter shows the characters left or
+  // how far the note is over the limit, then OK is disabled until it is short enough.
+  EditProgramNote = function(rid, id, maxLength, icon)
+  {
+    var editor = document.createElement("textarea");
+    editor.className = "ProgramNoteEditor";
+    editor.setAttribute("data-aria-key", "programNoteEdit");
+    // The note comes from UriEncode(), unescape() reverses exactly that (see loadChar8859Edit() in newSysVar.htm).
+    editor.value = unescape(icon.getAttribute("data-note") || "");
+    var dlg = new YesNoDialog(translateKey("programNoteEdit"), "", function(result) {
+      if (result == YesNoDialog.RESULT_YES) {
+        // A note of only blanks and line breaks is no note.
+        isePrograms.SetNote(rid, id, /\S/.test(editor.value) ? editor.value : "");
+      }
+    }, "html");
+    dlg.btnTextYes(translateKey("btnOk"));
+    dlg.btnTextNo(translateKey("btnCancel"));
+    var counter = document.createElement("div");
+    counter.setAttribute("aria-live", "polite");
+    var showCounter = function() {
+      var left = maxLength - editor.value.length;
+      if (left >= 0) {
+        counter.className = "ProgramNoteCounter";
+        counter.textContent = translateKey("programNoteCharsLeft").replace(/%s/, left);
+        dlg.btnYesEnable();
+      } else {
+        counter.className = "ProgramNoteCounter ProgramNoteCounterOver";
+        counter.textContent = translateKey("programNoteCharsOver").replace(/%s/, -left).replace(/%s/, maxLength);
+        dlg.btnYesDisable();
+      }
+    };
+    editor.oninput = showCounter;
+    // The clear icon only empties the field: the note is removed with OK, Cancel keeps it.
+    var clear = document.createElement("img");
+    clear.src = "/ise/img/delete.png";
+    clear.className = "ProgramNoteClear";
+    clear.setAttribute("role", "button");
+    clear.setAttribute("tabindex", "0");
+    clear.setAttribute("data-aria-key", "programNoteClear");
+    clear.onclick = function() {
+      editor.value = "";
+      showCounter();
+      editor.focus();
+    };
+    var editorBox = document.createElement("div");
+    editorBox.className = "ProgramNoteEditorBox";
+    editorBox.appendChild(editor);
+    editorBox.appendChild(clear);
+    dlg.contentElement.appendChild(editorBox);
+    dlg.contentElement.appendChild(counter);
+    showCounter();
+    applyAriaKeys(editorBox);
+    dlg.resetHeight();
+    editor.focus();
+  };
+
   // Sets the width of a selectbox with the name 'selectConditionWhen' according to the width of the selected option
   // This is necessary because of the length of some parameters which causes the line with the condition to reach into the second line.
   setOptionWidthSelectConditionWhen = function() {
@@ -826,6 +938,35 @@
         _test.remove();
         jQuery(elm).width(width + arrowWidth);
       });
+  };
+
+  // labels the option "any value" of a data point of a device in the conditions
+  // with the name of the data point, taken from the translated label of one of
+  // its values (e.g. "Fensterzustand: verriegelt" gives "Fensterzustand: bei
+  // jedem Wert"), see OpenCCU/OpenCCU#1157
+  SetConditionAnyValueLabels = function()
+  {
+    jQuery("#prgrulecontent select[name='selectConditionWhen'] option").each(function() {
+      var option = jQuery(this);
+      var value = String(option.val());
+      if ((value.indexOf(":[ANY]") === -1) || option.data("anyValueLabeled")) {
+        return;
+      }
+      option.data("anyValueLabeled", true);
+      var dpPrefix = value.substr(0, value.indexOf(":") + 1);
+      var name = "";
+      option.siblings("option").each(function() {
+        var siblingValue = String(jQuery(this).val());
+        var text = jQuery(this).text();
+        var pos = text.indexOf(": ");
+        if (!name && (siblingValue.indexOf(dpPrefix) === 0) && (siblingValue.indexOf("[") === -1) && (pos > 0)) {
+          name = text.substr(0, pos);
+        }
+      });
+      if (name) {
+        option.text(name + ": " + option.text());
+      }
+    });
   };
 
   SetLeftValue = function(scid,dpid)
@@ -881,18 +1022,37 @@
     };
   };
 
+  // number of the latest channel selection of each condition or activity: only
+  // the latest selection saves its entries once the condition or activity is
+  // shown again, so that the reload of an earlier selection which completes
+  // last does not save the entries of its channel
+  ChannelSelections = {};
+  NextChannelSelection = function(id)
+  {
+    ChannelSelections[id] = (ChannelSelections[id] || 0) + 1;
+    return ChannelSelections[id];
+  };
+  IsLatestChannelSelection = function(id, selection)
+  {
+    return ChannelSelections[id] === selection;
+  };
+
   ShowDestinationChannelChooser2 = function(scid)
   {
     var callback = function ( result )
     {
       if (result) {
+        var selection = NextChannelSelection(scid);
         window.setTimeout(function() {
-          iseSingleDestination.SetChannel(scid, result);
-          // Necessary for the COMBINED_PARAMETER
-          window.setTimeout(function () {
+          // once the activity of the new channel is shown, save its first data
+          // point and value shown (and the COMBINED_PARAMETER), which SetChannel
+          // does not set (a fixed delay saved the previous ones if the activity
+          // was not shown again by then, see OpenCCU/OpenCCU#4776)
+          iseSingleDestination.SetChannel(scid, result, function () {
+            if (!IsLatestChannelSelection(scid, selection)) { return; }
             jQuery("#setDestinationDPSelectChange" + scid).change();
             jQuery("#prgStringOptionValue"+scid).change();
-          }, 750);
+          });
         },500);
       }
     };
@@ -905,12 +1065,16 @@
     var callback = function ( result )
     {
       if (result) {
-
+        var selection = NextChannelSelection(scid);
         window.setTimeout(function() {
-          iseSingleCondition.SetChannel(scid, result);
-          window.setTimeout(function() {
+          // once the condition of the new channel is shown, save its first entry
+          // shown, which SetChannel does not set (a fixed delay saved the one of
+          // the previous channel if the condition was not shown again by then,
+          // see OpenCCU/OpenCCU#4775)
+          iseSingleCondition.SetChannel(scid, result, function() {
+            if (!IsLatestChannelSelection(scid, selection)) { return; }
             jQuery("#selectConditionWhen" + scid).change();
-          },250);
+          });
         },500);
       }
     };
@@ -980,15 +1144,22 @@
   };
   CancelProgramEdit = function(copy)
   {
+    iseProgramSort.close();
     isePrograms.Delete(copy, '<% Write(prevPage); %>');
   };
+  // iseProgramSort.beforeSave() answers false while a sorting of the program
+  // logic is running or could not be confirmed.
   SaveProgramEdit = function(orig,copy)
   {
+    if( !iseProgramSort.beforeSave() ) { return; }
     setTimeout( "isePrograms.Restore("+orig+","+copy+", '<% Write(prevPage); %>')", 500 );
   };
   CopyToNewProgram = function(copy)
   {
-    setTimeout( "isePrograms.CopyToNewProgram("+copy+", '<% Write(prevPage); %>')", 500 );
+    if( !iseProgramSort.beforeSave() ) { return; }
+    // a new program is edited in place: its editor copy is the program itself
+    var inPlace = ( String(copy) === '<% Write(oOrigPrg.ID()); %>' );
+    setTimeout( "isePrograms.CopyToNewProgram("+copy+", '<% Write(prevPage); %>', "+inPlace+")", 500 );
   };
   AddSubRuleSelectChange = function(idx,rid)
   {
@@ -998,11 +1169,14 @@
       if(dbg){alert(rid);}
     }
   };
-  DeleteSubRuleSelectChange = function(idx,rid)
+  // select: the selection box of the ELSE IF branch behind the rule rid.
+  // The branch becomes the ELSE branch, the following branches are kept
+  // (isePrograms.DeleteSubRule() would delete them with the branch).
+  DeleteSubRuleSelectChange = function(idx,rid,select)
   {
     if( idx == 0 )
     {
-      isePrograms.DeleteSubRule(rid);
+      iseProgramSort.elseIfToElse(rid, select);
     }
   };
 
@@ -1022,6 +1196,7 @@
       setConditionBlockColor();
       translatePage('#prgrulecontent');
       translateButtons(buttons);
+      SetConditionAnyValueLabels();
 
       // Set the width of the selectbox for the condition rules to the width of the selected option.
       // Otherwise the width of the selectbox equals the size of the longest option
@@ -1033,14 +1208,18 @@
     iseRefr(true);
     TranslatePrgRulePage();
   };
-  ReloadSingleDestination = function(sdid)
+  // onReloaded (optional): called once the activity is shown again
+  ReloadSingleDestination = function(sdid, onReloaded)
   {
     iseRefr(false);
     var url = "/esp/side.htm?sid="+SessionId;
     var pb = '';
     pb += 'string action = "ReloadSiDe";';
     pb += 'string id = "'+sdid+'";';
-    var opts = { postBody: pb, onComplete: ReloadSiDeCallback };
+    var opts = { postBody: pb, onComplete: function(t) {
+      ReloadSiDeCallback(t);
+      if (onReloaded) { onReloaded(); }
+    } };
     new Ajax.Updater("side"+sdid,url,opts);
   };
   ReloadSiCoCallback = function(t)
@@ -1048,14 +1227,18 @@
     iseRefr(true);
     TranslatePrgRulePage();
   };
-  ReloadSingleCondition = function(scid)
+  // onReloaded (optional): called once the condition is shown again
+  ReloadSingleCondition = function(scid, onReloaded)
   {
     iseRefr(true);
     var url = "/esp/sico.htm?sid="+SessionId;
     var pb = '';
     pb += 'string action = "ReloadSiCo";';
     pb += 'string id = "'+scid+'";';
-    var opts = { postBody: pb, onComplete: ReloadSiCoCallback };
+    var opts = { postBody: pb, onComplete: function(t) {
+      ReloadSiCoCallback(t);
+      if (onReloaded) { onReloaded(); }
+    } };
     new Ajax.Updater("sico"+scid,url,opts);
   };
   LoadRuleCallback = function(t)
@@ -1092,15 +1275,28 @@
     iseRefr(true);
     TranslatePrgRulePage();
   };
-  ReloadRule = function(rid)
+  // onReloaded (optional): called with the response when the read has ended,
+  // also when it failed.
+  // Only the answer of the last read started for a rule is shown: an older
+  // one that arrives later would put the rule back to what it was before.
+  var reloadRuleLast = {};
+  ReloadRule = function(rid, onReloaded)
   {
     iseRefr(false);
     var url = "/esp/programs.htm?sid="+SessionId;
     var pb = '';
     pb += 'string action = "ReloadRule";';
     pb += 'string rid = "'+rid+'";';
-    var opt = { postBody: pb, onComplete: ReloadRuleCallback };
-    new Ajax.Updater("rule"+rid,url,opt);
+    var read = reloadRuleLast[rid] = (reloadRuleLast[rid] || 0) + 1;
+    var opt = { postBody: pb, onComplete: function(t) {
+      var ruleElem = $("rule"+rid);
+      if (read === reloadRuleLast[rid] && ruleElem && t.request.success()) {
+        ruleElem.update(t.responseText.stripScripts());
+      }
+      ReloadRuleCallback(t);
+      if (typeof onReloaded == "function") { onReloaded(t); }
+    } };
+    new Ajax.Request(url,opt);
   };
   LoadRule = function(pid,rid)
   {
@@ -1114,6 +1310,7 @@
     var opt = { postBody: pb, onComplete: LoadRuleCallback }
     new Ajax.Request(url,opt);
   };
+  iseProgramSort.open(<% Write(oPrg.ID()); %>);
   LoadRule(<% Write(oPrg.ID()); %>, <% Write(sFirstRule); %>);
 
   var s = "";
@@ -1123,6 +1320,7 @@
     s += "<td style='text-align:center; vertical-align:middle;'><div class='FooterButton' onclick='SaveProgramEdit(<% Write(oOrigPrg.ID()); %>,<% Write(oPrg.ID()); %>);'>${footerBtnOk}</div></td>";
     s += "<td style='text-align:center; vertical-align:middle;'><div class='FooterButton CLASS04800' onclick='CopyToNewProgram(<% Write(oPrg.ID()); %>);' >${footerBtnSaveNewProgram}</div></td>";
     s += "<td style='text-align:center; vertical-align:middle;'><div class='FooterButton CLASS04801' onclick='new HMScriptExecutor();'>${footerBtnTestScript}</div></td>";
+    s += "<td style='text-align:center; vertical-align:middle;'><div class='FooterButton' onclick='isePrint.program(<% Write(oPrg.ID()); %>,<% Write(oOrigPrg.ID()); %>);'>${footerBtnPrint}</div></td>";
     if(dbg)
     {
       s += "<td style='text-align:center; vertical-align:middle;'><div class='FooterButton' onclick='reloadPage();'>Aktualisieren</div></td>";
@@ -1154,8 +1352,8 @@
     </thead>
     <tbody>
       <tr class="CLASS04803">
-        <td class="tBodyCell taCenter" id="prg<% Write(oPrg.ID()); %>name" onclick="textEdit('prg<% Write(oPrg.ID()); %>name', <% Write(oPrg.ID()); %>);"><% Write( oPrg.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;") ); %></td>
-        <td class="tBodyCell taCenter" id="prg<% Write(oPrg.ID()); %>desc" onclick="textEditInfo('prg<% Write(oPrg.ID()); %>desc', <% Write(oPrg.ID()); %>,true);"><% Write( oPrg.PrgInfo() ); %></td>
+        <td class="tBodyCell taCenter" id="prg<% Write(oPrg.ID()); %>name" onclick="textEdit('prg<% Write(oPrg.ID()); %>name', <% Write(oPrg.ID()); %>);"><% Write( oPrg.Name().HtmlEncode() ); %></td>
+        <td class="tBodyCell taCenter" id="prg<% Write(oPrg.ID()); %>desc" onclick="textEditInfo('prg<% Write(oPrg.ID()); %>desc', <% Write(oPrg.ID()); %>,true);"><% Write( oPrg.PrgInfo().HtmlEncode() ); %></td>
         <td class="tBodyCell"><% object oPrgID = oPrg.ID(); string sRet = ""; Call("/esp/programs.fn::WriteConditionText()"); Write(sRet); %></td>
         <td class="tBodyCell"><% object oPrgID = oPrg.ID(); string sRet = ""; Call("/esp/programs.fn::WriteDestinationText()"); Write(sRet); %></td>
         <td class="tBodyCell"><input type="checkbox" onchange="isePrograms.SetVisibility(<% Write(oPrg.ID()); %>,this.checked);" id="p<% Write(oPrg.ID()); %>_systeminternal" <% if( oPrg.Internal() ) { Write( "checked" ); } %> /><label for="p<% Write(oPrg.ID()); %>_systeminternal">${lblSystemIntern}</label><br/><input type="checkbox" onchange="isePrograms.SetExecuteOnStartup(<% Write(oPrg.ID()); %>,this.checked);" id="p<% Write(oPrg.ID()); %>_executeonstartup" <% if( oPrg.ExecuteOnStartup() ) { Write( "checked" ); } %> /><label for="p<% Write(oPrg.ID()); %>_executeonstartup">${lblExecuteOnStartup}</label></td>

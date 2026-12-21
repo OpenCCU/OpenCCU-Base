@@ -20,16 +20,16 @@
         <tr>
           <td style="vertical-align: top; border: 0px">
             <div id="divDL" class="CLASS03902">
-              <table id="tblFunctionNames" class="StatViewTbl CLASS03903 j_translate" cellpadding="0" cellspacing="0" style="width:100%;">
+              <table id="tblFunctionNames" class="StatViewTbl CLASS03903 j_translate StickyHeader" cellpadding="0" cellspacing="0" style="width:100%;">
                 <colgroup>
                   <col style="width:80%;"/>
                   <col style="width:20%;"/>
                 </colgroup>
+                <thead>
                 <tr>
                   <th>${thName}</th>
                   <th>${thPicture}</th>
                 </tr>
-                <tbody>
                 <tr>
                   <td class="CLASS03501">
                     <div id="btnFilterDevName" class="FilterBtn">${thFilter}</div>
@@ -41,6 +41,8 @@
                   </td>
                   <td class="CLASS03304"></td>
                 </tr>
+                </thead>
+                <tbody>
                 <%
                   string sEnumDeviceIds = "";
                   object oUser = dom.GetObject(system.GetSessionVar("sessionUserID"));
@@ -85,7 +87,7 @@
                         string trId = "devices"#devs.ID();
                         WriteLine('<tr id="'#trId#'" class="CLASS03904">');
                           Write("<td id='"#devs.ID()#"name' class='ButtonStatusRooms CLASS03905' onclick='fltHD.clearFilters();updateTable();loadChannels("#devs.ID()#")' onmouseover='this.addClassName(\"DeviceListRow_Highlight\")' onmouseout='this.removeClassName(\"DeviceListRow_Highlight\")'>");
-                          Write(devs.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;"));
+                          Write(devs.Name().HtmlEncode());
                           Write("</td>");
                           if( oUser && oUser.UserLevel() == iulAdmin ) {
                             Write("<td id='"#devs.ID()#"pic' class='ButtonStatusRoomsPic CLASS03906' onclick='picDivHide(jg_250);if (DeviceList.getDevice("# devs.ID() #")) { DeviceListPage.showConfiguration(event, \"DEVICE\", "# devs.ID() #"); }' onmouseover='this.addClassName(\"DeviceListRow_Highlight\")' onmouseout='this.removeClassName(\"DeviceListRow_Highlight\")'>");
@@ -105,7 +107,7 @@
                             Write("Draw(jg_0, '"#devs.Label()#"', 50, '-1');");
                           Write("var tmp = new Object();");
                           Write("tmp['id'] = '"#devs.ID()#"';");
-                          Write("tmp['name'] = '"#devs.Name().Replace("\\", "\\\\").Replace("'", "\\'").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#"';");
+                          Write("tmp['name'] = '"#devs.Name().JsEncode()#"';");
                           Write("tmp['trid'] = '"#trId#"';");
                           Write("arItems[arItems.length] = tmp;");
                           Write("Cursor.set(Cursor.NORMAL);");

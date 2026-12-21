@@ -946,7 +946,7 @@ proc action_put_page {} {
   }
 
   division {class="CLASS20815"} {
-    division {style="height:80vh;width:100%;overflow:auto;"} {
+    division {class="DialogGrowArea"} {style="height:80vh;width:100%;overflow:auto;"} {
     table {class="popupTable j_translate"} {border="1"} {height="100%"} {
       table_row {class="CLASS20806"} {
         table_data {class="CLASS20807"} {
@@ -1502,7 +1502,7 @@ proc action_put_page {} {
 
       setHttpsRedirect = function(elm) {
         var newHttpsRedirectState = jQuery("#httpsRedirectActive").prop("checked");
-        homematic("CCU.setHttpsRedirectEnabled", {"enabled": newHttpsRedirectState});
+        homematic.send("CCU.setHttpsRedirectEnabled", {"enabled": newHttpsRedirectState});
         hasHttpsRedirectStatusChanged = (initialHttpsRedirectStatus != newHttpsRedirectState) ? true : false;
       };
 

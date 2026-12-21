@@ -20,6 +20,8 @@ function ::SetNegateCondition() {
     if( oTmp )
     {
       string sNC = system.GetVar("nc");
+      ! (a string selected "when" or "not when" instead of "any value")
+      if( oTmp.ConditionType() == 16 ) { oTmp.ConditionType( 1 ); }
       if (sNC == "false") {
         oTmp.NegateCondition(false);
       } else {
@@ -84,8 +86,17 @@ function ::SetValueRange()
     object oTmp = dom.GetObject( system.GetVar("id") );
     if( oTmp )
     {
-      oTmp.RightVal1( system.GetVar("rv1") );
-      oTmp.RightVal2( system.GetVar("rv2") );
+      ! "any value" (16) keeps the values of the comparison, e.g. to show them
+      ! again when another comparison is selected, and has no "not"
+      if( system.GetVar("ct") == "16" )
+      {
+        oTmp.NegateCondition( false );
+      }
+      else
+      {
+        oTmp.RightVal1( system.GetVar("rv1") );
+        oTmp.RightVal2( system.GetVar("rv2") );
+      }
       oTmp.ConditionType( system.GetVar("ct") );
       Write( oTmp.RightVal1() );
       Write( '|' );
@@ -290,7 +301,14 @@ function ::SetLeftAndRightValue()
       Write( oTmp.LeftVal( sLV ) );
       string sRV = system.GetVar("rv");
       integer iposSV = sRV.Find("[SV]");
-      if( iposSV == -1 )
+      if( sRV == "[ANY]" )
+      {
+        ! any value of the data point or system variable (see OpenCCU/OpenCCU#1157)
+        Write( "SET ANY VALUE | " );
+        oTmp.NegateCondition( false );
+        Write( oTmp.ConditionType( 16 ) );
+      }
+      elseif( iposSV == -1 )
       {
         object oLV = dom.GetObject( sLV );
         if( oLV )
@@ -304,6 +322,7 @@ function ::SetLeftAndRightValue()
       }
       else
       {
+        if( oTmp.ConditionType() == 16 ) { oTmp.ConditionType( 1 ); }
         Write( "SET RV1 (SPECIAL VALUE): " );
         Write( oTmp.RightVal1ValType( ivtSpecialValue ) );
         Write( "|" );

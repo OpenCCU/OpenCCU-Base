@@ -148,7 +148,7 @@ proc getMaintenance {chn p descr address} {
         append html " oChn = DeviceList.getChannelByAddress('$address'); "
         append html "storeRGBWDeviceMode = function() {"
           append html "var mode = jQuery('\[name=\"DEVICE_OPERATION_MODE\"\]').first().val();"
-          append html " homematic('Interface.setMetadata', {'objectId': oChn.id, 'dataId': 'deviceMode', 'value': mode}); "
+          append html " homematic.send('Interface.setMetadata', {'objectId': oChn.id, 'dataId': 'deviceMode', 'value': mode}); "
         append html "};"
 
         # Extend the footer buttons
@@ -533,7 +533,7 @@ set comment {
 
 
           append html " if (typeof elm != 'undefined') \{ "
-            append html " homematic('Interface.setMetadata', {'objectId': dev.id, 'dataId': 'permanentFullRX', 'value': jQuery(elm).val()}); "
+            append html " homematic.send('Interface.setMetadata', {'objectId': dev.id, 'dataId': 'permanentFullRX', 'value': jQuery(elm).val()}); "
           append html " \} "
 
         append html " } else { "
@@ -541,7 +541,7 @@ set comment {
           append html " var permanentFullRXAvailable = homematic('Interface.getMetadata', {'objectId': 12604, 'dataId': 'permanentFullRX'});"
           append html " if (permanentFullRXAvailable != 0 && permanentFullRXAvailable != 1) { "
             # Setting the meta data to the default value which is 0
-            append html " homematic('Interface.setMetadata', {'objectId': dev.id, 'dataId': 'permanentFullRX', 'value': 0}); "
+            append html " homematic.send('Interface.setMetadata', {'objectId': dev.id, 'dataId': 'permanentFullRX', 'value': 0}); "
           append html " } "
         append html " } "
       append html " }; "
@@ -984,6 +984,7 @@ proc getMultiModeInputTransmitter {chn p descr address} {
   set hlpBoxWidth 450
   set hlpBoxHeight 80
   set eventDelayPrn 0
+  set operationModePrn 0
 
   set specialID "[getSpecialID $special_input_id]"
   set CHANNEL $special_input_id
@@ -1011,6 +1012,7 @@ proc getMultiModeInputTransmitter {chn p descr address} {
     set valueListIndex [expr [lsearch $psDescr($param) VALUE_LIST] +1]
     set valueList "[lindex $psDescr($param) $valueListIndex]"
     incr prn
+    set operationModePrn $prn
     append html "<tr>"
       append html "<td>\${stringTableKeyTransceiverChannelOperationMode}</td>"
       array_clear options
@@ -1162,7 +1164,7 @@ proc getMultiModeInputTransmitter {chn p descr address} {
 
     append html "showHideKeyParams = function(mode, ch) {"
       append html "var elmEventDelay = jQuery(\"\[name='multiModeInputTransceiverEventDelay_\"+ch+\"'\]\"),"
-      append html " elmEventDelayTimeBaseVal = jQuery('\#timeDelay_'+ch+'_$eventDelayPrn').val(),"
+      append html " elmEventDelayTimeBaseVal = jQuery('\#timeDelayA_'+ch+'_$eventDelayPrn').val(),"
       append html " elmEventDelayTimeBase = jQuery('\#timeBase_'+ch+'_$eventDelayPrn'),"
       append html " elmEventDelayTimeFactor = jQuery('\#timeFactor_'+ch+'_[expr $eventDelayPrn + 1]'),"
       append html " elmEventDelaySpace = jQuery('\#space_'+ch+'_[expr $eventDelayPrn + 1]'),"
@@ -1183,19 +1185,26 @@ proc getMultiModeInputTransmitter {chn p descr address} {
         append html "case 1:"
         append html "case 4:"
           append html "elmEventDelay.hide();"
+          append html "elmEventDelayTimeBase.hide();"
+          append html "elmEventDelayTimeFactor.hide();"
+          append html "elmEventDelaySpace.hide();"
           append html "elmKey.show();"
           append html "elmBinary.hide();"
           append html "break;"
 
         append html "case 2:"
           append html "elmEventDelay.hide();"
+          append html "elmEventDelayTimeBase.hide();"
+          append html "elmEventDelayTimeFactor.hide();"
+          append html "elmEventDelaySpace.hide();"
           append html "elmKey.hide();"
           append html "elmBinary.hide();"
           append html "break;"
 
         append html "case 3:"
           append html "elmEventDelay.show();"
-          append html "if (elmEventDelayTimeBaseVal == 12) {"
+          # 13: a custom event delay ("enter value")
+          append html "if (elmEventDelayTimeBaseVal == 13) {"
             append html "elmEventDelayTimeBase.show();"
             append html "elmEventDelayTimeFactor.show();"
             append html "elmEventDelaySpace.show();"
@@ -1223,12 +1232,23 @@ proc getMultiModeInputTransmitter {chn p descr address} {
       append html "setMetaChannelMode(mode, address);"
     append html "};"
 
-    append html "window.setTimeout(function() {"
-      append html "var elmOperationMode = jQuery(\"\[name='CHANNEL_OPERATION_MODE'\]\"),"
-      append html "mode = elmOperationMode.val(),"
-      append html "chn = elmOperationMode.prop(\"id\").split(\"_\")\[2\];"
-      append html "showHideKeyParams(mode, chn);"
-    append html "},25);"
+    # Show the parameters of the operation mode of this channel. The device
+    # parameters show all channels of the device on one page, so the
+    # operation mode has to be taken from the element of this channel, not
+    # from the first one on the page (OpenCCU/OpenCCU#2378).
+    # It runs again once setCurrentDelayShortOptionPanelB (after 100 ms) and
+    # the change of the event delay select it triggers (10 ms later) have
+    # shown the rows of a custom event delay, whatever the operation mode.
+    if {$operationModePrn > 0} {
+      append html "(function() {"
+        append html "var init = function() {"
+          append html "var elmOperationMode = jQuery('#separate_CHANNEL_${chn}_${operationModePrn}');"
+          append html "if (elmOperationMode.length) {showHideKeyParams(elmOperationMode.val(), '$chn');}"
+        append html "};"
+        append html "window.setTimeout(init, 25);"
+        append html "window.setTimeout(function() {window.setTimeout(init, 20);}, 100);"
+      append html "})();"
+    }
 
   append html "</script>"
 
@@ -4066,14 +4086,14 @@ proc getEnergieMeterTransmitterESIStartValue {chn p descr chnAddress chnOpMode} 
               append html "}"
 
               append html "if (parseInt(startVal) != parseInt(metaStartVal)) {"
-               append html "homematic('SysVar.setFloat', {'name': energyCounterID, 'value': startVal});"
-               append html "homematic('SysVar.setFloat', {'name': energyCounterOldValID, 'value': startVal});"
-               append html "homematic('Interface.setMetadata', {'objectId': oChn.id, 'dataId': dataID, 'value': startVal});"
+               append html "homematic.send('SysVar.setFloat', {'name': energyCounterID, 'value': startVal});"
+               append html "homematic.send('SysVar.setFloat', {'name': energyCounterOldValID, 'value': startVal});"
+               append html "homematic.send('Interface.setMetadata', {'objectId': oChn.id, 'dataId': dataID, 'value': startVal});"
                 append html "resetChnMetaEnergyCounter(oChn, sensor);"
                 append html "startTime = homematic('Interface.setMetadata', {'objectId': oChn.id, 'dataId': metaStartTime, 'value' : getEsiStartTime()});"
                 append html "if (sensor > 3) {"
-                  append html "homematic('Interface.setMetadata', {'objectId': oChn.id, 'dataId': 'iecPrgFirstStart', 'value' : 0});"
-                  append html "homematic('Interface.setMetadata', {'objectId': oChn.id, 'dataId': 'firstStart', 'value' : 0});"
+                  append html "homematic.send('Interface.setMetadata', {'objectId': oChn.id, 'dataId': 'iecPrgFirstStart', 'value' : 0});"
+                  append html "homematic.send('Interface.setMetadata', {'objectId': oChn.id, 'dataId': 'firstStart', 'value' : 0});"
                 append html "}"
               append html "}"
             append html "}"
@@ -4098,15 +4118,15 @@ proc getEnergieMeterTransmitterESIStartValue {chn p descr chnAddress chnOpMode} 
         append html "switch (chnId) {"
           append html "case '2':"
             append html "storeCounterStartValue4Chn(chnId,'$chnAddressA', multiplier, 'startValA', selectedSensor);"
-            append html "if (selectedSensor > 3) {homematic('Interface.setMetadata', {'objectId': oChn.id, 'dataId': 'firstStart', 'value' : 1});}"
+            append html "if (selectedSensor > 3) {homematic.send('Interface.setMetadata', {'objectId': oChn.id, 'dataId': 'firstStart', 'value' : 1});}"
             append html "break;"
           append html "case '3':"
             append html "storeCounterStartValue4Chn(chnId,'$chnAddressB', multiplier, 'startValB', selectedSensor);"
-            append html "if (selectedSensor > 3) {homematic('Interface.setMetadata', {'objectId': oChn.id, 'dataId': 'firstStart', 'value' : 1});}"
+            append html "if (selectedSensor > 3) {homematic.send('Interface.setMetadata', {'objectId': oChn.id, 'dataId': 'firstStart', 'value' : 1});}"
             append html "break;"
           append html "case '4':"
             append html "storeCounterStartValue4Chn(chnId,'$chnAddressC', multiplier, 'startValC', selectedSensor);"
-            append html "if (selectedSensor > 3) {homematic('Interface.setMetadata', {'objectId': oChn.id, 'dataId': 'firstStart', 'value' : 1});}"
+            append html "if (selectedSensor > 3) {homematic.send('Interface.setMetadata', {'objectId': oChn.id, 'dataId': 'firstStart', 'value' : 1});}"
             append html "break;"
           append html "default: console.log('storeCounterStartValue; Error');"
         append html "}"
@@ -4152,7 +4172,7 @@ proc getEnergieMeterTransmitterESIInd {chn p descr chnAddress} {
 
   set param CHANNEL_OPERATION_MODE
   if { [info exists ps($param)] == 1  } {
-    # The HmIP-ESI-IND can be uses for measuring Water or Gas.
+    # The HmIP-ESI-I can be uses for measuring Water or Gas.
     # This is a user defined parameter, stored as meta data.
     # This parameter determines the different text labels for Gas and Water.
 

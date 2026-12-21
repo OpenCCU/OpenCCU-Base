@@ -37,6 +37,7 @@ jQuery.extend(true, langJSON, {
       "If there is <b><u>no</u></b> link between an Homematic IP wall thermostat and an Homematic IP heating controller, the mode can also be actively changed.<br/><br/>" +
       "<b>In heating groups, the two fields only display the set mode. A change is not possible.</b>",
 
+    "stringTableAbsoluteAngleStatus" : "Status",
     "stringTableAltitude" : "Height above sea level",
     "stringTableAirPressure" : "Air pressure",
     "lblMeter" : "Meter",
@@ -80,7 +81,7 @@ jQuery.extend(true, langJSON, {
     "optionHumidity" : "Humidity",
 
     "modeBWTH" : "Wall Thermostat",
-    "modeSWITCH" : "eSwitch actuator",
+    "modeSWITCH" : "Switch actuator",
 
     "stringTableWaterFlow" : "Current flow",
     "stringTableWaterVolume" : "Total water volume",
@@ -179,13 +180,13 @@ jQuery.extend(true, langJSON, {
 
     "stringTableLockTeachInState" : "Status pairing process door lock",
 
-    "neutralPositionLockedSet" : "Neutal position locked marked",
-    "neutralPositionUnlockedSet" : "Neutal position unlocked marked",
+    "neutralPositionLockedSet" : "Neutral position locked marked",
+    "neutralPositionUnlockedSet" : "Neutral position unlocked marked",
     "neutralPositionBothSet" : "Both neutral positions marked, ready for calibration drive",
     "teachInDriveRunning" : "Calibration drive ongoing",
     "teachInSuccessful" : "Pairing process door lock successfully  completed",
     "errorNeutralPositionIncomplete" : "Neutral position error: no integer turns between locked and unlocked",
-    "errorNeutralPositionLessOneTurn" : "Neutral position erorr: less than 1 turn between locked and unlocked",
+    "errorNeutralPositionLessOneTurn" : "Neutral position error: less than 1 turn between locked and unlocked",
     "errorEndStopDriveLockBeforeNeutralPosition" : "calibration drive error: end stop lock before neutral position locked",
     "errorEndStopDriveUnlockBeforeNeutralPosition" : "calibration drive error: end stop open before neutral position unlocked",
     "errorTeachInDriveCanceled" : "Cancellation by another command/event",
@@ -219,7 +220,7 @@ jQuery.extend(true, langJSON, {
     "dlpLockTeachInState_1" : "Calibration drive in progress",
     "dlpLockTeachInState_2" : "Pairing process door lock successfully completed (no parameter transmission)",
     //  "dlpLockTeachInState_6" : "en* Neutralstellungen Fehler: ganzzahliges Vielfaches von 360° zwischen Ver- und Entriegelt",
-    "dlpLockTeachInState_3" : "Neutral position error: less than 1 turn between locked und unlocked",
+    "dlpLockTeachInState_3" : "Neutral position error: less than 1 turn between locked and unlocked",
     //  "dlpLockTeachInState_8" : "en* Endanschlagsfahrt Fehler: Endanschlag lock vor Neutralstellung Verriegelt",
     //  "dlpLockTeachInState_9" : "en* Endanschlagsfahrt Fehler: Endanschlag open vor Neutralstellung Entriegelt",
     "dlpLockTeachInState_4" : "Calibration drive error: Aborted by another command/event",

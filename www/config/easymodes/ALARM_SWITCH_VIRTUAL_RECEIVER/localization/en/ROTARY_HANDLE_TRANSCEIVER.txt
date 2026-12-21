@@ -7,7 +7,7 @@
 "subset_3" : "Closing",
 "subset_4" : "Tilt",
 "subset_5" : "Open wide",
-"subset_6" : "Ttilt or open wide",
+"subset_6" : "Tilt or open wide",
 "subset_7" : "Every change",
 "def_open_a" : "Tilt or wide open",
 "def_open_b" : "Wide open",

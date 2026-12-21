@@ -26,7 +26,7 @@
   if( obj )
   {
     string sName = obj.Name();
-    WriteLine('conInfo("Object '#obj.ID()#', Name = ['#sName.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#']");' );
+    WriteLine('conInfo("Object '#obj.ID()#', Name = ['#sName.JsEncode()#']");' );
   }
   
 
@@ -36,7 +36,7 @@
     WriteLine('conInfo("ID_FAVORITES ok");');
   }
   %>
-  var path = "<span>"+translateKey('menuControlPage')+"</span> &gt; "+translateKey('submenuFavorites')+" &gt; " + translateString('<% Write(sName.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\\", "\\\\").Replace("'", "\\'").Replace("\r", "\\r").Replace("\n", "\\n"));%>');
+  var path = "<span>"+translateKey('menuControlPage')+"</span> &gt; "+translateKey('submenuFavorites')+" &gt; " + translateString('<% Write(sName.HtmlEncode().JsEncode());%>');
   setPath(path);
 </script>
 
@@ -93,16 +93,30 @@
     string sId;
     foreach(sId, obj.EnumIDs())
     {
-      if (iCol == 1) { aColumn_1 = aColumn_1 + sId + "\t"; }
-      if (iCol == 2) { aColumn_2 = aColumn_2 + sId + "\t"; }
-      if (iCol == 3) { aColumn_3 = aColumn_3 + sId + "\t"; }
-      if (iCol == 4) { aColumn_4 = aColumn_4 + sId + "\t"; }
-      
-      iCol = iCol + 1;
-      if (iCol > iFavColumnCount) { iCol = 1; }
+      ! programs not set "visible" are not shown (OpenCCU/OpenCCU#821)
+      boolean bShowEntry = true;
+      object oColEntry = dom.GetObject(sId);
+      if (oColEntry)
+      {
+        if (oColEntry.IsTypeOf(OT_PROGRAM)) { bShowEntry = oColEntry.Visible(); }
+      }
+      if (bShowEntry)
+      {
+        if (iCol == 1) { aColumn_1 = aColumn_1 + sId + "\t"; }
+        if (iCol == 2) { aColumn_2 = aColumn_2 + sId + "\t"; }
+        if (iCol == 3) { aColumn_3 = aColumn_3 + sId + "\t"; }
+        if (iCol == 4) { aColumn_4 = aColumn_4 + sId + "\t"; }
+
+        iCol = iCol + 1;
+        if (iCol > iFavColumnCount) { iCol = 1; }
+      }
     }
     
-    string sEnumTmp = obj.FavControlIDs().EnumIDs();
+    ! entries shown as status only, internal ones included
+    object oEnumAll = obj.FavControlIDs();
+    string sEnumAllIDs = "";
+    Call("/esp/system.fn::EnumAllIDs()");
+    string sEnumTmp = sEnumAllIDs;
 
     ! Spalte 1 ausgeben
     if (iFavColumnCount >= 1)
@@ -271,6 +285,7 @@
   s += '</table>';
   setFooter(s);
   translatePage();
+  translateAttribute("img.StatusPending", "title", "hintStatusPending");
   jQuery("#loadingGif").hide();
   jQuery("#tblfavViewer").show();
 </script>

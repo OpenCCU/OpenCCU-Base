@@ -9,4 +9,4 @@
 "subset_1": "Humidity",
 "subset_2": "Water",
 "subset_3": "Humidity or water",
-"subset_4": "Draught",
+"subset_4": "Drought",

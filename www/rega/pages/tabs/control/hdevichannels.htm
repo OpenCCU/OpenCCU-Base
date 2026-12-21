@@ -38,7 +38,7 @@
 
 <img id="ajaxLoad" style="margin: 30px;" alt="Loading..." src="/ise/img/loading.gif" />
 
-<table id="tblHDeviChannel" class="filterTable CLASS03500 j_translate" cellpadding="0" cellspacing="0" border="1" >
+<table id="tblHDeviChannel" class="filterTable CLASS03500 j_translate StickyHeader" cellpadding="0" cellspacing="0" border="1" >
   <colgroup>
      <col />
      <col style="width:55px;" />
@@ -47,6 +47,7 @@
      <col style="width:100px;" />
      <col />
   </colgroup>
+  <thead>
   <tr>
   <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="name"){sCssName="SortSelected";} %>
   <th><div id="name" class="pt11 <%Write(sCssName); %>" onclick="IseSort(arChns,'name',true);">${thChannel}</div></th>
@@ -87,7 +88,7 @@
             if (elem) {
               string divId = "rdiv"#tmp;
                 Write("<tr>");
-                  Write("<td  class='CLASS03506'>"#elem.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#"</td>");
+                  Write("<td  class='CLASS03506'>"#elem.Name().HtmlEncode()#"</td>");
                   Write("<td  class='CLASS03506'><input type='checkbox' id='hd"#elem.ID()#"'/></td>");
                 Write("</tr>");
             }
@@ -112,7 +113,7 @@
             if (elem) {
               string divId = "rdiv"#tmp;
                 Write("<tr>");
-                  Write("<td  class='CLASS03506'>"#elem.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#"</td>");
+                  Write("<td  class='CLASS03506'>"#elem.Name().HtmlEncode()#"</td>");
                   Write("<td  class='CLASS03506'><input type='checkbox' id='hd"#elem.ID()#"'/></td>");
                 Write("</tr>");
             }
@@ -129,6 +130,8 @@
   <td class="CLASS03501">
   </td>
   </tr>
+  </thead>
+  <tbody>
    <%
 
     object oUser = dom.GetObject( system.GetSessionVar('sessionUserID'));
@@ -150,6 +153,24 @@
             sEnumUserIDs = sEnumUserIDs # "\t" # sEnumUserInternalIDs;
           } else {
             sEnumUserIDs = sEnumUserInternalIDs;
+          }
+        }
+        ! The valve of a water stop valve (VALVE_ACTUATOR_RECEIVER, e.g. HmIP-WSS) is
+        ! a system-internal channel: show it also when those channels are hidden,
+        ! so that the valve can be opened and closed.
+        if( sEnumUserInternalIDs == "" ) {
+          string sValveID;
+          foreach(sValveID, oUser.UserTempViewIDs().EnumEnabledInternalIDs()) {
+            object oValveChn = dom.GetObject(sValveID);
+            if (oValveChn) {
+              if (oValveChn.HssType() == "VALVE_ACTUATOR_RECEIVER") {
+                if( sEnumUserIDs != "" ) {
+                  sEnumUserIDs = sEnumUserIDs # "\t" # sValveID;
+                } else {
+                  sEnumUserIDs = sValveID;
+                }
+              }
+            }
           }
         }
         string tmp;
@@ -205,7 +226,7 @@
             Call("/pages/tabs/control/function.fn::ShowExtDesc()");
 
             if (showExtDesc == false) {
-              Write(chn.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#"<br/><br><span name='hssType' class='hidden'>${chType_"#chn.HssType()#"}</span>");
+              Write(chn.Name().HtmlEncode()#"<br/><br><span name='hssType' class='hidden'>${chType_"#chn.HssType()#"}</span>");
             }
 
             if( oUser && oUser.UserLevel() == iulAdmin ) {
@@ -230,7 +251,7 @@
             string roomIDs = "";
             foreach(roomTmp, chn.ChnRoom()) {
               object objTmp = dom.GetObject(roomTmp);
-              rooms = rooms # objTmp.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;") # "<br />";
+              rooms = rooms # objTmp.Name().HtmlEncode() # "<br />";
               roomIDs = roomIDs # objTmp.ID() # '\t';
             }
             Write(rooms);
@@ -241,7 +262,7 @@
             string funcIDs = "";
             foreach(funcTmp, chn.ChnFunction()) {
               object objTmp = dom.GetObject(funcTmp);
-              functions = functions # objTmp.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;") # "<br />";
+              functions = functions # objTmp.Name().HtmlEncode() # "<br />";
               funcIDs = funcIDs # objTmp.ID() # '\t';
             }
             Write(functions);
@@ -255,6 +276,7 @@
             string sLastTime = "";
             Call("/esp/system.fn::getLastTime()");
             Write(sLastTime);
+            if( sLastTime == "" ) { Call("/esp/system.fn::writeChnNoChangeText()"); }
             
             Write("</span></td></tr>");
             Write( '<tr><td style="text-align:center;" class="CLASS03502">' );
@@ -264,6 +286,8 @@
             sDisplay = 'none';
             if( chn.ExistServiceMsg() ) { sDisplay = "inline"; }
             Write( '<span id="warn'#cId#'" style="display:'#sDisplay#'"><img name="attention" src="/ise/img/warning.png"/></span>' );
+            integer iPendSize = 30;
+            Call("/esp/system.fn::writeChnPendingIcon()");
             Write( '</td></tr></table>' );
             
             Write("</td>");
@@ -279,7 +303,7 @@
             Write("</tr>");
             
             Write("<script type='text/javascript'>");
-            Write("var o = buildObj('"#chn.ID()#"','"#trId#"','"#sCtrlId#"','"#chn.Name().Replace("\\", "\\\\").Replace("'", "\\'").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#"','"#rooms.Replace("\\", "\\\\").Replace("'", "\\'").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#"','"#functions.Replace("\\", "\\\\").Replace("'", "\\'").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#"','"#roomIDs#"', '"#funcIDs#"');");
+            Write("var o = buildObj('"#chn.ID()#"','"#trId#"','"#sCtrlId#"','"#chn.Name().JsEncode()#"','"#rooms.JsEncode()#"','"#functions.JsEncode()#"','"#roomIDs#"', '"#funcIDs#"');");
 
             Write("arChns[arChns.length] = o;");
             Write("if (!fltHD.objPassFilter(o ))");
@@ -294,6 +318,8 @@
   %>
   <script type="text/javascript">
     Cursor.set(Cursor.NORMAL);
+    translateAttribute("img.StatusPending", "title", "hintStatusPending");
+    translateAttribute("span.StatusNoChange", "title", "hintStatusNoChange");
   </script>
 </table>
 <script type="text/javascript">

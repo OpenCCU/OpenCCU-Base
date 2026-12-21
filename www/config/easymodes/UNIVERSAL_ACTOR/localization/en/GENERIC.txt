@@ -3,7 +3,7 @@
 "dimmer_off" : "Output voltage - off",
 "dimmer_off_darker" : "Output voltage - off/decrease",
 "dimmer_on" : "Output voltage - on",
-"dimmer_on_brighter" : "Output voltage - on/increse",
+"dimmer_on_brighter" : "Output voltage - on/increase",
 "dimmer_on_off" : "Output voltage - on/off",
 "dimmer_on_off_b_d" : "Output voltage - on/off &amp; increase/decrease",
 "sleep_well" : "Slowly decrease output voltage",

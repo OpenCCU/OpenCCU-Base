@@ -56,23 +56,26 @@
 </script>
 
 <div id="prgcontent">
-<table id="ProgramListTable" class="tTable"  border="0" cellpadding="0" cellspacing="0" style="display:none">
+<table id="ProgramListTable" class="tTable StickyHeader"  border="0" cellpadding="0" cellspacing="0" style="display:none">
   <colgroup>
     <col />
     <col />
     <col />
     <col />
+    <col style="width:165px;" />
     <col style="width:250px;" />
   </colgroup>
+  <thead>
     <tr>
       <%string sCssName="Sort"; if(firstSort||(system.GetSessionVar("sessionLS")=="name")){sCssName="SortSelected";} %>
       <td class="thCell CLASS03302"><div id="name" class="<%Write(sCssName); %>" onclick="IseSort(arItems,'name',true);">${thName}</div></td>
       <td class="thCell CLASS04900" >${thDescription}</td>
       <td class="thCell CLASS04900" >${thCondition}</td>
       <td class="thCell CLASS04900" >${thActivity}</td>
+      <%string sCssSaved="Sort"; if(system.GetSessionVar("sessionLS")=="saved"){sCssSaved="SortSelected";} %>
+      <td class="thCell CLASS03302"><div id="saved" class="<%Write(sCssSaved); %>" onclick="IseSort(arItems,'saved',true);">${thProgramLastSaved}</div></td>
       <td class="thCell CLASS04900" >${thAction}</td>
     </tr>
-  <tbody>
     <tr>
       <td class="CLASS03304">
         <div id="btnFilterName" class="FilterBtn">${thFilter}</div>
@@ -93,7 +96,10 @@
       <td class="CLASS03304"></td>
       <td class="CLASS03304"></td>
       <td class="CLASS03304"></td>
+      <td class="CLASS03304"></td>
     </tr>
+  </thead>
+  <tbody>
     <%
       object oPrograms = dom.GetObject( ID_PROGRAMS );
       if(oPrograms)
@@ -102,7 +108,8 @@
         if( bIsFiltered == true)
         {
           sEnumPrgIDs = sPrgFilter;
-          system.SetSessionVar("sessionSNVPRG", "0");
+          ! (the setting to show the system internal programs is kept for
+          ! the program list, OpenCCU/OpenCCU#657)
         }
         else
         {
@@ -112,6 +119,44 @@
             if( sEnable == "1" )
             {
               sEnumPrgIDs = sEnumPrgIDs#"\t"#oPrograms.EnumEnabledInternalIDs();
+              ! The programs in the order of the last sort (the column headers
+              ! keep it in UserTempViewIDs), the programs not in it behind them
+              ! in the order of the program list. Without it, sorting did not
+              ! change the order while the system internal programs are shown.
+              ! (EnumIDs() of the list leaves out the system internal programs,
+              ! GetAt() does not)
+              if( oUser )
+              {
+                string sAllPrgIDs = "\t"#sEnumPrgIDs#"\t";
+                string sSortedPrgIDs = "";
+                string sSortPID;
+                object oSortView = oUser.UserTempViewIDs();
+                integer iSortIdx = 0;
+                while( iSortIdx < oSortView.Count() )
+                {
+                  object oSortPrg = dom.GetObject( oSortView.GetAt(iSortIdx) );
+                  if( oSortPrg )
+                  {
+                    sSortPID = oSortPrg.ID();
+                    if( sAllPrgIDs.Find("\t"#sSortPID#"\t") > -1 )
+                    {
+                      if( sSortedPrgIDs != "" ) { sSortedPrgIDs = sSortedPrgIDs#"\t"; }
+                      sSortedPrgIDs = sSortedPrgIDs#sSortPID;
+                    }
+                  }
+                  iSortIdx = iSortIdx + 1;
+                }
+                foreach( sSortPID, sEnumPrgIDs )
+                {
+                  string sSortedSet = "\t"#sSortedPrgIDs#"\t";
+                  if( (sSortPID != "") && (sSortedSet.Find("\t"#sSortPID#"\t") < 0) )
+                  {
+                    if( sSortedPrgIDs != "" ) { sSortedPrgIDs = sSortedPrgIDs#"\t"; }
+                    sSortedPrgIDs = sSortedPrgIDs#sSortPID;
+                  }
+                }
+                sEnumPrgIDs = sSortedPrgIDs;
+              }
             }
           }
         }
@@ -130,8 +175,8 @@
               string trId = "program"#o.ID();
               WriteLine( '<tr id="'#trId#'" class="CLASS04901">' );
               string sInactive = ""; if( !o.Active() ) { sInactive = "Inactive"; }
-              WriteLine( '<td id="'#trId#'_name" class="tBodyCell'#sInactive#'">'#o.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#'</td>' );
-              WriteLine( '<td id="'#trId#'_info" class="tBodyCell'#sInactive#'">'#o.PrgInfo()#'</td>' );
+              WriteLine( '<td id="'#trId#'_name" class="tBodyCell'#sInactive#'">'#o.Name().HtmlEncode()#'</td>' );
+              WriteLine( '<td id="'#trId#'_info" class="tBodyCell'#sInactive#'">'#o.PrgInfo().HtmlEncode()#'</td>' );
               WriteLine( '<td id="'#trId#'_cond" class="tBodyCell'#sInactive#'">' );
               object oPrgID = o.ID();
               string sRet = "";
@@ -143,6 +188,10 @@
               Call( "/esp/programs.fn::WriteDestinationText()" );
               Write(sRet);
               WriteLine( '</td>' );
+              integer iPrgSavedTime = 0;
+              Write( '<td id="'#trId#'_saved" class="tBodyCell'#sInactive#'">' );
+              Call( "/esp/programs.fn::WriteProgramSavedTime()" );
+              WriteLine( '</td>' );
               WriteLine( '<td class="tBodyCell CLASS04902" >' );
                 WriteLine( '<table cellpadding="0" cellspacing="0" border="0">' );
                   WriteLine( '<tr>' );
@@ -150,7 +199,7 @@
                       WriteLine( '<table cellpadding="0" cellspacing="0" border="0">' );
                         WriteLine( '<tr>' );
                           WriteLine( '<td class="CLASS04903">' );
-                            WriteLine( '<input type="button" name="btnRemove" value="btnRemove" class="StdButton CLASS04907" onclick="DeleteProgram('#o.ID()#',\''#o.Name().Replace("\\", "\\\\").Replace("'", "\\'").Replace("\r", "\\r").Replace("\n", "\\n").Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;")#'\');" />' );
+                            WriteLine( '<input type="button" name="btnRemove" value="btnRemove" class="StdButton CLASS04907" onclick="DeleteProgram('#o.ID()#',\''#o.Name().JsEncode()#'\');" />' );
                           WriteLine( '</td>' );
                         WriteLine( '</tr>' );
                         WriteLine( '<tr>' );
@@ -199,9 +248,10 @@
               Write("<script type='text/javascript'>");
                 Write("var tmp = new Object();");
                 Write("tmp['id'] = '"#o.ID()#"';");
-                Write("tmp['name'] = '"#o.Name().Replace("\\", "\\\\").Replace("'", "\\'").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#"';");
-                Write("tmp['desc'] = '"#o.PrgInfo().Replace("\\", "\\\\").Replace("'", "\\'").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#"';");
+                Write("tmp['name'] = '"#o.Name().JsEncode()#"';");
+                Write("tmp['desc'] = '"#o.PrgInfo().JsEncode()#"';");
                 Write("tmp['trid'] = '"#trId#"';");
+                Write("tmp['saved'] = '"#iPrgSavedTime#"';");
                 Write("arItems[arItems.length] = tmp;");
                 Write("Cursor.set(Cursor.NORMAL);");
               Write("</script>");
@@ -231,8 +281,8 @@
                 string trId = "program"#o.ID();
                 string sInactive = ""; if( !o.Active() ) { sInactive = "Inactive"; }
                 WriteLine( '<tr id="'#trId#'" class="CLASS04901">' );
-                WriteLine( '<td id="'#trId#'_name" class="tBodyCell'#sInactive#'">'#o.Name().Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")#'</td>' );
-                WriteLine( '<td id="'#trId#'_info" class="tBodyCell'#sInactive#'">'#o.PrgInfo()#'</td>' );
+                WriteLine( '<td id="'#trId#'_name" class="tBodyCell'#sInactive#'">'#o.Name().HtmlEncode()#'</td>' );
+                WriteLine( '<td id="'#trId#'_info" class="tBodyCell'#sInactive#'">'#o.PrgInfo().HtmlEncode()#'</td>' );
                 WriteLine( '<td id="'#trId#'_cond" class="tBodyCell'#sInactive#'">' );
                 object oPrgID = o.ID();
                 string sRet = "";
@@ -244,6 +294,10 @@
                 Call( "/esp/programs.fn::WriteDestinationText()" );
                 Write(sRet);
                 WriteLine( '</td>' );
+                integer iPrgSavedTime = 0;
+                Write( '<td id="'#trId#'_saved" class="tBodyCell'#sInactive#'">' );
+                Call( "/esp/programs.fn::WriteProgramSavedTime()" );
+                WriteLine( '</td>' );
                 WriteLine( '<td class="tBodyCell CLASS04902" >' );
                   WriteLine( '<table cellpadding="0" cellspacing="0" border="0">' );
                     WriteLine( '<tr>' );
@@ -251,7 +305,7 @@
                         WriteLine( '<table cellpadding="0" cellspacing="0" border="0">' );
                           WriteLine( '<tr>' );
                             WriteLine( '<td class="CLASS04903">' );
-                              WriteLine( '<input type="button" name="btnRemove" value="btnRemove" class="StdButton CLASS04907" onclick="DeleteProgram('#o.ID()#',\''#o.Name().Replace("\\", "\\\\").Replace("'", "\\'").Replace("\r", "\\r").Replace("\n", "\\n").Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;")#'\');" />' );
+                              WriteLine( '<input type="button" name="btnRemove" value="btnRemove" class="StdButton CLASS04907" onclick="DeleteProgram('#o.ID()#',\''#o.Name().JsEncode()#'\');" />' );
                             WriteLine( '</td>' );
                           WriteLine( '</tr>' );
                           WriteLine( '<tr>' );
@@ -300,9 +354,10 @@
                 Write("<script type='text/javascript'>");
                   Write("var tmp = new Object();");
                   Write("tmp['id'] = '"#o.ID()#"';");
-                  Write("tmp['name'] = '"#o.Name().Replace("\\", "\\\\").Replace("'", "\\'").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#"';");
-                  Write("tmp['desc'] = '"#o.PrgInfo().Replace("\\", "\\\\").Replace("'", "\\'").Replace("<", "\\x3C").Replace("\r", "\\r").Replace("\n", "\\n")#"';");
+                  Write("tmp['name'] = '"#o.Name().JsEncode()#"';");
+                  Write("tmp['desc'] = '"#o.PrgInfo().JsEncode()#"';");
                   Write("tmp['trid'] = '"#trId#"';");
+                  Write("tmp['saved'] = '"#iPrgSavedTime#"';");
                   Write("arItems[arItems.length] = tmp;");
                   Write("Cursor.set(Cursor.NORMAL);");
                 Write("</script>");
@@ -337,51 +392,12 @@
   
   EditProgram = function(id)
   {
-    var url = '/esp/programs.htm?sid='+SessionId;
-    var pb = "";
-    pb += 'string action = "SetProgram";';
-    pb += 'string id = "'+id+'";';
-    var opt =
-    {
-      postBody: pb,
-      onComplete: function(t)
-      {
-        if(dbg)alert(t.responseText);
-        if(t.responseText=="true")
-        {
-          loadPrograms();
-        }
-        else
-        {
-          //alert("Programm konnte nicht geladen werden!"+t.responseText);
-        }
-      }
-    };
-    new Ajax.Request(url,opt);
+    iseProgramEditLock.edit(id);
   };
   NewProgram = function()
   {
-    // TWIST-573
-    if (!createNewProgram) {
-      createNewProgram = true;
-      var url = '/esp/programs.htm?sid=' + SessionId;
-      var pb = "";
-      pb += 'string action = "NewProgram";';
-      var opt =
-      {
-        postBody: pb,
-        onComplete: function (t) {
-          if (t.responseText == "true") {
-            loadPrograms();
-          }
-          else {
-            //alert("Programm konnte nicht geladen werden!"+t.responseText);
-          }
-          createNewProgram = false;
-        }
-      };
-      new Ajax.Request(url, opt);
-    }
+    // one new program per click (TWIST-573) is kept by iseProgramEditLock.newProgram()
+    iseProgramEditLock.newProgram();
   };
 
   ShowNonVisiblePrograms = function()
@@ -425,6 +441,7 @@
     //s += "<td  style='text-align:center;' valign='middle'><div class='FooterButton CLASS04905' onclick='ShowNonVisiblePrograms();' >Systeminterne Programme<br /><% Write(sInternalBtnText); %>blenden</div></td>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton CLASS04905' onclick='ShowNonVisiblePrograms();' >"+translateKey(internalBtnText) +"</div></td>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton CLASS04906' onclick='new HMScriptExecutor();' >"+translateKey('footerBtnTestScript')+ "</div></td>";
+    s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' onclick='PrintProgramList();'>"+translateKey('footerBtnPrint')+"</div></td>";
     if(dbg)
     {
       s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' onclick='reloadPage();'>"+translateKey('footerBtnUpdate')+ "</div></td>";
@@ -470,6 +487,20 @@
       }
     }
   };
+  // prints the programs shown in the list, in the order of the rows (sorting
+  // changes arItems before the list is loaded again; filtered rows are hidden)
+  PrintProgramList = function()
+  {
+    var ids = [];
+    jQuery("#ProgramListTable tr[id^='program']").each(function() {
+      var match = /^program(\d+)$/.exec(this.id);
+      if (match && (this.style.display !== "none"))
+      {
+        ids.push(match[1]);
+      }
+    });
+    isePrint.programs(ids);
+  };
   updateActiveStatus = function(id,active)
   {
     var state = (active === true) ? "" : "Inactive";
@@ -477,6 +508,7 @@
     jQuery("#program" + id + "_info").attr("class", "tBodyCell" + state);
     jQuery("#program" + id + "_cond").attr("class", "tBodyCell" + state);
     jQuery("#program" + id + "_dest").attr("class", "tBodyCell" + state);
+    jQuery("#program" + id + "_saved").attr("class", "tBodyCell" + state);
   };
   translatePage("#ProgramListTable");
   jQuery("#ProgramListTable").removeClass("hidden");
