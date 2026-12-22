@@ -59,6 +59,9 @@ test('lists by their name and parts in parentheses', () => {
   assert.deepEqual(objects('object k = (channels.Get("C")); (k).DPByHssDP("F"); if (k) { WriteLine(k.DPByHssDP("G")); }'),
     ['ID_CHANNELS|C|', 'ID_CHANNELS|C|F', 'ID_CHANNELS|C|G']);
   assert.deepEqual(objects('foo.datapoints.Get("a"); object channels = dom.GetObject("K"); channels.Get("b");'), ['|K|']);
+  // a variable with this name whose object is not known
+  assert.deepEqual(objects('object channels = dom.GetObject(id); channels.Get("a"); foreach (devices, s) { devices.Get("b"); }'), []);
+  assert.deepEqual(objects('object channels = dom.GetObject(id); channels = dom.GetObject(ID_DEVICES); channels.Get("a");'), ['ID_DEVICES|a|']);
 });
 
 test('comments, strings and names put together are no objects', () => {

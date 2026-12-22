@@ -17,6 +17,11 @@ iseScriptObjects = {
   MAX_AGE: 300000,
   RETRY_PAUSE: 30000,
 
+  /**
+   * A request that is not answered for this time (ms) has failed.
+   **/
+  REQUEST_TIMEOUT: 40000,
+
   VARIABLE: "V",
   CHANNEL:  "C",
   DEVICE:   "D",
@@ -82,6 +87,7 @@ iseScriptObjects = {
     // one request at a time; after forget() the names may be older than wanted
     if (this.m_callbacks && (this.m_callbacks.generation === this.m_generation)) { this.m_callbacks.push(callback); return; }
 
+    this.m_datapoints = {}; // as old as the names
     var generation = this.m_generation;
     var callbacks = [callback];
     callbacks.generation = generation;
@@ -160,11 +166,19 @@ iseScriptObjects = {
     });
   },
 
-  /* executes a script and calls callback with its lines, split at the tabs, or with null */
+  /* executes a script and calls callback once with its lines, split at the tabs, or with null */
   m_request: function(script, callback)
   {
+    var isDone = false;
+    var done = function(lines) {
+      if (isDone) { return; } // answered after REQUEST_TIMEOUT
+      isDone = true;
+      window.clearTimeout(timeout);
+      callback(lines);
+    };
+    var timeout = window.setTimeout(function() { done(null); }, this.REQUEST_TIMEOUT);
     homematic("ReGa.runScript", {script: script}, function(response, error) {
-      callback(error !== null ? null : iseScriptObjects.getLines(response));
+      done(error !== null ? null : iseScriptObjects.getLines(response));
     });
   },
 

@@ -834,7 +834,7 @@ iseScriptLiveLog.POLL_PAUSE    = 2000;
  * The live log is switched off when one of its requests is not answered
  * for this time (ms), clearly longer than POLL_MAX_WAIT.
  **/
-iseScriptLiveLog.REQUEST_TIMEOUT = 40000;
+iseScriptLiveLog.REQUEST_TIMEOUT = iseScriptObjects.REQUEST_TIMEOUT;
 
 /**
  * The live log is switched off when its page was not visible for this time.

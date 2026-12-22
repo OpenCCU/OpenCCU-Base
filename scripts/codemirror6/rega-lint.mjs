@@ -224,7 +224,7 @@ function tokenize(text) {
 export function findReGaObjects(text) {
   const tokens = tokenize(text);
   const found = new Map();
-  const variables = new Map(); // name of the variable: its object
+  const variables = new Map(); // name of the variable: its object, null if it is not known
   const is = (index, value) =>
     index >= 0 && index < tokens.length && tokens[index].type !== "string" && tokens[index].value === value;
   // the argument of .method("argument") at index, null if there is none
@@ -286,12 +286,15 @@ export function findReGaObjects(text) {
         follow(object, index, index + 6);
       }
     } else if (is(index + 1, "=") && !is(index + 2, "=")) {
-      variables.delete(token.value); // it gets a new value, set above if known
+      variables.set(token.value, null); // it gets a new value, set by follow() if known
     } else if (is(index - 1, "(") && is(index - 2, "foreach")) {
-      variables.delete(token.value);
-    } else if (variables.has(token.value) && !variables.get(token.value).dp) {
-      follow(variables.get(token.value), index, index + 1);
-    } else if (!variables.has(token.value) && LIST_NAMES.has(token.value)) {
+      variables.set(token.value, null);
+    } else if (variables.has(token.value)) {
+      const object = variables.get(token.value);
+      if (object && !object.dp) {
+        follow(object, index, index + 1);
+      }
+    } else if (LIST_NAMES.has(token.value)) {
       follow({list: LIST_NAMES.get(token.value), name: "", dp: ""}, index, index + 1);
     }
   }

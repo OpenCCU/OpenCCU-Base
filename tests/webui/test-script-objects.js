@@ -33,15 +33,21 @@ function at(script) {
 
 function setUp() {
   const requests = [];
+  const timers = new Map();
+  let lastTimer = 0;
   const context = {
     unescape,
+    window: {
+      setTimeout: (callback, time) => { timers.set(++lastTimer, { callback, time }); return lastTimer; },
+      clearTimeout: (id) => timers.delete(id),
+    },
     translateKey: (key) => key,
     homematic: (method, params, callback) => requests.push({ script: params.script, callback }),
   };
   let now = 1000000;
   context.Date = class { getTime() { return now; } };
   vm.runInNewContext(SOURCE + '\nthis.objects = iseScriptObjects;', context);
-  return { objects: context.objects, requests, wait: (time) => { now += time; } };
+  return { objects: context.objects, requests, timers, wait: (time) => { now += time; } };
 }
 
 const REPLY = ['V\t1\tT%FCr', 'V\t2\tdoppelt', 'C\t3\tLicht\tABC%3A1', 'C\t4\tdoppelt\tABC%3A2', 'D\t5\tGer%E4t\tABC'].join('\r\n');
@@ -145,4 +151,44 @@ test('the data points of a channel by its name or ID, requested once', () => {
   objects.loadDatapoints({ list: '', name: 'unknown' }, add);
   assert.deepEqual(found, ['STATE,LEVEL', 'STATE,LEVEL', null]);
   assert.equal(requests.length, 2);
+});
+
+test('a request that is never answered fails for all callers and can be repeated', () => {
+  const { objects, requests, timers } = setUp();
+  const results = [];
+  const expire = () => {
+    assert.deepEqual([...timers.values()].map((timer) => timer.time), [objects.REQUEST_TIMEOUT]);
+    [...timers].forEach(([id, timer]) => { timers.delete(id); timer.callback(); });
+  };
+  objects.loadChannel('3', (list) => results.push(list));
+  objects.loadChannel('3', (list) => results.push(list));
+  assert.equal(requests.length, 1);
+  expire();
+  assert.deepEqual(results, [null, null]);
+  requests[0].callback('31\tLATE', null);
+  assert.equal(results.length, 2);
+  objects.loadChannel('3', (list) => results.push([...list].map((item) => item.name).join()));
+  requests[1].callback('31\tSTATE', null);
+  assert.equal(results[2], 'STATE');
+  assert.equal(timers.size, 0);
+
+  objects.load((list) => results.push(list));
+  expire();
+  assert.equal(results[3], null);
+});
+
+test('the data points are read again with the names when these are too old', () => {
+  const { objects, requests, wait } = setUp();
+  let names;
+  const load = () => objects.loadNames('ID_DATAPOINTS', (list) => { names = [...list].map((n) => n.name); });
+  load();
+  requests[0].callback(REPLY, null);
+  requests[1].callback('A.B%3A1.C', null);
+  load();
+  assert.equal(requests.length, 2);
+  wait(objects.MAX_AGE);
+  load();
+  requests[2].callback(REPLY, null);
+  requests[3].callback('A.B%3A1.D', null);
+  assert.deepEqual(names, ['A.B:1.D']);
 });

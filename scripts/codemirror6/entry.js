@@ -602,11 +602,12 @@ function objectCompletion(names) {
         const options = [];
         for (const {name, detail, type, insert} of items || []) {
           const text = toReGaString(insert || name, delimiter);
-          // what is typed is compared with the label: the name as it is written in the string
-          const label = toReGaString(name, delimiter);
-          if (text === null || label === null) {
+          if (text === null) {
             continue;
           }
+          // what is typed is compared with the label: the name as it is written
+          // in the string, or what is inserted if the name cannot be written there
+          const label = toReGaString(name, delimiter) || text;
           const displayLabel = label === name ? undefined : name;
           options.push({label, displayLabel, detail, type, apply(view, completion, start, pos) {
             const end = stringEnd(view.state, start, pos, delimiter);
