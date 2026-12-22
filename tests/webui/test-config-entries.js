@@ -59,7 +59,7 @@ function run(content, script) {
 function saveTimeout(content, timeout) {
   return run(content, `
     proc http_head {} {}
-    proc import {name} { upvar $name value; set value ${timeout} }
+    proc import {name} { upvar $name value; set value {${timeout}} }
     proc put_message {title message} { puts $title }
     ${tclProc(SECURITY, 'action_set_session_timeout').replace('/etc/config/rega.conf', '@FILE@')}
     action_set_session_timeout
@@ -103,12 +103,18 @@ test('comments keep their bytes', { skip: SKIP }, () => {
 
 test('an invalid session timeout or a failed write is reported', { skip: SKIP }, () => {
   const content = 'SessionTimeout=300\nProgramWorkerThreads=4\n';
-  for (const timeout of ['179', '601', 'abc']) {
+  for (const timeout of ['', '179', '601', 'abc', '600.0', '0300', '300\nA=1', '[exit 3]', '[error x; expr 300]']) {
     const { output, after } = saveTimeout(content, timeout);
     assert.equal(output, FAILED);
     assert.equal(after, content);
   }
   assert.equal(saveTimeout(false, 600).output, FAILED);
+});
+
+test('a command in the session timeout is not executed', { skip: SKIP }, () => {
+  const { output, after } = saveTimeout('A=1\n', '[puts EXECUTED; expr 300]');
+  assert.equal(output, FAILED);
+  assert.equal(after, 'A=1\n');
 });
 
 test('the logging settings keep the other entries of syslog', { skip: SKIP }, () => {

@@ -15,7 +15,8 @@ is published.
   entries of the dialog, so that own settings like `ProgramWorkerThreads`,
   `ScriptVariableScope` or `BindAddress` of ReGaHss and
   `LOGLEVEL_MULTIMACD` were lost without a notice. If `rega.conf` can not
-  be written, the dialog no longer reports success.
+  be written, the dialog no longer reports success. The session timeout
+  is checked to be a whole number before it is used.
   (@MichaelN0815)
 
 ## 3.89.15 (2026-12-21)

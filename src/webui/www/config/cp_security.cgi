@@ -914,7 +914,8 @@ proc action_set_session_timeout {} {
 
   if { [catch {
     import timeout
-    if { $timeout != [expr int($timeout)] || 180 > $timeout || 600 < $timeout } then { error "invalid timeout" }
+    # digits only: expr would execute a command in the value
+    if { ![regexp {^[1-9][0-9]*$} $timeout] || 180 > $timeout || 600 < $timeout } then { error "invalid timeout" }
 
     # rega.conf may hold further settings of ReGaHss (e.g. ProgramWorkerThreads)
     set errMsg [setVarInFile $REGA_CONF_FILE SessionTimeout $timeout]
