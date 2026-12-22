@@ -6,7 +6,7 @@ is only provided as a binary. Newest version first.
 Changes not yet released are collected under `Unreleased` and get the
 OpenCCU-Base release they are part of when it is published.
 
-## Unreleased
+## 3.89.16 (2026-12-22)
 
 * `HmIP-RF` no longer removes a registered XML-RPC client after 3 failed
   calls in a row by default (`Legacy.RemoveUnreachableClients=false` in the
