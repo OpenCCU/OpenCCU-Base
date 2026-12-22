@@ -51,6 +51,12 @@ class ChangelogLinksTest(unittest.TestCase):
         return subprocess.run(["python3", str(SCRIPT), self.base], cwd=self.repo,
                               capture_output=True, text=True)
 
+    def sections(self):
+        return subprocess.run(
+            ["python3", str(SCRIPT.with_name("changelog-sections.py")),
+             self.base, "HEAD"], cwd=self.repo, check=True,
+            capture_output=True, text=True).stdout
+
     def add_unreleased(self, entry):
         head, rest = OLD.split("## 2.7.0", 1)
         self.commit({"src/rfd/CHANGELOG.md":
@@ -84,6 +90,30 @@ class ChangelogLinksTest(unittest.TestCase):
                         .replace("2.7.0 (2026-11-01)", "2.7.0 (2026-11-02)")})
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_changed_links_keep_an_entry_known(self):
+        # e.g. a link added later or the links to ReGaHss pull requests
+        self.commit({"src/rfd/CHANGELOG.md":
+                     OLD.replace(f"([#1]({PR}), @a).", "(cf. [x](https://x.org))")
+                        .replace("link. (@a)", f"link ([#2]({ISSUE}), @a).")})
+        self.assertEqual(self.sections(), "")
+
+    def test_text_changed_behind_the_beginning_keeps_an_entry_known(self):
+        text = OLD.replace("fix an old bug (", "fix an old bug. It is gone (")
+        self.commit({"src/rfd/CHANGELOG.md": text})
+        self.assertEqual(self.sections(), "")
+        # the same beginning with another link is another change
+        self.commit({"src/rfd/CHANGELOG.md": text.replace(PR, PR + "2")
+                                                 .replace("It is", "All")})
+        self.assertIn("All gone", self.sections())
+
+    def test_reworded_and_plain_parentheses_are_new(self):
+        self.commit({"src/rfd/CHANGELOG.md":
+                     OLD.replace("fix an old bug", "fix a very old bug")
+                        .replace("a link. (@a)", "a link (or two). (@a)")})
+        text = self.sections()
+        self.assertIn("a very old bug", text)
+        self.assertIn("(or two)", text)
 
     def test_new_changelog_checks_only_recent_sections(self):
         self.commit({"src/hs485d/CHANGELOG.md":
