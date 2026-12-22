@@ -22,8 +22,9 @@ is published.
   ([#536](https://github.com/OpenCCU/OpenCCU-Base/pull/536), @MichaelN0815)
 * the script editors suggest the names of system variables, channels and
   devices in `dom.GetObject("...")` and in `Get("...")` of an object list,
-  and the data points of a channel in `DPByHssDP("...")`, while they are
-  typed ([#536](https://github.com/OpenCCU/OpenCCU-Base/pull/536), @MichaelN0815)
+  the data points of a channel in `DPByHssDP("...")` and the full names of
+  data points in `datapoints.Get("...")`, while they are typed
+  ([#536](https://github.com/OpenCCU/OpenCCU-Base/pull/536), @MichaelN0815)
 * the script editors have a button "Kopieren" for the output. In the script
   of a program, the buttons are smaller and in two rows, and a test value
   stays in one line with its name, which leaves more room for the script
