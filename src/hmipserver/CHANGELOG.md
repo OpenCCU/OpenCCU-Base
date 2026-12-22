@@ -18,7 +18,8 @@ OpenCCU-Base release they are part of when it is published.
   (`Legacy.Client.Socket.Timeout`), without delaying the other clients. Set
   `Legacy.RemoveUnreachableClients=true` in
   `/etc/config/crRFD/hmip_user.conf` for the previous behaviour
-  (fixes [OpenCCU/OpenCCU#4796](https://github.com/OpenCCU/OpenCCU/issues/4796), @jens-maus).
+  ([#535](https://github.com/OpenCCU/OpenCCU-Base/pull/535),
+  fixes [OpenCCU/OpenCCU#4796](https://github.com/OpenCCU/OpenCCU/issues/4796), @jens-maus).
 
 ## 3.89.15 (2026-12-21)
 
