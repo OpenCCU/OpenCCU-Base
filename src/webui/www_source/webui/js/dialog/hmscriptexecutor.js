@@ -59,6 +59,11 @@ HMScriptExecutor = Class.create({
     this.m_helpImage.getElement().style.cursor = "pointer";
     this.m_helpImage.getElement().onclick = function() { iseScriptCheck.showHelp(false); };
 
+    var outputLabel = new UI.Text()
+      .setStyle('margin-left: 5px')
+      .setHtml('<b>' + translateKey("dialogScriptExecuterLblOutput") + '</b>')
+      .setClass("");
+
     this.m_frame = new UI.Frame(true)
       .setTitle(HMScriptExecutor.TITLE)
       .setContentSize(frameWidth, frameHeight)
@@ -73,11 +78,7 @@ HMScriptExecutor = Class.create({
         .setName("code")
         .setText('WriteLine("'+ translateKey("dialogScriptExecuterHelloWorld") +'");')
       )
-      .add(new UI.Text()
-        .setStyle('margin-left: 5px')
-        .setHtml('<b>' + translateKey("dialogScriptExecuterLblOutput") + '</b>')
-        .setClass("")
-      )
+      .add(outputLabel)
       .add(new UI.Textarea()
         .setID("output")
         .setName("output")
@@ -91,8 +92,10 @@ HMScriptExecutor = Class.create({
     this.m_layer.appendChild(this.m_frame.getElement());
     Layer.add(this.m_layer);
 
+    iseScriptObjects.forget();
     this.m_input = CCUCodeMirror6.fromTextArea(document.getElementById('code'), {
       mode: "text/x-rega",
+      objectNames: iseScriptObjects,
       autofocus: true,
       matchBrackets: true,
       autoCloseBrackets: true,
@@ -148,14 +151,24 @@ HMScriptExecutor = Class.create({
       lineWrapping: true,
       lineNumbers: false
     });
+    outputLabel.getElement().appendChild(iseScriptOutput.createCopyButton(this.m_output));
     // no second execution or import while one is running
     this.m_input.onScriptBusy = this.m_setBusy.bind(this);
+    // side bar with the values of the script
+    this.m_liveLog = new iseScriptLiveLog(this.m_input, {
+      getContentWidth: function() { return this.m_frame.getContentWidth(); }.bind(this),
+      editorMinWidth: HMScriptExecutor.EDITOR_MIN_WIDTH,
+      onLayout: this.m_layoutLiveLog.bind(this)
+    });
+    this.m_frame.m_content.appendChild(this.m_liveLog.getToggleButton());
+    this.m_frame.m_content.appendChild(this.m_liveLog.getElement());
     // height of the output set by the divider last time, null until it is moved
     this.m_outputHeight = HMScriptExecutor.loadOutputHeight();
     this.m_layout(frameWidth, frameHeight);
 
     var _this_ = this;
     this.m_enableDivider();
+    this.m_liveLog.enableDivider();
     enableDialogResize(this.m_frame.getElement(), {
       minWidth: HMScriptExecutor.MIN_WIDTH,
       minHeight: HMScriptExecutor.MIN_HEIGHT,
@@ -175,7 +188,7 @@ HMScriptExecutor = Class.create({
    * and the close button leave room. In a narrow dialog the import and export
    * button get a short text, then the run and close button get narrower, and
    * at last the import and export button show only a letter (see
-   * getButtonWidths).
+   * getButtonWidths). The live log, if it is shown, is right of the editors.
    **/
   m_layout: function(contentWidth, contentHeight)
   {
@@ -199,7 +212,21 @@ HMScriptExecutor = Class.create({
     this.m_setFileButtonText(this.m_importButton, "dialogScriptFileBtnImport", widths.textSuffix);
     this.m_setFileButtonText(this.m_exportButton, "dialogScriptFileBtnExport", widths.textSuffix);
     this.m_closeButton.setWidth(widths.main).setPosition(closeX, buttonY);
+    this.m_layoutLiveLog();
+  },
+
+  /**
+   * Lays out the editors and right of them, if it is shown, the live log,
+   * which ends with the output. Its button is above the right end of the input.
+   **/
+  m_layoutLiveLog: function()
+  {
+    var width = this.m_liveLog.layout();
+    var outputHost = this.m_output.view.dom.parentNode;
+    this.m_editorWidth = this.m_frame.getContentWidth() - width;
     this.m_layoutEditors(this.m_getOutputHeight(this.m_outputHeight));
+    this.m_liveLog.getElement().style.height = (outputHost.offsetTop + outputHost.offsetHeight) + "px";
+    this.m_liveLog.getToggleButton().style.right = (width + HMScriptExecutor.BUTTON_MARGIN) + "px";
   },
 
   /* disables the run and the import button while the script is busy (see iseScriptCheck.isBusy) */
@@ -207,6 +234,8 @@ HMScriptExecutor = Class.create({
   {
     this.m_runButton.setEnabled(!isBusy);
     this.m_importButton.setEnabled(!isBusy);
+    if (!isBusy) { iseScriptObjects.forget(); } // the script may have changed them
+    this.m_liveLog.onScriptBusy(isBusy);
   },
 
   /* text of the import or export button: if shortened, the full text is its tooltip */
@@ -237,8 +266,8 @@ HMScriptExecutor = Class.create({
   /* sizes the editors: the output in the given height, the input in the rest */
   m_layoutEditors: function(outputHeight)
   {
-    this.m_input.setSize("100%", Math.max(0, this.m_editorHeight - outputHeight));
-    this.m_output.setSize("100%", outputHeight);
+    this.m_input.setSize(this.m_editorWidth, Math.max(0, this.m_editorHeight - outputHeight));
+    this.m_output.setSize(this.m_editorWidth, outputHeight);
   },
 
   /**
@@ -287,6 +316,7 @@ HMScriptExecutor = Class.create({
     var inputHost = jQuery(this.m_input.view.dom).parent();
     if (inputHost.hasClass("ui-resizable")) { inputHost.resizable("destroy"); }
     disableDialogResize(this.m_frame.getElement());
+    this.m_liveLog.dispose();
     Layer.remove(this.m_layer);
   }
   
@@ -312,6 +342,7 @@ HMScriptExecutor.FILE_BUTTON_SHORT_WIDTH = 50; // and with the short text in a n
 HMScriptExecutor.FILE_BUTTON_LETTER_WIDTH = 25; // and with a letter only in a very narrow dialog
 HMScriptExecutor.FILE_BUTTON_GAP         = 15; // gap between the import and the export button (px)
 HMScriptExecutor.MAIN_BUTTON_MIN_WIDTH   = 90; // run and close button, at least (px)
+HMScriptExecutor.EDITOR_MIN_WIDTH        = 200; // smallest width of the editors beside the live log (px)
 // added to the translation key of the import and export text for the short
 // text and the letter (dialogScriptFileBtnImportShort, ...Letter)
 HMScriptExecutor.FILE_TEXT_SHORT  = "Short";
@@ -322,22 +353,32 @@ HMScriptExecutor.STORAGE_KEY = "scriptExecutor"; // the size set by the grip, se
 HMScriptExecutor.OUTPUT_STORAGE_KEY = "scriptExecutorOutput"; // the height of the output set by the divider
 
 /**
- * Height of the output (px) last set by the divider, kept in the browser as a
- * number. null if none is kept or the value is not valid.
+ * A size (px) last set by a divider, kept in the browser as a number. null if
+ * none is kept or the value is not valid.
  **/
-HMScriptExecutor.loadOutputHeight = function()
+HMScriptExecutor.loadPixels = function(storageKey)
 {
   var value = null;
-  try { value = localStorage.getItem(DIALOG_SIZE_STORAGE_PREFIX + HMScriptExecutor.OUTPUT_STORAGE_KEY); } catch (e) {}
+  try { value = localStorage.getItem(DIALOG_SIZE_STORAGE_PREFIX + storageKey); } catch (e) {}
   // the browser storage can be changed by anyone
   return /^\d{1,5}$/.test(value || "") ? parseInt(value, 10) : null;
 };
 
+HMScriptExecutor.savePixels = function(storageKey, value)
+{
+  if (value === null) { return; } // the divider was not moved
+  try { localStorage.setItem(DIALOG_SIZE_STORAGE_PREFIX + storageKey, String(Math.round(value))); } catch (e) {}
+};
+
+/* height of the output, see loadPixels() */
+HMScriptExecutor.loadOutputHeight = function()
+{
+  return HMScriptExecutor.loadPixels(HMScriptExecutor.OUTPUT_STORAGE_KEY);
+};
+
 HMScriptExecutor.saveOutputHeight = function(height)
 {
-  try {
-    localStorage.setItem(DIALOG_SIZE_STORAGE_PREFIX + HMScriptExecutor.OUTPUT_STORAGE_KEY, String(Math.round(height)));
-  } catch (e) {}
+  HMScriptExecutor.savePixels(HMScriptExecutor.OUTPUT_STORAGE_KEY, height);
 };
 
 /**

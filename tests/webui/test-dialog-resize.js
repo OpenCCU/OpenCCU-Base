@@ -739,6 +739,7 @@ function loadEditorLayout() {
   const children = () => [{ h: 20 }, { h: 80 + sizes.code + sizes.output }, { h: 40 }];
   const context = {
     editor_code: editor('code'), editor_output: editor('output'),
+    liveLog: { layout: () => 240 }, liveLogHost: { css: (name, value) => { sizes[name] = value; } },
     jQuery: (el) => (el === '#messagebox'
       ? { children: () => ({ not: () => ({ each(fn) { children().forEach((child) => fn.call(child)); } }) }) }
       : { outerHeight: () => el.h })
@@ -751,7 +752,7 @@ test('the editors of the script take the height left in the dialog', () => {
   const { layout, sizes } = loadEditorLayout();
   layout(640);
   // 500px left: 60% for the code
-  assert.deepEqual(sizes, { code: 300, output: 200 });
+  assert.deepEqual(sizes, { code: 300, output: 200, 'padding-right': '240px' });
   layout(441);
   assert.equal(sizes.code + sizes.output, 301);
   assert.equal(sizes.code, Math.floor(301 * 0.6));

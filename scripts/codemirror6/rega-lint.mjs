@@ -1,5 +1,7 @@
 // How the script editor reads a ReGa script without ReGaHss (see entry.js):
-// strings, comments and the local warnings of the linter, found while typing.
+// strings, comments and the local warnings of the linter, found while typing,
+// the objects it uses (findReGaObjects, for the live log of "Skript testen")
+// and the object whose name is being typed (findReGaObjectString).
 //
 // Warnings:
 // - "nonLatin1": characters outside ISO-8859-1 (e.g. the euro sign or an
@@ -56,9 +58,13 @@ export function isCommentStart(text, pos, prev) {
 }
 
 // Calls code(pos) for every character of code, outside of strings and
-// comments. code may return how many characters behind pos to skip.
-export function scanCode(text, code) {
+// comments. code may return how many characters behind pos to skip. string, if
+// given, is called with (from, to, delimiter) for every complete string,
+// from and to without its delimiters. Returns the string that is still open at
+// the end of text, {start, delimiter}, null if there is none.
+export function scanCode(text, code, string) {
   let delimiter = null;
+  let start = 0; // of the string, behind its delimiter
   let prev = ""; // last character of code that is no blank, see isCommentStart
 
   for (let pos = 0; pos < text.length; ++pos) {
@@ -72,6 +78,9 @@ export function scanCode(text, code) {
     }
     if (delimiter === TRIPLE_QUOTE) {
       if (startsAt(text, TRIPLE_QUOTE, pos)) {
+        if (string) {
+          string(start, pos, delimiter);
+        }
         delimiter = null;
         pos += 2;
       }
@@ -81,6 +90,9 @@ export function scanCode(text, code) {
       if (ch === "\\" && delimiter !== "^") {
         ++pos; // the escaped character
       } else if (ch === delimiter) {
+        if (string) {
+          string(start, pos, delimiter);
+        }
         delimiter = null;
       }
       continue;
@@ -99,14 +111,17 @@ export function scanCode(text, code) {
     if (startsAt(text, TRIPLE_QUOTE, pos)) {
       delimiter = TRIPLE_QUOTE;
       pos += 2;
+      start = pos + 1;
       continue;
     }
     if (STRING_DELIMITERS.includes(ch)) {
       delimiter = ch;
+      start = pos + 1;
       continue;
     }
     pos += code(pos) || 0;
   }
+  return delimiter && delimiter !== COMMENT ? {start, delimiter} : null;
 }
 
 export function findReGaWarnings(text) {
@@ -145,4 +160,167 @@ export function findBracePairs(text) {
   });
 
   return pairs;
+}
+
+// The lists of objects whose Get("name") findReGaObjects() knows.
+const OBJECT_LISTS = ["ID_SYSTEM_VARIABLES", "ID_DATAPOINTS", "ID_CHANNELS", "ID_DEVICES"];
+
+const IDENTIFIER = /[A-Za-z_][A-Za-z_0-9]*/y;
+const NUMBER = /[0-9]+(?:\.[0-9]+)?/y;
+
+// The escapes ReGaHss replaces in "..." and '...'; it keeps the "\" of others.
+const STRING_ESCAPES = /\\([tnr\\"'])/g;
+const ESCAPED_CHARACTERS = {t: "\t", n: "\n", r: "\r"};
+
+// The value of the string between from and to, null for """...""".
+function stringValue(text, from, to, delimiter) {
+  const value = text.slice(from, to);
+  if (delimiter === TRIPLE_QUOTE) {
+    return null;
+  }
+  if (delimiter === "^") {
+    return value;
+  }
+  return value.replace(STRING_ESCAPES, (all, ch) => ESCAPED_CHARACTERS[ch] || ch);
+}
+
+// The code of a script as a list of tokens {type, value}: "name", "number",
+// "string" and "sign" (a single character).
+function tokenize(text) {
+  const tokens = [];
+  scanCode(text, (pos) => {
+    if (isBlank(text[pos])) {
+      return 0;
+    }
+    for (const [type, pattern] of [["name", IDENTIFIER], ["number", NUMBER]]) {
+      pattern.lastIndex = pos;
+      const match = pattern.exec(text);
+      if (match) {
+        tokens.push({type, value: match[0]});
+        return match[0].length - 1;
+      }
+    }
+    tokens.push({type: "sign", value: text[pos]});
+    return 0;
+  }, (from, to, delimiter) => {
+    tokens.push({type: "string", value: stringValue(text, from, to, delimiter)});
+  });
+  return tokens;
+}
+
+// The objects a script gets by a fixed name or ID, each once and in their
+// order: {list, name, dp}. name is the name or the ID (as string), list the
+// ID constant of the list for list.Get("name"), else "", and dp the parameter
+// for DPByHssDP("dp") of the object, else "". Known are
+//   dom.GetObject("name"), dom.GetObject(1234),
+//   dom.GetObject(ID_SYSTEM_VARIABLES).Get("name") and
+//   ....DPByHssDP("STATE") behind them,
+// Get() and DPByHssDP() also for a variable such an object was assigned to.
+// Whether the object exists and what it is, only ReGaHss knows. A name which
+// is put together or comes from a loop is not found.
+export function findReGaObjects(text) {
+  const tokens = tokenize(text);
+  const found = new Map();
+  const variables = new Map(); // name of the variable: its object
+  const is = (index, value) =>
+    index >= 0 && index < tokens.length && tokens[index].type !== "string" && tokens[index].value === value;
+  // the argument of .method("argument") at index, null if there is none
+  const argument = (index, method) =>
+    is(index, ".") && is(index + 1, method) && is(index + 2, "(") && is(index + 4, ")") &&
+    tokens[index + 3].type === "string" ? tokens[index + 3].value : null;
+  const add = (object) => {
+    if (object.name) {
+      found.set(JSON.stringify([object.list, object.name, object.dp]), object);
+    }
+  };
+  // Adds object, which ends before index, and what is called there. Returns
+  // the object the whole expression gives.
+  const follow = (object, index) => {
+    if (object.list && !object.name) {
+      const name = argument(index, "Get");
+      if (name === null) {
+        return object;
+      }
+      object = {list: object.list, name, dp: ""};
+      index += 5;
+    }
+    const dp = argument(index, "DPByHssDP");
+    if (dp !== null) {
+      object = {list: object.list, name: object.name, dp};
+    }
+    add(object);
+    return object;
+  };
+
+  for (let index = 0; index < tokens.length; ++index) {
+    const token = tokens[index];
+    if (token.type !== "name" || is(index - 1, ".")) {
+      continue;
+    }
+    if (token.value === "dom" && is(index + 1, ".") && is(index + 2, "GetObject") && is(index + 3, "(") &&
+        is(index + 5, ")")) {
+      const arg = tokens[index + 4];
+      let object = null;
+      if (arg.type === "string" || arg.type === "number") {
+        object = {list: "", name: arg.value, dp: ""};
+      } else if (OBJECT_LISTS.includes(arg.value)) {
+        object = {list: arg.value, name: "", dp: ""};
+      }
+      if (object) {
+        object = follow(object, index + 6);
+        if (is(index - 1, "=") && index >= 2 && tokens[index - 2].type === "name") {
+          variables.set(tokens[index - 2].value, object);
+        }
+      }
+    } else if (is(index + 1, "=") && !is(index + 2, "=")) {
+      variables.delete(token.value); // it gets a new value, set above if known
+    } else if (is(index - 1, "(") && is(index - 2, "foreach")) {
+      variables.delete(token.value);
+    } else if (variables.has(token.value) && !variables.get(token.value).dp) {
+      follow(variables.get(token.value), index + 1);
+    }
+  }
+  return [...found.values()];
+}
+
+// The calls whose argument findReGaObjectString() knows, and a name for the
+// argument that is still typed, which no object has.
+const OBJECT_CALL = /\.\s*(?:GetObject|Get|DPByHssDP)\s*\(\s*$/;
+const TYPED_NAME = "\u0000";
+
+// Whether an object is being named at pos, i.e. pos is in the argument of
+// dom.GetObject("..."), of Get("...") of a list or of DPByHssDP("...") (see
+// findReGaObjects). Returns {from, delimiter, list, channel} then, else null:
+// from is the start of the name, delimiter the character of its string, list
+// the ID constant of the list for Get(), else "", and channel the object
+// {list, name} whose parameter is named by DPByHssDP(), else null.
+export function findReGaObjectString(text, pos) {
+  const open = scanCode(text.slice(0, pos), () => 0);
+  if (!open || open.delimiter === TRIPLE_QUOTE) {
+    return null;
+  }
+  const code = text.slice(0, open.start - 1);
+  // (the calls are short, blanks and line breaks before the string included)
+  if (!OBJECT_CALL.test(code.slice(-100))) {
+    return null;
+  }
+  // the script up to here, as if the name was complete
+  for (const {list, name, dp} of findReGaObjects(code + "\"" + TYPED_NAME + "\")")) {
+    if (dp === TYPED_NAME) {
+      return {from: open.start, delimiter: open.delimiter, list: "", channel: {list, name}};
+    }
+    if (name === TYPED_NAME) {
+      return {from: open.start, delimiter: open.delimiter, list, channel: null};
+    }
+  }
+  return null;
+}
+
+// name as it is written in a string with delimiter, null if this is not possible.
+export function toReGaString(name, delimiter) {
+  if (delimiter === "^") {
+    return name.indexOf("^") < 0 ? name : null;
+  }
+  return name.replace(/\\/g, "\\\\").split(delimiter).join("\\" + delimiter)
+    .replace(/\r/g, "\\r").replace(/\n/g, "\\n");
 }

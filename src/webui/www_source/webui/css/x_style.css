@@ -66,25 +66,216 @@
 	text-align:center;
 }
 
-/* import and export button side by side */
 /* a button that is disabled for a while (UI.Button.setEnabled()) */
 .StdButton.StdButtonDisabled {
 	color: $_(gray);
 	cursor: default;
 }
 
-.scriptFileButtons {
+/* low buttons of the script dialogs beside a label or in the title */
+.scriptSmallButton {
+	padding: 0 6px;
+	border: 1px solid $_(black);
+	border-radius: 5px;
+	background-color: $_(clickable);
+	background-image: var(--btnGradient); /* like .StdButton */
+	color: $_(textColorB);
+	font: inherit;
+	font-size: 11px;
+	font-weight: normal;
+	line-height: 13px;
+	cursor: pointer;
+}
+
+/* copies the output (iseScriptOutput.js) */
+.scriptCopyButton {
+	min-width: 65px;
+	margin-left: 15px;
+	vertical-align: top;
+}
+
+/* holds the text while it is copied */
+.scriptCopyArea {
+	position: fixed;
+	top: 0;
+	opacity: 0;
+}
+
+/* label of the output in the script editor of a program */
+.scriptOutputLabel {
+	padding: 0 5px;
+	background-color: $_(white);
+	color: $_(textColorB);
+	font-weight: bold;
+	text-align: left;
+}
+
+/* live log of the script dialogs (iseScriptLiveLog.js) */
+.scriptLiveLog {
+	position: absolute;
+	top: 0;
+	right: 0;
+	box-sizing: border-box;
 	display: flex;
-	gap: 15px;
+	flex-direction: column;
+	gap: 4px;
+	padding: 2px 5px;
+	border-left: 1px solid $_(black);
+	border-bottom: 1px solid $_(black);
+	text-align: left;
 }
 
-.scriptFileButtons > .StdButton {
-	flex: 1;
-	margin-top: 0;
+.scriptLiveLogToggle {
+	position: absolute;
+	top: 0;
 }
 
-.scriptFileButtons > .StdButton + .StdButton {
-	margin-left: 0;
+/* script editor of a program: beside the editors, its button is in the title */
+.scriptLiveLogHost {
+	position: relative;
+	background-color: $_(white);
+	color: $_(textColorB);
+}
+
+.scriptLiveLogHost > .scriptLiveLog {
+	bottom: 0;
+	border-right: 1px solid $_(black);
+}
+
+.popupTitle > .scriptLiveLogToggle {
+	right: 5px;
+}
+
+.scriptLiveLogSwitch {
+	font-weight: bold;
+	cursor: pointer;
+}
+
+.scriptLiveLogSwitch > input {
+	margin: 0 5px 0 0;
+	vertical-align: middle;
+}
+
+.scriptLiveLogSearch {
+	box-sizing: border-box;
+	width: 100%;
+}
+
+.scriptLiveLogSuggestions {
+	flex: 0 1 auto;
+	max-height: 50%;
+	overflow-y: auto;
+	border: 1px solid $_(black);
+}
+
+.scriptLiveLogOption,
+.scriptLiveLogNote {
+	padding: 2px 4px;
+	overflow-wrap: anywhere;
+}
+
+.scriptLiveLogNote {
+	font-weight: bold;
+}
+
+.scriptLiveLogOption {
+	cursor: pointer;
+}
+
+.scriptLiveLogOption:hover,
+.scriptLiveLogSelected {
+	background-color: $_(clickable);
+	color: $_(textColorB);
+}
+
+.scriptLiveLogStatus {
+	font-style: italic;
+}
+
+.scriptLiveLogList {
+	flex: 1 1 0;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+.scriptLiveLogEntry {
+	margin-bottom: 6px;
+}
+
+.scriptLiveLogName {
+	font-weight: bold;
+	overflow-wrap: anywhere;
+}
+
+.scriptLiveLogRemove {
+	float: right;
+	padding: 0 4px;
+	border: 0 none;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.scriptLiveLogValues {
+	border: 1px solid $_(gray);
+	padding: 1px 3px;
+	font-family: monospace;
+}
+
+/* one line per value, the whole value is its tooltip */
+.scriptLiveLogValue {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.scriptLiveLogTime {
+	margin-right: 8px;
+	color: $_(gray);
+}
+
+/* script editor of a program: the test values and right of them the buttons */
+.scriptButtonColumn {
+	width: 230px;
+}
+
+.scriptVariablesCell {
+	padding: 5px;
+	background-color: $_(activeBackground);
+}
+
+.scriptVariables {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 5px 20px;
+	color: $_(textColorB);
+}
+
+/* a name and its field stay in one line */
+.scriptVariables > span {
+	white-space: nowrap;
+}
+
+.scriptVariables input {
+	width: 55px;
+	border: 1px solid $_(black);
+}
+
+.scriptButtonCell {
+	padding: 5px;
+	background-color: $_(white);
+}
+
+.scriptButtons {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 6px;
+}
+
+.scriptButtons > .StdButton {
+	margin: 0;
 }
 
 .CLASS00013 {
