@@ -16,6 +16,9 @@ set IP_INFO_URL "$HOMEMATIC_IP_URL/start.html"
 set HM_HELP_URL "$HOMEMATIC_URL/service.html"
 set IP_HELP_URL "$HOMEMATIC_IP_URL/service.html"
 
+# time spent at each CPU frequency since boot (frequency in kHz, time)
+set CPUFREQ_STATS "/sys/devices/system/cpu/cpu0/cpufreq/stats/time_in_state"
+
 set LANGUAGE "de"
 set CUR_YEAR [clock format [clock seconds] -format %Y]
 
@@ -65,7 +68,7 @@ proc putsVar {name value {unit ""}} {
 }
 
 proc action_put_page {} {
-  global PRODUCT_NAME PRODUCT_ID HOMEMATIC_URL HOMEMATIC_IP_URL HM_HELP_URL IP_HELP_URL HM_INFO_URL IP_INFO_URL LANGUAGE CUR_YEAR env
+  global PRODUCT_NAME PRODUCT_ID HOMEMATIC_URL HOMEMATIC_IP_URL HM_HELP_URL IP_HELP_URL HM_INFO_URL IP_INFO_URL LANGUAGE CUR_YEAR CPUFREQ_STATS env
 
   # get all variables from /var/hm_mode into $hm array
   loadVarsFromShellFile /var/hm_mode hm {
@@ -125,6 +128,9 @@ proc action_put_page {} {
   execCmd CPUMODEL {exec /usr/bin/lscpu --all --parse=MODELNAME | grep -m1 -ve "^#"}
   execCmd CPUMHZ {exec /usr/bin/lscpu --all --parse=MHZ | grep -m1 -ve "^#" | xargs printf "%.0f"}
   execCmd CPUSCALMHZ {exec /usr/bin/lscpu --all --parse=SCALMHZ% | grep -m1 -ve "^#"}
+  # average CPU speed since boot, in percent of the highest frequency; the
+  # current speed is mostly at its maximum while this page is built
+  execCmd CPUAVGMHZ "exec awk {{s+=\$1*\$2; t+=\$2; if(\$1>m) m=\$1} END {if(t>0 && m>0) printf \"%.0f MHz (%.0f%%)\", s/t/1000, s/t/m*100}} $CPUFREQ_STATS"
   execCmd NUMCPU {exec nproc}
   execCmd LOADAVG {exec awk {{ printf $1 " " $2 " " $3 }} /proc/loadavg}
   execCmd MEM {exec free -h | grep Mem: | awk {{ print $2 }}}
@@ -237,7 +243,7 @@ proc action_put_page {} {
         puts "<a target='_blank' href=\"$IP_INFO_URL\">\${homepage} \${dialogHelpLinkOnlineHelpB}</a><br/>"
         puts "<br/>Icons and HB device images made by <a target='_blank' href=\"https://icons8.com/license/\">icons8.com</a>, by <a target='_blank' href=\"https://www.flaticon.com/authors/popcic/others?author_id=6817\">popcic</a> from <a target='_blank' href=\"https://www.flaticon.com/\">flaticon.com</a> and from the <a target='_blank' href=\"https://github.com/OpenAutomationProject/knx-uf-iconset\">KNX-UF iconset</a> (<a target='_blank' href=\"https://creativecommons.org/licenses/by-sa/3.0/de/\">CC BY-SA 3.0 DE</a>)<br/>"
         puts "<br/>\${dialogSettingsCMHintSoftwareUpdateOpenCCU}<br/><br/>"
-        puts "<h1 class='helpTitle'><u>\${menuHelpPage}</u></h1>"
+        puts "<h1 class='helpTitle'><u>\${genericBtnTxtHelp}</u></h1>"
         puts "<a target='_blank' href='https://github.com/openccu/openccu/wiki'>OpenCCU Documentation</a><br/>"
         puts "<a target='_blank' href=\'$HM_HELP_URL\'>\${dialogHelpLinkOnlineHelpA}</a><br/>"
         puts "<a target='_blank' href=\'$IP_HELP_URL\'>\${dialogHelpLinkOnlineHelpB}</a><br/>"
@@ -245,6 +251,8 @@ proc action_put_page {} {
       puts "</td>"
 
       puts "<td id='tdOnline' class='CLASS21301a'  style='text-align:center;'>"
+        puts "<button type='button' class='FooterButton CLASS21307' onclick='HelpSystemInfo.copy(this);'>\${dialogHelpBtnCopySystemInfo}</button>"
+        puts "<div id='helpSystemInfoBlocks'>"
         puts "<h1 class='helpTitle'><u>CCU Hardware Info</u></h1>"
         puts "<div style='display: table; width: 100%;'>"
           putsVar "Hardware Model" "$HWMODEL ($hm(HM_HOST))"
@@ -264,7 +272,9 @@ proc action_put_page {} {
         puts "<div style='display: table; width: 100%;'>"
           putsVar "OS Type (Kernel)" "$OSTYPE ($OSKERNEL)"
           putsVar "Uptime" $UPTIME
-          if {$CPUMHZ != "0" && $CPUMHZ != "n/a" && $CPUSCALMHZ != "" && $CPUSCALMHZ != "n/a"} {
+          if {$CPUAVGMHZ != "" && $CPUAVGMHZ != "n/a"} {
+            putsVar "Load Average @ avg. CPU Speed" "$LOADAVG @ $CPUAVGMHZ"
+          } elseif {$CPUMHZ != "0" && $CPUMHZ != "n/a" && $CPUSCALMHZ != "" && $CPUSCALMHZ != "n/a"} {
             putsVar "Load Average @ CPU Speed" "$LOADAVG @ $CPUMHZ MHz ($CPUSCALMHZ)"
           } elseif {$CPUMHZ != "0" && $CPUMHZ != "n/a"} {
             putsVar "Load Average @ CPU Speed" "$LOADAVG @ $CPUMHZ MHz"
@@ -300,10 +310,138 @@ proc action_put_page {} {
           putsVar "DutyCycle, CarrierSense" "$HMRF_DUTYCYCLE %, $HMRF_CARRIERSENSE %"
           putsVar "Security Key" $HMRF_SECKEY
         puts "</div>"
+        puts "</div>"
       puts "</td>"
 
   puts "</table>"
 
+  # copies the system info as plain text and as a table (both formats at
+  # once, the target picks one); navigator.clipboard needs HTTPS, the CCU
+  # mostly runs on HTTP, hence execCommand
+  puts {
+    <script type="text/javascript">
+      HelpSystemInfo = {
+        // how long the copy button shows its confirmation, in ms
+        FEEDBACK_MS: 2000,
+        m_timer: null,
+        m_label: null,
+
+        // [[title, [[label, value], ...]], ...] as shown on the page
+        collect: function() {
+          var clean = function(s) {
+            return s.replace(/\s+/g, " ").replace(/^ | $/g, "");
+          };
+          var blocks = [];
+          var titles = document.getElementById("helpSystemInfoBlocks").querySelectorAll("h1.helpTitle");
+          for (var i = 0; i < titles.length; i++) {
+            var rows = [];
+            var list = titles[i].nextElementSibling;
+            var lines = list ? list.children : [];
+            for (var j = 0; j < lines.length; j++) {
+              var cells = lines[j].children;
+              if (cells.length >= 2) {
+                rows.push([clean(cells[0].textContent).replace(/:$/, ""), clean(cells[1].textContent)]);
+              }
+            }
+            blocks.push([clean(titles[i].textContent), rows]);
+          }
+          return blocks;
+        },
+
+        toText: function(blocks) {
+          var out = [];
+          for (var i = 0; i < blocks.length; i++) {
+            if (i > 0) {
+              out.push("");
+            }
+            out.push(blocks[i][0]);
+            for (var j = 0; j < blocks[i][1].length; j++) {
+              out.push(blocks[i][1][j][0] + ": " + blocks[i][1][j][1]);
+            }
+          }
+          return out.join("\n");
+        },
+
+        // GitHub turns a pasted table into Markdown only if something
+        // precedes it. An empty line is needed anyway: Firefox wraps the
+        // table in <html><body><!--StartFragment-->, which GitHub keeps,
+        // and without the empty line Markdown takes the table for HTML.
+        toHTML: function(blocks) {
+          var html = "\n\n<table>";
+          for (var i = 0; i < blocks.length; i++) {
+            var title = blocks[i][0].escapeHTML();
+            if (i == 0) {
+              html += "<tr><th>" + title + "</th><th></th></tr>";
+            } else {
+              html += "<tr><td><b>" + title + "</b></td><td></td></tr>";
+            }
+            for (var j = 0; j < blocks[i][1].length; j++) {
+              html += "<tr><td>" + blocks[i][1][j][0].escapeHTML() + "</td><td>" + blocks[i][1][j][1].escapeHTML() + "</td></tr>";
+            }
+          }
+          return html + "</table>";
+        },
+
+        copy: function(button) {
+          var blocks = this.collect();
+          var text = this.toText(blocks);
+          var html = this.toHTML(blocks);
+          var onCopy = function(e) {
+            e.clipboardData.setData("text/plain", text);
+            e.clipboardData.setData("text/html", html);
+            e.preventDefault();
+          };
+          var area = document.createElement("textarea");
+          area.value = text;
+          area.setAttribute("readonly", "readonly");
+          area.style.position = "fixed";
+          area.style.top = "0";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.select();
+          var ok = false;
+          document.addEventListener("copy", onCopy);
+          try {
+            ok = document.execCommand("copy");
+          } catch (err) {
+            ok = false;
+          }
+          document.removeEventListener("copy", onCopy);
+          document.body.removeChild(area);
+          // selecting the text area took the focus from the button
+          button.focus();
+          if (ok) {
+            this.showDone(button);
+          } else {
+            // let the user copy by hand
+            this.selectBlocks();
+          }
+        },
+
+        showDone: function(button) {
+          var self = this;
+          if (this.m_timer === null) {
+            this.m_label = button.textContent;
+          } else {
+            window.clearTimeout(this.m_timer);
+          }
+          button.textContent = translateKey("dialogHelpCopySystemInfoDone");
+          this.m_timer = window.setTimeout(function() {
+            button.textContent = self.m_label;
+            self.m_timer = null;
+          }, this.FEEDBACK_MS);
+        },
+
+        selectBlocks: function() {
+          var range = document.createRange();
+          var selection = window.getSelection();
+          range.selectNodeContents(document.getElementById("helpSystemInfoBlocks"));
+          selection.removeAllRanges();
+          selection.addRange(range);
+        }
+      };
+    </script>
+  }
 
   cgi_javascript {
     if { "$from" == "internal" } {
