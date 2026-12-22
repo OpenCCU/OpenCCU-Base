@@ -11,6 +11,21 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0289 (2026-12-22)
+
+* fix ReGaHss not noticing that an interface process forgot its registration
+  before the first check of the interfaces (`InterfaceCheckInterval`), e.g.
+  the HmIPServer during the start: ReGaHss only registered again if the
+  interface process had answered an earlier `ping` with a PONG event. The
+  states of the HmIP devices then did not change in the WebUI and in programs
+  until ReGaHss was restarted, while switching them still worked. If an
+  interface process answers the pings, but never sends a PONG event, ReGaHss
+  now registers again after 5 pings, and up to two more times after 10 and 20
+  further pings without PONG, as such an interface process may also not
+  support PONG events.
+  (cf. [OpenCCU/OpenCCU#4796](https://github.com/OpenCCU/OpenCCU/issues/4796),
+  [#96](https://github.com/OpenCCU/ReGaHss/pull/96), @jens-maus)
+
 ## R1.00.0388.0288 (2026-12-19)
 
 * log as a warning when the XML-RPC server of ReGaHss is slow for the
@@ -30,7 +45,8 @@ dated with their newest entry.
   - when ReGaHss itself did not run for a while, e.g. while the process was
     stopped or the system or virtual machine suspended (`ReGaHss did not
     run for at least 15 s ...`).
-  (cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932))
+  (cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932),
+  [#94](https://github.com/OpenCCU/ReGaHss/pull/94))
 
 * fix ReGaHss no longer getting any event of the devices of an interface
   (e.g. BidCos-Wired) until it was restarted, once the interface process
@@ -58,7 +74,8 @@ dated with their newest entry.
   device reachable again disappears (the interface processes only send the
   service messages still active when ReGaHss registers). The other values
   of the devices are taken from their next events.
-  (cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932))
+  (cf. [OpenCCU/OpenCCU#4932](https://github.com/orgs/OpenCCU/discussions/4932),
+  [#93](https://github.com/OpenCCU/ReGaHss/pull/93))
 * `dp.ValueName(value)` also returns the name of a logic value (system
   variables and data points of type bool): `ValueName(false)` the name of
   `false` (`ValueName0()`), `ValueName(true)` the name of `true`
@@ -68,7 +85,8 @@ dated with their newest entry.
   `LastChangeValue()` before the first change) return an empty string.
   Before, `ValueName(value)` returned the entry of a value list only and an
   empty string for logic values.
-  (cf. [OpenCCU/OpenCCU#4904](https://github.com/OpenCCU/OpenCCU/issues/4904))
+  (cf. [OpenCCU/OpenCCU#4904](https://github.com/OpenCCU/OpenCCU/issues/4904),
+  [#90](https://github.com/OpenCCU/ReGaHss/pull/90))
 * `ProgramCopyTo(id)` of a program only copies the program into another
   program and returns `false` for any other object, which it leaves
   unchanged. Before, it treated any existing object as a program: ReGaHss
@@ -76,7 +94,8 @@ dated with their newest entry.
   channel, did not answer any more for a room, and for e.g. a system
   variable or a data point it returned `true` after writing to the object
   as if it were a program.
-  (cf. [OpenCCU/OpenCCU-Base#463](https://github.com/OpenCCU/OpenCCU-Base/pull/463))
+  (cf. [OpenCCU/OpenCCU-Base#463](https://github.com/OpenCCU/OpenCCU-Base/pull/463),
+  [#91](https://github.com/OpenCCU/ReGaHss/pull/91))
 * `EnumCopyTo(id)` of e.g. a favorite, room or function only copies it
   into an object of the same type and the same enumeration type, and
   returns `false` for any other object, which it leaves unchanged. Before,
@@ -85,6 +104,7 @@ dated with their newest entry.
   name of the copied enumeration, an enumeration of another enumeration
   type its name, members and enumeration type as well, e.g. a function
   copied into `ID_ROOMS` replaced the list of all rooms.
+  (cf. [#92](https://github.com/OpenCCU/ReGaHss/pull/92))
 
 ## R1.00.0388.0287 (2026-12-14)
 
@@ -96,7 +116,8 @@ dated with their newest entry.
   `LastChangeTimestamp()` and `ValueChangeTimestamp()` stayed empty or 0
   until the alarm was receipted, and scripts got an empty string of type
   string instead of a boolean.
-  (cf. [OpenCCU/OpenCCU#4901](https://github.com/OpenCCU/OpenCCU/issues/4901))
+  (cf. [OpenCCU/OpenCCU#4901](https://github.com/OpenCCU/OpenCCU/issues/4901),
+  [#89](https://github.com/OpenCCU/ReGaHss/pull/89))
 * fix ReGaHss using more and more memory with every request of /rega.exe
   or /tclrega.exe (e.g. polling by mediola, ioBroker, Home Assistant or
   "Skript testen" of the WebUI) whose script variables hold a long string
@@ -108,7 +129,8 @@ dated with their newest entry.
   string to a string which already uses allocated memory no longer loses
   its previous memory, which also affected other string operations of
   scripts (e.g. building a long string by '#' in a loop).
-  (cf. [OpenCCU/OpenCCU#4899](https://github.com/OpenCCU/OpenCCU/issues/4899))
+  (cf. [OpenCCU/OpenCCU#4899](https://github.com/OpenCCU/OpenCCU/issues/4899),
+  [#88](https://github.com/OpenCCU/ReGaHss/pull/88))
 
 ## R1.00.0388.0286 (2026-12-13)
 
@@ -127,7 +149,9 @@ dated with their newest entry.
   WebUI after a reboot, which may be a default of the interface). Until the
   value changes, they return 0 (1970-01-01 00:00:00 UTC). The time is not
   saved and starts again with each start of ReGaHss.
-  (cf. [OpenCCU/OpenCCU-Base#495](https://github.com/OpenCCU/OpenCCU-Base/issues/495), [OpenCCU/OpenCCU#4888](https://github.com/OpenCCU/OpenCCU/issues/4888))
+  (cf. [OpenCCU/OpenCCU-Base#495](https://github.com/OpenCCU/OpenCCU-Base/issues/495),
+  [OpenCCU/OpenCCU#4888](https://github.com/OpenCCU/OpenCCU/issues/4888),
+  [#87](https://github.com/OpenCCU/ReGaHss/pull/87))
 * new datapoint functions `EventTimestamp()` and `EventTimestampSeconds()`
   returning the time of the last value the interface of a device reported
   (event), also when it is the same value. They return 0 as long as the
@@ -135,7 +159,8 @@ dated with their newest entry.
   its value is only a default or a value read from the interface, which
   after a reboot may not be the real state of the device. For system
   variables they always return 0.
-  (cf. [OpenCCU/OpenCCU#4608](https://github.com/OpenCCU/OpenCCU/issues/4608))
+  (cf. [OpenCCU/OpenCCU#4608](https://github.com/OpenCCU/OpenCCU/issues/4608),
+  [#87](https://github.com/OpenCCU/ReGaHss/pull/87))
 
 ## R1.00.0388.0285 (2026-12-12)
 
@@ -282,7 +307,8 @@ dated with their newest entry.
   `dom.ClientMinResponseTime()` and `dom.ClientResponseDelayTime()` return
   0 (get) or false (set); they returned the object `dom`. The client ID 0 is
   no valid client any more for these methods.
-  (cf. [OpenCCU/OpenCCU#4856](https://github.com/OpenCCU/OpenCCU/issues/4856))
+  (cf. [OpenCCU/OpenCCU#4856](https://github.com/OpenCCU/OpenCCU/issues/4856),
+  [#77](https://github.com/OpenCCU/ReGaHss/pull/77))
 
 ## R1.00.0388.0280 (2026-12-04)
 
@@ -304,7 +330,8 @@ dated with their newest entry.
   a point of time at the end. The limits are saved with the time module
   (`calstartmin`, `calstartmax`, `calendmin`, `calendmax`, `calendsunrise`,
   ignored by an earlier version).
-  (cf. [OpenCCU/OpenCCU#4828](https://github.com/OpenCCU/OpenCCU/issues/4828))
+  (cf. [OpenCCU/OpenCCU#4828](https://github.com/OpenCCU/OpenCCU/issues/4828),
+  [#75](https://github.com/OpenCCU/ReGaHss/pull/75))
 * `DPEnumUsagePrograms()` of a system variable or data point and
   `ChnEnumDPUsagePrograms()` of a channel also list the programs marked as
   system internal. The WebUI shows the programs using a system variable, a
@@ -313,7 +340,8 @@ dated with their newest entry.
   internal were missing there. The usage counts (`DPUsageCount()`,
   `ChnDPUsageCount()`) and the usage reported to the interface processes
   still leave them out.
-  (cf. [OpenCCU/OpenCCU#657](https://github.com/OpenCCU/OpenCCU/issues/657))
+  (cf. [OpenCCU/OpenCCU#657](https://github.com/OpenCCU/OpenCCU/issues/657),
+  [#74](https://github.com/OpenCCU/ReGaHss/pull/74))
 
 ## R1.00.0388.0279 (2026-12-03)
 
@@ -330,11 +358,14 @@ dated with their newest entry.
   that system variable. With the default `ScriptVariableScope=global` the
   scripts share their variables and are still executed one at a time, as
   are the activities of one program.
+  (cf. [#72](https://github.com/OpenCCU/ReGaHss/pull/72),
+  [#73](https://github.com/OpenCCU/ReGaHss/pull/73))
 * terminate the commands scripts are waiting for with `system.Exec()` when
   ReGaHss is stopped, and do not start new ones then. Before, the thread
   executing such a script was cancelled after 5 seconds while it was still
   waiting for the command, which continued to run. The scripts now end
   and their threads with them, so that ReGaHss also stops faster.
+  (cf. [#73](https://github.com/OpenCCU/ReGaHss/pull/73))
 
 ## R1.00.0388.0278 (2026-12-03)
 
@@ -355,9 +386,11 @@ dated with their newest entry.
   the same device or system variable are executed one after another as
   well, but no longer necessarily in the order they became due if one of
   the programs is delayed.
+  (cf. [#72](https://github.com/OpenCCU/ReGaHss/pull/72))
 * log a warning when an activity of a program takes 3 seconds or longer
   (`... took 5012 ms and delayed ...`), naming the program, to find the
   programs which delay the others.
+  (cf. [#72](https://github.com/OpenCCU/ReGaHss/pull/72))
 * fix requests to an interface process (e.g. setting a device) waiting
   forever if the process accepted the connection but did not answer (any
   more), which blocked the calling thread, e.g. the one executing the
@@ -365,6 +398,7 @@ dated with their newest entry.
   the answer arrived for 120 seconds; the new setting
   `XmlRpcClientTimeout` of `rega.conf` changes this time (in seconds, 0:
   wait without limit as before).
+  (cf. [#72](https://github.com/OpenCCU/ReGaHss/pull/72))
 * improve the long polling of value changes by clients, e.g. integrations
   of other systems getting the changes of system variables as soon as they
   happen instead of polling all of them: a client registers with
@@ -394,7 +428,8 @@ dated with their newest entry.
   - the values buffered for a removed client are not delivered to the next
     client of its slot any more, and the registrations and subscriptions
     are protected against concurrent changes by the event thread
-  (cf. [OpenCCU/OpenCCU#258](https://github.com/OpenCCU/OpenCCU/issues/258))
+  (cf. [OpenCCU/OpenCCU#258](https://github.com/OpenCCU/OpenCCU/issues/258),
+  [#71](https://github.com/OpenCCU/ReGaHss/pull/71))
 
 ## R1.00.0388.0277 (2026-11-30)
 
@@ -409,7 +444,8 @@ dated with their newest entry.
   was triggered by another data point, and could read a newer value than
   the one of the event. Programs now get the value before the event with
   it, like the value of the event.
-  (cf. [OpenCCU/OpenCCU#1157](https://github.com/OpenCCU/OpenCCU/issues/1157))
+  (cf. [OpenCCU/OpenCCU#1157](https://github.com/OpenCCU/OpenCCU/issues/1157),
+  [#70](https://github.com/OpenCCU/ReGaHss/pull/70))
 * fix the option "logged" (`DPArchive()`) of internal system variables
   ("Settings > System variables" with "Show internal system variables"),
   which could not be switched on: it was silently ignored and the
@@ -417,7 +453,8 @@ dated with their newest entry.
   system variables can now be logged in the system protocol like the
   other ones. Switching on the logging of a channel still leaves out its
   internal data points, e.g. the helper system variables of a device.
-  (cf. [OpenCCU/OpenCCU-Base#410](https://github.com/OpenCCU/OpenCCU-Base/issues/410))
+  (cf. [OpenCCU/OpenCCU-Base#410](https://github.com/OpenCCU/OpenCCU-Base/issues/410),
+  [#69](https://github.com/OpenCCU/ReGaHss/pull/69))
 
 ## R1.00.0388.0276 (2026-11-29)
 
@@ -431,7 +468,8 @@ dated with their newest entry.
   existing programs, and selecting a data point of an action instead of
   another data point or system variable (`LeftVal()`) sets the trigger of
   a new condition of a key.
-  (cf. [OpenCCU/OpenCCU#4811](https://github.com/OpenCCU/OpenCCU/issues/4811))
+  (cf. [OpenCCU/OpenCCU#4811](https://github.com/OpenCCU/OpenCCU/issues/4811),
+  [#68](https://github.com/OpenCCU/ReGaHss/pull/68))
 * fix time modules due at the first second after the hour skipped by the
   change to daylight saving time, e.g. a time module of 03:00: on the day of
   the change the program was not executed, as only the time modules of the
@@ -459,7 +497,8 @@ dated with their newest entry.
   earlier version ignores it). `tm.CalStartOffset(seconds)` gets and sets
   the offset of the begin likewise as one value (negative: before), which
   is kept as the sun offset type and the time of the time module.
-  (cf. [OpenCCU/OpenCCU#1245](https://github.com/OpenCCU/OpenCCU/issues/1245))
+  (cf. [OpenCCU/OpenCCU#1245](https://github.com/OpenCCU/OpenCCU/issues/1245),
+  [#65](https://github.com/OpenCCU/ReGaHss/pull/65))
 
 ## R1.00.0388.0274 (2026-11-28)
 
@@ -470,14 +509,16 @@ dated with their newest entry.
   also applies to the full-day ranges and the ranges from sunrise or sunset,
   whose begins and ends were moved independently of each other before, and
   to periodic time modules limited to a time range of the day.
-  (cf. [OpenCCU/OpenCCU#1283](https://github.com/OpenCCU/OpenCCU/issues/1283))
+  (cf. [OpenCCU/OpenCCU#1283](https://github.com/OpenCCU/OpenCCU/issues/1283),
+  [#64](https://github.com/OpenCCU/ReGaHss/pull/64))
 * the random offsets of a time module (`tm.CalRandomOffset(seconds)`) also
   depend on a random value of the time module, created when its random
   offset is set the first time and saved with it, so that they differ
   between systems and cannot be computed in advance from the time module.
   A time module whose random offset was set with R1.00.0388.0273 gets it
   when its random offset is set again.
-  (cf. [OpenCCU/OpenCCU#1283](https://github.com/OpenCCU/OpenCCU/issues/1283))
+  (cf. [OpenCCU/OpenCCU#1283](https://github.com/OpenCCU/OpenCCU/issues/1283),
+  [#64](https://github.com/OpenCCU/ReGaHss/pull/64))
 
 ## R1.00.0388.0273 (2026-11-27)
 
@@ -491,7 +532,8 @@ dated with their newest entry.
   actual next trigger time, the programs are executed once at it and their
   conditions check the regular time. It is saved with the time module (an
   earlier version ignores it). The time ranges are not moved.
-  (cf. [OpenCCU/OpenCCU#1283](https://github.com/OpenCCU/OpenCCU/issues/1283))
+  (cf. [OpenCCU/OpenCCU#1283](https://github.com/OpenCCU/OpenCCU/issues/1283),
+  [#63](https://github.com/OpenCCU/ReGaHss/pull/63))
 * fix time modules which were not triggered if the timers were updated in
   the second they were due (e.g. by saving, activating or deactivating a
   program with a time module, a repeated alarm message or `dom.RTUpdate()`
@@ -501,7 +543,8 @@ dated with their newest entry.
   and only their next times were used, so that e.g. a program triggered
   daily at a point in time was not executed on that day. The due timers are
   now triggered before the timers are updated.
-  (cf. [OpenCCU/OpenCCU#4809](https://github.com/OpenCCU/OpenCCU/issues/4809))
+  (cf. [OpenCCU/OpenCCU#4809](https://github.com/OpenCCU/OpenCCU/issues/4809),
+  [#62](https://github.com/OpenCCU/ReGaHss/pull/62))
 * add methods for the delayed write jobs of an object in scripts (e.g. by
   `obj.State(value, ms)` or the delayed destinations of programs, which are
   kept at their data point or system variable): `obj.Schedules()` returns
@@ -512,7 +555,8 @@ dated with their newest entry.
   index all of the object) and `obj.EditSchedule(n, ms)` sets its remaining
   time (0: execute immediately). Before, a script could neither see nor
   change them. The delayed scripts of programs are not included.
-  (cf. [OpenCCU/OpenCCU#887](https://github.com/OpenCCU/OpenCCU/issues/887))
+  (cf. [OpenCCU/OpenCCU#887](https://github.com/OpenCCU/OpenCCU/issues/887),
+  [#61](https://github.com/OpenCCU/ReGaHss/pull/61))
 * add methods moving the parts of a program within the program in scripts:
   `rule.RuleMoveCondition(cnd)` moves a condition to the rule `rule`,
   `cnd.CndMoveSingle(sc)` a single condition to the condition `cnd` and
@@ -526,7 +570,8 @@ dated with their newest entry.
   the wrong condition or destination. Parts of another program (or of the
   copy of a program the WebUI edits) are not moved; this and an object of
   another type are logged as warning.
-  (cf. [OpenCCU/OpenCCU#1081](https://github.com/OpenCCU/OpenCCU/issues/1081))
+  (cf. [OpenCCU/OpenCCU#1081](https://github.com/OpenCCU/OpenCCU/issues/1081),
+  [#60](https://github.com/OpenCCU/ReGaHss/pull/60))
 * add access to the entries of value lists (system variables and data
   points of type integer with subtype enum) in scripts: `dp.ValueName()` now
   also returns the entry of the current value of a value list (before only
@@ -537,7 +582,8 @@ dated with their newest entry.
   value list to the entry `text` (before, a text was not set), a number (also
   as text) is still taken as index. An unknown text and an index outside of
   the value list (which is still set) are logged as warning.
-  (cf. [OpenCCU/OpenCCU#440](https://github.com/OpenCCU/OpenCCU/issues/440))
+  (cf. [OpenCCU/OpenCCU#440](https://github.com/OpenCCU/OpenCCU/issues/440),
+  [#59](https://github.com/OpenCCU/ReGaHss/pull/59))
 * add the optional parameters start position and number of the occurrence
   to the string method `Find()`: `s.Find(key, start)` searches from the
   position `start` (e.g. to find all occurrences one after another with
@@ -547,14 +593,16 @@ dated with their newest entry.
   unchanged. Before, the script ended with an error for more than one
   parameter, and searching after a position needed copies of the string
   with `Substr()`.
-  (cf. [OpenCCU/OpenCCU#346](https://github.com/OpenCCU/OpenCCU/issues/346))
+  (cf. [OpenCCU/OpenCCU#346](https://github.com/OpenCCU/OpenCCU/issues/346),
+  [#58](https://github.com/OpenCCU/ReGaHss/pull/58))
 * add the string method `StringBetween(start, end)`, which returns the text
   between the first occurrence of `start` and the first occurrence of `end`
   after it, e.g. `"<td>key</td><td>value</td>".StringBetween("<td>",
   "</td>")` returns `key`. An empty `start` means the beginning, an empty
   `end` the end of the string; if `start` or `end` is not found, the result
   is empty.
-  (cf. [OpenCCU/OpenCCU#527](https://github.com/OpenCCU/OpenCCU/issues/527))
+  (cf. [OpenCCU/OpenCCU#527](https://github.com/OpenCCU/OpenCCU/issues/527),
+  [#58](https://github.com/OpenCCU/ReGaHss/pull/58))
 
 ## R1.00.0388.0272 (2026-11-26)
 
@@ -568,7 +616,8 @@ dated with their newest entry.
   kept as the text of its IDs. Also, an ID array set as session variable by
   a remote request (`/rega.exe`) kept only its first ID (the IDs were parsed
   as number).
-  (cf. [OpenCCU/OpenCCU#536](https://github.com/OpenCCU/OpenCCU/issues/536))
+  (cf. [OpenCCU/OpenCCU#536](https://github.com/OpenCCU/OpenCCU/issues/536),
+  [#57](https://github.com/OpenCCU/ReGaHss/pull/57))
 * fix a program with a condition "on change" ("bei Änderung") being executed
   at the first trigger although the result of its condition did not change,
   e.g. a program "system variable less than 10" when the variable was
@@ -581,7 +630,8 @@ dated with their newest entry.
   result before the first trigger and took it as a change. The conditions
   are now evaluated in these cases without executing the program, also
   those of the "else if" parts.
-  (cf. [OpenCCU/OpenCCU#4800](https://github.com/OpenCCU/OpenCCU/issues/4800))
+  (cf. [OpenCCU/OpenCCU#4800](https://github.com/OpenCCU/OpenCCU/issues/4800),
+  [#56](https://github.com/OpenCCU/ReGaHss/pull/56))
 * stop marking the object model as modified at each start of ReGaHss and
   each time the start page of the WebUI is loaded, which made it be saved
   again shortly afterwards (`CheckModifiedCycle`, 10 minutes by default) and
@@ -637,7 +687,8 @@ dated with their newest entry.
   ones of the programs; `DeleteSessionVar()` also removes them from the
   session (not `sessionId`, `sessionUserID` and `sessionUserName`), and
   `ListSessionVars()` returns their names.
-  (cf. [OpenCCU/OpenCCU#4485](https://github.com/OpenCCU/OpenCCU/issues/4485))
+  (cf. [OpenCCU/OpenCCU#4485](https://github.com/OpenCCU/OpenCCU/issues/4485),
+  [#50](https://github.com/OpenCCU/ReGaHss/pull/50))
 * add the string methods `HtmlEncode()`, `HtmlEncodeKeepEntities()` and
   `JsEncode()`, which replace the chains of `Replace()` calls the WebUI
   uses to escape texts. `HtmlEncode()` encodes `&`, `<`, `>`, `"` and `'`
@@ -651,7 +702,8 @@ dated with their newest entry.
   in single or double quotes, both in a `<script>` element and in an event
   handler attribute such as `onclick`. Like for `Replace()`, a result longer
   than 32 MiB ends the script with a script runtime error.
-  (cf. [OpenCCU/OpenCCU-Base#419](https://github.com/OpenCCU/OpenCCU-Base/pull/419))
+  (cf. [OpenCCU/OpenCCU-Base#419](https://github.com/OpenCCU/OpenCCU-Base/pull/419),
+  [#51](https://github.com/OpenCCU/ReGaHss/pull/51))
 
 ## R1.00.0388.0270 (2026-11-24)
 
@@ -664,7 +716,8 @@ dated with their newest entry.
   modules are now disabled (and the timers updated). Activating or
   deactivating a program with `Active()` now sets the modified flag if the
   state changes, also for a program without a time module.
-  (cf. [OpenCCU/OpenCCU#4791](https://github.com/OpenCCU/OpenCCU/issues/4791))
+  (cf. [OpenCCU/OpenCCU#4791](https://github.com/OpenCCU/OpenCCU/issues/4791),
+  [#49](https://github.com/OpenCCU/ReGaHss/pull/49))
 * mark the error page of an invalid or expired session for the WebUI, which
   loads it into its content area: the message is wrapped in an element with
   the id `sessionInvalid` (styled by the WebUI), and the message and the
@@ -674,7 +727,8 @@ dated with their newest entry.
   abgelaufen!" (was "Sitzung ungültig oder abgelaufen!") and the link "Neu
   anmelden" (was "Weiter"); its target and the status of the page are
   unchanged, as are the other error pages.
-  (cf. [OpenCCU/OpenCCU-Base#415](https://github.com/OpenCCU/OpenCCU-Base/pull/415))
+  (cf. [OpenCCU/OpenCCU-Base#415](https://github.com/OpenCCU/OpenCCU-Base/pull/415),
+  [#48](https://github.com/OpenCCU/ReGaHss/pull/48))
 * add a warning at the start of ReGaHss for each condition and activity of a
   program with settings which are invalid for its data point, system
   variable or time module, e.g. left by editing the program in an earlier
@@ -684,7 +738,9 @@ dated with their newest entry.
   activity and the invalid setting; the settings are not corrected, as
   this could change what the program does. A condition on a key press is
   not reported, as it is evaluated like a new one.
-  (cf. [OpenCCU/OpenCCU#4775](https://github.com/OpenCCU/OpenCCU/issues/4775), [OpenCCU/OpenCCU#4776](https://github.com/OpenCCU/OpenCCU/issues/4776))
+  (cf. [OpenCCU/OpenCCU#4775](https://github.com/OpenCCU/OpenCCU/issues/4775),
+  [OpenCCU/OpenCCU#4776](https://github.com/OpenCCU/OpenCCU/issues/4776),
+  [#47](https://github.com/OpenCCU/ReGaHss/pull/47))
 * fix programs which no longer worked correctly after a condition or an
   activity was edited: changing the data point or system variable of a
   condition kept its trigger and comparison, e.g. "on change" after a key
@@ -699,7 +755,9 @@ dated with their newest entry.
   variable, in the WebUI as well as in scripts, and keep the valid ones.
   Changing the kind of a condition (device, system variable, time) resets
   its trigger and comparison.
-  (cf. [OpenCCU/OpenCCU#4775](https://github.com/OpenCCU/OpenCCU/issues/4775), [OpenCCU/OpenCCU#4776](https://github.com/OpenCCU/OpenCCU/issues/4776))
+  (cf. [OpenCCU/OpenCCU#4775](https://github.com/OpenCCU/OpenCCU/issues/4775),
+  [OpenCCU/OpenCCU#4776](https://github.com/OpenCCU/OpenCCU/issues/4776),
+  [#46](https://github.com/OpenCCU/ReGaHss/pull/46))
 * fix a program with a condition on a key press (or another data point of
   an action, e.g. the timer event of a CUxD timer) only being executed at
   the first key press, or never: the condition kept the trigger ("on
@@ -708,7 +766,9 @@ dated with their newest entry.
   key. A condition on a key press is now always evaluated like a new one
   (each key press triggers the program, whatever the trigger and the
   comparison of the condition are), which also repairs existing programs.
-  (cf. [OpenCCU/OpenCCU#4775](https://github.com/OpenCCU/OpenCCU/issues/4775), [OpenCCU/OpenCCU#4422](https://github.com/OpenCCU/OpenCCU/issues/4422))
+  (cf. [OpenCCU/OpenCCU#4775](https://github.com/OpenCCU/OpenCCU/issues/4775),
+  [OpenCCU/OpenCCU#4422](https://github.com/OpenCCU/OpenCCU/issues/4422),
+  [#45](https://github.com/OpenCCU/ReGaHss/pull/45))
 
 ## R1.00.0388.0269 (2026-11-11)
 
@@ -720,7 +780,8 @@ dated with their newest entry.
   iteration although its condition was still true, and an expression
   around the call got a wrong result (e.g. `"A" # oDest.BreakOnRestart(x)`
   returned "ARuleDestinationtrue" instead of "Atrue").
-  (cf. [OpenCCU/OpenCCU#4722](https://github.com/OpenCCU/OpenCCU/issues/4722))
+  (cf. [OpenCCU/OpenCCU#4722](https://github.com/OpenCCU/OpenCCU/issues/4722),
+  [#43](https://github.com/OpenCCU/ReGaHss/pull/43))
 
 ## R1.00.0388.0268 (2026-11-02)
 
@@ -728,7 +789,8 @@ dated with their newest entry.
   the versions of the OpenCCU-Base libraries it uses (libXmlRpc,
   libxmlparser), as reported by the loaded libraries ("unknown" for a
   library without a version of its own).
-  (cf. [OpenCCU/OpenCCU-Base#294](https://github.com/OpenCCU/OpenCCU-Base/pull/294))
+  (cf. [OpenCCU/OpenCCU-Base#294](https://github.com/OpenCCU/OpenCCU-Base/pull/294),
+  [#42](https://github.com/OpenCCU/ReGaHss/pull/42))
 
 ## R1.00.0388.0267 (2026-10-19)
 
@@ -737,19 +799,22 @@ dated with their newest entry.
   so that the program was not executed (while e.g. State(1) was). This
   allows e.g. a script to evaluate a program at once after activating it
   with Active(true).
-  (cf. [OpenCCU/OpenCCU#228](https://github.com/OpenCCU/OpenCCU/issues/228))
+  (cf. [OpenCCU/OpenCCU#228](https://github.com/OpenCCU/OpenCCU/issues/228),
+  [#41](https://github.com/OpenCCU/ReGaHss/pull/41))
 * fix a program being executed when it is activated, e.g. a new program at
   its first save in the WebUI or a program activated in the program list:
   a program is no longer executed when it is activated and only reacts to
   its next trigger.
-  (cf. [OpenCCU/OpenCCU#228](https://github.com/OpenCCU/OpenCCU/issues/228))
+  (cf. [OpenCCU/OpenCCU#228](https://github.com/OpenCCU/OpenCCU/issues/228),
+  [#40](https://github.com/OpenCCU/ReGaHss/pull/40))
 * add the setting ExecuteOnStartup() of a program, whether it is executed
   at the start of ReGaHss (if its conditions are met): all active programs
   were executed at the start, which e.g. sent commands to many devices
   (duty cycle). A program not to be executed at the start only reacts to
   its next trigger. A new program is not executed at the start, a program
   saved by an earlier version is executed at the start as before.
-  (cf. [OpenCCU/OpenCCU#223](https://github.com/OpenCCU/OpenCCU/issues/223))
+  (cf. [OpenCCU/OpenCCU#223](https://github.com/OpenCCU/OpenCCU/issues/223),
+  [#39](https://github.com/OpenCCU/ReGaHss/pull/39))
 * add the option "ScriptVariableScope=local" (in /etc/config/rega.conf)
   which makes the variables of the script of a program (and of the
   expression of an alarm or mapping) local to its execution: all these
@@ -765,7 +830,8 @@ dated with their newest entry.
   scripts share their variables like before. The warning about a variable
   used from another script is shorter now and refers to
   system.SetSessionVar()/GetSessionVar().
-  (cf. [OpenCCU/OpenCCU#84](https://github.com/OpenCCU/OpenCCU/issues/84))
+  (cf. [OpenCCU/OpenCCU#84](https://github.com/OpenCCU/OpenCCU/issues/84),
+  [#36](https://github.com/OpenCCU/ReGaHss/pull/36))
 
 ## R1.00.0388.0266 (2026-10-18)
 
@@ -777,14 +843,16 @@ dated with their newest entry.
   to the homematic.regadom (e.g. by its automatic saving), so that the
   delay was 1 hour afterwards. A delay or time of day is output and saved
   as is now.
-  (cf. [OpenCCU/OpenCCU#584](https://github.com/OpenCCU/OpenCCU/issues/584))
+  (cf. [OpenCCU/OpenCCU#584](https://github.com/OpenCCU/OpenCCU/issues/584),
+  [#38](https://github.com/OpenCCU/ReGaHss/pull/38))
 * fix the script of a program ending with a script runtime error after
   setting an alarm which has an expression (AlExpression()): the
   expression is evaluated while State() is called, by the same parser as
   the running script, which overwrote the code of the script. A script
   evaluated while another one is executed is parsed and executed by a
   separate parser now, which knows the current variables.
-  (cf. [OpenCCU/OpenCCU#84](https://github.com/OpenCCU/OpenCCU/issues/84))
+  (cf. [OpenCCU/OpenCCU#84](https://github.com/OpenCCU/OpenCCU/issues/84),
+  [#37](https://github.com/OpenCCU/ReGaHss/pull/37))
 * log a warning if the script of a program (or the expression of an alarm
   or mapping) uses a variable it does not declare before, which is only
   known because another script declared it or the script itself in an
@@ -794,7 +862,8 @@ dated with their newest entry.
   names the program and the variables and refers to
   system.SetSessionVar()/GetSessionVar() to share values between scripts.
   The behavior of the scripts is unchanged.
-  (cf. [OpenCCU/OpenCCU#84](https://github.com/OpenCCU/OpenCCU/issues/84))
+  (cf. [OpenCCU/OpenCCU#84](https://github.com/OpenCCU/OpenCCU/issues/84),
+  [#35](https://github.com/OpenCCU/ReGaHss/pull/35))
 * fix the script of a program (or the expression of an alarm or mapping)
   with a syntax error being executed partially: the code generated up to
   the syntax error was executed, e.g. the statements before it and the
@@ -802,7 +871,8 @@ dated with their newest entry.
   call with an incomplete value). Like a script of a web request (e.g.
   "Skript testen" of the WebUI), such a script is no longer executed at
   all and an error naming the program (or alarm, mapping) is logged.
-  (cf. [OpenCCU/OpenCCU#84](https://github.com/OpenCCU/OpenCCU/issues/84))
+  (cf. [OpenCCU/OpenCCU#84](https://github.com/OpenCCU/OpenCCU/issues/84),
+  [#34](https://github.com/OpenCCU/ReGaHss/pull/34))
 * fix the next time of monthly time modules repeated every n months (e.g.
   "1st Wednesday of every 6th month"): the day of the reference time was
   compared with the day in a later month of the repetition, so that a
@@ -812,7 +882,8 @@ dated with their newest entry.
   time module no longer skips the next month at the end of a month (e.g.
   on the 31st of August the 1st Wednesday of October instead of
   September was computed).
-  (cf. [OpenCCU/OpenCCU#886](https://github.com/OpenCCU/OpenCCU/issues/886))
+  (cf. [OpenCCU/OpenCCU#886](https://github.com/OpenCCU/OpenCCU/issues/886),
+  [#33](https://github.com/OpenCCU/ReGaHss/pull/33))
 * fix Next() of a time module which was not active since the start of
   ReGaHss (e.g. of an inactive or expired program) logging "interface
   pointer are not initialized" and returning an empty string instead of
@@ -822,7 +893,8 @@ dated with their newest entry.
   if necessary and always updates an inactive one, which may have been
   changed since. Furthermore, the initialization of a time module by the
   timer thread no longer replaces its data while a script queries it.
-  (cf. [OpenCCU/OpenCCU#889](https://github.com/OpenCCU/OpenCCU/issues/889))
+  (cf. [OpenCCU/OpenCCU#889](https://github.com/OpenCCU/OpenCCU/issues/889),
+  [#31](https://github.com/OpenCCU/ReGaHss/pull/31))
 * fix calling a method on the result of a method call whose last parameter
   is a method call without parameters, e.g.
   'dom.GetObject(o.Channel()).Name()' or 's.Substr(0, s.Length()).Trim()':
@@ -832,7 +904,8 @@ dated with their newest entry.
   call, which ended the script with a script runtime error or returned a
   wrong result. Putting the outer method call into parentheses is no
   longer necessary.
-  (cf. [OpenCCU/OpenCCU#983](https://github.com/OpenCCU/OpenCCU/issues/983))
+  (cf. [OpenCCU/OpenCCU#983](https://github.com/OpenCCU/OpenCCU/issues/983),
+  [#30](https://github.com/OpenCCU/ReGaHss/pull/30))
 * fix LastValue() of the number of active alarms and service messages
   (ID_GW_SYSALARM, ID_GW_SYSSERVICE) always returning the current value:
   the number was set again on every update of any alarm or service
@@ -841,7 +914,8 @@ dated with their newest entry.
   programs on updates of it. It is now only set if it changes. Note that
   LastValue() returns the value before the last update of a data point,
   LastChangeValue() the value before its last change.
-  (cf. [OpenCCU/OpenCCU#467](https://github.com/OpenCCU/OpenCCU/issues/467))
+  (cf. [OpenCCU/OpenCCU#467](https://github.com/OpenCCU/OpenCCU/issues/467),
+  [#29](https://github.com/OpenCCU/ReGaHss/pull/29))
 * fix the WebUI showing alarms or service messages after a restart of
   ReGaHss which did not exist (anymore): the alarm states are not saved
   in the DOM file, so all alarms are inactive after a restart, but the
@@ -849,7 +923,8 @@ dated with their newest entry.
   ID_GW_SYSSERVICE) shown in the WebUI header kept its value from before
   the restart until the next alarm changed. Both are now recomputed when
   the DOM file is loaded.
-  (cf. [OpenCCU/OpenCCU#1016](https://github.com/OpenCCU/OpenCCU/issues/1016))
+  (cf. [OpenCCU/OpenCCU#1016](https://github.com/OpenCCU/OpenCCU/issues/1016),
+  [#28](https://github.com/OpenCCU/ReGaHss/pull/28))
 
 ## R1.00.0388.0265 (2026-10-16)
 
@@ -866,14 +941,16 @@ dated with their newest entry.
   moving the rest of the string for each occurrence (which took very
   long for many occurrences) and leaves the string unchanged for an empty
   search string (it never ended for it, e.g. "abc".Replace("", "x")).
-  (cf. [OpenCCU/OpenCCU#1420](https://github.com/OpenCCU/OpenCCU/issues/1420))
+  (cf. [OpenCCU/OpenCCU#1420](https://github.com/OpenCCU/OpenCCU/issues/1420),
+  [#27](https://github.com/OpenCCU/ReGaHss/pull/27))
 * fix the error page of the web server (e.g. "Sitzung ungültig oder
   abgelaufen!" for an invalid session) showing its message and link on
   the same line when embedded into the WebUI: they were output as two
   paragraphs, which the WebUI does not display on separate lines. They are
   now output in one paragraph separated by a line break, and the link is
   omitted if the error page has none.
-  (cf. [OpenCCU/OpenCCU#1598](https://github.com/OpenCCU/OpenCCU/issues/1598))
+  (cf. [OpenCCU/OpenCCU#1598](https://github.com/OpenCCU/OpenCCU/issues/1598),
+  [#26](https://github.com/OpenCCU/ReGaHss/pull/26))
 * fix programs not reacting to an update of a device datapoint or system
   variable although their condition was met: the conditions of programs
   are evaluated asynchronously, but used the current value of the
@@ -884,7 +961,9 @@ dated with their newest entry.
   newer value. The value of the triggering update is now used for the
   triggering datapoint, all other datapoints of the conditions are still
   evaluated with their current value.
-  (cf. [OpenCCU/OpenCCU#1734](https://github.com/OpenCCU/OpenCCU/issues/1734), [OpenCCU/OpenCCU#1278](https://github.com/OpenCCU/OpenCCU/issues/1278))
+  (cf. [OpenCCU/OpenCCU#1734](https://github.com/OpenCCU/OpenCCU/issues/1734),
+  [OpenCCU/OpenCCU#1278](https://github.com/OpenCCU/OpenCCU/issues/1278),
+  [#25](https://github.com/OpenCCU/ReGaHss/pull/25))
 * fix URL encoded characters in the URL parameters of remote script
   calls (e.g. /x.exe?v=dom.GetObject('SV').State('A%26B')) and pages:
   the URL was decoded before it was split into its parameters and then
@@ -895,7 +974,8 @@ dated with their newest entry.
   is decoded once, so that %26, %2B and %25 result in '&', '+' and '%'.
   A '&' that is not encoded still separates the parameters (as defined
   for URLs), a '+' still results in a space.
-  (cf. [OpenCCU/OpenCCU#2216](https://github.com/OpenCCU/OpenCCU/issues/2216))
+  (cf. [OpenCCU/OpenCCU#2216](https://github.com/OpenCCU/OpenCCU/issues/2216),
+  [#24](https://github.com/OpenCCU/ReGaHss/pull/24))
 
 ## R1.00.0388.0264 (2026-10-15)
 
@@ -904,7 +984,8 @@ dated with their newest entry.
   e.g. 'var x; foreach(x, list)' or 'integer x; foreach(x, "A\tB")'.
   The loop variable may now be declared with any type, as it is set to
   the elements of the list (string) or the count (integer) anyway.
-  (cf. [OpenCCU/OpenCCU#2612](https://github.com/OpenCCU/OpenCCU/issues/2612))
+  (cf. [OpenCCU/OpenCCU#2612](https://github.com/OpenCCU/OpenCCU/issues/2612),
+  [#23](https://github.com/OpenCCU/ReGaHss/pull/23))
 * fix the WebUI showing wrong, incomplete or duplicated content (e.g.
   duplicated control buttons) or not loading at all, and ReGaHss crashing,
   after system.ClearCache() or system.CacheMode() had been used or when
@@ -922,11 +1003,14 @@ dated with their newest entry.
     only valid cache entries are used.
   - the cached content of files could be modified or released while being
     used by a concurrent request.
-  (cf. [OpenCCU/OpenCCU#2638](https://github.com/OpenCCU/OpenCCU/issues/2638), [OpenCCU/OpenCCU#1467](https://github.com/OpenCCU/OpenCCU/issues/1467))
+  (cf. [OpenCCU/OpenCCU#2638](https://github.com/OpenCCU/OpenCCU/issues/2638),
+  [OpenCCU/OpenCCU#1467](https://github.com/OpenCCU/OpenCCU/issues/1467),
+  [#22](https://github.com/OpenCCU/ReGaHss/pull/22))
 * fix undefined behaviour when loading and saving the parameter sets of
   devices, channels and UI data in the DOM file: they were accessed as
   DOM objects (IseObject), which they are not. Behaviour is unchanged,
   the CI now also tests ReGaHss with UndefinedBehaviorSanitizer.
+  (cf. [#19](https://github.com/OpenCCU/ReGaHss/pull/19))
 
 ## R1.00.0388.0263 (2026-10-14)
 
@@ -937,6 +1021,7 @@ dated with their newest entry.
   the DOM container was already partially destroyed (depending on the
   order of the object IDs). The objects of the DOM are now deleted while
   the container is still complete.
+  (cf. [#18](https://github.com/OpenCCU/ReGaHss/pull/18))
 * fix the shutdown of the authentication service
   (AuthenticatorServiceEnabled=true) when ReGaHss is stopped: its thread
   was cancelled immediately while it was waiting for a request, its object
@@ -945,6 +1030,7 @@ dated with their newest entry.
   service now waits for requests with a timeout, is stopped cooperatively
   before the runtime threads and the DOM, and is only cancelled if it does
   not exit within 5s.
+  (cf. [#17](https://github.com/OpenCCU/ReGaHss/pull/17))
 
 ## R1.00.0388.0262 (2026-10-13)
 
@@ -971,6 +1057,7 @@ dated with their newest entry.
   entry behind the end of the map was read to determine the insert
   position (reported by AddressSanitizer when creating more than 65535
   objects). The behaviour does not change otherwise.
+  (cf. [#15](https://github.com/OpenCCU/ReGaHss/pull/15))
 
 ## R1.00.0388.0261 (2026-10-12)
 
@@ -1040,6 +1127,7 @@ dated with their newest entry.
   destructor in C++, so the cancellation ended in std::terminate().
   Threads now ignore cancellation requests once their thread function
   returned.
+  (cf. [#6](https://github.com/OpenCCU/ReGaHss/pull/6))
 * fix ReGaHss aborting (SIGABRT, "terminate called without an active
   exception") when its web server cannot accept a connection, e.g.
   because no file descriptors are left (EMFILE): the HTTP listener
@@ -1049,6 +1137,7 @@ dated with their newest entry.
   cleanup handler no longer calls pthread_exit() and the listener logs
   temporary accept() errors and accepts the next connection a second
   later instead of ending (and leaving ReGaHss without web server).
+  (cf. [#7](https://github.com/OpenCCU/ReGaHss/pull/7))
 
 ## R1.00.0388.0257 (2026-10-08)
 
