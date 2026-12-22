@@ -7,6 +7,33 @@ The WebUI has no version of its own: changes not yet released are collected
 under `Unreleased` and get the OpenCCU-Base release they are part of when it
 is published.
 
+## Unreleased
+
+* the "Geräte anlernen" and "Hilfe & Systeminfos" buttons of the main menu
+  have the widths of the header buttons above them ("Servicemeldungen" and
+  "Änderungen speichern") and line up with them, in windows of 1100 px
+  width or more. The help button is called "Hilfe & Systeminfos" ("Help &
+  system info") instead of "Hilfe", as is the page path; the heading above
+  the documentation links stays "Hilfe"
+  ([#530](https://github.com/OpenCCU/OpenCCU-Base/pull/530), fixes
+  [OpenCCU/OpenCCU#4938](https://github.com/OpenCCU/OpenCCU/issues/4938),
+  @MichaelN0815)
+* the help page has a button "Systeminfos kopieren" above the system info,
+  which copies it as plain text (one "label: value" line each) and at the
+  same time as a table, which e.g. GitHub turns into a Markdown table and
+  office programs take as a table. It works over HTTP as well; if copying
+  fails, the info is selected for copying by hand
+  ([#530](https://github.com/OpenCCU/OpenCCU-Base/pull/530), fixes
+  [OpenCCU/OpenCCU#4939](https://github.com/OpenCCU/OpenCCU/issues/4939),
+  @MichaelN0815)
+* the help page shows the average CPU speed since boot from the cpufreq
+  statistics of the kernel ("Load Average @ avg. CPU Speed") instead of the
+  current one, which was mostly at its maximum while the page was built.
+  Without these statistics (e.g. in a VM) it shows the current speed as
+  before ([#530](https://github.com/OpenCCU/OpenCCU-Base/pull/530), fixes
+  [OpenCCU/OpenCCU#4935](https://github.com/OpenCCU/OpenCCU/issues/4935),
+  @MichaelN0815)
+
 ## 3.89.15 (2026-12-21)
 
 * the script editor no longer marks umlauts and the other characters from
