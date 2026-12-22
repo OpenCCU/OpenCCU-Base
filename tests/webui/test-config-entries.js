@@ -117,6 +117,25 @@ test('a command in the session timeout is not executed', { skip: SKIP }, () => {
   assert.equal(after, 'A=1\n');
 });
 
+test('the dialog shows the stored session timeout', { skip: SKIP }, () => {
+  // user: /etc/config/rega.conf, system: /etc/rega.conf (null: no file)
+  const shown = (user, system) => run(user, `
+    ${tclProc(SECURITY, 'read_var')}
+    ${tclProc(SECURITY, 'get_session_timeout').replace('/etc/config/rega.conf', '@FILE@').replace(' /etc/rega.conf', ' @FILE@.system')}
+    ${system === null ? '' : `set fd [open @FILE@.system w]; puts $fd {${system}}; close $fd`}
+    puts "\\[[get_session_timeout]\\]"
+  `).output;
+  const system = '# SessionTimeout\nSessionTimeout=300';
+  assert.equal(shown('A=1\nSessionTimeout=600\n', system), '[600]');
+  assert.equal(shown('SessionTimeout = 600 \r\n', system), '[600]');
+  // without a (valid) own value, the default applies
+  assert.equal(shown(null, system), '[300]');
+  assert.equal(shown('A=1\n', system), '[300]');
+  assert.equal(shown('SessionTimeout="><script>\n', system), '[300]');
+  assert.equal(shown(null, null), '[]');
+  assert.match(SECURITY, /cgi_text key2=\[get_session_timeout\] [^\n]*\{id="text_session_timeout"\}/);
+});
+
 test('the logging settings keep the other entries of syslog', { skip: SKIP }, () => {
   const content = 'LOGHOST=old\nLOGLEVEL_RFD=5\nLOGLEVEL_MULTIMACD=4\nLOGLEVEL_HS485D=5\nLOGLEVEL_REGA=2\nLOGLEVEL_HMIP=ERROR\n';
   const levels = 'LOGLEVEL_MULTIMACD=4\nLOGLEVEL_RFD=1\nLOGLEVEL_HS485D=2\nLOGLEVEL_REGA=3\nLOGLEVEL_HMIP=INFO\n';

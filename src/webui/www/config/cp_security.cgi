@@ -907,6 +907,16 @@ proc put_message {title msg args} {
   }
 }
 
+# the stored session timeout: the user's rega.conf overrides the default one
+proc get_session_timeout {} {
+  foreach file {/etc/config/rega.conf /etc/rega.conf} {
+    set timeout ""
+    catch { set timeout [string trim [read_var $file SessionTimeout]] }
+    if { [regexp {^[1-9][0-9]*$} $timeout] } { return $timeout }
+  }
+  return ""
+}
+
 proc action_set_session_timeout {} {
   set REGA_CONF_FILE "/etc/config/rega.conf"
 
@@ -1132,7 +1142,7 @@ proc action_put_page {} {
           puts "\${dialogSettingsSecurityLblSessionTimeoutTime}"
           }
           table_data {align="right"} {
-          cgi_text key2= {size="16"} {id="text_session_timeout"} {type="text"}
+          cgi_text key2=[get_session_timeout] {size="16"} {id="text_session_timeout"} {type="text"}
           }
         }
         table_row {
