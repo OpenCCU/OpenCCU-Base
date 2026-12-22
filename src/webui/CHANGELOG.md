@@ -19,15 +19,16 @@ is published.
   10 minutes in a hidden browser tab. The browser keeps whether it is shown
   and its width. In the script of a program, the test values of `$val$`,
   `$this$` and `$src$` are taken into account
-  (@MichaelN0815)
+  ([#536](https://github.com/OpenCCU/OpenCCU-Base/pull/536), @MichaelN0815)
 * the script editors suggest the names of system variables, channels and
   devices in `dom.GetObject("...")` and in `Get("...")` of an object list,
   and the data points of a channel in `DPByHssDP("...")`, while they are
-  typed (@MichaelN0815)
+  typed ([#536](https://github.com/OpenCCU/OpenCCU-Base/pull/536), @MichaelN0815)
 * the script editors have a button "Kopieren" for the output. In the script
   of a program, the buttons are smaller and in two rows, and a test value
   stays in one line with its name, which leaves more room for the script
-  and its output (@MichaelN0815)
+  and its output
+  ([#536](https://github.com/OpenCCU/OpenCCU-Base/pull/536), @MichaelN0815)
 * the script editors ("Skript testen" and the script of a program) have the
   buttons "Import" and "Export" to load a script from a text file and to save
   it as one (`.hm`). An import replaces the script in the editor, after a
