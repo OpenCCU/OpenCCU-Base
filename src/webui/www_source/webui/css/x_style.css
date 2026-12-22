@@ -66,6 +66,27 @@
 	text-align:center;
 }
 
+/* import and export button side by side */
+/* a button that is disabled for a while (UI.Button.setEnabled()) */
+.StdButton.StdButtonDisabled {
+	color: $_(gray);
+	cursor: default;
+}
+
+.scriptFileButtons {
+	display: flex;
+	gap: 15px;
+}
+
+.scriptFileButtons > .StdButton {
+	flex: 1;
+	margin-top: 0;
+}
+
+.scriptFileButtons > .StdButton + .StdButton {
+	margin-left: 0;
+}
+
 .CLASS00013 {
 	width:20%;
 	height:200px;

@@ -847,6 +847,7 @@
   EditScript = function( sdid )
   {
     dlgResult = "";
+    iseScriptFile.programScriptName = iseScriptFile.getProgramScriptName("prg<% Write(oPrg.ID()); %>name", sdid);
     CreatePopup(ID_EDIT_SCRIPT, sdid);
     PopupClose = function()
     {
