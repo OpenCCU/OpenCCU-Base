@@ -53,6 +53,7 @@ node --test tests/webui/test-rega-encode.js            # WebUI ReGa.encode(): ch
 node --test tests/webui/test-led-brightness.js          # WebUI advanced settings: brightness of the radio LED (Tcl)
 node --test tests/webui/test-extern-libs.js             # WebUI libraries: Prototype keeps Array.prototype.reduce (CodeMirror 6), versions, spectrum keeps its value
 node --test tests/webui/test-script-check.js           # WebUI script dialogs: syntax check, execution and marker of the reported error
+node --test tests/webui/test-script-file.js            # WebUI script dialogs: import and export of the script as a file
 node --test tests/webui/test-script-lint.js            # WebUI script editor: strings and "!" comments as ReGa reads them, local warnings, brace pairs
 node --test tests/webui/test-program-notes.js           # WebUI program editor: notes of branches, conditions and activities
 node --test tests/webui/test-print.js                   # WebUI print view: script lines, time module lines, ESP actions, texts, print buttons

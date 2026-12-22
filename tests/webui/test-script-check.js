@@ -150,7 +150,7 @@ test('the reported column counts an emoji as one position, like ReGa.encode() se
   assert.equal(mark('ab', 1), 0);
 });
 
-test('the execution of a superseded check does not change the output', () => {
+test('the execution of a discarded check does not change the output', () => {
   const { context, calls } = load(true);
   const editor = makeEditor('WriteLine(1);');
   const output = makeEditor('');
@@ -158,10 +158,11 @@ test('the execution of a superseded check does not change the output', () => {
   context.homematic = (method, params, callback) => { runCallback = callback; };
   context.iseScriptCheck.check(editor, output, VARS, true);
   calls.pending[0].onComplete({ status: 200, responseText: '' });
-  context.iseScriptCheck.check(editor, output, VARS, false);
-  calls.pending[1].onComplete({ status: 200, responseText: '' });
+  // e.g. by an imported script
+  context.iseScriptCheck.discard(editor);
+  assert.equal(context.iseScriptCheck.isBusy(editor), false);
   runCallback('late output', null);
-  assert.equal(output.code, 'lblNoError');
+  assert.equal(output.code, '');
 });
 
 test('the next check removes the marker', () => {
@@ -198,16 +199,59 @@ test('no marker if the script was edited while the check ran, even back to the s
   assert.equal(editor.error, null);
 });
 
-test('only the reply of the last check of an editor is shown', () => {
+test('no second check or execution starts while one is running', () => {
   const { context, calls } = load(true);
   const editor = makeEditor('integer n = $val$;');
   const output = makeEditor('');
+  const states = [];
+  editor.onScriptBusy = (isBusy) => states.push(isBusy);
   context.iseScriptCheck.check(editor, output, { val: ';', ths: '', src: '' }, false);
-  context.iseScriptCheck.check(editor, output, { val: '1', ths: '', src: '' }, false);
-  calls.pending[1].onComplete({ status: 200, responseText: '' });
+  context.iseScriptCheck.check(editor, output, { val: '1', ths: '', src: '' }, true);
+  assert.equal(calls.pending.length, 1);
+  assert.equal(context.iseScriptCheck.isBusy(editor), true);
   calls.pending[0].onComplete({ status: 200, responseText: 'Error 1 at row 1 col 13 near ^;^' });
-  assert.equal(editor.error, null);
-  assert.equal(output.code, 'lblNoError');
+  assert.equal(context.iseScriptCheck.isBusy(editor), false);
+  assert.deepEqual(states, [true, false]);
+  // afterwards a check starts again
+  context.iseScriptCheck.check(editor, output, { val: '1', ths: '', src: '' }, false);
+  assert.equal(calls.pending.length, 2);
+});
+
+test('the busy state ends with every reply', () => {
+  for (const [run, reply, runReply] of [
+    [false, { status: 200, responseText: '' }, null],
+    [false, { status: 500, responseText: '' }, null],
+    [true, { status: 200, responseText: 'Error 1 at row 1 col 1 near ^x^' }, null],
+    [true, { status: 200, responseText: '' }, ['output', null]],
+    [true, { status: 200, responseText: '' }, [null, { message: 'failed' }]],
+  ]) {
+    const { context, calls } = load(true);
+    const editor = makeEditor('WriteLine(1);');
+    const output = makeEditor('');
+    let runCallback = null;
+    context.homematic = (method, params, callback) => { runCallback = callback; };
+    context.iseScriptCheck.check(editor, output, VARS, run);
+    calls.pending[0].onComplete(reply);
+    if (runReply) {
+      // the script runs on the CCU until its reply
+      assert.equal(context.iseScriptCheck.isBusy(editor), true);
+      runCallback(...runReply);
+    }
+    assert.equal(context.iseScriptCheck.isBusy(editor), false, JSON.stringify(reply));
+  }
+});
+
+test('both script dialogs disable their buttons while the script is busy', () => {
+  const executor = fs.readFileSync(EXECUTOR, 'latin1');
+  assert.match(executor, /this\.m_input\.onScriptBusy = this\.m_setBusy\.bind\(this\);/);
+  assert.match(executor, /this\.m_runButton\.setEnabled\(!isBusy\);\s*this\.m_importButton\.setEnabled\(!isBusy\);/);
+  const editScript = fs.readFileSync(path.join(ROOT, 'rega', 'www', 'pages', 'msg', 'editScript.htm'), 'latin1');
+  for (const action of ['CheckSyntax', 'RunScript', 'ImportScript']) {
+    assert.match(editScript, new RegExp('class="[^"]*j_scriptBusy[^"]*" onclick="' + action + '\\(\\);"'));
+  }
+  assert.match(editScript, /editor_code\.onScriptBusy = function/);
+  // the buttons of its own dialog, also when another dialog is open when it ends
+  assert.match(editScript, /var busyButtons = jQuery\("#messagebox \.j_scriptBusy"\);\s*editor_code\.onScriptBusy = function\(isBusy\)\s*\{\s*busyButtons\.toggleClass\(/);
 });
 
 test('the tooltip is shortened without the repeated script', () => {

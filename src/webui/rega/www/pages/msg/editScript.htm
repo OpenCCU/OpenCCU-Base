@@ -35,8 +35,12 @@
     </td>
     
     <td class="CLASS00011">
-    <div class="StdButton CLASS00012" onclick="CheckSyntax();">${lblErrorCheck}</div>
-    <div class="StdButton CLASS00012" onclick="RunScript();">${dialogScriptExecuterBtnExecute}</div>
+    <div class="StdButton CLASS00012 j_scriptBusy" onclick="CheckSyntax();">${lblErrorCheck}</div>
+    <div class="StdButton CLASS00012 j_scriptBusy" onclick="RunScript();">${dialogScriptExecuterBtnExecute}</div>
+    <div class="scriptFileButtons">
+      <div class="StdButton CLASS00012 j_scriptBusy" onclick="ImportScript();">${dialogScriptFileBtnImport}</div>
+      <div class="StdButton CLASS00012" onclick="ExportScript();">${dialogScriptFileBtnExport}</div>
+    </div>
     </td>
     </tr>
     
@@ -109,6 +113,13 @@
                     cm.replaceRange('', {line: c.line, ch: c.ch - m[1].length}, {line: c.line, ch: c.ch});
                 }}
   });
+  // no second check, execution or import while one is running (see iseScriptCheck.isBusy);
+  // the buttons of this dialog, a dialog opened later has its own
+  var busyButtons = jQuery("#messagebox .j_scriptBusy");
+  editor_code.onScriptBusy = function(isBusy)
+  {
+    busyButtons.toggleClass(UI.Button.DISABLED_CLASS_NAME, isBusy);
+  };
 
   var editor_output = CodeMirror.fromTextArea(document.getElementById('scrout'), {
     mode: "default",
@@ -155,5 +166,13 @@
   CheckSyntax = function()
   {
     iseScriptCheck.check(editor_code, editor_output, {val: $F('Text1'), ths: $F('Text2'), src: $F('Text3')}, false);
+  }
+  ImportScript = function()
+  {
+    iseScriptFile.load(editor_code);
+  }
+  ExportScript = function()
+  {
+    iseScriptFile.save(editor_code, iseScriptFile.programScriptName);
   }
 </script>

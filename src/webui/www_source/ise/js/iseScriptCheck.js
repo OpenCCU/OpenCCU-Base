@@ -58,6 +58,8 @@ iseScriptCheck = {
    **/
   check: function(editor, output, vars, run, withVars)
   {
+    // one check or execution at a time (see setBusy)
+    if( iseScriptCheck.isBusy(editor) ) { return; }
     var code = editor.getValue();
     var generation = editor.changeGeneration();
     // only the reply of the last check of an editor is shown (an earlier one
@@ -65,6 +67,12 @@ iseScriptCheck = {
     var request = (editor.m_scriptCheckRequest || 0) + 1;
     editor.m_scriptCheckRequest = request;
     editor.clearError();
+    iseScriptCheck.setBusy(editor, true);
+    // the check or execution has ended
+    var done = function()
+    {
+      if( editor.m_scriptCheckRequest === request ) { iseScriptCheck.setBusy(editor, false); }
+    };
 
     var pb = "";
     pb += 'string action = "SyntaxCheck";';
@@ -81,6 +89,7 @@ iseScriptCheck = {
         conInfo( "iseScriptCheck: SyntaxCheck returned: ["+iseStripAll(t.responseText)+"]" );
         if( t.status < 200 || t.status >= 300 )
         {
+          done();
           output.setValue(translateKey("lblError") + ": HTTP " + t.status);
         }
         else if( iseStripAll(t.responseText).length == 0 )
@@ -97,6 +106,7 @@ iseScriptCheck = {
             {
               // a later check of the editor has started meanwhile
               if( editor.m_scriptCheckRequest !== request ) { return; }
+              done();
               if (error === null)
               {
                 output.setValue(response);
@@ -109,17 +119,53 @@ iseScriptCheck = {
           }
           else
           {
+            done();
             output.setValue(translateKey("lblNoError"));
           }
         }
         else
         {
+          done();
           output.setValue(t.responseText);
           iseScriptCheck.markError(editor, generation, t.responseText);
         }
       }
     };
     new Ajax.Request('/esp/system.htm?sid='+SessionId, opt);
+  },
+
+  /**
+   * Discards the reply of a check of editor that is still running and the
+   * marked error, for a script that replaces the checked one.
+   **/
+  discard: function(editor)
+  {
+    editor.m_scriptCheckRequest = (editor.m_scriptCheckRequest || 0) + 1;
+    editor.clearError();
+    iseScriptCheck.setBusy(editor, false);
+  },
+
+  /**
+   * Whether a check, an execution or the read of an imported file is running
+   * for editor. Meanwhile the dialog disables its buttons that would start
+   * another one, so that the reply of a running execution is not discarded
+   * (the script cannot be stopped on the CCU). The state belongs to the
+   * editor, so a dialog opened anew is not disabled.
+   **/
+  isBusy: function(editor)
+  {
+    return editor.m_scriptBusy === true;
+  },
+
+  /**
+   * Sets whether editor is busy (see isBusy) and tells the dialog of a change
+   * by the function editor.onScriptBusy(isBusy), if it has one.
+   **/
+  setBusy: function(editor, isBusy)
+  {
+    if( iseScriptCheck.isBusy(editor) === isBusy ) { return; }
+    editor.m_scriptBusy = isBusy;
+    if( typeof editor.onScriptBusy == "function" ) { editor.onScriptBusy(isBusy); }
   },
 
   /**
