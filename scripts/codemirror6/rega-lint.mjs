@@ -164,6 +164,8 @@ export function findBracePairs(text) {
 
 // The lists of objects whose Get("name") findReGaObjects() knows.
 const OBJECT_LISTS = ["ID_SYSTEM_VARIABLES", "ID_DATAPOINTS", "ID_CHANNELS", "ID_DEVICES"];
+// The names ReGaHss has for some of these lists: datapoints.Get("name").
+const LIST_NAMES = new Map([["datapoints", "ID_DATAPOINTS"], ["channels", "ID_CHANNELS"], ["devices", "ID_DEVICES"]]);
 
 const IDENTIFIER = /[A-Za-z_][A-Za-z_0-9]*/y;
 const NUMBER = /[0-9]+(?:\.[0-9]+)?/y;
@@ -213,9 +215,10 @@ function tokenize(text) {
 // ID constant of the list for list.Get("name"), else "", and dp the parameter
 // for DPByHssDP("dp") of the object, else "". Known are
 //   dom.GetObject("name"), dom.GetObject(1234),
-//   dom.GetObject(ID_SYSTEM_VARIABLES).Get("name") and
+//   dom.GetObject(ID_SYSTEM_VARIABLES).Get("name"), datapoints.Get("name") and
 //   ....DPByHssDP("STATE") behind them,
-// Get() and DPByHssDP() also for a variable such an object was assigned to.
+// each part also in parentheses, and Get() and DPByHssDP() also for a variable
+// such an object was assigned to.
 // Whether the object exists and what it is, only ReGaHss knows. A name which
 // is put together or comes from a loop is not found.
 export function findReGaObjects(text) {
@@ -233,29 +236,35 @@ export function findReGaObjects(text) {
       found.set(JSON.stringify([object.list, object.name, object.dp]), object);
     }
   };
-  // Adds object, which ends before index, and what is called there. Returns
-  // the object the whole expression gives.
-  const follow = (object, index) => {
-    if (object.list && !object.name) {
-      const name = argument(index, "Get");
-      if (name === null) {
-        return object;
+  // Adds object, whose tokens are from start to before end, and what is called
+  // behind it. Keeps the object the whole expression gives if it is assigned
+  // to a variable.
+  const follow = (object, start, end) => {
+    // skips the parentheses around it, not those of a call: (dom.GetObject("name")).State()
+    const unwrap = () => {
+      while (is(start - 1, "(") && is(end, ")") && !(start >= 2 && tokens[start - 2].type === "name")) {
+        --start;
+        ++end;
       }
-      object = {list: object.list, name, dp: ""};
-      index += 5;
+    };
+    unwrap();
+    if (object.list && !object.name) {
+      const name = argument(end, "Get");
+      if (name !== null) {
+        object = {list: object.list, name, dp: ""};
+        end += 5;
+        unwrap();
+      }
     }
-    const dp = argument(index, "DPByHssDP");
+    const dp = object.name ? argument(end, "DPByHssDP") : null;
     if (dp !== null) {
       object = {list: object.list, name: object.name, dp};
+      end += 5;
+      unwrap();
     }
     add(object);
-    return object;
-  };
-
-  // object is what the expression at index gives: keeps it if it is assigned to a variable
-  const assign = (index, object) => {
-    if (is(index - 1, "=") && index >= 2 && tokens[index - 2].type === "name") {
-      variables.set(tokens[index - 2].value, object);
+    if (is(start - 1, "=") && start >= 2 && tokens[start - 2].type === "name") {
+      variables.set(tokens[start - 2].value, object);
     }
   };
 
@@ -274,14 +283,16 @@ export function findReGaObjects(text) {
         object = {list: arg.value, name: "", dp: ""};
       }
       if (object) {
-        assign(index, follow(object, index + 6));
+        follow(object, index, index + 6);
       }
     } else if (is(index + 1, "=") && !is(index + 2, "=")) {
       variables.delete(token.value); // it gets a new value, set above if known
     } else if (is(index - 1, "(") && is(index - 2, "foreach")) {
       variables.delete(token.value);
     } else if (variables.has(token.value) && !variables.get(token.value).dp) {
-      assign(index, follow(variables.get(token.value), index + 1));
+      follow(variables.get(token.value), index, index + 1);
+    } else if (!variables.has(token.value) && LIST_NAMES.has(token.value)) {
+      follow({list: LIST_NAMES.get(token.value), name: "", dp: ""}, index, index + 1);
     }
   }
   return [...found.values()];

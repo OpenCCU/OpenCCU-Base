@@ -114,8 +114,23 @@ test('an ambiguous name is written as ID, but only for dom.GetObject()', () => {
     [['doppelt', '2'], ['doppelt', '4'], ['Ger\xe4t', null], ['Licht', null], ['T\xfcr', null]]);
   objects.loadNames('ID_CHANNELS', (list) => { names = list; });
   assert.deepEqual([...names].map((n) => [n.name, n.insert]), [['doppelt', null], ['Licht', null]]);
-  objects.loadNames('ID_DATAPOINTS', (list) => { names = list; });
+  objects.loadNames('ID_PROGRAMS', (list) => { names = list; });
   assert.equal(names, null);
+});
+
+test('all data points by their full name, with the name of their channel, requested once', () => {
+  const { objects, requests } = setUp();
+  const found = [];
+  const add = (list) => found.push(list && [...list].map((n) => [n.name, n.detail]));
+  objects.loadNames('ID_DATAPOINTS', add);
+  objects.loadNames('ID_DATAPOINTS', add);
+  requests[0].callback(REPLY.replace(/(Licht\t)[^\r\n]*/, '$1ABC%3A1'), null);
+  assert.equal(requests.length, 2);
+  requests[1].callback('EMail%09HmIP-RF.ABC%3A1.STATE%09CUxD.CUX9001001%3A2.X%09SV%09a.b', null);
+  objects.loadNames('ID_DATAPOINTS', add);
+  const names = [['HmIP-RF.ABC:1.STATE', 'Licht'], ['CUxD.CUX9001001:2.X', '']];
+  assert.deepEqual(found, [names, names, names]);
+  assert.equal(requests.length, 2);
 });
 
 test('the data points of a channel by its name or ID, requested once', () => {

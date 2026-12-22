@@ -5,7 +5,7 @@
  * (option objectNames of CCUCodeMirror6.fromTextArea) and the search of the
  * live log (iseScriptLiveLog). All names are read by one request, when they
  * are needed first, and kept until forget() or for MAX_AGE; the data points
- * of a channel by one more.
+ * of a channel and the full names of all data points by one more each.
  **/
 
 iseScriptObjects = {
@@ -41,6 +41,12 @@ iseScriptObjects = {
     '  if (o) { WriteLine("D\\t" # id # "\\t" # o.Name().UriEncode() # "\\t" # o.Address().UriEncode()); }\n' +
     '}\n',
 
+  /* writes the names of all data points in one line, e.g. "BidCos-RF.ABC1234567:1.STATE", separated by tabs */
+  DATAPOINTS_SCRIPT: 'WriteLine(dom.GetObject(ID_DATAPOINTS).EnumUsedNames().UriEncode());',
+
+  /* interface, address of the channel and parameter of a data point; other objects of the list have no such name */
+  DATAPOINT_PATTERN: /^[^.]+\.(.+:\d+)\.[^.]+$/,
+
   /* kind of the objects of a list that has names to suggest */
   KIND_OF_LIST: {ID_SYSTEM_VARIABLES: "V", ID_CHANNELS: "C", ID_DEVICES: "D"},
 
@@ -49,7 +55,8 @@ iseScriptObjects = {
   m_hasFailed: false,
   m_callbacks: null,   // of the request that is on its way
   m_generation: 0,     // increased by forget()
-  m_datapoints: {},    // ID of a channel: its data points
+  m_datapoints: {},    // ID of a channel: its data points, ID_DATAPOINTS: the names of all
+  m_waiting: {},       // the same keys: callbacks of a request that is on its way
 
   /* discards the names, e.g. after a script which may have changed them */
   forget: function()
@@ -58,6 +65,7 @@ iseScriptObjects = {
     this.m_objects = null;
     this.m_hasFailed = false;
     this.m_datapoints = {};
+    this.m_waiting = {};
   },
 
   /**
@@ -102,10 +110,7 @@ iseScriptObjects = {
    **/
   loadChannel: function(id, callback)
   {
-    var _this_ = this;
-    var generation = this.m_generation;
-    if (this.m_datapoints[id]) { callback(this.m_datapoints[id]); return; }
-    this.m_request(
+    this.m_loadOnce(id,
       'string id;\n' +
       'object c = dom.GetObject(' + parseInt(id, 10) + ');\n' +
       'if (c) {\n' +
@@ -115,12 +120,44 @@ iseScriptObjects = {
       '  }\n' +
       '}\n',
       function(lines) {
-        var datapoints = lines && lines.filter(function(fields) { return fields[1]; }).map(function(fields) {
+        return lines.filter(function(fields) { return fields[1]; }).map(function(fields) {
           return {id: fields[0], name: unescape(fields[1])};
         });
-        if (datapoints && (generation === _this_.m_generation)) { _this_.m_datapoints[id] = datapoints; }
-        callback(datapoints);
+      }, callback);
+  },
+
+  /**
+   * Calls callback with the names of all data points, [{name, address}],
+   * address is the one of the channel, or with null.
+   **/
+  loadAllDatapoints: function(callback)
+  {
+    var _this_ = this;
+    this.m_loadOnce("ID_DATAPOINTS", this.DATAPOINTS_SCRIPT, function(lines) {
+      var datapoints = [];
+      unescape(lines.length > 0 ? lines[0][0] : "").split("\t").forEach(function(name) {
+        var match = _this_.DATAPOINT_PATTERN.exec(name);
+        if (match) { datapoints.push({name: name, address: match[1]}); }
       });
+      return datapoints;
+    }, callback);
+  },
+
+  /* calls callback with what parse(lines) makes of a script, kept in m_datapoints, or with null */
+  m_loadOnce: function(key, script, parse, callback)
+  {
+    var _this_ = this;
+    var generation = this.m_generation;
+    var waiting = this.m_waiting;
+    if (this.m_datapoints[key]) { callback(this.m_datapoints[key]); return; }
+    if (waiting[key]) { waiting[key].push(callback); return; }
+    var callbacks = waiting[key] = [callback];
+    this.m_request(script, function(lines) {
+      var result = lines && parse(lines);
+      delete waiting[key];
+      if (result && (generation === _this_.m_generation)) { _this_.m_datapoints[key] = result; }
+      callbacks.forEach(function(callback) { callback(result); });
+    });
   },
 
   /* executes a script and calls callback with its lines, split at the tabs, or with null */
@@ -150,6 +187,7 @@ iseScriptObjects = {
    **/
   loadNames: function(list, callback)
   {
+    if (list === "ID_DATAPOINTS") { this.m_loadDatapointNames(callback); return; }
     var kind = this.KIND_OF_LIST[list];
     if (list && !kind) { callback(null); return; }
     this.load(function(objects) {
@@ -165,6 +203,23 @@ iseScriptObjects = {
           insert: isAmbiguous ? object.id : null
         };
       }));
+    });
+  },
+
+  /* loadNames() for the list of data points, with the name of the channel of each */
+  m_loadDatapointNames: function(callback)
+  {
+    var _this_ = this;
+    this.load(function(objects) {
+      var channels = {};
+      (objects || []).forEach(function(object) {
+        if (object.kind === iseScriptObjects.CHANNEL) { channels["$" + object.address] = object.name; }
+      });
+      _this_.loadAllDatapoints(function(datapoints) {
+        callback(datapoints && datapoints.map(function(datapoint) {
+          return {name: datapoint.name, detail: channels["$" + datapoint.address] || "", type: "property", insert: null};
+        }));
+      });
     });
   },
 

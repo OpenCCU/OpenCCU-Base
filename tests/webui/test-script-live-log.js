@@ -50,6 +50,17 @@ test('objects a variable gives are followed, too', () => {
     ['|K|', '|K|P']);
 });
 
+test('lists by their name and parts in parentheses', () => {
+  const N = 'BidCos-RF.ABC1234567:2.FREQUENCY';
+  for (const list of ['datapoints', 'dom.GetObject(ID_DATAPOINTS)', '(dom.GetObject(ID_DATAPOINTS))']) {
+    assert.deepEqual(objects(`var x = (${list}.Get("${N}")).Value();`), ['ID_DATAPOINTS|' + N + '|'], list);
+  }
+  assert.deepEqual(objects('var x = (dom.GetObject(ID_CHANNELS)).Get("C").DPByHssDP("F").Value();'), ['ID_CHANNELS|C|F']);
+  assert.deepEqual(objects('object k = (channels.Get("C")); (k).DPByHssDP("F"); if (k) { WriteLine(k.DPByHssDP("G")); }'),
+    ['ID_CHANNELS|C|', 'ID_CHANNELS|C|F', 'ID_CHANNELS|C|G']);
+  assert.deepEqual(objects('foo.datapoints.Get("a"); object channels = dom.GetObject("K"); channels.Get("b");'), ['|K|']);
+});
+
 test('comments, strings and names put together are no objects', () => {
   assert.deepEqual(objects('! dom.GetObject("no")\nstring s = "dom.GetObject(\\"no\\")";'), []);
   assert.deepEqual(objects('dom.GetObject("A" # s # "B"); dom.GetObject(sId); dom.GetObject(""); dom.GetObject("open'), []);
