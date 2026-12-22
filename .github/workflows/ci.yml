@@ -272,7 +272,12 @@ jobs:
           tests/webui/test-led-brightness.js
           tests/webui/test-extern-libs.js
           tests/webui/test-script-check.js
+          tests/webui/test-script-file.js
           tests/webui/test-script-lint.js
+          tests/webui/test-script-live-log.js
+          tests/webui/test-script-objects.js
+          tests/webui/test-script-output.js
+          tests/webui/test-script-live-log-requests.js
           tests/webui/test-program-notes.js
           tests/webui/test-print.js
           tests/webui/test-sysvar-selection-filter.js

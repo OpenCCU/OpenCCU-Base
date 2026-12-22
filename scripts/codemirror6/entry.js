@@ -10,10 +10,10 @@ import {
   insertTab
 } from "@codemirror/commands";
 import {bracketMatching, foldCode, foldGutter, foldKeymap, foldService, indentUnit, syntaxHighlighting, defaultHighlightStyle, HighlightStyle} from "@codemirror/language";
-import {closeBrackets, closeBracketsKeymap, autocompletion, startCompletion, completeAnyWord} from "@codemirror/autocomplete";
+import {closeBrackets, closeBracketsKeymap, autocompletion, startCompletion, completeAnyWord, pickedCompletion} from "@codemirror/autocomplete";
 import {highlightSelectionMatches, search, searchKeymap, openSearchPanel} from "@codemirror/search";
 import {forEachDiagnostic, linter, lintGutter, setDiagnostics, setDiagnosticsEffect} from "@codemirror/lint";
-import {findBracePairs, findReGaWarnings, startsAt} from "./rega-lint.mjs";
+import {findBracePairs, findReGaObjects, findReGaObjectString, findReGaWarnings, startsAt, toReGaString} from "./rega-lint.mjs";
 import {lineNumbers, highlightActiveLineGutter} from "@codemirror/view";
 import {StreamLanguage} from "@codemirror/language";
 import {clike} from "@codemirror/legacy-modes/mode/clike";
@@ -568,6 +568,70 @@ function asPos(doc, offset) {
   return {line: line.number - 1, ch: offset - line.from};
 }
 
+// The end of the string that starts at from and has pos in it, if it is closed
+// on the same line and its call ends behind it, so that a suggestion replaces
+// the whole name; else pos. Read from its start: pos may be inside an escape.
+function stringEnd(state, from, pos, delimiter) {
+  const line = state.doc.lineAt(from);
+  for (let end = from; end < line.to; ++end) {
+    const ch = line.text[end - line.from];
+    if (ch === "\\" && delimiter !== "^") {
+      ++end;
+    } else if (ch === delimiter) {
+      return end >= pos && /^\s*\)/.test(line.text.slice(end - line.from + 1)) ? end : pos;
+    }
+  }
+  return pos;
+}
+
+// Suggests the names of the objects of the CCU where a script names one (see
+// findReGaObjectString), elsewhere the words of the script. names delivers
+// them by callback, as a list of {name, detail, type, insert} or null:
+//   loadNames(list, callback)          for dom.GetObject(), or Get() of list
+//   loadDatapoints(channel, callback)  parameters of channel {list, name}
+// insert is written instead of name, if given.
+function objectCompletion(names) {
+  return (context) => {
+    const string = findReGaObjectString(context.state.doc.toString(), context.pos);
+    if (!string) {
+      return completeAnyWord(context);
+    }
+    const {from, delimiter, list, channel} = string;
+    return new Promise((resolve) => {
+      const done = (items) => {
+        const options = [];
+        for (const {name, detail, type, insert} of items || []) {
+          const text = toReGaString(insert || name, delimiter);
+          if (text === null) {
+            continue;
+          }
+          // what is typed is compared with the label: the name as it is written
+          // in the string, or what is inserted if the name cannot be written there
+          const label = toReGaString(name, delimiter) || text;
+          const displayLabel = label === name ? undefined : name;
+          options.push({label, displayLabel, detail, type, apply(view, completion, start, pos) {
+            const end = stringEnd(view.state, start, pos, delimiter);
+            const isClosed = view.state.sliceDoc(end, end + 1) === delimiter;
+            view.dispatch({
+              changes: {from: start, to: end, insert: text},
+              selection: {anchor: start + text.length + (isClosed ? 1 : 0)},
+              userEvent: "input.complete",
+              annotations: pickedCompletion.of(completion)
+            });
+          }});
+        }
+        resolve(options.length > 0 ?
+          {from, options, validFor: (typed) => typed.indexOf(delimiter) < 0 && typed.indexOf("\n") < 0} : null);
+      };
+      if (channel) {
+        names.loadDatapoints(channel, done);
+      } else {
+        names.loadNames(list, done);
+      }
+    });
+  };
+}
+
 // The editor takes its text from the textarea once; the textarea is not kept
 // up to date afterwards (writing the whole script into it after every change
 // made typing slow with long scripts). Read the text with getValue().
@@ -591,7 +655,7 @@ function fromTextArea(textarea, options = {}) {
     search({top: false}),
     bracketMatching(),
     closeBrackets(),
-    autocompletion({override: [completeAnyWord]}),
+    autocompletion({override: [options.objectNames ? objectCompletion(options.objectNames) : completeAnyWord]}),
     syntaxHighlighting(defaultHighlightStyle),
     syntaxHighlighting(REGA_HIGHLIGHT_STYLE),
     EditorView.lineWrapping,
@@ -765,6 +829,7 @@ function fromTextArea(textarea, options = {}) {
 }
 
 window.CCUCodeMirror6 = {
-  fromTextArea
+  fromTextArea,
+  findReGaObjects
 };
 window.CodeMirror = window.CCUCodeMirror6;

@@ -4,8 +4,9 @@
     Write(system.GetVar("title"));
   %>
 </div>
-<div>
+<div class="scriptLiveLogHost">
   <table class="popupTableScript CLASS00002" border="0" cellspacing="0" cellpadding="0" style="width: 100%; table-layout: fixed">
+    <colgroup><col><col class="scriptButtonColumn"></colgroup>
     <tr class="popupTableRow">
 
     <td colspan="2" class="j_noTranslate">
@@ -14,11 +15,10 @@
     </tr>
    
     <tr >
-    <td class="CLASS00004" style="padding: 5px">
+    <td class="scriptVariablesCell">
       
-      <div class="CLASS00005">$val$ =
-      <input id="Text1" type="text" class="CLASS00006"/>
-      $this$ =
+      <div class="scriptVariables">
+      <span>$val$ = <input id="Text1" type="text"/></span>
       <%
         integer iThis = 0;
         if(oTmp)
@@ -27,19 +27,26 @@
           if( iThis == ID_ERROR ) { iThis = ""; }
         }
       %>
-      <input id="Text2" type="text" class="CLASS00008" value="<% Write(iThis); %>" />
-      $src$ =
-      <input id="Text3" type="text" class="CLASS00010"/>
-      <img src="/ise/img/help.png" style="cursor: pointer; width: 18px; height:18px; vertical-align: middle; margin-left: 30px;" alt="" onclick="iseScriptCheck.showHelp(true);"></div>
+      <span>$this$ = <input id="Text2" type="text" value="<% Write(iThis); %>" /></span>
+      <span>$src$ = <input id="Text3" type="text"/></span>
+      <img src="/ise/img/help.png" style="cursor: pointer; width: 18px; height:18px; vertical-align: middle;" alt="" onclick="iseScriptCheck.showHelp(true);"></div>
       
     </td>
     
-    <td class="CLASS00011">
-    <div class="StdButton CLASS00012" onclick="CheckSyntax();">${lblErrorCheck}</div>
-    <div class="StdButton CLASS00012" onclick="RunScript();">${dialogScriptExecuterBtnExecute}</div>
+    <td class="scriptButtonCell">
+    <div class="scriptButtons">
+    <div class="StdButton CLASS00012 j_scriptBusy" onclick="CheckSyntax();">${lblErrorCheck}</div>
+    <div class="StdButton CLASS00012 j_scriptBusy" onclick="RunScript();">${dialogScriptExecuterBtnExecute}</div>
+    <div class="StdButton CLASS00012 j_scriptBusy" onclick="ImportScript();">${dialogScriptFileBtnImport}</div>
+    <div class="StdButton CLASS00012" onclick="ExportScript();">${dialogScriptFileBtnExport}</div>
+    </div>
     </td>
     </tr>
     
+    <tr>
+    <td colspan="2" class="scriptOutputLabel">${dialogScriptExecuterLblOutput}</td>
+    </tr>
+
     <tr>
     <td colspan="2" class="j_noTranslate">
       <textarea id="scrout"></textarea>
@@ -59,8 +66,10 @@
 <script type="text/javascript">
 
   var frameHeight = <% Write(system.GetVar("frameHeight")) %>;
+  iseScriptObjects.forget();
   var editor_code = CodeMirror.fromTextArea(document.getElementById('scrinp'), {
     mode: "text/x-rega",
+    objectNames: iseScriptObjects,
     autofocus: true,
     matchBrackets: true,
     autoCloseBrackets: true,
@@ -109,6 +118,15 @@
                     cm.replaceRange('', {line: c.line, ch: c.ch - m[1].length}, {line: c.line, ch: c.ch});
                 }}
   });
+  // no second check, execution or import while one is running (see iseScriptCheck.isBusy);
+  // the buttons of this dialog, a dialog opened later has its own
+  var busyButtons = jQuery("#messagebox .j_scriptBusy");
+  editor_code.onScriptBusy = function(isBusy)
+  {
+    busyButtons.toggleClass(UI.Button.DISABLED_CLASS_NAME, isBusy);
+    if (!isBusy) { iseScriptObjects.forget(); } // the script may have changed them
+    liveLog.onScriptBusy(isBusy);
+  };
 
   var editor_output = CodeMirror.fromTextArea(document.getElementById('scrout'), {
     mode: "default",
@@ -116,12 +134,29 @@
     lineWrapping: true,
     lineNumbers: false
   });                                          
+  jQuery("#messagebox .scriptOutputLabel").append(iseScriptOutput.createCopyButton(editor_output));
+
+  // side bar with the values of the script; it ends itself when this dialog
+  // is closed
+  var liveLogHost = jQuery("#messagebox .scriptLiveLogHost");
+  var liveLog = new iseScriptLiveLog(editor_code, {
+    getContentWidth: function() { return liveLogHost.outerWidth(); },
+    editorMinWidth: iseScriptLiveLog.PROGRAM_EDITOR_MIN_WIDTH,
+    onLayout: function() { layoutScriptEditors(scriptDialogHeight); },
+    getVars: function() { return {val: $F('Text1'), ths: $F('Text2'), src: $F('Text3')}; }
+  });
+  liveLogHost.append(liveLog.getElement());
+  jQuery("#messagebox .popupTitle").append(liveLog.getToggleButton());
+
   // heights of the editors for a height of the dialog (px), also when it is
   // resized by its grip (iseMessageBox, ID_EDIT_SCRIPT): the code gets 60% of
   // the height left by the title, the test values and the buttons, measured
-  // with both editors 50px high
+  // with both editors 50px high; the live log is right of all but the buttons
+  var scriptDialogHeight = frameHeight;
   layoutScriptEditors = function(dialogHeight) {
     var others = -100;
+    scriptDialogHeight = dialogHeight;
+    liveLogHost.css("padding-right", liveLog.layout() + "px");
     editor_code.setSize("100%", 50);
     editor_output.setSize("100%", 50);
     jQuery("#messagebox").children().not(".ui-resizable-handle").each(function() {
@@ -133,6 +168,7 @@
     editor_output.setSize("100%", height - codeHeight);
   };
   layoutScriptEditors(frameHeight);
+  liveLog.enableDivider();
 
   // the fields of the test values show their placeholder, the hint is a
   // tooltip (not translated by translatePage(), so set by translateKey())
@@ -155,5 +191,13 @@
   CheckSyntax = function()
   {
     iseScriptCheck.check(editor_code, editor_output, {val: $F('Text1'), ths: $F('Text2'), src: $F('Text3')}, false);
+  }
+  ImportScript = function()
+  {
+    iseScriptFile.load(editor_code);
+  }
+  ExportScript = function()
+  {
+    iseScriptFile.save(editor_code, iseScriptFile.programScriptName);
   }
 </script>

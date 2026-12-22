@@ -150,7 +150,7 @@ test('the texts of the warnings exist in both languages', () => {
     }
   }
   const entry = fs.readFileSync(path.join(ROOT, 'scripts', 'codemirror6', 'entry.js'), 'utf8');
-  assert.match(entry, /import \{findBracePairs, findReGaWarnings, startsAt\} from "\.\/rega-lint\.mjs";/);
+  assert.match(entry, /import \{findBracePairs, findReGaObjects, findReGaObjectString, findReGaWarnings, startsAt, toReGaString\} from "\.\/rega-lint\.mjs";/);
   assert.match(entry, /key: "dialogScriptLintNonLatin1"/);
   assert.match(entry, /key: "dialogScriptLintCComment"/);
 });

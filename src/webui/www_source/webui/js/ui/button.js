@@ -35,7 +35,7 @@ UI.Button = Class.create(UI.Component, {
       lineHeight: (UI.Button.DEFAULT_HEIGHT - (2 * UI.Button.BORDER_SIZE)) + "px"
     });
     Event.observe(this.m_text, "click", function(event) {
-      if (_this_.m_action) { _this_.m_action(event); }
+      if (_this_.m_action && _this_.m_isEnabled) { _this_.m_action(event); }
     });
     Event.observe(this.m_text, "mouseover", this._onMouseOver);
     Event.observe(this.m_text, "mouseout" , this._onMouseOut);
@@ -52,6 +52,28 @@ UI.Button = Class.create(UI.Component, {
   {
     this.m_text.innerHTML = "";
     this.m_text.appendChild(document.createTextNode(text));
+    return this;
+  },
+
+  /**
+   * Setzt die Breite des Button in Pixeln
+   **/
+  setWidth: function(width)
+  {
+    Element.setStyle(this.m_element, { width: width + "px" });
+    Element.setStyle(this.m_text, { width: (width - (2 * UI.Button.BORDER_SIZE)) + "px" });
+    return this;
+  },
+
+  /**
+   * Gibt den Button frei oder sperrt ihn: ein gesperrter Button wird grau
+   * dargestellt und fuehrt seine Aktion nicht aus
+   **/
+  setEnabled: function(isEnabled)
+  {
+    this.m_isEnabled = isEnabled;
+    if (isEnabled) { Element.removeClassName(this.m_text, UI.Button.DISABLED_CLASS_NAME); }
+    else           { Element.addClassName(this.m_text, UI.Button.DISABLED_CLASS_NAME); }
     return this;
   },
 
@@ -95,6 +117,7 @@ UI.Button = Class.create(UI.Component, {
 UI.Button.TEXT_CLASS_NAME = "UIButtonText StdButton";
 UI.Button.CLASS_NAME      = "UIButton";
 UI.Button.HIGHLIGHT_CLASS_NAME = "UIButtonHighlight";
+UI.Button.DISABLED_CLASS_NAME  = "StdButtonDisabled";
 UI.Button.DEFAULT_TEXT    = "UI.Button";
 UI.Button.BORDER_SIZE     = 0;
 UI.Button.DEFAULT_WIDTH   = 150;

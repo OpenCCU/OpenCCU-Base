@@ -7,6 +7,66 @@ The WebUI has no version of its own: changes not yet released are collected
 under `Unreleased` and get the OpenCCU-Base release they are part of when it
 is published.
 
+## Unreleased
+
+* the script editors ("Skript testen" and the script of a program) can show
+  a live log right of the script: the data points and system variables the
+  script uses, each with its last three values and their time, also the ones
+  written by the execution of the script itself. Further ones can be added
+  by a search field. The live log asks the CCU for values only while its
+  check box "Werte mitschreiben" is set, with one request for all of them
+  and a pause of 2 seconds between two requests, and is switched off after
+  10 minutes in a hidden browser tab. The browser keeps whether it is shown
+  and its width. In the script of a program, the test values of `$val$`,
+  `$this$` and `$src$` are taken into account
+  ([#536](https://github.com/OpenCCU/OpenCCU-Base/pull/536), @MichaelN0815)
+* the script editors suggest the names of system variables, channels and
+  devices in `dom.GetObject("...")` and in `Get("...")` of an object list,
+  the data points of a channel in `DPByHssDP("...")` and the full names of
+  data points in `datapoints.Get("...")`, while they are typed
+  ([#536](https://github.com/OpenCCU/OpenCCU-Base/pull/536), @MichaelN0815)
+* the script editors have a button "Kopieren" for the output. In the script
+  of a program, the buttons are smaller and in two rows, and a test value
+  stays in one line with its name, which leaves more room for the script
+  and its output
+  ([#536](https://github.com/OpenCCU/OpenCCU-Base/pull/536), @MichaelN0815)
+* the script editors ("Skript testen" and the script of a program) have the
+  buttons "Import" and "Export" to load a script from a text file and to save
+  it as one (`.hm`). An import replaces the script in the editor, after a
+  question if it was changed, and can be undone with Ctrl+Z; binary files,
+  empty files and files larger than 512 kB are rejected. The script of a
+  program is saved under the name of the program, with a number if the
+  program has more than one script. "Skript testen" is at least 505 instead
+  of 360 pixels wide to fit the buttons. While a syntax check, an execution
+  or the read of an imported file runs, the buttons that would start another
+  one are disabled, so that the output of a running script is no longer
+  replaced by that of a second one or dropped by an import
+  ([#531](https://github.com/OpenCCU/OpenCCU-Base/pull/531), @MichaelN0815)
+* the "Geräte anlernen" and "Hilfe & Systeminfos" buttons of the main menu
+  have the widths of the header buttons above them ("Servicemeldungen" and
+  "Änderungen speichern") and line up with them, in windows of 1100 px
+  width or more. The help button is called "Hilfe & Systeminfos" ("Help &
+  system info") instead of "Hilfe", as is the page path; the heading above
+  the documentation links stays "Hilfe"
+  ([#530](https://github.com/OpenCCU/OpenCCU-Base/pull/530), fixes
+  [OpenCCU/OpenCCU#4938](https://github.com/OpenCCU/OpenCCU/issues/4938),
+  @MichaelN0815)
+* the help page has a button "Systeminfos kopieren" above the system info,
+  which copies it as plain text (one "label: value" line each) and at the
+  same time as a table, which e.g. GitHub turns into a Markdown table and
+  office programs take as a table. It works over HTTP as well; if copying
+  fails, the info is selected for copying by hand
+  ([#530](https://github.com/OpenCCU/OpenCCU-Base/pull/530), fixes
+  [OpenCCU/OpenCCU#4939](https://github.com/OpenCCU/OpenCCU/issues/4939),
+  @MichaelN0815)
+* the help page shows the average CPU speed since boot from the cpufreq
+  statistics of the kernel ("Load Average @ avg. CPU Speed") instead of the
+  current one, which was mostly at its maximum while the page was built.
+  Without these statistics (e.g. in a VM) it shows the current speed as
+  before ([#530](https://github.com/OpenCCU/OpenCCU-Base/pull/530), fixes
+  [OpenCCU/OpenCCU#4935](https://github.com/OpenCCU/OpenCCU/issues/4935),
+  @MichaelN0815)
+
 ## 3.89.15 (2026-12-21)
 
 * the script editor no longer marks umlauts and the other characters from
