@@ -43,6 +43,13 @@ test('objects of variables, as assigned before', () => {
   assert.deepEqual(objects('object l = dom.GetObject(ID_CHANNELS); l.Get("C").DPByHssDP("S");'), ['ID_CHANNELS|C|S']);
 });
 
+test('objects a variable gives are followed, too', () => {
+  assert.deepEqual(objects('object l = dom.GetObject(ID_CHANNELS); object c = l.Get("C"); c.DPByHssDP("STATE");'),
+    ['ID_CHANNELS|C|', 'ID_CHANNELS|C|STATE']);
+  assert.deepEqual(objects('object k = dom.GetObject("K"); object m = k; if (n == k) {} m.DPByHssDP("P"); n.DPByHssDP("Q");'),
+    ['|K|', '|K|P']);
+});
+
 test('comments, strings and names put together are no objects', () => {
   assert.deepEqual(objects('! dom.GetObject("no")\nstring s = "dom.GetObject(\\"no\\")";'), []);
   assert.deepEqual(objects('dom.GetObject("A" # s # "B"); dom.GetObject(sId); dom.GetObject(""); dom.GetObject("open'), []);

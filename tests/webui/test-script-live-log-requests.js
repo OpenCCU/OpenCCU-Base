@@ -216,7 +216,7 @@ test('a poll that is never answered ends the live log', () => {
   ccu.subscribe('7');
   ccu.values(['101', T1, '1']);
   const request = ccu.requests.find((r) => r.method === 'ValueChange.poll');
-  ccu.run(ccu.LiveLog.POLL_TIMEOUT);
+  ccu.run(ccu.LiveLog.REQUEST_TIMEOUT);
   assert.equal(ccu.log.m_isOn, false);
   request.callback({ error: null, result: { changes: [change('101', T2, 9)], lost: 0 } });
   assert.deepEqual(ccu.history('101'), ['1']);
@@ -371,4 +371,77 @@ test('the side bar is shown or hidden as last time, but always switched off', ()
   assert.deepEqual(ccu.methods(), []);
   ccu.log.getToggleButton().onclick();
   assert.equal(setUp('V1', {}, storage).log.isShown(), false);
+});
+
+// a live log of V1 with its first value 3
+function startWithValue() {
+  const ccu = setUp('V1');
+  ccu.start();
+  ccu.resolve();
+  ccu.subscribe('7');
+  ccu.values(['101', T1, '3']);
+  return ccu;
+}
+
+test('the same value written twice in the second of the first one is kept', () => {
+  const ccu = startWithValue();
+  ccu.poll([change('101', T1, 3), change('101', T1, 3)]);
+  assert.deepEqual(ccu.history('101'), ['3', '3']);
+});
+
+test('the first value stays behind the older changes and is not repeated', () => {
+  const ccu = startWithValue();
+  ccu.poll([change('101', '2026-12-22 08:00:00', 1)]);
+  assert.deepEqual(ccu.history('101'), ['3', '1']);
+  ccu.run(ccu.LiveLog.POLL_PAUSE);
+  ccu.poll([change('101', T1, 3), change('101', T2, 4)]);
+  assert.deepEqual(ccu.history('101'), ['4', '3', '1']);
+});
+
+test('each request before the first poll ends the live log if it is not answered', () => {
+  const steps = [(ccu) => ccu.resolve(), (ccu) => ccu.subscribe('7')];
+  for (let count = 0; count <= steps.length; count++) {
+    const ccu = setUp('V1');
+    ccu.start();
+    steps.slice(0, count).forEach((step) => step(ccu));
+    ccu.run(ccu.LiveLog.REQUEST_TIMEOUT);
+    assert.equal(ccu.log.m_isOn, false);
+    assert.equal(ccu.log.m_status.textContent, 'dialogScriptLiveLogError');
+    if (count === 1) {
+      ccu.subscribe('8'); // answered too late
+      assert.equal(ccu.take('ValueChange.unsubscribe').params.client, '8');
+    }
+    // no timer of an answered request is left
+    assert.ok(![...ccu.timers.values()].some((timer) => timer.time === ccu.LiveLog.REQUEST_TIMEOUT));
+  }
+});
+
+test('an object created by the execution is found, also if it was searched for before', () => {
+  const ccu = setUp('V1');
+  ccu.start();
+  const early = ccu.take('ReGa.runScript');
+  ccu.log.onScriptBusy(false);
+  early.callback('', null); // it did not exist yet
+  ccu.resolve();
+  assert.ok(ccu.log.m_getEntry('101'));
+});
+
+test('the client is released with the last entry and a new one is used for the next', () => {
+  const ccu = startWithValue();
+  ccu.editor.edit('');
+  ccu.log.m_readScript();
+  assert.equal(ccu.log.m_client, null);
+  // not while its poll waits
+  assert.deepEqual(ccu.methods(), ['ValueChange.poll']);
+  const old = ccu.take('ValueChange.poll');
+  ccu.editor.edit('V2');
+  ccu.log.m_readScript();
+  ccu.resolve();
+  ccu.subscribe('8');
+  ccu.values(['102', T1, '5']);
+  old.callback({ error: null, result: { changes: [], lost: 0 } });
+  assert.equal(ccu.take('ValueChange.unsubscribe').params.client, '7');
+  assert.equal(ccu.take('ValueChange.poll').params.client, '8');
+  assert.deepEqual(ccu.methods(), []);
+  assert.equal(ccu.log.m_isOn, true);
 });

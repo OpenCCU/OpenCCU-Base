@@ -568,16 +568,17 @@ function asPos(doc, offset) {
   return {line: line.number - 1, ch: offset - line.from};
 }
 
-// The end of the string at pos if it is closed on the same line and its call
-// ends behind it, so that a suggestion replaces the whole name; else pos.
-function stringEnd(state, pos, delimiter) {
-  const line = state.doc.lineAt(pos);
-  for (let end = pos; end < line.to; ++end) {
+// The end of the string that starts at from and has pos in it, if it is closed
+// on the same line and its call ends behind it, so that a suggestion replaces
+// the whole name; else pos. Read from its start: pos may be inside an escape.
+function stringEnd(state, from, pos, delimiter) {
+  const line = state.doc.lineAt(from);
+  for (let end = from; end < line.to; ++end) {
     const ch = line.text[end - line.from];
     if (ch === "\\" && delimiter !== "^") {
       ++end;
     } else if (ch === delimiter) {
-      return /^\s*\)/.test(line.text.slice(end - line.from + 1)) ? end : pos;
+      return end >= pos && /^\s*\)/.test(line.text.slice(end - line.from + 1)) ? end : pos;
     }
   }
   return pos;
@@ -601,11 +602,14 @@ function objectCompletion(names) {
         const options = [];
         for (const {name, detail, type, insert} of items || []) {
           const text = toReGaString(insert || name, delimiter);
-          if (text === null) {
+          // what is typed is compared with the label: the name as it is written in the string
+          const label = toReGaString(name, delimiter);
+          if (text === null || label === null) {
             continue;
           }
-          options.push({label: name, detail, type, apply(view, completion, start, pos) {
-            const end = stringEnd(view.state, pos, delimiter);
+          const displayLabel = label === name ? undefined : name;
+          options.push({label, displayLabel, detail, type, apply(view, completion, start, pos) {
+            const end = stringEnd(view.state, start, pos, delimiter);
             const isClosed = view.state.sliceDoc(end, end + 1) === delimiter;
             view.dispatch({
               changes: {from: start, to: end, insert: text},

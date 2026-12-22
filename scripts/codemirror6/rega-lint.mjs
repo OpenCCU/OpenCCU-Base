@@ -252,6 +252,13 @@ export function findReGaObjects(text) {
     return object;
   };
 
+  // object is what the expression at index gives: keeps it if it is assigned to a variable
+  const assign = (index, object) => {
+    if (is(index - 1, "=") && index >= 2 && tokens[index - 2].type === "name") {
+      variables.set(tokens[index - 2].value, object);
+    }
+  };
+
   for (let index = 0; index < tokens.length; ++index) {
     const token = tokens[index];
     if (token.type !== "name" || is(index - 1, ".")) {
@@ -267,17 +274,14 @@ export function findReGaObjects(text) {
         object = {list: arg.value, name: "", dp: ""};
       }
       if (object) {
-        object = follow(object, index + 6);
-        if (is(index - 1, "=") && index >= 2 && tokens[index - 2].type === "name") {
-          variables.set(tokens[index - 2].value, object);
-        }
+        assign(index, follow(object, index + 6));
       }
     } else if (is(index + 1, "=") && !is(index + 2, "=")) {
       variables.delete(token.value); // it gets a new value, set above if known
     } else if (is(index - 1, "(") && is(index - 2, "foreach")) {
       variables.delete(token.value);
     } else if (variables.has(token.value) && !variables.get(token.value).dp) {
-      follow(variables.get(token.value), index + 1);
+      assign(index, follow(variables.get(token.value), index + 1));
     }
   }
   return [...found.values()];

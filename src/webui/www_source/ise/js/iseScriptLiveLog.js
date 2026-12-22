@@ -220,8 +220,8 @@ iseScriptLiveLog = Class.create({
   /**
    * Adds an entry for the object id. Its history has the last values, the
    * newest first: {time, value}. early has the changes that arrived before the
-   * reply with its first value, seed is this value until the first changes
-   * after it (see m_applyChanges).
+   * reply with its first value, seed is this value until the client delivers
+   * it or a later one (see m_addChanges).
    **/
   m_addEntry: function(id)
   {
@@ -281,22 +281,15 @@ iseScriptLiveLog = Class.create({
     this.m_search.disabled = !isOn;
     this.m_isUpdating = false;
     this.m_needsUpdate = false;
-    window.clearTimeout(this.m_pollTimer);
-    window.clearTimeout(this.m_pollTimeout);
-    this.m_pollTimer = null;
     if (isOn) {
       this.m_setStatus("");
       this.m_version = null;
       this.m_refs = {};
       this.m_hasPolled = true;
-      this.m_isPollUrgent = false;
       this.m_checkVisibility();
       this.m_readScript();
     } else {
-      // a client whose poll still waits is removed when that is answered, see m_poll()
-      if (!this.m_isPolling) { this.m_unsubscribe(this.m_client); }
-      this.m_client = null;
-      this.m_isPolling = false;
+      this.m_releaseClient();
       this.m_search.value = "";
       this.m_hideSuggestions();
       this.m_setStatus("dialogScriptLiveLogOff");
@@ -371,6 +364,16 @@ iseScriptLiveLog = Class.create({
     Requests
     ##########################################################################*/
 
+  /* switches the live log off if a request is not answered for REQUEST_TIMEOUT; the reply has to clear the timer */
+  m_startTimeout: function()
+  {
+    var _this_ = this;
+    var run = this.m_run;
+    return window.setTimeout(function() {
+      if (run === _this_.m_run) { _this_.m_switchOff("dialogScriptLiveLogError"); }
+    }, iseScriptLiveLog.REQUEST_TIMEOUT);
+  },
+
   /**
    * Executes a script of the live log and calls callback with its lines,
    * split at the tabs. The scripts write names, values and other user texts
@@ -380,7 +383,9 @@ iseScriptLiveLog = Class.create({
   {
     var _this_ = this;
     var run = this.m_run;
+    var timeout = this.m_startTimeout();
     homematic("ReGa.runScript", {script: script}, function(response, error) {
+      window.clearTimeout(timeout);
       if (run !== _this_.m_run) { return; }
       if (error !== null) { _this_.m_switchOff("dialogScriptLiveLogError"); return; }
       callback(iseScriptObjects.getLines(response));
@@ -404,8 +409,10 @@ iseScriptLiveLog = Class.create({
       return typeof _this_.m_refs[iseScriptLiveLog.getKey(object)] == "undefined";
     });
     if (unknown.length === 0) { this.m_updateEntries(); return; }
+    // an execution of the script replaces m_refs: what was found before is not valid then
+    var refs = this.m_refs;
     this.m_resolve(unknown, function(ids) {
-      unknown.forEach(function(object, i) { _this_.m_refs[iseScriptLiveLog.getKey(object)] = ids[i]; });
+      unknown.forEach(function(object, i) { refs[iseScriptLiveLog.getKey(object)] = ids[i]; });
       // The script was edited or executed meanwhile: not all of its objects
       // are known now, their entries would be removed with their values.
       if (_this_.m_needsUpdate) { _this_.m_updateDone(); return; }
@@ -461,10 +468,15 @@ iseScriptLiveLog = Class.create({
     });
     this.m_setStatus(ids.length === 0 ? "dialogScriptLiveLogEmpty" : "");
 
+    if (ids.length === 0) {
+      // ReGaHss has only a few clients for all systems
+      this.m_releaseClient();
+      this.m_updateDone();
+      return;
+    }
     if (this.m_client === null) {
       // what a client of ReGaHss subscribed before is gone with it
-      this.m_entries.forEach(function(entry) { entry.isSubscribed = false; entry.early = []; });
-      if (ids.length === 0) { this.m_updateDone(); return; }
+      this.m_entries.forEach(function(entry) { entry.isSubscribed = false; entry.early = []; entry.seed = null; });
       this.m_subscribe(ids);
       return;
     }
@@ -481,11 +493,13 @@ iseScriptLiveLog = Class.create({
   {
     var _this_ = this;
     var run = this.m_run;
+    var timeout = this.m_startTimeout();
     homematic("ValueChange.subscribe", {
       ids: ids.join(","),
       maxWait: iseScriptLiveLog.POLL_MAX_WAIT,
       minWait: iseScriptLiveLog.POLL_MIN_WAIT
     }, function(result, error) {
+      window.clearTimeout(timeout);
       if (run !== _this_.m_run) {
         // switched off meanwhile
         if (error === null) { _this_.m_unsubscribe(result.client); }
@@ -499,6 +513,18 @@ iseScriptLiveLog = Class.create({
       _this_.m_client = result.client;
       _this_.m_readValues([]);
     });
+  },
+
+  /* ends the polling; a client whose poll still waits is removed when that is answered, see m_poll() */
+  m_releaseClient: function()
+  {
+    window.clearTimeout(this.m_pollTimer);
+    window.clearTimeout(this.m_pollTimeout);
+    this.m_pollTimer = null;
+    if (!this.m_isPolling) { this.m_unsubscribe(this.m_client); }
+    this.m_client = null;
+    this.m_isPolling = false;
+    this.m_isPollUrgent = false;
   },
 
   /* a client that was not removed is removed by ReGaHss after twice POLL_MAX_WAIT */
@@ -533,8 +559,10 @@ iseScriptLiveLog = Class.create({
         entry.isSubscribed = true;
         // "" for a data point that never had a value
         if (item.value !== "" || !iseScriptLiveLog.NO_TIME_PATTERN.test(item.time)) {
-          entry.seed = item;
-          if (!entry.history[0] || !iseScriptLiveLog.isSame(entry.history[0], item)) { _this_.m_addValues(entry, [item]); }
+          if (!entry.history[0] || !iseScriptLiveLog.isSame(entry.history[0], item)) {
+            entry.seed = item;
+            _this_.m_addValues(entry, [item]);
+          }
         }
         _this_.m_addChanges(entry, entry.early);
         entry.early = [];
@@ -579,12 +607,10 @@ iseScriptLiveLog = Class.create({
     if (this.m_isPolling || (client === null)) { return; }
     this.m_isPolling = true;
     // e.g. the CCU was switched off: such a request may never be answered
-    this.m_pollTimeout = window.setTimeout(function() {
-      if (run === _this_.m_run) { _this_.m_switchOff("dialogScriptLiveLogError"); }
-    }, iseScriptLiveLog.POLL_TIMEOUT);
+    this.m_pollTimeout = this.m_startTimeout();
     jsonrpc(homematic.URL, "ValueChange.poll", {client: client, "_session_id_": getSessionId()}, function(response) {
-      if (run !== _this_.m_run) {
-        // Switched off meanwhile. The client is removed only now: ReGaHss
+      if ((run !== _this_.m_run) || (client !== _this_.m_client)) {
+        // Switched off or released meanwhile. The client is removed only now: ReGaHss
         // writes a warning to the log for one that is removed while it polls.
         if (response.error === null) { _this_.m_unsubscribe(client); }
         return;
@@ -633,20 +659,25 @@ iseScriptLiveLog = Class.create({
   },
 
   /**
-   * Adds changes to an entry. The first ones can be older than the value read
-   * with the subscription (seed): the client has this value too then, and only
-   * the ones after it are new.
+   * Adds changes to an entry. The client also has the changes between its
+   * subscription and the first value read (seed). Each change is a value that
+   * was written, so all of them are kept, but seed only if none of them has
+   * its time and value: it is not counted twice then.
    **/
   m_addChanges: function(entry, items)
   {
     if (items.length === 0) { return; }
-    if (entry.seed) {
-      for (var i = items.length - 1; i >= 0; i--) {
-        if (iseScriptLiveLog.isSame(items[i], entry.seed)) { items = items.slice(i + 1); break; }
-      }
-      entry.seed = null;
+    var seed = entry.seed;
+    if (seed) {
+      var isWritten = items.some(function(item) { return iseScriptLiveLog.isSame(item, seed); });
+      var older = 0;
+      while ((older < items.length) && items[older].time && (items[older].time < seed.time)) { older++; }
+      entry.history = entry.history.filter(function(item) { return item !== seed; });
+      // the change with this value is still to come if all are older
+      if (isWritten || (older < items.length)) { entry.seed = null; }
+      if (!isWritten) { items = items.slice(0, older).concat([seed], items.slice(older)); }
     }
-    if (items.length > 0) { this.m_addValues(entry, items); }
+    this.m_addValues(entry, items);
   },
 
   /*##########################################################################
@@ -800,10 +831,10 @@ iseScriptLiveLog.POLL_MIN_WAIT = 200;
 iseScriptLiveLog.POLL_PAUSE    = 2000;
 
 /**
- * The live log is switched off when a request of the values is not answered
+ * The live log is switched off when one of its requests is not answered
  * for this time (ms), clearly longer than POLL_MAX_WAIT.
  **/
-iseScriptLiveLog.POLL_TIMEOUT = 40000;
+iseScriptLiveLog.REQUEST_TIMEOUT = 40000;
 
 /**
  * The live log is switched off when its page was not visible for this time.
