@@ -6,6 +6,20 @@ is only provided as a binary. Newest version first.
 Changes not yet released are collected under `Unreleased` and get the
 OpenCCU-Base release they are part of when it is published.
 
+## Unreleased
+
+* `HmIP-RF` no longer removes a registered XML-RPC client after 3 failed
+  calls in a row by default (`Legacy.RemoveUnreachableClients=false` in the
+  `crRFD.conf` template). Since 3.89.12 this also hit ReGaHss, e.g. when it
+  did not answer for 90 s: the states of the HmIP devices then no longer
+  changed in the WebUI and in programs, while switching them and other
+  clients like Home Assistant still worked. A client that hangs gets every
+  event again and holds it up for up to 30 s
+  (`Legacy.Client.Socket.Timeout`), without delaying the other clients. Set
+  `Legacy.RemoveUnreachableClients=true` in
+  `/etc/config/crRFD/hmip_user.conf` for the previous behaviour
+  (fixes [OpenCCU/OpenCCU#4796](https://github.com/OpenCCU/OpenCCU/issues/4796), @jens-maus).
+
 ## 3.89.15 (2026-12-21)
 
 * update `HMIPServer.jar` and `ESHBridge.jar` to version 1.5.3 (build 6378
