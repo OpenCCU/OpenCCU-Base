@@ -42,7 +42,9 @@ SKIPPED_SECTIONS = ("Older versions",)
 # components without a version of their own: their sections carry the release
 RELEASE_VERSIONED = ("webui", "devicetypes", "hmipserver")
 DATE_RE = re.compile(r"\((\d{4}-\d{2}-\d{2})\)\s*$")
-AUTHOR_RE = re.compile(r"(?:^|[\s,])@[A-Za-z0-9-]+")
+AUTHORS_RE = re.compile(r"(, | \()@[A-Za-z0-9-]+(?:, @[A-Za-z0-9-]+)*\)$")
+# the authors at the end of the references, "@a, @b" or "[#1](...), @a"
+AUTHOR_RE = re.compile(r"(?:^|, )@[A-Za-z0-9-]+(?:, @[A-Za-z0-9-]+)*$")
 # a pull request link written as "[#123](<repository URL>/pull/123)"
 PR_LINK_RE = re.compile(r"\[#(\d+)\]\(([^)\s]*)/pull/(\d+)\)")
 LINK_URL_RE = re.compile(r"\]\(([^)\s]+)\)")
@@ -120,15 +122,26 @@ def normalize(entry):
     return " ".join(entry.split())[2:].rstrip(" .")
 
 
+def without_authors(entry):
+    """Return entry with its whitespace collapsed and without the authors at
+    its end, but with its links."""
+    return AUTHORS_RE.sub(lambda m: ")" if m.group(1) == ", " else "",
+                          " ".join(entry.split()))
+
+
 def identities(entry):
     """Return the beginning of an entry combined with each of its links, which
     an entry keeps if the rest of its text is changed later."""
-    beginning = first_clause(split_references(entry)[0])
-    return {(beginning, url) for url in LINK_URL_RE.findall(entry)}
+    text, references = split_references(entry)
+    if not references:
+        # an incomplete parenthesis, e.g. "([#1](...); refs"
+        references = " ".join(entry.split()).rpartition(" ([")[2]
+    return {(first_clause(text), url) for url in LINK_URL_RE.findall(references)}
 
 
-def new_entries(old_text, new_text, cutoff):
-    """Return the sections of new_text with only their new entries."""
+def new_entries(old_text, new_text, cutoff, changed=False):
+    """Return the sections of new_text with only their new entries, with
+    changed also those that only got other links or a partly changed text."""
     if old_text is None:
         known, known_ids = set(), set()
         keep = lambda h: (h == "Unreleased" or
@@ -138,14 +151,18 @@ def new_entries(old_text, new_text, cutoff):
                        for _, _, es in gs for e in es]
         known = {normalize(e) for e in old_entries}
         known_ids = {i for e in old_entries for i in identities(e)}
+        if changed:
+            known = {without_authors(e) for e in old_entries}
+            known_ids = set()
         keep = lambda h: True
+    key = without_authors if changed else normalize
     picked = []
     for heading, groups in sections(new_text):
         if not keep(heading):
             continue
         kept = []
         for sub, paras, entries in groups:
-            added = [e for e in entries if normalize(e) not in known
+            added = [e for e in entries if key(e) not in known
                      and not identities(e) & known_ids]
             if added:
                 kept.append((sub, paras, added))

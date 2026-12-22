@@ -107,6 +107,28 @@ class ChangelogLinksTest(unittest.TestCase):
                                                  .replace("It is", "All")})
         self.assertIn("All gone", self.sections())
 
+    def test_a_link_shared_in_the_text_does_not_hide_a_new_entry(self):
+        entry = ("* improve the page. Fix {}, see [manual](https://x.org/m) "
+                 "([#{}](https://github.com/OpenCCU/OpenCCU-Base/pull/{}), @a).\n")
+        path = "src/rfd/CHANGELOG.md"
+        self.commit({path: OLD + entry.format("labels", 10, 10)})
+        self.base = self.git("rev-parse", "HEAD").strip()
+        self.commit({path: OLD + entry.format("labels", 10, 10)
+                     + entry.format("keys", 11, 11)})
+        self.assertIn("Fix keys", self.sections())
+
+    def test_authors_named_in_the_text_do_not_hide_a_change(self):
+        path = "src/rfd/CHANGELOG.md"
+        self.commit({path: OLD + "* fix a crash (see @a).\n"})
+        self.base = self.git("rev-parse", "HEAD").strip()
+        self.commit({path: OLD + "* fix a crash (see @a; it now waits).\n"})
+        self.assertIn("it now waits", self.sections())
+
+    def test_a_removed_link_is_found_by_the_check(self):
+        self.commit({"src/rfd/CHANGELOG.md": OLD.replace(f"([#1]({PR}), @a)", "(@a)")})
+        self.assertEqual(self.sections(), "")
+        self.assertIn("fix an old bug", self.check().stdout)
+
     def test_reworded_and_plain_parentheses_are_new(self):
         self.commit({"src/rfd/CHANGELOG.md":
                      OLD.replace("fix an old bug", "fix a very old bug")
