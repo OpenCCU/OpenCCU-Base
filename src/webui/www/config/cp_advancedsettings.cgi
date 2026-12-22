@@ -3,6 +3,7 @@ source once.tcl
 sourceOnce cgi.tcl
 sourceOnce session.tcl
 sourceOnce common.tcl
+sourceOnce file_io.tcl
 
 load tclrpc.so
 load tclrega.so
@@ -92,27 +93,6 @@ proc read_var_from_file { filename varname } {
   }
 
   return $var
-}
-
-# set (or remove, if value is empty) only the line of the given key in a
-# key=value file such as /etc/config/tweaks and keep all other lines
-proc set_var_in_file { filename varname value } {
-  set lines {}
-  if { [file exists $filename] } {
-    set fd -1
-    catch { set fd [open $filename r] }
-    if { $fd < 0 } { return "$filename read error\n" }
-    set content [string trimright [read $fd] "\n"]
-    close $fd
-    if { $content != "" } {
-      foreach line [split $content "\n"] {
-        if { ![regexp "^ *$varname *=" $line] } { lappend lines $line }
-      }
-    }
-  }
-  if { $value != "" } { lappend lines "$varname=$value" }
-  if { [llength $lines] == 0 } { return [deletefile $filename] }
-  return [writefile $filename [join $lines "\n"]]
 }
 
 proc readfile { filename } {
@@ -781,9 +761,9 @@ proc action_save_settings {} {
   }
 
   if {$devConfig} {
-    append errMsg [set_var_in_file $TWEAKFILENAME CP_DEVCONFIG 1]
+    append errMsg [setVarInFile $TWEAKFILENAME CP_DEVCONFIG 1]
   } else {
-    append errMsg [set_var_in_file $TWEAKFILENAME CP_DEVCONFIG ""]
+    append errMsg [setVarInFile $TWEAKFILENAME CP_DEVCONFIG ""]
   }
   
   if { $cronBackupMaxBackups == "" } {

@@ -58,6 +58,51 @@ proc loadFromFile { file_name } {
 }
 
 #*******************************************************************************
+# setVarInFile
+# Setzt in einer Datei mit Zeilen der Form "Name=Wert" (z.B.
+# /etc/config/rega.conf) nur den Eintrag varname. Alle anderen Zeilen, auch
+# Kommentare, bleiben erhalten. Bei leerem Wert wird der Eintrag entfernt.
+#
+# Parameter:
+#   file_name: Pfad und Name der Datei
+#   varname  : Name des Eintrags
+#   value    : Neuer Wert oder "", um den Eintrag zu entfernen
+#
+# Rückgabewert:
+#   "" oder eine Fehlermeldung
+#*******************************************************************************
+proc setVarInFile { file_name varname value } {
+  set lines {}
+  if { [file exists $file_name] } {
+    set fd -1
+    catch { set fd [open $file_name r] }
+    if { $fd < 0 } { return "$file_name read error\n" }
+    # binary: Umlaute in Kommentaren unverändert lassen
+    fconfigure $fd -translation binary
+    set content [string trimright [read $fd] "\n"]
+    close $fd
+    if { $content != "" } {
+      foreach line [split $content "\n"] {
+        if { ![regexp "^ *$varname *=" $line] } { lappend lines $line }
+      }
+    }
+  }
+  if { $value != "" } { lappend lines "$varname=$value" }
+  if { [llength $lines] == 0 } {
+    if { [catch { file delete $file_name }] } { return "$file_name delete error\n" }
+    return ""
+  }
+
+  set fd -1
+  catch { set fd [open $file_name w] }
+  if { $fd < 0 } { return "$file_name write error\n" }
+  fconfigure $fd -translation binary
+  puts $fd [join $lines "\n"]
+  close $fd
+  return ""
+}
+
+#*******************************************************************************
 # testFile
 # Ermittelt, ob eine Datei existiert.
 #

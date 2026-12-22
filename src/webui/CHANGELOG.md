@@ -7,6 +7,17 @@ The WebUI has no version of its own: changes not yet released are collected
 under `Unreleased` and get the OpenCCU-Base release they are part of when it
 is published.
 
+## Unreleased
+
+* saving the session timeout ("Sicherheit") or the logging settings
+  ("Zentralen-Wartung") keeps the other entries of `/etc/config/rega.conf`
+  and `/etc/config/syslog`: both files were written anew with only the
+  entries of the dialog, so that own settings like `ProgramWorkerThreads`,
+  `ScriptVariableScope` or `BindAddress` of ReGaHss and
+  `LOGLEVEL_MULTIMACD` were lost without a notice. If `rega.conf` can not
+  be written, the dialog no longer reports success.
+  (@MichaelN0815)
+
 ## 3.89.15 (2026-12-21)
 
 * the script editor no longer marks umlauts and the other characters from
