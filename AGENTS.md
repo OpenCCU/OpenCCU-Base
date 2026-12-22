@@ -147,7 +147,8 @@ what you could and could not test.
   the `## <version> (<YYYY-MM-DD>)` / `## Unreleased` headings and `* ` list
   entries. The release notes show every entry as one line: the title of its
   pull request followed by the parenthesis at the end of the entry, so keep
-  the links and authors in that final parenthesis.
+  the links and authors in that final parenthesis. Links and authors that
+  are added to or changed in an already released entry do not list it again.
 - WebUI, Tcl and ReGa code must escape every user-controlled value.
 - **No new synchronous requests in the WebUI.** New code calls
   `homematic(method, params, callback)` with a callback and sends no
