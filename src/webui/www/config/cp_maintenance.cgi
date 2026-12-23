@@ -3,6 +3,7 @@ source once.tcl
 sourceOnce cgi.tcl
 sourceOnce session.tcl
 sourceOnce common.tcl
+sourceOnce file_io.tcl
 sourceOnce backup.tcl
 load tclrega.so
 load tclrpc.so
@@ -1645,20 +1646,16 @@ proc set_log_config {loghost level_rfd level_hs485d level_rega level_hmip} {
   set LOGLEVEL_REGA [read_var /etc/config/syslog LOGLEVEL_REGA]
   set LOGLEVEL_HMIP [read_var /etc/config/syslog LOGLEVEL_HMIP]
 
-  set fd -1
-  catch {set fd [open "/etc/config/syslog" w]}
-  if { $fd <0 } { return 0 }
-  
-  if { "$loghost" != "" } {
-  puts $fd "LOGHOST=$loghost"
-  }
-  puts $fd "LOGLEVEL_RFD=$level_rfd"
-  puts $fd "LOGLEVEL_HS485D=$level_hs485d"
-  # puts $fd "LOGLEVEL_PFMFD=$level_pfmd"
-  puts $fd "LOGLEVEL_REGA=$level_rega"
-  puts $fd "LOGLEVEL_HMIP=$level_hmip"
-  close $fd
-  
+  # syslog may hold further settings (e.g. LOGLEVEL_MULTIMACD); an empty
+  # LOGHOST removes its line
+  set errMsg [setVarInFile /etc/config/syslog \
+    LOGLEVEL_RFD $level_rfd \
+    LOGLEVEL_HS485D $level_hs485d \
+    LOGLEVEL_REGA $level_rega \
+    LOGLEVEL_HMIP $level_hmip \
+    LOGHOST $loghost]
+  if { $errMsg != "" } { return 0 }
+
   if { "$LOGLEVEL_RFD" != "$level_rfd" } {
     catch { xmlrpc $RFD_URL logLevel [list int $level_rfd]}
   }
