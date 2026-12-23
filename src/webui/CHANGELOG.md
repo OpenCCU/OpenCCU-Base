@@ -9,6 +9,12 @@ is published.
 
 ## Unreleased
 
+* the program editor and the print view show a space again between the name of
+  the channel or system variable and the selection of its value, if the
+  condition is "any value": the space came with the selection "when" /
+  "not when", which this condition does not have.
+  ([#543](https://github.com/OpenCCU/OpenCCU-Base/pull/543),
+  fixes [OpenCCU#4955](https://github.com/OpenCCU/OpenCCU/issues/4955), @jens-maus)
 * programs and system variables can be put into groups, which ReGaHss keeps
   since R1.00.0388.0283. The lists of programs and system variables,
   also those of "Status und Bedienung", have a column "Gruppen" to sort and
