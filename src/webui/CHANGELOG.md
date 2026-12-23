@@ -19,6 +19,12 @@ is published.
   requests no longer block the browser.
   ([#544](https://github.com/OpenCCU/OpenCCU-Base/pull/544),
   cf. [OpenCCU#4942](https://github.com/OpenCCU/OpenCCU/issues/4942), @jens-maus)
+* the program editor and the print view show a space again between the name of
+  the channel or system variable and the selection of its value, if the
+  condition is "any value": the space came with the selection "when" /
+  "not when", which this condition does not have.
+  ([#543](https://github.com/OpenCCU/OpenCCU-Base/pull/543),
+  fixes [OpenCCU#4955](https://github.com/OpenCCU/OpenCCU/issues/4955), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 

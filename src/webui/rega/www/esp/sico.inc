@@ -110,6 +110,8 @@
       {
         !Write( ' <i>bei</i> ' );
         !Write( ' <i>${ruleConditionLblWhen}</i> ' );
+        ! (the space that otherwise comes with "when" / "not when")
+        if( bAnyValue ) { Write( '&nbsp;' ); }
         Write( '<select id="selectConditionWhen'#oSC.ID()#'" name="selectConditionWhen" onchange="SetLeftValue('#oSC.ID()#',this.value); setOptionWidthSelectConditionWhen();" class="SelectBox">' );
       }
 
