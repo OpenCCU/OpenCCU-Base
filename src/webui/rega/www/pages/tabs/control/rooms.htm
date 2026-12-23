@@ -122,8 +122,10 @@
         evalScripts: true,
         onComplete: function() {
           Cursor.set(Cursor.NORMAL);
+          ListPosition.partLoaded();
         }
       };
+      ListPosition.partLoading(id);
       new Ajax.Updater("chnList", "/pages/tabs/control/hroomchannels.htm?sid=" + SessionId, opts);
     }
     else

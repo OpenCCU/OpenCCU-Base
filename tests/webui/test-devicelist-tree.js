@@ -88,6 +88,7 @@ const ENVIRONMENT = `
     getDevice: function(id) { return devices.filter(function(d) { return d.id == id; })[0]; },
     updateDeviceStatus: function() {}
   };
+  var ListPosition = { show: function() {}, contentLoaded: function() {} };
   var TrimPath = { parseTemplate: function() { return { process: function() { return ""; } }; } };
   var DEVICELIST_TREE_JST = "", DEVICELIST_FLAT_JST = "";
 `;

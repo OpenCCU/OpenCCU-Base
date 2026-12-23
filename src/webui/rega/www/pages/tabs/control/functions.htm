@@ -118,8 +118,12 @@
       pb += "integer id = " + id + ";";
       var opts = {
         postBody: pb,
-        evalScripts: true
+        evalScripts: true,
+        onComplete: function() {
+          ListPosition.partLoaded();
+        }
       };
+      ListPosition.partLoading(id);
       new Ajax.Updater("chnList", "/pages/tabs/control/hfuncchannels.htm?sid=" + SessionId, opts);
     }
     else

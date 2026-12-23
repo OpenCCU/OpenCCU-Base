@@ -348,6 +348,7 @@ updateContentCurrentPage = function()
 updateContentLoaded = function()
 {
   iseRefr(true);
+  ListPosition.show(sActPage + (sActPageArgs || ""), updateContentStartsAtTop);
   // the error page of ReGaHss for an invalid or expired session is shown in
   // the language of the WebUI (see translateSessionInvalid() in translate.js)
   if( typeof translateSessionInvalid == "function" )
@@ -366,6 +367,8 @@ updateContentLoaded = function()
     }
     finally
     {
+      // the filters of the page are set now
+      ListPosition.contentLoaded();
       // also after an error of a ContentLoaded handler, so the page load is
       // not blocked
       var pending = updateContentPending;
@@ -394,6 +397,11 @@ updateContentLoaded = function()
 // still shows the saved state. Until then bUpdateContentRunning stays true,
 // so further calls replace the remembered one and the order is kept.
 updateContentPending = null;
+
+// The page is requested with code to run, e.g. for a filter or another sort
+// order: it shows something else than before and does not get its scroll
+// position back.
+updateContentStartsAtTop = false;
 
 updateContent = function(file, argsForUrl, codeToExec, bDontSaveUrl)
 {
@@ -442,6 +450,8 @@ updateContent = function(file, argsForUrl, codeToExec, bDontSaveUrl)
     sActPage = file;
     sActPageArgs = argsForUrl;
     /* ELV --> */
+    updateContentStartsAtTop = !!codeToExec;
+    ListPosition.leave();
     if (dbg) { alert(file); }
     $("content").innerHTML = LoadingHTML();
     //sPreviousPage = sActPage;
@@ -2476,7 +2486,7 @@ iseTransferSortedArray = function(arr,dsc,sortListNumber, sessionVar)
     onComplete: function(t)
     {
       if(dbg){alert(t.responseText);}
-      if(rsp){conInfo("RELOAD SORTED PAGE");reloadSortedPage();}
+      if(rsp){conInfo("RELOAD SORTED PAGE");ListPosition.forget();reloadSortedPage();}
       if(gac){conInfo("GET ALL CHANNELS"); if (typeof GetAllChannels() == "function") {GetAllChannels();}}
       isSorting = false;
     }

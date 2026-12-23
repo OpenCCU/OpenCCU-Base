@@ -43,6 +43,7 @@ function makeWebUI() {
   const requests = [];
   const events = [];
   const log = [];
+  const positions = [];
   const content = { innerHTML: '' };
   const context = {
     bUpdateContentRunning: false,
@@ -59,6 +60,11 @@ function makeWebUI() {
     iseInitUpdateArrays: () => {},
     conInfo: () => {},
     ReGa: { encode: (pb) => pb },
+    ListPosition: {
+      leave: () => positions.push('leave ' + content.innerHTML),
+      show: (key, startAtTop) => positions.push('show ' + key + (startAtTop ? ' at top' : '')),
+      contentLoaded: () => positions.push('contentLoaded'),
+    },
     eQ3: { HomeMatic: { Event: { fire: (event) => { events.push(event.type); if (context.failEvent) { throw new Error('handler'); } } } } },
     Ajax: {
       Updater: function(container, url, opts) {
@@ -96,7 +102,7 @@ function makeWebUI() {
     request.opts.onComplete();
   }
 
-  return { context, requests, events, log, content, advance, complete };
+  return { context, requests, events, log, positions, content, advance, complete };
 }
 
 test('without a remembered call the lock is released on completion as before', () => {
@@ -325,4 +331,18 @@ test('the loading page with code to run is carried out after a remembered page',
   ui.advance(100);
   assert.equal(ui.requests.length, 2);
   assert.match(ui.requests[1].opts.postBody, /sessionLS/);
+});
+
+test('the scroll position is kept before and set after the content is replaced', () => {
+  const ui = makeWebUI();
+  ui.content.innerHTML = 'START';
+  ui.context.updateContent('/pages/a.htm', '&x=1');
+  ui.context.updateContent('/pages/b.htm', '', 'code');
+  assert.deepEqual(ui.positions, ['leave START'], 'the second call waits');
+  ui.complete(0, 'A');
+  ui.advance(100);
+  ui.complete(1, 'B');
+  ui.advance(100);
+  assert.deepEqual(ui.positions, ['leave START', 'show /pages/a.htm&x=1', 'contentLoaded',
+    'leave A', 'show /pages/b.htm at top', 'contentLoaded']);
 });
