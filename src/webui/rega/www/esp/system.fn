@@ -1683,7 +1683,9 @@ function ::writeProgCtrl()
   Write("</tr>");
   Write("</table>");
     Write("<script type='text/javascript'>");
-    Write("translatePage('#content');");
+    ! only the element of this program (all callers write into dpc<ID>): with the whole
+    ! page, a list of many programs translated it again after each of them
+    Write("translatePage('#dpc"#pid#"');");
     Write("</script>");
   return;
 }

@@ -7,6 +7,14 @@ The WebUI has no version of its own: changes not yet released are collected
 under `Unreleased` and get the OpenCCU-Base release they are part of when it
 is published.
 
+## Unreleased
+
+* the list of the programs in "Status und Bedienung" loads faster with many
+  programs: the buttons of each program translated the whole page again when
+  they were written, now only themselves. In a test with 300 programs, the
+  list took 0.2 instead of 4 seconds in the browser.
+  (@MichaelN0815)
+
 ## 3.89.15 (2026-12-21)
 
 * the script editor no longer marks umlauts and the other characters from
