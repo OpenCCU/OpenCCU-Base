@@ -75,13 +75,16 @@ function ::WriteGroupingsData()
 }
 
 ! Writes the groups with the number of their programs and system variables as JavaScript
-! array for iseGroupings.buildEditor(): [{id:'<id>',name:'<name>',programs:<n>,sysvars:<n>}, ...]
+! array for iseGroupings.buildEditor(): [{id:'<id>',name:'<name>',programs:<n>,sysvars:<n>}, ...],
+! empty for users who are no administrators.
 function ::WriteGroupingsEditorData()
 {
+  boolean bGrpAdmin = false;
+  Call( "/esp/groupings.fn::CheckGroupingAdmin()" );
   string sGrpSep = "";
   Write( "[" );
   object oGrpList = dom.GetObject( ID_GROUPINGS );
-  if( oGrpList )
+  if( bGrpAdmin && oGrpList )
   {
     string sGrpID;
     foreach( sGrpID, oGrpList.EnumIDs() )
@@ -111,14 +114,17 @@ function ::WriteGroupingsEditorData()
 ! Writes the programs (sGrpKindReq "programs") or system variables ("sysvars") with their
 ! membership in the group iGrpID of the caller as JavaScript object for
 ! iseGroupings.buildMembers(): {id:'<id>',name:'<name>',kind:'<kind>',items:[{id:'<id>',
-! name:'<name>',internal:<bool>,member:<bool>}, ...]}, or null for an invalid request.
+! name:'<name>',internal:<bool>,member:<bool>}, ...]}, or null for an invalid request
+! and for users who are no administrators.
 function ::WriteGroupingMembersData()
 {
+  boolean bGrpAdmin = false;
+  Call( "/esp/groupings.fn::CheckGroupingAdmin()" );
   boolean bGrpValid = false;
   Call( "/esp/groupings.fn::CheckGrouping()" );
   object oGrpList = dom.GetObject( ID_PROGRAMS );
   if( sGrpKindReq == "sysvars" ) { oGrpList = dom.GetObject( ID_SYSTEM_VARIABLES ); }
-  if( bGrpValid && ((sGrpKindReq == "programs") || (sGrpKindReq == "sysvars")) )
+  if( (bGrpAdmin && bGrpValid) && ((sGrpKindReq == "programs") || (sGrpKindReq == "sysvars")) )
   {
     object oGrp = dom.GetObject( iGrpID );
     string sGrpMembers = "\t"#oGrp.EnumIDs()#"\t";

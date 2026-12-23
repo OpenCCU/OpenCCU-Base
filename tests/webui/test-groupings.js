@@ -291,14 +291,14 @@ for (const page of PAGES) {
   });
 }
 
-test('groupings.fn changes groups only for administrators', () => {
-  for (const name of ['CreateGrouping', 'RenameGrouping', 'DeleteGrouping', 'SetObjectGroupings', 'SetGroupingMembers']) {
+test('groupings.fn writes the data of the dialogs and changes groups only for administrators', () => {
+  for (const name of ['WriteGroupingsEditorData', 'WriteGroupingMembersData', 'CreateGrouping', 'RenameGrouping', 'DeleteGrouping', 'SetObjectGroupings', 'SetGroupingMembers']) {
     const start = FN.indexOf('function ::' + name + '()');
     assert.ok(start >= 0, name + '() not found');
     const body = FN.slice(start, FN.indexOf('\n}\n', start));
     const check = body.indexOf('CheckGroupingAdmin()');
-    assert.ok((check >= 0) && (check < body.indexOf('if( bGrpAdmin &&')), name);
-    assert.match(body, /if\( bGrpAdmin && /, name);
+    assert.ok((check >= 0) && (check < body.search(/if\( \(?bGrpAdmin && /)), name);
+    assert.match(body, /if\( \(?bGrpAdmin && /, name);
   }
 });
 
