@@ -42,24 +42,40 @@
       // Lets rfd and the HmIP server read the device firmware on the CCU again,
       // reloads the page afterwards, so that it shows the new state, and tells
       // the user if one of them did not do it: it then does not transfer a new
-      // firmware to the devices before its next start.
+      // firmware to the devices before its next start. An interface without an
+      // answer after REFRESH_TIMEOUT counts as failed. If the user has opened
+      // another page meanwhile, that page is not reloaded.
       refreshDeviceFirmwareList = function() {
-        var failed = [],
-        interfaces = ["BidCos-RF", "HmIP-RF"],
-        pending = interfaces.length;
+        var REFRESH_TIMEOUT = 30000,
+        page = WebUI.currentPage,
+        failed = [],
+        waiting = ["BidCos-RF", "HmIP-RF"],
+        timer = null;
 
-        jQuery.each(interfaces, function(index, iface) {
+        var finish = function() {
+          window.clearTimeout(timer);
+          conInfo("Refreshing device firmware list, failed: [" + failed.join(", ") + "]");
+          if (WebUI.currentPage === page) { WebUI.reload(); }
+          if (failed.length > 0) {
+            MessageBox.show(translateKey("dialogInfo"), translateKey("refreshDevFirmwareFailed") + " (" + failed.join(", ") + ")", null, "400", "120");
+          }
+        };
+
+        timer = window.setTimeout(function() {
+          failed = failed.concat(waiting);
+          waiting = [];
+          finish();
+        }, REFRESH_TIMEOUT);
+
+        jQuery.each(waiting.slice(), function(index, iface) {
           homematic("Interface.refreshDeployedDeviceFirmwareList", {"interface": iface}, function(result, error) {
+            var pos = jQuery.inArray(iface, waiting);
+            // too late, see above
+            if (pos == -1) { return; }
+            waiting.splice(pos, 1);
             // 500: the CCU does not have this interface
             if ((result !== true) && !(error && (error.code == 500))) { failed.push(iface); }
-            pending--;
-            if (pending > 0) { return; }
-
-            conInfo("Refreshing device firmware list, failed: [" + failed.join(", ") + "]");
-            WebUI.reload();
-            if (failed.length > 0) {
-              MessageBox.show(translateKey("dialogInfo"), translateKey("refreshDevFirmwareFailed") + " (" + failed.join(", ") + ")", null, "400", "120");
-            }
+            if (waiting.length == 0) { finish(); }
           });
         });
       };

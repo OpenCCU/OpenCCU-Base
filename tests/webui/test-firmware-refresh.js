@@ -33,35 +33,54 @@ function extract(source, startMarker, closing) {
   return source.slice(start, end + closing.length);
 }
 
-// Runs refreshDeviceFirmwareList(). answer(iface) answers a request with
-// [result, error]. Returns what happened, in order.
-function refresh(answers) {
+// Runs refreshDeviceFirmwareList(). answers has the answer [result, error] of
+// each interface; one without an answer is left waiting. during(context) runs
+// after the requests were sent. The time limit is reached if an answer is
+// missing, and the answers in late arrive after that. Returns what happened,
+// in order.
+function refresh(answers, { during = () => {}, late = {} } = {}) {
   const log = [];
-  const waiting = [];
+  const callbacks = {};
+  const timers = new Map();
   const context = {
-    jQuery: { each: (list, callback) => list.forEach((entry, i) => callback(i, entry)) },
+    jQuery: {
+      each: (list, callback) => list.forEach((entry, i) => callback(i, entry)),
+      inArray: (value, list) => list.indexOf(value),
+    },
+    window: {
+      setTimeout: (callback) => { timers.set(timers.size + 1, callback); return timers.size; },
+      clearTimeout: (id) => timers.delete(id),
+    },
     homematic: (method, params, callback) => {
       assert.equal(method, 'Interface.refreshDeployedDeviceFirmwareList');
       assert.equal(typeof callback, 'function', 'the request must not block the page');
       log.push('request ' + params.interface);
-      waiting.push(() => callback(...answers[params.interface]));
+      callbacks[params.interface] = callback;
     },
     conInfo: () => {},
     translateKey: (key) => key,
-    WebUI: { reload: () => log.push('reload') },
+    WebUI: { currentPage: 'DeviceFirmware', reload: () => log.push('reload') },
     MessageBox: { show: (title, text) => log.push('message ' + text) },
   };
+  const send = (list) => Object.entries(list).forEach(([iface, answer]) => {
+    log.push('answer ' + iface);
+    callbacks[iface](...answer);
+  });
   vm.createContext(context);
   vm.runInContext(extract(PAGE, '      refreshDeviceFirmwareList = function() {', '\n      };'), context);
   context.refreshDeviceFirmwareList();
-  waiting.forEach((send, i) => { log.push('answer ' + (i + 1)); send(); });
+  during(context);
+  send(answers);
+  for (const callback of [...timers.values()]) { log.push('time limit'); callback(); }
+  send(late);
   return log;
 }
 
 const OK = [true, null];
 const FAILED = [null, { code: 601, message: 'TCL error' }];
 const UNKNOWN = [null, { code: 500, message: 'unknown interface' }];
-const START = ['request BidCos-RF', 'request HmIP-RF', 'answer 1', 'answer 2', 'reload'];
+const REQUESTS = ['request BidCos-RF', 'request HmIP-RF'];
+const START = [...REQUESTS, 'answer BidCos-RF', 'answer HmIP-RF', 'reload'];
 
 test('the page is reloaded once, after both interfaces have answered', () => {
   assert.deepEqual(refresh({ 'BidCos-RF': OK, 'HmIP-RF': OK }), START);
@@ -76,6 +95,26 @@ test('a message names the interfaces that failed', () => {
 
 test('an interface the CCU does not have is no failure', () => {
   assert.deepEqual(refresh({ 'BidCos-RF': UNKNOWN, 'HmIP-RF': OK }), START);
+});
+
+test('an interface without an answer counts as failed after the time limit', () => {
+  assert.deepEqual(refresh({ 'BidCos-RF': OK }),
+    [...REQUESTS, 'answer BidCos-RF', 'time limit', 'reload', 'message refreshDevFirmwareFailed (HmIP-RF)']);
+  assert.deepEqual(refresh({}),
+    [...REQUESTS, 'time limit', 'reload', 'message refreshDevFirmwareFailed (BidCos-RF, HmIP-RF)']);
+});
+
+test('an answer after the time limit does not reload the page again', () => {
+  assert.deepEqual(refresh({ 'BidCos-RF': OK }, { late: { 'HmIP-RF': OK } }),
+    [...REQUESTS, 'answer BidCos-RF', 'time limit', 'reload', 'message refreshDevFirmwareFailed (HmIP-RF)', 'answer HmIP-RF']);
+});
+
+test('a page opened meanwhile is not reloaded, a failure is still shown', () => {
+  const during = (context) => { context.WebUI.currentPage = 'ProgramListPage'; };
+  const answers = [...REQUESTS, 'answer BidCos-RF', 'answer HmIP-RF'];
+  assert.deepEqual(refresh({ 'BidCos-RF': OK, 'HmIP-RF': OK }, { during }), answers);
+  assert.deepEqual(refresh({ 'BidCos-RF': OK, 'HmIP-RF': FAILED }, { during }),
+    [...answers, 'message refreshDevFirmwareFailed (HmIP-RF)']);
 });
 
 test('adding and deleting a firmware use refreshDeviceFirmwareList()', () => {
