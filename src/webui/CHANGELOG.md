@@ -15,6 +15,11 @@ is published.
   "not when", which this condition does not have.
   ([#543](https://github.com/OpenCCU/OpenCCU-Base/pull/543),
   fixes [OpenCCU#4955](https://github.com/OpenCCU/OpenCCU/issues/4955), @jens-maus)
+* the list of the programs in "Status und Bedienung" loads faster with many
+  programs: the buttons of each program translated the whole page again when
+  they were written, now only themselves. In a test with 300 programs, the
+  list took 0.2 instead of 4 seconds in the browser.
+  ([#540](https://github.com/OpenCCU/OpenCCU-Base/pull/540), @MichaelN0815)
 
 ## 3.89.15 (2026-12-21)
 
