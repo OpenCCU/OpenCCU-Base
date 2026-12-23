@@ -1,0 +1,38 @@
+<%
+  integer iGrpID = 0;
+  if( system.IsVar("groupId") ) { iGrpID = system.GetVar("groupId"); }
+  string sGrpKindReq = "";
+  if( system.IsVar("kind") ) { sGrpKindReq = system.GetVar("kind"); }
+%>
+<div class="popupTitle" id="groupingMembersTitle"></div>
+<div class="popupWhiteCells">
+  ${thFilter}: <input id="groupingMembersFilter" type="text" size="30" />
+</div>
+<div id="tableContainer" style="overflow-y:auto; overflow-x:hidden">
+  <table class="popupTable" border="1">
+    <colgroup>
+      <col style="width:10%;"/>
+      <col style="width:90%;"/>
+    </colgroup>
+    <tbody id="groupingMemberTable">
+    </tbody>
+  </table>
+</div>
+<table class="popupControls CLASS01501" >
+  <colgroup>
+    <col style="width:25%;"/>
+    <col style="width:25%;"/>
+    <col style="width:25%;"/>
+    <col style="width:25%;"/>
+  </colgroup>
+  <tr>
+    <td><div onclick="iseGroupings.closeMembers(false)">${btnCancel}</div></td>
+    <td><div onclick="iseGroupings.saveMembers()">${btnOk}</div></td>
+    <td></td>
+    <td></td>
+  </tr>
+</table>
+
+<script type="text/javascript">
+  iseGroupings.buildMembers(<% Call("/esp/groupings.fn::WriteGroupingMembersData()"); %>);
+</script>

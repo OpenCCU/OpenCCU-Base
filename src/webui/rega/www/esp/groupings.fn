@@ -1,0 +1,301 @@
+! groupings.fn
+! Groups of programs and system variables: the collection ID_GROUPINGS holds the
+! groups, enumerations of the type etGrouping (ReGaHss R1.00.0388.0283 and later,
+! OpenCCU/OpenCCU#4836). A group takes programs and system variables, an object can be
+! in several groups. The members are read with EnumIDs(), EnumUsedIDs() leaves out the
+! system internal ones. The editor copies of programs are in the groups of their program
+! while it is edited; they are no members for the WebUI and are never changed here.
+! Used by the lists of programs and system variables, the dialogs of
+! ise/js/iseGroupings.js and the requests of esp/groupings.htm.
+
+! Sets bGrpAdmin of the caller to true if the user of the session is an administrator.
+function ::CheckGroupingAdmin()
+{
+  bGrpAdmin = false;
+  object oGrpUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
+  if( oGrpUser )
+  {
+    if( oGrpUser.UserLevel() == iulAdmin ) { bGrpAdmin = true; }
+  }
+}
+
+! Sets bGrpValid of the caller to true if iGrpID of the caller is a group of ID_GROUPINGS.
+function ::CheckGrouping()
+{
+  bGrpValid = false;
+  object oGrpList = dom.GetObject( ID_GROUPINGS );
+  if( oGrpList )
+  {
+    if( iGrpID > 0 )
+    {
+      string sGrpAll = "\t"#oGrpList.EnumIDs()#"\t";
+      if( sGrpAll.Find("\t"#iGrpID#"\t") >= 0 ) { bGrpValid = true; }
+    }
+  }
+}
+
+! Sets sGrpKind of the caller to "programs" or "sysvars" if oGrpObj of the caller can be a
+! member of a group, otherwise to "" (also for the editor copy of a program).
+function ::CheckGroupingMember()
+{
+  sGrpKind = "";
+  if( oGrpObj.IsTypeOf( OT_PROGRAM ) )
+  {
+    if( oGrpObj.ProgramCopyID() == ID_ERROR ) { sGrpKind = "programs"; }
+  }
+  else
+  {
+    if( oGrpObj.IsTypeOf( OT_VARDP ) ) { sGrpKind = "sysvars"; }
+    elseif( oGrpObj.IsTypeOf( OT_ALARMDP ) ) { sGrpKind = "sysvars"; }
+  }
+}
+
+! Writes the groups as JavaScript array for iseGroupings.setData():
+! [{id:'<id>',name:'<name>',members:'<id>,<id>'}, ...]
+function ::WriteGroupingsData()
+{
+  string sGrpSep = "";
+  Write( "[" );
+  object oGrpList = dom.GetObject( ID_GROUPINGS );
+  if( oGrpList )
+  {
+    string sGrpID;
+    foreach( sGrpID, oGrpList.EnumIDs() )
+    {
+      object oGrp = dom.GetObject( sGrpID );
+      if( oGrp )
+      {
+        string sGrpMembers = oGrp.EnumIDs();
+        Write( sGrpSep#"{id:'"#oGrp.ID()#"',name:'"#oGrp.Name().JsEncode()#"',members:'"#sGrpMembers.Replace("\t", ",")#"'}" );
+        sGrpSep = ",";
+      }
+    }
+  }
+  Write( "]" );
+}
+
+! Writes the groups with the number of their programs and system variables as JavaScript
+! array for iseGroupings.buildEditor(): [{id:'<id>',name:'<name>',programs:<n>,sysvars:<n>}, ...]
+function ::WriteGroupingsEditorData()
+{
+  string sGrpSep = "";
+  Write( "[" );
+  object oGrpList = dom.GetObject( ID_GROUPINGS );
+  if( oGrpList )
+  {
+    string sGrpID;
+    foreach( sGrpID, oGrpList.EnumIDs() )
+    {
+      object oGrp = dom.GetObject( sGrpID );
+      if( oGrp )
+      {
+        integer iGrpPrograms = 0;
+        integer iGrpSysVars = 0;
+        string sGrpMemberID;
+        foreach( sGrpMemberID, oGrp.EnumIDs() )
+        {
+          object oGrpObj = dom.GetObject( sGrpMemberID );
+          string sGrpKind = "";
+          if( oGrpObj ) { Call( "/esp/groupings.fn::CheckGroupingMember()" ); }
+          if( sGrpKind == "programs" ) { iGrpPrograms = iGrpPrograms + 1; }
+          if( sGrpKind == "sysvars" ) { iGrpSysVars = iGrpSysVars + 1; }
+        }
+        Write( sGrpSep#"{id:'"#oGrp.ID()#"',name:'"#oGrp.Name().JsEncode()#"',programs:"#iGrpPrograms#",sysvars:"#iGrpSysVars#"}" );
+        sGrpSep = ",";
+      }
+    }
+  }
+  Write( "]" );
+}
+
+! Writes the programs (sGrpKindReq "programs") or system variables ("sysvars") with their
+! membership in the group iGrpID of the caller as JavaScript object for
+! iseGroupings.buildMembers(): {id:'<id>',name:'<name>',kind:'<kind>',items:[{id:'<id>',
+! name:'<name>',internal:<bool>,member:<bool>}, ...]}, or null for an invalid request.
+function ::WriteGroupingMembersData()
+{
+  boolean bGrpValid = false;
+  Call( "/esp/groupings.fn::CheckGrouping()" );
+  object oGrpList = dom.GetObject( ID_PROGRAMS );
+  if( sGrpKindReq == "sysvars" ) { oGrpList = dom.GetObject( ID_SYSTEM_VARIABLES ); }
+  if( bGrpValid && ((sGrpKindReq == "programs") || (sGrpKindReq == "sysvars")) )
+  {
+    object oGrp = dom.GetObject( iGrpID );
+    string sGrpMembers = "\t"#oGrp.EnumIDs()#"\t";
+    Write( "{id:'"#oGrp.ID()#"',name:'"#oGrp.Name().JsEncode()#"',kind:'"#sGrpKindReq#"',items:[" );
+    string sGrpSep = "";
+    string sGrpAllIDs = oGrpList.EnumEnabledIDs()#"\t"#oGrpList.EnumEnabledInternalIDs();
+    string sGrpMemberID;
+    foreach( sGrpMemberID, sGrpAllIDs )
+    {
+      object oGrpObj = dom.GetObject( sGrpMemberID );
+      string sGrpKind = "";
+      if( oGrpObj ) { Call( "/esp/groupings.fn::CheckGroupingMember()" ); }
+      if( sGrpKind == sGrpKindReq )
+      {
+        string sGrpInternal = "false";
+        if( oGrpObj.Internal() ) { sGrpInternal = "true"; }
+        string sGrpMember = "false";
+        if( sGrpMembers.Find("\t"#oGrpObj.ID()#"\t") >= 0 ) { sGrpMember = "true"; }
+        Write( sGrpSep#"{id:'"#oGrpObj.ID()#"',name:'"#oGrpObj.Name().JsEncode()#"',internal:"#sGrpInternal#",member:"#sGrpMember#"}" );
+        sGrpSep = ",";
+      }
+    }
+    Write( "]}" );
+  }
+  else
+  {
+    Write( "null" );
+  }
+}
+
+! [name] Creates a group; a name that is already taken gets a number (dom.CheckName()).
+function ::CreateGrouping()
+{
+  string sGrpRet = "error";
+  boolean bGrpAdmin = false;
+  Call( "/esp/groupings.fn::CheckGroupingAdmin()" );
+  if( bGrpAdmin && system.IsVar("name") )
+  {
+    string sGrpName = system.GetVar("name");
+    if( sGrpName != "" )
+    {
+      string sGrpUnique = "";
+      dom.CheckName( sGrpName, &sGrpUnique, ID_GROUPINGS );
+      if( sGrpUnique == "" ) { sGrpUnique = sGrpName; }
+      object oGrpNew = dom.CreateObject( OT_ENUM, sGrpUnique );
+      if( oGrpNew )
+      {
+        oGrpNew.EnumType( etGrouping );
+        boolean bGrpAdded = dom.GetObject( ID_GROUPINGS ).Add( oGrpNew.ID() );
+        if( bGrpAdded ) { sGrpRet = "true"; }
+        else { dom.DeleteObject( oGrpNew.ID() ); }
+      }
+    }
+  }
+  Write( sGrpRet );
+}
+
+! [id], [name] Renames a group; a name that is already taken gets a number. Answers
+! "true|<name>" with the name the group has now.
+function ::RenameGrouping()
+{
+  string sGrpRet = "error";
+  boolean bGrpAdmin = false;
+  Call( "/esp/groupings.fn::CheckGroupingAdmin()" );
+  if( bGrpAdmin && (system.IsVar("id") && system.IsVar("name")) )
+  {
+    integer iGrpID = system.GetVar("id").ToInteger();
+    boolean bGrpValid = false;
+    Call( "/esp/groupings.fn::CheckGrouping()" );
+    string sGrpName = system.GetVar("name");
+    if( bGrpValid && (sGrpName != "") )
+    {
+      object oGrp = dom.GetObject( iGrpID );
+      if( sGrpName != oGrp.Name() )
+      {
+        string sGrpUnique = "";
+        dom.CheckName( sGrpName, &sGrpUnique, ID_GROUPINGS );
+        if( sGrpUnique == "" ) { sGrpUnique = sGrpName; }
+        oGrp.Name( sGrpUnique );
+      }
+      sGrpRet = "true|"#oGrp.Name();
+    }
+  }
+  Write( sGrpRet );
+}
+
+! [id] Deletes a group; its members are kept.
+function ::DeleteGrouping()
+{
+  string sGrpRet = "error";
+  boolean bGrpAdmin = false;
+  Call( "/esp/groupings.fn::CheckGroupingAdmin()" );
+  if( bGrpAdmin && system.IsVar("id") )
+  {
+    integer iGrpID = system.GetVar("id").ToInteger();
+    boolean bGrpValid = false;
+    Call( "/esp/groupings.fn::CheckGrouping()" );
+    if( bGrpValid )
+    {
+      dom.DeleteObject( iGrpID );
+      sGrpRet = "true";
+    }
+  }
+  Write( sGrpRet );
+}
+
+! [id], [add], [remove] Puts the program or system variable id into the groups add and takes it
+! out of the groups remove, both given as IDs separated by tabs. Its other groups are kept.
+function ::SetObjectGroupings()
+{
+  string sGrpRet = "error";
+  boolean bGrpAdmin = false;
+  Call( "/esp/groupings.fn::CheckGroupingAdmin()" );
+  if( bGrpAdmin && (system.IsVar("id") && (system.IsVar("add") && system.IsVar("remove"))) )
+  {
+    object oGrpObj = dom.GetObject( system.GetVar("id").ToInteger() );
+    string sGrpKind = "";
+    if( oGrpObj ) { Call( "/esp/groupings.fn::CheckGroupingMember()" ); }
+    object oGrpList = dom.GetObject( ID_GROUPINGS );
+    if( !oGrpList ) { sGrpKind = ""; }
+    if( sGrpKind != "" )
+    {
+      string sGrpAdd = "\t"#system.GetVar("add")#"\t";
+      string sGrpRemove = "\t"#system.GetVar("remove")#"\t";
+      string sGrpAllIDs = oGrpList.EnumIDs();
+      string sGrpID;
+      foreach( sGrpID, sGrpAllIDs )
+      {
+        object oGrp = dom.GetObject( sGrpID );
+        if( oGrp )
+        {
+          if( sGrpAdd.Find("\t"#sGrpID#"\t") >= 0 ) { oGrp.Add( oGrpObj.ID() ); }
+          if( sGrpRemove.Find("\t"#sGrpID#"\t") >= 0 ) { oGrp.Remove( oGrpObj.ID() ); }
+        }
+      }
+      sGrpRet = "true";
+    }
+  }
+  Write( sGrpRet );
+}
+
+! [id], [kind], [add], [remove] Adds the programs (kind "programs") or system variables
+! ("sysvars") add to the group id and removes those of remove from it, both given as IDs
+! separated by tabs. All other members of the group are kept.
+function ::SetGroupingMembers()
+{
+  string sGrpRet = "error";
+  boolean bGrpAdmin = false;
+  Call( "/esp/groupings.fn::CheckGroupingAdmin()" );
+  if( bGrpAdmin && ((system.IsVar("id") && system.IsVar("kind")) && (system.IsVar("add") && system.IsVar("remove"))) )
+  {
+    integer iGrpID = system.GetVar("id").ToInteger();
+    boolean bGrpValid = false;
+    Call( "/esp/groupings.fn::CheckGrouping()" );
+    string sGrpKindReq = system.GetVar("kind");
+    if( bGrpValid && ((sGrpKindReq == "programs") || (sGrpKindReq == "sysvars")) )
+    {
+      object oGrp = dom.GetObject( iGrpID );
+      string sGrpMemberID;
+      string sGrpAdd = system.GetVar("add");
+      foreach( sGrpMemberID, sGrpAdd )
+      {
+        object oGrpObj = dom.GetObject( sGrpMemberID.ToInteger() );
+        string sGrpKind = "";
+        if( oGrpObj ) { Call( "/esp/groupings.fn::CheckGroupingMember()" ); }
+        if( sGrpKind == sGrpKindReq ) { oGrp.Add( oGrpObj.ID() ); }
+      }
+      string sGrpRemove = system.GetVar("remove");
+      foreach( sGrpMemberID, sGrpRemove )
+      {
+        object oGrpObj = dom.GetObject( sGrpMemberID.ToInteger() );
+        string sGrpKind = "";
+        if( oGrpObj ) { Call( "/esp/groupings.fn::CheckGroupingMember()" ); }
+        if( sGrpKind == sGrpKindReq ) { oGrp.Remove( oGrpObj.ID() ); }
+      }
+      sGrpRet = "true";
+    }
+  }
+  Write( sGrpRet );
+}

@@ -19,6 +19,8 @@ bFilterUsed = false;
 FILTER_BTN_ACTIVE_COLOR = 'red';
 // localStorage key prefix of the persisted variable type filter
 VAR_TYPE_FILTER_STORAGE_PREFIX = 'iseVarTypeFilters_';
+// localStorage key prefix of the persisted group filter (FIL_GROUPS, see iseGroupings.js)
+GROUP_FILTER_STORAGE_PREFIX = 'iseGroupFilters_';
 // variable type filter: checkbox id -> iseFilter flag
 VAR_TYPE_FILTER_CHECKBOXES = {
   cbLogic: 'bTypeLogic',
@@ -63,6 +65,7 @@ iseFilter.prototype = {
     this.bPDA = false;
     this.bCentral = false;
     this.filUsers  = "";
+    this.filGroups = "";
     this.pageID = sPageId;
     this.fltObjType = 0;
     if (fltObjType)
@@ -86,6 +89,15 @@ iseFilter.prototype = {
           $(id).nextSiblings()[0].click();
         }
       });
+    } catch(e) {
+      console.error(e);
+    }
+    try {
+      var groupIds = localStorage.getItem(GROUP_FILTER_STORAGE_PREFIX + this.pageID);
+      // the groups that no longer exist are left out, the filter is stored again by setAFilter()
+      if (groupIds && (typeof iseGroupings != 'undefined')) {
+        iseGroupings.restoreFilterMenu(groupIds.split('\t'));
+      }
     } catch(e) {
       console.error(e);
     }
@@ -135,6 +147,25 @@ iseFilter.prototype = {
     }
   },
   
+
+  /**
+   * Persists the group filter and marks its filter button.
+   **/
+  saveGroupFilter: function() {
+    var bSet = (this.filGroups !== "");
+    try {
+      if (bSet) {
+        localStorage.setItem(GROUP_FILTER_STORAGE_PREFIX + this.pageID, this.filGroups);
+      } else {
+        localStorage.removeItem(GROUP_FILTER_STORAGE_PREFIX + this.pageID);
+      }
+    } catch(e) {
+      console.error(e);
+    }
+    if ($('btnFilterGroup')) {
+      $('btnFilterGroup').style.color = bSet ? FILTER_BTN_ACTIVE_COLOR : '';
+    }
+  },
 
   saveModeFilter: function(bModeStd, bModeSafe)
   {
@@ -195,6 +226,7 @@ iseFilter.prototype = {
       case FIL_TIME:  this.filTime    = s; break;
       case FIL_DATE:  this.filDate    = s; break;
       case FIL_USERS: this.filUsers   = s; break;
+      case FIL_GROUPS: this.filGroups = s; break;
       case FIL_CHN:   this.filChnLink = s; break;
       default:        break;
     }
@@ -354,6 +386,23 @@ iseFilter.prototype = {
         if (obj['fltOpts']['iTrans'] === false) { return false; }
       }
     }
+    // groups: the object is in one of the chosen groups, or in none if "(ohne Gruppe)" is chosen
+    // (obj['groupIds'], see iseGroupings.applyToList())
+    if (this.filGroups !== "")
+    {
+      bFound = false;
+      arF = this.filGroups.split('\t');
+      arO = obj['groupIds'] || [];
+      for (i = 0; i < arF.length; i++)
+      {
+        if (arO.indexOf(arF[i]) >= 0)
+        {
+          bFound = true;
+          break;
+        }
+      }
+      if (!bFound) { return false; }
+    }
     if (this.fltObjType == FLT_OBJ_TYP_VARS) {
       if (this.varTypeFilterSet()) {
         var bRet = false;
@@ -467,6 +516,12 @@ iseFilter.prototype = {
           if (fIds[i] == id) { return true; }
         }
         return false;
+      case FIL_GROUPS:
+        fIds = this.filGroups.split('\t');
+        for(i = 0; i < fIds.length; i++) {
+          if (fIds[i] == id) { return true; }
+        }
+        return false;
       default:
         return false;
     }
@@ -511,6 +566,7 @@ iseFilter.prototype = {
     this.bPDA = false;
     this.bCentral = false;
     this.filUsers  = "";
+    this.filGroups = "";
     this.bTypeLogic = false;
     this.bTypeValueList = false;
     this.bTypeNumber = false;
@@ -518,6 +574,8 @@ iseFilter.prototype = {
     this.bTypeString = false;
     try { localStorage.removeItem('iseSFilters_' + this.pageID); } catch (e) {}
     try { localStorage.removeItem(VAR_TYPE_FILTER_STORAGE_PREFIX + this.pageID); } catch (e) {}
+    try { localStorage.removeItem(GROUP_FILTER_STORAGE_PREFIX + this.pageID); } catch (e) {}
+    if ($('btnFilterGroup')) { $('btnFilterGroup').style.color = ''; }
     var filterButtons = document.querySelectorAll('.FilterSetButton[onclick*=' + this.pageID + ']');
     filterButtons.forEach(function(el) {
       try {
@@ -605,6 +663,9 @@ selectFilters = function(fltObj, divToShow)
         var userId = parseInt(inplist[i].id.substr(2));
         inplist[i].checked = fltObj.isFilterId(userId, FIL_USERS);
       }
+      break;
+    case "btnFilterGroupSub":
+      iseGroupings.checkFilterMenu(fltObj);
       break;
     case "btnFilterChn":
       $("ftChn").value = fltObj.getRawFilter(FIL_CHN, fltObj.filChnLink);
@@ -718,6 +779,10 @@ setAFilter = function(fltObj, sId)
       sTmp = sTmp.substr(0, sTmp.length - 1);
       fltObj.addStringFilter(FIL_USERS, sTmp);
       break;
+    case "groups":
+      fltObj.addStringFilter(FIL_GROUPS, iseGroupings.readFilterMenu());
+      fltObj.saveGroupFilter();
+      break;
     default:
       break;
   }
@@ -767,5 +832,7 @@ colorFilterBtns = function(fltObj)
   else filterBtn('btnFilterNamePos');
   if (fltObj.filChnLink !== "") filterBtnSelected('btnFilterChn'); 
   else filterBtn('btnFilterChn');
+  if (fltObj.filGroups !== "") filterBtnSelected('btnFilterGroup');
+  else filterBtn('btnFilterGroup');
   
 };

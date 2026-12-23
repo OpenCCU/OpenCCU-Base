@@ -63,6 +63,7 @@
     <col />
     <col />
     <col style="width:165px;" />
+    <col />
     <col style="width:250px;" />
   </colgroup>
   <thead>
@@ -74,7 +75,9 @@
       <td class="thCell CLASS04900" >${thActivity}</td>
       <%string sCssSaved="Sort"; if(system.GetSessionVar("sessionLS")=="saved"){sCssSaved="SortSelected";} %>
       <td class="thCell CLASS03302"><div id="saved" class="<%Write(sCssSaved); %>" onclick="IseSort(arItems,'saved',true);">${thProgramLastSaved}</div></td>
-      <td class="thCell CLASS04900" >${thAction}</td>
+      <%string sCssGroups="Sort"; if(system.GetSessionVar("sessionLS")=="groups"){sCssGroups="SortSelected";} %>
+      <td class="thCell CLASS03302"><div id="groups" class="<%Write(sCssGroups); %>" onclick="IseSort(arItems,'groups',true);">${thGroupings}</div></td>
+      <td class="thCell CLASS04900" id="groupingActionColumn" >${thAction}</td>
     </tr>
     <tr>
       <td class="CLASS03304">
@@ -96,6 +99,10 @@
       <td class="CLASS03304"></td>
       <td class="CLASS03304"></td>
       <td class="CLASS03304"></td>
+      <td class="CLASS03304">
+        <div id="btnFilterGroup" class="FilterBtn">${thFilter}</div>
+        <div class="FilterSubMenu" id="btnFilterGroupSub" style="display:none"></div>
+      </td>
       <td class="CLASS03304"></td>
     </tr>
   </thead>
@@ -192,6 +199,7 @@
               Write( '<td id="'#trId#'_saved" class="tBodyCell'#sInactive#'">' );
               Call( "/esp/programs.fn::WriteProgramSavedTime()" );
               WriteLine( '</td>' );
+              WriteLine( '<td id="'#trId#'_groups" class="tBodyCell'#sInactive#'"></td>' );
               WriteLine( '<td class="tBodyCell CLASS04902" >' );
                 WriteLine( '<table cellpadding="0" cellspacing="0" border="0">' );
                   WriteLine( '<tr>' );
@@ -298,6 +306,7 @@
                 Write( '<td id="'#trId#'_saved" class="tBodyCell'#sInactive#'">' );
                 Call( "/esp/programs.fn::WriteProgramSavedTime()" );
                 WriteLine( '</td>' );
+                WriteLine( '<td id="'#trId#'_groups" class="tBodyCell'#sInactive#'"></td>' );
                 WriteLine( '<td class="tBodyCell CLASS04902" >' );
                   WriteLine( '<table cellpadding="0" cellspacing="0" border="0">' );
                     WriteLine( '<tr>' );
@@ -437,6 +446,8 @@
   s += "<tr>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' onclick='WebUI.goBack();'>"+ translateKey('footerBtnPageBack') +"</div></td>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' onclick='NewProgram();'>"+ translateKey('footerBtnNew') +"</div></td>";
+    s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' onclick='iseGroupings.openEditor();'>"+ translateKey('footerBtnGroupings') +"</div></td>";
+    s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' id='btnGroupingView' onclick='iseGroupings.toggleView();'></div></td>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton CLASS03306' onclick='fltPL.clearFilters();updateTable();' >"+translateKey('footerBtnResetFilter')+"</div></td>";
     //s += "<td  style='text-align:center;' valign='middle'><div class='FooterButton CLASS04905' onclick='ShowNonVisiblePrograms();' >Systeminterne Programme<br /><% Write(sInternalBtnText); %>blenden</div></td>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton CLASS04905' onclick='ShowNonVisiblePrograms();' >"+translateKey(internalBtnText) +"</div></td>";
@@ -464,6 +475,11 @@
   new iseSubMenuControl("btnFilterName", "btnFilterNameSub", "ProgramListTable", {d:28, r:18}, mouseOpts, false, true);
   new iseSubMenuControl("btnFilterDesc", "btnFilterDescSub", "ProgramListTable", {d:28, r:18}, mouseOpts, false, true);
 
+  iseGroupings.setData(<% Call("/esp/groupings.fn::WriteGroupingsData()"); %>);
+  iseGroupings.applyToList(arItems, true);
+  iseGroupings.buildFilterMenu(fltPL);
+  new iseSubMenuControl("btnFilterGroup", "btnFilterGroupSub", "ProgramListTable", {d:28, r:18}, mouseOpts, false, true);
+
   jQuery("#btnFilterName").click(function(){
     jQuery("#ftName").focus();
   });
@@ -486,6 +502,7 @@
         show(arItems[i]['trid']);
       }
     }
+    iseGroupings.updateView();
   };
   // prints the programs shown in the list, in the order of the rows (sorting
   // changes arItems before the list is loaded again; filtered rows are hidden)
@@ -506,10 +523,12 @@
     var state = (active === true) ? "" : "Inactive";
     jQuery("#program" + id + "_name").attr("class", "tBodyCell" + state);
     jQuery("#program" + id + "_info").attr("class", "tBodyCell" + state);
+    jQuery("#program" + id + "_groups").attr("class", "tBodyCell" + state);
     jQuery("#program" + id + "_cond").attr("class", "tBodyCell" + state);
     jQuery("#program" + id + "_dest").attr("class", "tBodyCell" + state);
     jQuery("#program" + id + "_saved").attr("class", "tBodyCell" + state);
   };
   translatePage("#ProgramListTable");
+  iseGroupings.initView("ProgramListTable", fltPL, "programs");
   jQuery("#ProgramListTable").removeClass("hidden");
 </script>

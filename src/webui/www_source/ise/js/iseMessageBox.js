@@ -190,6 +190,25 @@ iseMessageBox.prototype =
         this.setFile( "/pages/msg/sysVarsSelection.htm" );
         this.draggable = false; // Scroll bar not working otherwise
         break;
+      case ID_GROUPINGS_EDIT:
+        this.setTitle( translateKey("dialogEditGroupings") );
+        this.setWidthInViewport(900);
+        this.setResizable("groupings", "#tableContainer");
+        this.setFile( "/pages/msg/popupGroupings.htm" );
+        break;
+      case ID_GROUPINGS_ASSIGN:
+        this.setWidthInViewport(500);
+        this.setResizable("groupingAssign", "#tableContainer");
+        this.setFile( "/pages/msg/popupGroupingAssign.htm" );
+        break;
+      case ID_GROUPINGS_PROGRAMS:
+      case ID_GROUPINGS_SYSVARS:
+        this.addToPostBody( 'integer groupId = '+(parseInt(this.type, 10) || 0)+';' );
+        this.addToPostBody( 'string kind = "'+((this.id == ID_GROUPINGS_PROGRAMS) ? 'programs' : 'sysvars')+'";' );
+        this.setWidthInViewport(700);
+        this.setResizable("groupingMembers", "#tableContainer");
+        this.setFile( "/pages/msg/popupGroupingMembers.htm" );
+        break;
       case ID_PROGRAM_CHOOSER:
         this.setTitle( translateKey("dialogCreateFavChooseProg") /*"Favoritenerstellung - Programmauswahl" */);
         this.addToPostBody( 'integer iSecondary = '+(this.secondary?"1":"0")+';' );

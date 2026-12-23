@@ -46,12 +46,15 @@
       <col />
       <col />
       <col />
+      <col />
     </colgroup>
     <thead>
       <tr>
         <%string sCssName="Sort"; if(firstSort||(system.GetSessionVar("sessionLS")=="name")){sCssName="SortSelected";} %>
-        <th class="CLASS03302"><div id="name" class="<%Write(sCssName); %>" onclick="IseSort(arItems,'name',true);">${thName}</div></th>
+        <th class="thCell CLASS03302"><div id="name" class="<%Write(sCssName); %>" onclick="IseSort(arItems,'name',true);">${thName}</div></th>
         <th class="tHeaderCell CLASS03303" >${thDescription}</th>
+        <%string sCssGroups="Sort"; if(system.GetSessionVar("sessionLS")=="groups"){sCssGroups="SortSelected";} %>
+        <th class="thCell CLASS03302"><div id="groups" class="<%Write(sCssGroups); %>" onclick="IseSort(arItems,'groups',true);">${thGroupings}</div></th>
         <th class="tHeaderCell CLASS03303" >${thLastChange}</th>
         <th class="tHeaderCell CLASS03303" >${thState}</th>
       </tr>
@@ -65,6 +68,10 @@
       </div>
   </td>
   <td class="CLASS03304"></td>
+  <td class="CLASS03304">
+      <div id="btnFilterGroup" class="FilterBtn">${thFilter}</div>
+      <div class="FilterSubMenu" id="btnFilterGroupSub" style="display:none"></div>
+  </td>
   <td class="CLASS03304"></td>
   <td class="CLASS03304"></td>
 </tr>
@@ -89,6 +96,7 @@
                 WriteLine( '<tr id="'#trId#'" class="CLASS03305">' );
                 WriteLine( '<td class="tBodyCell">' # o.Name().HtmlEncode() # '</td>' );
                 WriteLine( '<td class="tBodyCell">' # o.DPInfo().HtmlEncode().Replace("\r\n", "<br/>").Replace("\r", "<br/>").Replace("\n", "<br/>") # '</td>' );
+                WriteLine( '<td id="'#trId#'_groups" class="tBodyCell"></td>' );
                 ! for system variables (also alarm variables) show the time of the last value change instead of the time of the last write
                 string sTimestamp = o.Timestamp();
                 if( (o.IsTypeOf( OT_VARDP )) || (o.IsTypeOf( OT_ALARMDP )) ) { sTimestamp = o.ValueChangeTimestamp(); }
@@ -136,6 +144,11 @@ var s = "";
 
   new iseSubMenuControl("btnFilterName", "btnFilterNameSub", "sysvarsListTable", {d:28, r:18}, mouseOpts, false, true);
 
+  iseGroupings.setData(<% Call("/esp/groupings.fn::WriteGroupingsData()"); %>);
+  iseGroupings.applyToList(arItems, false);
+  iseGroupings.buildFilterMenu(fltVR);
+  new iseSubMenuControl("btnFilterGroup", "btnFilterGroupSub", "sysvarsListTable", {d:28, r:18}, mouseOpts, false, true);
+
   jQuery("#btnFilterName").click(function(){
     jQuery("#ftName").focus();
   });
@@ -143,6 +156,7 @@ var s = "";
   s += "<table cellspacing='8'>";
   s += "<tr>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' onclick='WebUI.goBack()'>"+translateKey('footerBtnPageBack')+"</div></td>";
+    s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' id='btnGroupingView' onclick='iseGroupings.toggleView();'></div></td>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton CLASS03306' onclick='fltVR.clearFilters();updateTable();' >"+translateKey('footerBtnResetFilter')+"</div></td>";
   s += "</tr>";
   s += "</table>";
@@ -163,7 +177,9 @@ var s = "";
         show(arItems[i]['trid']);
       }
     }
+    iseGroupings.updateView();
   };
   translatePage("#sysvarsListTable");
+  iseGroupings.initView("sysvarsListTable", fltVR, "sysvars");
   jQuery("#sysvarsListTable").removeClass("hidden");
 </script>

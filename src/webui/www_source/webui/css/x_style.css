@@ -5555,3 +5555,37 @@ color: $_(textColorA); /* white */
   outline: 2px solid;
   outline-offset: 2px;
 }
+
+/* Group view of the lists of programs and system variables, see
+   ise/js/iseGroupings.js: the head of a group and the reference to an object
+   whose row stands in another group. */
+.GroupingHead > td {
+  background-color: $_(inactiveBackground);
+  color: $_(textColorB); /* black */
+  border: solid 1px $_(black); /* black */
+  height: 30px;
+  padding: 2px 4px;
+  text-align: left;
+  font-weight: bold;
+}
+
+.GroupingToggle {
+  cursor: pointer;
+}
+
+.GroupingToggle img {
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.GroupingReference > td {
+  background-color: $_(contentBackground); /* white */
+  color: $_(textColorB); /* black */
+  border: solid 1px $_(black); /* black */
+  height: 25px;
+  padding: 4px;
+  text-align: left;
+  font-style: italic;
+}

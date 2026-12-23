@@ -1,0 +1,43 @@
+<div class="popupTitle">
+<%
+  Write(system.GetVar("title"));
+%>
+</div>
+<div id="tableContainer" style="overflow-y:auto; overflow-x:hidden">
+  <table class="popupTable" border="1">
+    <colgroup>
+      <col style="width:40%;"/>
+      <col style="width:12%;"/>
+      <col style="width:12%;"/>
+      <col style="width:36%;"/>
+    </colgroup>
+    <thead>
+      <tr class="popupTableHeaderRow">
+        <th>${thName}</th>
+        <th>${submenuPrograms}</th>
+        <th>${submenuSysVar}</th>
+        <th>${thAction}</th>
+      </tr>
+    </thead>
+    <tbody id="groupingTable">
+    </tbody>
+  </table>
+</div>
+<table class="popupControls CLASS01501" >
+  <colgroup>
+    <col style="width:25%;"/>
+    <col style="width:25%;"/>
+    <col style="width:25%;"/>
+    <col style="width:25%;"/>
+  </colgroup>
+  <tr>
+    <td><div onclick="iseGroupings.closeEditor()">${dialogEditRoomBtnClose}</div></td>
+    <td><div onclick="iseGroupings.addNewRow()">${footerBtnNew}</div></td>
+    <td></td>
+    <td></td>
+  </tr>
+</table>
+
+<script type="text/javascript">
+  iseGroupings.buildEditor(<% Call("/esp/groupings.fn::WriteGroupingsEditorData()"); %>);
+</script>

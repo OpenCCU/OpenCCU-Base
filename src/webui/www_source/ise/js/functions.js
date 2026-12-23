@@ -47,6 +47,11 @@ ID_CHOOSE_LED            = 1022;
 ID_SET_OUCFM_MODE        = 1023;
 ID_SET_STATUS_DISPLAY    = 1024;
 ID_BIDCOS_INTERFACE = 1025;
+// dialogs of the groups of programs and system variables, see iseGroupings.js
+ID_GROUPINGS_EDIT        = 1026;
+ID_GROUPINGS_ASSIGN      = 1027;
+ID_GROUPINGS_PROGRAMS    = 1028;
+ID_GROUPINGS_SYSVARS     = 1029;
 ID_SYSTEM_LANGUAGE_CONFIG = 2001;
 
 nUA = navigator.userAgent;
@@ -97,6 +102,7 @@ FIL_CHN      = 14;
 FIL_TIME     = 15;
 FIL_DATE     = 16;
 FIL_USERS    = 17;
+FIL_GROUPS   = 18; // groups of programs and system variables, see iseGroupings.js
 
 // Sorting table rows by dragging a handle, see enableRowSort() (sizes in px)
 ROW_SORT_DISTANCE           = 5;  // the mouse moves this far before the drag starts

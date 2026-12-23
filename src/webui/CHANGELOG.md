@@ -7,6 +7,21 @@ The WebUI has no version of its own: changes not yet released are collected
 under `Unreleased` and get the OpenCCU-Base release they are part of when it
 is published.
 
+## Unreleased
+
+* programs and system variables can be put into groups, which ReGaHss keeps
+  since R1.00.0388.0283. The lists of programs and system variables,
+  also those of "Status und Bedienung", have a column "Gruppen" to sort and
+  filter by, and the button "Gruppenansicht" shows the entries below their
+  groups, which can be collapsed. An entry can be in several groups; there it
+  is listed in full in the first one, the others refer to it. The browser
+  keeps the filter, the view and the collapsed groups. Administrators create,
+  rename and delete groups with the button "Gruppen" and choose the groups of
+  an entry by a click into the column, or the entries of a group in its head
+  ("Verwalten ...") and in the dialog of the groups
+  (fixes [OpenCCU#328](https://github.com/OpenCCU/OpenCCU/issues/328),
+  [OpenCCU#932](https://github.com/OpenCCU/OpenCCU/issues/932), @MichaelN0815, @unbox-digital-print)
+
 ## 3.89.15 (2026-12-21)
 
 * the script editor no longer marks umlauts and the other characters from

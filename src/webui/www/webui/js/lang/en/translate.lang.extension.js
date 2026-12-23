@@ -1185,6 +1185,27 @@ jQuery.extend(true, langJSON, {
     "lblPrintTmValidEndDate" : "begin: %1, ends on: %2",
     "lblPrintTmValidEndCount" : "begin: %1, ends after %2 dates",
 
+    "thGroupings" : "Groups",
+    "footerBtnGroupings" : "Groups",
+    "dialogEditGroupings" : "Manage groups",
+    "dialogAssignGroupingsTo" : "Groups of %22%s%22",
+    "dialogGroupingPrograms" : "Programs of the group %22%s%22",
+    "dialogGroupingSysVars" : "System variables of the group %22%s%22",
+    "lblNoGrouping" : "(no group)",
+    "lblNewGrouping" : "Name of the new group",
+    "lblNoGroupings" : "No groups have been created yet.",
+    "lblGroupingRename" : "Click to rename",
+    "lblGroupingAssign" : "Click to assign groups",
+    "btnGroupingPrograms" : "Programs ...",
+    "btnGroupingSysVars" : "System variables ...",
+    "dialogQuestionRemoveGrouping" : "Do you really want to delete the group %22%s%22? Its programs (%s) and system variables (%s) are kept.",
+    "btnGroupingManage" : "Manage ...",
+    "footerBtnGroupingView" : "Group view",
+    "footerBtnListView" : "List view",
+    "lblGroupingSee" : "see group %22%s%22",
+    "lblGroupingEmpty" : "no entries",
+    "lblGroupingError" : "The change of the groups could not be saved.",
+
     "theEnd" : ""
   }
 });
