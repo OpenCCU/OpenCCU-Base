@@ -7,6 +7,19 @@ The WebUI has no version of its own: changes not yet released are collected
 under `Unreleased` and get the OpenCCU-Base release they are part of when it
 is published.
 
+## Unreleased
+
+* after a device firmware was added or deleted, the page of the device
+  firmware shows a message if `rfd` or the HmIP server did not read the
+  firmware on the CCU again, e.g. as it was not reachable: a new firmware
+  may then not be transferred to the devices until the CCU is restarted.
+  `Interface.refreshDeployedDeviceFirmwareList` of the JSON API returned
+  `true` also in this case and reports an error now. The page is reloaded
+  after both have answered instead of before they were asked, and the
+  requests no longer block the browser.
+  ([#540](https://github.com/OpenCCU/OpenCCU-Base/pull/540),
+  cf. [OpenCCU#4942](https://github.com/OpenCCU/OpenCCU/issues/4942), @jens-maus)
+
 ## 3.89.15 (2026-12-21)
 
 * the script editor no longer marks umlauts and the other characters from

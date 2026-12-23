@@ -39,6 +39,31 @@
  			// s += "<td align='center' valign='middle'><div class='FooterButton' onclick='WebUI.enter(DeviceFirmwareInformation);'>"+ translateKey('deviceFirmwareInformation') +"</div></td>";
       setFooter(s);
 
+      // Lets rfd and the HmIP server read the device firmware on the CCU again,
+      // reloads the page afterwards, so that it shows the new state, and tells
+      // the user if one of them did not do it: it then does not transfer a new
+      // firmware to the devices before its next start.
+      refreshDeviceFirmwareList = function() {
+        var failed = [],
+        interfaces = ["BidCos-RF", "HmIP-RF"],
+        pending = interfaces.length;
+
+        jQuery.each(interfaces, function(index, iface) {
+          homematic("Interface.refreshDeployedDeviceFirmwareList", {"interface": iface}, function(result, error) {
+            // 500: the CCU does not have this interface
+            if ((result !== true) && !(error && (error.code == 500))) { failed.push(iface); }
+            pending--;
+            if (pending > 0) { return; }
+
+            conInfo("Refreshing device firmware list, failed: [" + failed.join(", ") + "]");
+            WebUI.reload();
+            if (failed.length > 0) {
+              MessageBox.show(translateKey("dialogInfo"), translateKey("refreshDevFirmwareFailed") + " (" + failed.join(", ") + ")", null, "400", "120");
+            }
+          });
+        });
+      };
+
       deleteFirmware = function(fwID, devName) {
         //new YesNoDialog("title - Bestaetigung","body - Wollen Sie die Firmware wirklich vom System entfernen?",function(result) {
         new YesNoDialog(translateKey("delDevFirmwareMsgTitle"),translateKey("delDevFirmwareMsgBody"),function(result) {
@@ -64,10 +89,7 @@
                 } else {
                     // all right
                     MessageBox.show("Delete firmware", translateString(response.content));
-                    WebUI.reload();
-                    var ok = homematic("Interface.refreshDeployedDeviceFirmwareList", {"interface": "BidCos-RF"});
-                    homematic("Interface.refreshDeployedDeviceFirmwareList", {"interface": "HmIP-RF"});
-                    conInfo("Delete firmware - refreshing device firmware list: " + ok);
+                    refreshDeviceFirmwareList();
                 }
               }
             }
@@ -149,10 +171,7 @@
               contentType: false,
               success: function(result) {
                 MessageBox.show(translateKey("dialogInfo"),translateString(result), null,"320", "80");
-                WebUI.reload();
-                var ok = homematic("Interface.refreshDeployedDeviceFirmwareList", {"interface": "BidCos-RF"});
-                homematic("Interface.refreshDeployedDeviceFirmwareList", {"interface": "HmIP-RF"});
-                conInfo("Add firmware - refreshing device firmware list: " + ok);
+                refreshDeviceFirmwareList();
               },
               error: function(error) {
               conInfo(error.statusText);
@@ -196,10 +215,7 @@
           success: function(response) {
             ynDlg.close();
             MessageBox.show(translateKey("dialogInfo"),translateString(response), null,"320", "80");
-            WebUI.reload();
-            var ok = homematic("Interface.refreshDeployedDeviceFirmwareList", {"interface": "BidCos-RF"});
-            homematic("Interface.refreshDeployedDeviceFirmwareList", {"interface": "HmIP-RF"});
-            conInfo("Add firmware - refreshing device firmware list: " + ok);
+            refreshDeviceFirmwareList();
           }
         };
 
