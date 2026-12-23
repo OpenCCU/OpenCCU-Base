@@ -7,6 +7,14 @@ The WebUI has no version of its own: changes not yet released are collected
 under `Unreleased` and get the OpenCCU-Base release they are part of when it
 is published.
 
+## Unreleased
+
+* the program editor and the print view show a space again between the name of
+  the channel or system variable and the selection of its value, if the
+  condition is "any value": the space came with the selection "when" /
+  "not when", which this condition does not have.
+  (fixes [OpenCCU#4955](https://github.com/OpenCCU/OpenCCU/issues/4955), @jens-maus)
+
 ## 3.89.15 (2026-12-21)
 
 * the script editor no longer marks umlauts and the other characters from
