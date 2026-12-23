@@ -97,12 +97,16 @@
   function isOpen(dialog) { return (win.dlgPopup === dialog) && !!document.getElementById('messagebox'); }
 
   // A change was saved by this dialog: calls inDialog() if it is still open. Otherwise the answer
-  // must not touch the dialog shown now: the groups are read again by the dialog to manage them,
-  // unless a name is edited there, or by the list.
+  // must not touch the dialog or page shown now: the groups are read again by the dialog to manage
+  // them, unless a name is edited there, or by the list. If the user left the list meanwhile (e.g.
+  // for the program editor), nothing is loaded again: a list reads the groups when it is opened.
   function changeSaved(dialog, inDialog) {
     if (isOpen(dialog)) { inDialog(); return; }
     var editor = document.getElementById('groupingTable');
-    if (!editor) { win.reloadPage(); return; }
+    if (!editor) {
+      if (view && document.body.contains(view.table)) { win.reloadPage(); }
+      return;
+    }
     editorChanged = true;
     if (!editor.querySelector('input')) { reopenEditor(); }
   }

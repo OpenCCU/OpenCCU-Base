@@ -84,6 +84,7 @@ function makePage({groups, items, admin = true, storage = new Map()}) {
     console, jQuery, FIL_GROUPS: 18, Intl, SessionId: '@sid@', dbg: false,
     ID_GROUPINGS_EDIT: 1026, ID_GROUPINGS_ASSIGN: 1027, ID_GROUPINGS_PROGRAMS: 1028, ID_GROUPINGS_SYSVARS: 1029,
     document: {
+      body: {contains: (el) => { while (el && el !== root) { el = el.parentNode; } return el === root; }},
       getElementById: (id) => root.find((el) => el.id === id)[0] || null,
       createElement: (tag) => new Element(tag),
       createTextNode: (text) => { const el = new Element('#text'); el.text = text; return el; },
@@ -223,6 +224,19 @@ test('the answer to a dialog closed meanwhile leaves the dialog shown now open',
   page.calls.length = 0;
   page.answer('true|11\t12');
   assert.deepEqual(page.calls, ['reload']);
+});
+
+test('the answer does not load the page again that was opened instead of the list meanwhile', () => {
+  const page = makePage({groups: GROUPS, items: items()});
+  page.groupings.openAssign('1');
+  page.groupings.buildAssign();
+  page.byId('ga11').checked = true;
+  page.groupings.saveAssign();
+  page.byId('messagebox').remove();
+  page.byId('list').remove();
+  page.calls.length = 0;
+  page.answer('true|11\t12');
+  assert.deepEqual(page.calls, []);
 });
 
 test('names with "%s" are shown as they are', () => {
