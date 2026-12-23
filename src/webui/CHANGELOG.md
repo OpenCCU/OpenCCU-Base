@@ -14,8 +14,8 @@ is published.
   the list scrolls. A filter menu opened there stays below its button, also
   when the list is scrolled or the dialog is moved or resized; before, it
   opened far away from the button in a scrolled list.
-  (fixes [OpenCCU#4954](https://github.com/OpenCCU/OpenCCU/issues/4954),
-  @jens-maus)
+  ([#542](https://github.com/OpenCCU/OpenCCU-Base/pull/542),
+  fixes [OpenCCU#4954](https://github.com/OpenCCU/OpenCCU/issues/4954), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 
