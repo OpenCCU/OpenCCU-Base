@@ -6,7 +6,7 @@
 %>
 <div class="popupTitle" id="groupingMembersTitle"></div>
 <div class="popupWhiteCells">
-  ${thFilter}: <input id="groupingMembersFilter" type="text" size="30" />
+  <label for="groupingMembersFilter">${thFilter}:</label> <input id="groupingMembersFilter" type="text" size="30" />
 </div>
 <div id="tableContainer" style="overflow-y:auto; overflow-x:hidden">
   <table class="popupTable" border="1">
@@ -26,8 +26,8 @@
     <col style="width:25%;"/>
   </colgroup>
   <tr>
-    <td><div onclick="iseGroupings.closeMembers(false)">${btnCancel}</div></td>
-    <td><div onclick="iseGroupings.saveMembers()">${btnOk}</div></td>
+    <td><div role="button" tabindex="0" onclick="iseGroupings.closeMembers(false)">${btnCancel}</div></td>
+    <td><div role="button" tabindex="0" onclick="iseGroupings.saveMembers()">${btnOk}</div></td>
     <td></td>
     <td></td>
   </tr>

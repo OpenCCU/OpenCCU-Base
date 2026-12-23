@@ -54,7 +54,7 @@
         <th class="thCell CLASS03302"><div id="name" class="<%Write(sCssName); %>" onclick="IseSort(arItems,'name',true);">${thName}</div></th>
         <th class="tHeaderCell CLASS03303" >${thDescription}</th>
         <%string sCssGroups="Sort"; if(system.GetSessionVar("sessionLS")=="groups"){sCssGroups="SortSelected";} %>
-        <th class="thCell CLASS03302"><div id="groups" class="<%Write(sCssGroups); %>" onclick="IseSort(arItems,'groups',true);">${thGroupings}</div></th>
+        <th class="thCell CLASS03302"><div id="groups" role="button" tabindex="0" class="<%Write(sCssGroups); %>" onclick="IseSort(arItems,'groups',true);">${thGroupings}</div></th>
         <th class="tHeaderCell CLASS03303" >${thLastChange}</th>
         <th class="tHeaderCell CLASS03303" >${thState}</th>
       </tr>
@@ -69,7 +69,7 @@
   </td>
   <td class="CLASS03304"></td>
   <td class="CLASS03304">
-      <div id="btnFilterGroup" class="FilterBtn">${thFilter}</div>
+      <div id="btnFilterGroup" role="button" tabindex="0" class="FilterBtn">${thFilter}</div>
       <div class="FilterSubMenu" id="btnFilterGroupSub" style="display:none"></div>
   </td>
   <td class="CLASS03304"></td>
@@ -156,7 +156,7 @@ var s = "";
   s += "<table cellspacing='8'>";
   s += "<tr>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' onclick='WebUI.goBack()'>"+translateKey('footerBtnPageBack')+"</div></td>";
-    s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' id='btnGroupingView' onclick='iseGroupings.toggleView();'></div></td>";
+    s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' role='button' tabindex='0' id='btnGroupingView' onclick='iseGroupings.toggleView();'></div></td>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton CLASS03306' onclick='fltVR.clearFilters();updateTable();' >"+translateKey('footerBtnResetFilter')+"</div></td>";
   s += "</tr>";
   s += "</table>";

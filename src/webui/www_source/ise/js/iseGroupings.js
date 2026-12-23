@@ -61,13 +61,11 @@
 
   // Translated text.
   function tr(key) { return win.translateKey(key); }
-  // Replaces the placeholders %s of a text one after the other (as text, "$" stays as it is).
+  // Replaces the placeholders %s of a text one after the other; a value is taken as it is, also
+  // with "%s" or "$" in it.
   function fill(text) {
     var values = Array.prototype.slice.call(arguments, 1);
-    values.forEach(function (value) {
-      text = text.replace(/%s/, function () { return String(value); });
-    });
-    return text;
+    return text.replace(/%s/g, function (placeholder) { return values.length ? String(values.shift()) : placeholder; });
   }
   function byName(a, b) { return collator.compare(a.name, b.name); }
   // URL of the requests.
@@ -89,6 +87,26 @@
     });
   }
 
+  // The value of the answer "true|<value>" of a request that succeeded, otherwise null.
+  function answerValue(answer) {
+    var prefix = ANSWER_OK + ANSWER_SEPARATOR;
+    return (answer.indexOf(prefix) === 0) ? answer.slice(prefix.length) : null;
+  }
+
+  // Whether this dialog (dlgPopup when its request was sent) is still open.
+  function isOpen(dialog) { return (win.dlgPopup === dialog) && !!document.getElementById('messagebox'); }
+
+  // A change was saved by this dialog: calls inDialog() if it is still open. Otherwise the answer
+  // must not touch the dialog shown now: the groups are read again by the dialog to manage them,
+  // unless a name is edited there, or by the list.
+  function changeSaved(dialog, inDialog) {
+    if (isOpen(dialog)) { inDialog(); return; }
+    var editor = document.getElementById('groupingTable');
+    if (!editor) { win.reloadPage(); return; }
+    editorChanged = true;
+    if (!editor.querySelector('input')) { reopenEditor(); }
+  }
+
   // Tells that a change was not saved.
   function showError() {
     var dlg = new win.YesNoDialog(tr('dialogHint'), tr('lblGroupingError'), function () {});
@@ -104,13 +122,26 @@
     return el;
   }
 
-  // A button of the WebUI (StdButton) that calls onClick.
-  function button(text, onClick) {
-    var el = element('div', 'StdButton', text);
+  // An element that is used like a button, also with the keyboard (see functions.js).
+  function buttonElement(tag, className, text, onClick) {
+    var el = element(tag, className, text);
     el.setAttribute('role', 'button');
     el.setAttribute('tabindex', '0');
-    el.onclick = onClick;
+    if (onClick) { el.onclick = onClick; }
     return el;
+  }
+
+  // A button of the WebUI (StdButton) that calls onClick.
+  function button(text, onClick) { return buttonElement('div', 'StdButton', text, onClick); }
+
+  // Text in a cell that reacts to clicks: it can be pressed with the keyboard, its click reaches
+  // the cell. An empty text gets a space, so that its focus is seen.
+  function buttonText(cell, text, title) {
+    var el = buttonElement('span', '', text || '\u00a0');
+    if (!text) { el.setAttribute('aria-label', title); }
+    cell.title = title;
+    cell.textContent = '';
+    cell.appendChild(el);
   }
 
   // A row of a dialog: checkbox and its label.
@@ -194,7 +225,7 @@
       cell.textContent = item.groups;
       if (assign) {
         cell.style.cursor = 'pointer';
-        cell.title = tr('lblGroupingAssign');
+        buttonText(cell, item.groups, tr('lblGroupingAssign'));
         cell.onclick = function () { groupings.openAssign(item.id); };
       }
     });
@@ -270,19 +301,10 @@
     return row;
   }
 
-  // An element of the group view that is used like a button.
-  function toggleElement(tag, onClick) {
-    var el = element(tag, 'GroupingToggle');
-    el.setAttribute('role', 'button');
-    el.setAttribute('tabindex', '0');
-    el.onclick = onClick;
-    return el;
-  }
-
   // The head of a group: name and number of the rows shown, a click expands or collapses it.
   function headRow(g, count, columns) {
     var collapsed = (view.collapsed[g.id] === true);
-    var toggle = toggleElement('div', function () { setCollapsed(g.id, !collapsed); });
+    var toggle = buttonElement('div', 'GroupingToggle', '', function () { setCollapsed(g.id, !collapsed); });
     toggle.setAttribute('aria-expanded', String(!collapsed));
     var img = element('img');
     img.src = collapsed ? IMG_EXPAND : IMG_COLLAPSE;
@@ -307,11 +329,10 @@
 
   // The reference to an object whose row stands in the group g, a click on its name goes there.
   function referenceRow(item, g, columns) {
-    var name = toggleElement('span', function () {
+    var name = buttonElement('span', 'GroupingToggle', item.name, function () {
       if (view.collapsed[g.id]) { setCollapsed(g.id, false); }
       document.getElementById(item.trid).scrollIntoView({block: 'center'});
     });
-    name.textContent = item.name;
     var row = viewRow('GroupingReference', name, 1);
     var cell = element('td', '', fill(tr('lblGroupingSee'), g.name));
     cell.colSpan = columns - 1;
@@ -371,7 +392,11 @@
     var table = element('table');
     var addRow = function (id, name) {
       var row = element('tr');
-      row.appendChild(element('td', '', name));
+      var nameCell = element('td');
+      var label = element('label', '', name);
+      label.htmlFor = FILTER_CHECKBOX_PREFIX + id;
+      nameCell.appendChild(label);
+      row.appendChild(nameCell);
       var cell = element('td');
       var box = element('input');
       box.type = 'checkbox';
@@ -383,17 +408,14 @@
     groups.forEach(function (g) { addRow(g.id, g.name); });
     addRow(groupings.NONE_ID, tr('lblNoGrouping'));
     sub.appendChild(table);
-    var setBtn = element('div', 'FilterSetButton', tr('filterSet'));
-    setBtn.id = 'btnFilterGroupSet';
-    setBtn.onclick = function () {
+    var setBtn = buttonElement('div', 'FilterSetButton', tr('filterSet'), function () {
       win.setAFilter(fltObj, 'groups');
       win.updateTable();
       jQuery(sub).hide();
-    };
+    });
+    setBtn.id = 'btnFilterGroupSet';
     sub.appendChild(setBtn);
-    var closeBtn = element('div', 'FilterSetButton', tr('filterClose'));
-    closeBtn.onclick = function () { jQuery(sub).hide(); };
-    sub.appendChild(closeBtn);
+    sub.appendChild(buttonElement('div', 'FilterSetButton', tr('filterClose'), function () { jQuery(sub).hide(); }));
   };
 
   // The groups checked in the menu of the group filter, separated by tabs.
@@ -445,18 +467,6 @@
     }
   };
 
-  // A change was saved. If the dialog was closed meanwhile (e.g. by "Schliessen" while a name was
-  // edited), the list is loaded again now.
-  function editorSaved() {
-    editorChanged = true;
-    if (!document.getElementById('groupingTable')) {
-      editorChanged = false;
-      win.reloadPage();
-      return false;
-    }
-    return true;
-  }
-
   // Fills the dialog to manage the groups with the groups of
   // esp/groupings.fn::WriteGroupingsEditorData().
   groupings.buildEditor = function (list) {
@@ -483,8 +493,8 @@
   // A row of the dialog to manage the groups.
   function editorRow(g) {
     var row = element('tr', 'popupWhiteCells');
-    var nameCell = element('td', '', g.name);
-    nameCell.title = tr('lblGroupingRename');
+    var nameCell = element('td');
+    buttonText(nameCell, g.name, tr('lblGroupingRename'));
     nameCell.onclick = function () { editName(nameCell, g); };
     row.appendChild(nameCell);
     row.appendChild(element('td', '', String(g.programs)));
@@ -524,16 +534,17 @@
 
   // Renames the group g by the text field in its cell.
   function editName(cell, g) {
-    var restore = function () { cell.textContent = g.name; };
+    var restore = function () { buttonText(cell, g.name, tr('lblGroupingRename')); };
     editCell(cell, g.name, function (name) {
       if ((name === '') || (name === g.name)) { restore(); return; }
       if (!win.isTextAllowed(name, 1)) { restore(); return; }
       cell.textContent = name;
+      var dialog = win.dlgPopup;
       send('string action = "RenameGrouping";string id = "' + regaId(g.id) + '";string name = ' + regaString(name) + ';', function (answer) {
-        var ok = (answer.indexOf(ANSWER_OK + ANSWER_SEPARATOR) === 0);
-        if (ok) {
-          g.name = answer.slice((ANSWER_OK + ANSWER_SEPARATOR).length);
-          if (editorSaved()) { cell.textContent = g.name; }
+        var newName = answerValue(answer);
+        if (newName !== null) {
+          g.name = newName;
+          changeSaved(dialog, function () { editorChanged = true; restore(); });
         } else {
           restore();
           showError();
@@ -558,9 +569,10 @@
     editCell(cell, '', function (name) {
       if ((name === '') || !win.isTextAllowed(name, 1)) { jQuery(row).remove(); return; }
       cell.textContent = name;
+      var dialog = win.dlgPopup;
       send('string action = "CreateGrouping";string name = ' + regaString(name) + ';', function (answer) {
         if (answer === ANSWER_OK) {
-          if (editorSaved()) { reopenEditor(); }
+          changeSaved(dialog, function () { editorChanged = true; reopenEditor(); });
         } else {
           jQuery(row).remove();
           showError();
@@ -575,9 +587,10 @@
     var text = fill(tr('dialogQuestionRemoveGrouping'), g.name, g.programs, g.sysvars);
     new win.YesNoDialog(tr('dialogSafetyCheck'), text, function (result) {
       if (result != win.YesNoDialog.RESULT_YES) { return; }
+      var dialog = win.dlgPopup;
       send('string action = "DeleteGrouping";string id = "' + regaId(g.id) + '";', function (answer) {
         if (answer === ANSWER_OK) {
-          if (editorSaved()) { reopenEditor(); }
+          changeSaved(dialog, function () { editorChanged = true; reopenEditor(); });
         } else {
           showError();
         }
@@ -662,9 +675,10 @@
     var pb = 'string action = "SetGroupingMembers";string id = "' + regaId(membersOf.id) + '";';
     pb += 'string kind = "' + ((membersOf.kind === KIND_PROGRAMS) ? KIND_PROGRAMS : KIND_SYSVARS) + '";';
     pb += changes;
+    var dialog = win.dlgPopup;
     send(pb, function (answer) {
       if (answer === ANSWER_OK) {
-        groupings.closeMembers(true);
+        changeSaved(dialog, function () { groupings.closeMembers(true); });
       } else {
         showError();
       }
@@ -710,17 +724,24 @@
     var changes = changedIds(ids);
     if (changes === '') { win.PopupClose(); return; }
     var pb = 'string action = "SetObjectGroupings";string id = "' + regaId(obj.id) + '";';
+    var dialog = win.dlgPopup;
     send(pb + changes, function (answer) {
-      if (answer !== ANSWER_OK) {
+      var now = answerValue(answer);
+      if (now === null) {
         showError();
         return;
       }
-      groups.forEach(function (g) {
-        if (ids.indexOf(g.id) >= 0) { g.members[obj.id] = true; } else { delete g.members[obj.id]; }
+      changeSaved(dialog, function () {
+        win.PopupClose();
+        // If the object is not in the groups checked here, they were changed elsewhere meanwhile
+        // (e.g. a group was deleted or added): the list is loaded again.
+        if (now.split('\t').filter(Boolean).sort().join() !== ids.slice().sort().join()) { win.reloadPage(); return; }
+        groups.forEach(function (g) {
+          if (ids.indexOf(g.id) >= 0) { g.members[obj.id] = true; } else { delete g.members[obj.id]; }
+        });
+        groupings.applyToList(listItems, true);
+        win.updateTable();
       });
-      groupings.applyToList(listItems, true);
-      win.PopupClose();
-      win.updateTable();
     });
   };
 })(window);

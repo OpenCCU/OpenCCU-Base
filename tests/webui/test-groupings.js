@@ -48,6 +48,7 @@ class Element {
     this.childNodes.push(child);
     return child;
   }
+  querySelector(tag) { return this.find((c) => c.tag === tag)[0] || null; }
   find(test) { return this.childNodes.flatMap((c) => (test(c) ? [c] : []).concat(c.find(test))); }
 }
 
@@ -66,9 +67,11 @@ function makePage({groups, items, admin = true, storage = new Map()}) {
     add(row, 'td', item.trid + '_groups');
   }
   for (const id of ['btnGroupingView', 'groupingAssignTitle', 'groupingAssignTable', 'groupingMembersTitle',
-    'groupingMembersFilter', 'groupingMemberTable']) { add(root, 'div', id); }
+    'groupingMembersFilter', 'groupingMemberTable', 'messagebox']) { add(root, 'div', id); }
   root.find((el) => el.id === 'groupingMembersFilter')[0].focus = () => {};
   const requests = [];
+  // the answers of the CCU: as if nothing was changed elsewhere, or answer() of the test
+  const pending = [];
   const calls = [];
   const jQuery = (what) => {
     const el = (typeof what === 'string') ? root.find((e) => e.id === what.slice(1))[0] : what;
@@ -92,8 +95,8 @@ function makePage({groups, items, admin = true, storage = new Map()}) {
     },
     translateKey: (key) => key,
     ReGa: {encode: (s) => s, escapeString: (s) => s},
-    Ajax: {Request: function (url, options) { requests.push(options.postBody); options.onComplete({responseText: 'true'}); }},
-    CreatePopup: (id) => { calls.push('popup ' + id); },
+    Ajax: {Request: function (url, options) { requests.push(options.postBody); pending.push((text) => options.onComplete({responseText: text})); }},
+    CreatePopup: (id) => { context.dlgPopup = {id}; calls.push('popup ' + id); },
     PopupClose: () => { calls.push('close'); },
     centerMessageBox: () => { calls.push('center'); },
     reloadPage: () => { calls.push('reload'); },
@@ -115,7 +118,7 @@ function makePage({groups, items, admin = true, storage = new Map()}) {
   context.iseGroupings.initView('list', filter, 'programs');
   const rows = () => body.childNodes.filter((r) => r.style.display !== 'none')
     .map((r) => (r.className ? r.childNodes.map((c) => c.textContent).join('|') : r.id));
-  return {context, groupings: context.iseGroupings, filter, body, rows, requests, calls, storage, byId: context.document.getElementById};
+  return {context, groupings: context.iseGroupings, filter, body, rows, requests, calls, storage, answer: (text) => pending.shift()(text), byId: context.document.getElementById};
 }
 
 const GROUPS = [{id: '12', name: 'Licht', members: '1,2'}, {id: '11', name: 'Heizung', members: '2,900'}, {id: '13', name: 'Leer', members: ''}];
@@ -182,6 +185,7 @@ test('the dialogs send only the changed checkboxes, and nothing without a change
   page.byId('ga13').checked = true;
   page.groupings.saveAssign();
   assert.equal(page.requests[0], 'string action = "SetObjectGroupings";string id = "2";string add = "13";string remove = "11";');
+  page.answer('true|12\t13');
   assert.equal(page.byId('p2_groups').textContent, 'Leer, Licht');
 
   page.groupings.buildMembers({id: '12', name: 'Licht', kind: 'programs', items: [
@@ -194,6 +198,58 @@ test('the dialogs send only the changed checkboxes, and nothing without a change
   page.byId('gm3').checked = true;
   page.groupings.saveMembers();
   assert.equal(page.requests[1], 'string action = "SetGroupingMembers";string id = "12";string kind = "programs";string add = "3";string remove = "1";');
+});
+
+test('a group changed elsewhere meanwhile loads the list again', () => {
+  // the object is in one more group, or a chosen group was deleted
+  for (const answer of ['true|11\t12\t99', 'true|11']) {
+    const page = makePage({groups: GROUPS, items: items()});
+    page.groupings.openAssign('1');
+    page.groupings.buildAssign();
+    page.byId('ga11').checked = true;
+    page.groupings.saveAssign();
+    page.answer(answer);
+    assert.deepEqual(page.calls.slice(-2), ['close', 'reload']);
+  }
+});
+
+test('the answer to a dialog closed meanwhile leaves the dialog shown now open', () => {
+  const page = makePage({groups: GROUPS, items: items()});
+  page.groupings.openAssign('1');
+  page.groupings.buildAssign();
+  page.byId('ga11').checked = true;
+  page.groupings.saveAssign();
+  page.groupings.openAssign('3');
+  page.calls.length = 0;
+  page.answer('true|11\t12');
+  assert.deepEqual(page.calls, ['reload']);
+});
+
+test('names with "%s" are shown as they are', () => {
+  const page = makePage({groups: GROUPS, items: [{id: '1', trid: 'p1', name: 'A %s $& B'}]});
+  page.context.translateKey = (key) => key + ' "%s"';
+  page.groupings.openAssign('1');
+  page.groupings.buildAssign();
+  assert.equal(page.byId('groupingAssignTitle').textContent, 'dialogAssignGroupingsTo "A %s $& B"');
+  assert.match(GROUPINGS, /text\.replace\(\/%s\/g, /);
+});
+
+test('the elements to click can be used with the keyboard, the checkboxes of the filter have labels', () => {
+  const page = makePage({groups: GROUPS, items: items()});
+  const isButton = (el) => el.attributes.role === 'button' && el.attributes.tabindex === '0';
+  // (an empty cell has a label, as there is no text)
+  assert.ok(isButton(page.byId('p1_groups').childNodes[0]));
+  assert.equal(page.byId('p3_groups').childNodes[0].attributes['aria-label'], 'lblGroupingAssign');
+  const menu = page.context.document.getElementById('btnGroupingView').parentNode.appendChild(new Element('div'));
+  menu.id = 'btnFilterGroupSub';
+  page.groupings.buildFilterMenu(page.filter);
+  assert.deepEqual(menu.find((el) => el.className === 'FilterSetButton').map(isButton), [true, true]);
+  assert.deepEqual(menu.find((el) => el.tag === 'label').map((el) => el.htmlFor), menu.find((el) => el.tag === 'input').map((el) => el.id));
+  for (const file of ['popupGroupings.htm', 'popupGroupingAssign.htm', 'popupGroupingMembers.htm']) {
+    const popup = read('rega', 'www', 'pages', 'msg', file);
+    assert.equal(popup.match(/<div [^>]*onclick=/g).length, popup.match(/<div role="button" tabindex="0" onclick=/g).length, file);
+  }
+  assert.match(read('rega', 'www', 'pages', 'msg', 'popupGroupingMembers.htm'), /<label for="groupingMembersFilter">/);
 });
 
 test('iseFilter keeps the group filter as text and restores it', () => {
@@ -215,6 +271,9 @@ for (const page of PAGES) {
     // the sortable titles have a background, the rows must not show through the sticky head
     const title = source.slice(0, source.indexOf('id="groups"')).split('\n').pop();
     assert.match(title, /class="thCell /);
+    // the new elements to click can be used with the keyboard
+    for (const text of ['<div id="groups"', '<div id="btnFilterGroup"']) { assert.ok(source.includes(text + ' role="button" tabindex="0" '), text); }
+    assert.match(source, /<div class='FooterButton' role='button' tabindex='0' id='btnGroupingView'/);
   });
 }
 
@@ -223,7 +282,8 @@ test('groupings.fn changes groups only for administrators', () => {
     const start = FN.indexOf('function ::' + name + '()');
     assert.ok(start >= 0, name + '() not found');
     const body = FN.slice(start, FN.indexOf('\n}\n', start));
-    assert.ok(body.indexOf('CheckGroupingAdmin()') < body.indexOf('if( bGrpAdmin &&'), name);
+    const check = body.indexOf('CheckGroupingAdmin()');
+    assert.ok((check >= 0) && (check < body.indexOf('if( bGrpAdmin &&')), name);
     assert.match(body, /if\( bGrpAdmin && /, name);
   }
 });

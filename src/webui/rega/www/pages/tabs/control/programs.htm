@@ -59,7 +59,7 @@ setPath("<span onclick='WebUI.enter(ControlPage);'>"+translateKey('menuControlPa
         <th class="tHeaderCell CLASS03303" >${thDescription}</th>
         <th class="tHeaderCell CLASS03303" >${thActivity}</th>
         <%string sCssGroups="Sort"; if(system.GetSessionVar("sessionLS")=="groups"){sCssGroups="SortSelected";} %>
-        <th class="thCell CLASS03302"><div id="groups" class="<%Write(sCssGroups); %>" onclick="IseSort(arProgs,'groups',true);" >${thGroupings}</div></th>
+        <th class="thCell CLASS03302"><div id="groups" role="button" tabindex="0" class="<%Write(sCssGroups); %>" onclick="IseSort(arProgs,'groups',true);" >${thGroupings}</div></th>
         <th class="tHeaderCell CLASS03303" >${thLastExecution}</th>
         <th class="tHeaderCell CLASS03303" ><div><span>${thAction}</span><img src="/ise/img/help.png" style="cursor: pointer; width:24px; height:24px; vertical-align:middle;" role="button" tabindex="0" data-aria-key="HelpTitle" onclick="MessageBox.show(translateKey('HelpTitle'), translateKey('actionStatusControlLblStartHelp'), '', 400, 250);"></div></th>
       </tr>
@@ -75,7 +75,7 @@ setPath("<span onclick='WebUI.enter(ControlPage);'>"+translateKey('menuControlPa
           <td class="CLASS03706"></td>
           <td class="CLASS03706"></td>
           <td class="CLASS03706">
-            <div id="btnFilterGroup" class="FilterBtn CLASS03707" >${thFilter}</div>
+            <div id="btnFilterGroup" role="button" tabindex="0" class="FilterBtn CLASS03707" >${thFilter}</div>
             <div class="FilterSubMenu" id="btnFilterGroupSub" style="display:none"></div>
           </td>
           <td class="CLASS03706"></td>
@@ -177,7 +177,7 @@ setPath("<span onclick='WebUI.enter(ControlPage);'>"+translateKey('menuControlPa
   s += "<table cellspacing='8'>";
   s += "<tr>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' onclick='WebUI.goBack()'>"+translateKey('footerBtnPageBack')+"</div></td>";
-    s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' id='btnGroupingView' onclick='iseGroupings.toggleView();'></div></td>";
+    s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' role='button' tabindex='0' id='btnGroupingView' onclick='iseGroupings.toggleView();'></div></td>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton CLASS03703' onclick='fltPR.clearFilters();updateTable();' >"+translateKey('footerBtnResetFilter')+"</div></td>";
   s += "</tr>";
   s += "</table>";

@@ -227,6 +227,7 @@ function ::DeleteGrouping()
 
 ! [id], [add], [remove] Puts the program or system variable id into the groups add and takes it
 ! out of the groups remove, both given as IDs separated by tabs. Its other groups are kept.
+! Answers "true|<ids>" with the IDs of the groups it is in now, separated by tabs.
 function ::SetObjectGroupings()
 {
   string sGrpRet = "error";
@@ -244,6 +245,7 @@ function ::SetObjectGroupings()
       string sGrpAdd = "\t"#system.GetVar("add")#"\t";
       string sGrpRemove = "\t"#system.GetVar("remove")#"\t";
       string sGrpAllIDs = oGrpList.EnumIDs();
+      string sGrpNow = "";
       string sGrpID;
       foreach( sGrpID, sGrpAllIDs )
       {
@@ -252,9 +254,15 @@ function ::SetObjectGroupings()
         {
           if( sGrpAdd.Find("\t"#sGrpID#"\t") >= 0 ) { oGrp.Add( oGrpObj.ID() ); }
           if( sGrpRemove.Find("\t"#sGrpID#"\t") >= 0 ) { oGrp.Remove( oGrpObj.ID() ); }
+          string sGrpMembers = "\t"#oGrp.EnumIDs()#"\t";
+          if( sGrpMembers.Find("\t"#oGrpObj.ID()#"\t") >= 0 )
+          {
+            if( sGrpNow != "" ) { sGrpNow = sGrpNow#"\t"; }
+            sGrpNow = sGrpNow#sGrpID;
+          }
         }
       }
-      sGrpRet = "true";
+      sGrpRet = "true|"#sGrpNow;
     }
   }
   Write( sGrpRet );
