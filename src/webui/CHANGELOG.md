@@ -9,6 +9,13 @@ is published.
 
 ## Unreleased
 
+* the dialogs to select a system variable or a program, e.g. to add them to
+  a favorites list, keep their column titles and filter row at the top while
+  the list scrolls. A filter menu opened there stays below its button, also
+  when the list is scrolled or the dialog is moved or resized; before, it
+  opened far away from the button in a scrolled list.
+  ([#542](https://github.com/OpenCCU/OpenCCU-Base/pull/542),
+  fixes [OpenCCU#4954](https://github.com/OpenCCU/OpenCCU/issues/4954), @jens-maus)
 * the program editor and the print view show a space again between the name of
   the channel or system variable and the selection of its value, if the
   condition is "any value": the space came with the selection "when" /

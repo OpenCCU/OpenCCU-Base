@@ -253,11 +253,15 @@ iseSubMenuControl.prototype = {
 };
 
 // A menu in the sticky head of a list is fixed (see positionSubMenu()): when
-// the window changes its size, an open one is placed and limited again.
-jQuery(window).on("resize", function() {
+// the window changes its size or the dialog with the list is moved, an open one
+// is placed and limited again.
+iseSubMenuControl.placeOpenMenus = function() {
   jQuery(".StickyHeader > thead .FilterSubMenu").each(function() {
     if ((this.style.display != "none") && this.iseSubMenuControl) {
       this.iseSubMenuControl.positionSubMenu();
     }
   });
-});
+};
+
+// (after the resize handler of the dialog, which may move it into the window)
+jQuery(window).on("resize", function() { setTimeout(iseSubMenuControl.placeOpenMenus, 0); });
