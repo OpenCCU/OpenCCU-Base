@@ -35,7 +35,11 @@
             object oTmpDP = dom.GetObject( sTmpDP );
             if( oTmpDP )
             {
-              if( !oTmpDP.IsTypeOf( OT_ALARMDP ) ) { bHasDPs = true; }
+              if( !oTmpDP.IsTypeOf( OT_ALARMDP ) )
+              {
+                bHasDPs = true;
+                break;
+              }
             }
           }
           if( bHasDPs )
