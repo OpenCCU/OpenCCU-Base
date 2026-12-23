@@ -60,18 +60,19 @@ proc loadFromFile { file_name } {
 #*******************************************************************************
 # setVarInFile
 # Setzt in einer Datei mit Zeilen der Form "Name=Wert" (z.B.
-# /etc/config/rega.conf) nur den Eintrag varname. Alle anderen Zeilen, auch
-# Kommentare, bleiben erhalten. Bei leerem Wert wird der Eintrag entfernt.
+# /etc/config/rega.conf) nur die angegebenen Einträge. Alle anderen Zeilen,
+# auch Kommentare, bleiben erhalten. Bei leerem Wert wird der Eintrag entfernt.
+# Die Datei wird über eine temporäre Datei ersetzt: Schlägt das Schreiben fehl,
+# bleibt sie unverändert.
 #
 # Parameter:
 #   file_name: Pfad und Name der Datei
-#   varname  : Name des Eintrags
-#   value    : Neuer Wert oder "", um den Eintrag zu entfernen
+#   args     : Paare aus Name und neuem Wert ("", um den Eintrag zu entfernen)
 #
 # Rückgabewert:
 #   "" oder eine Fehlermeldung
 #*******************************************************************************
-proc setVarInFile { file_name varname value } {
+proc setVarInFile { file_name args } {
   set lines {}
   if { [file exists $file_name] } {
     set fd -1
@@ -79,26 +80,40 @@ proc setVarInFile { file_name varname value } {
     if { $fd < 0 } { return "$file_name read error\n" }
     # binary: Umlaute in Kommentaren unverändert lassen
     fconfigure $fd -translation binary
-    set content [string trimright [read $fd] "\n"]
-    close $fd
-    if { $content != "" } {
-      foreach line [split $content "\n"] {
-        if { ![regexp "^ *$varname *=" $line] } { lappend lines $line }
-      }
-    }
+    set failed [catch { set content [string trimright [read $fd] "\n"] }]
+    catch { close $fd }
+    if { $failed } { return "$file_name read error\n" }
+    if { $content != "" } { set lines [split $content "\n"] }
   }
-  if { $value != "" } { lappend lines "$varname=$value" }
+  foreach { varname value } $args {
+    set kept {}
+    foreach line $lines {
+      if { ![regexp "^ *$varname *=" $line] } { lappend kept $line }
+    }
+    if { $value != "" } { lappend kept "$varname=$value" }
+    set lines $kept
+  }
   if { [llength $lines] == 0 } {
     if { [catch { file delete $file_name }] } { return "$file_name delete error\n" }
     return ""
   }
 
+  set tmp_name "$file_name.[pid].tmp"
   set fd -1
-  catch { set fd [open $file_name w] }
-  if { $fd < 0 } { return "$file_name write error\n" }
-  fconfigure $fd -translation binary
-  puts $fd [join $lines "\n"]
-  close $fd
+  if { [catch {
+    set fd [open $tmp_name w]
+    fconfigure $fd -translation binary
+    puts $fd [join $lines "\n"]
+    close $fd
+    if { [file exists $file_name] } {
+      file attributes $tmp_name -permissions [file attributes $file_name -permissions]
+    }
+    file rename -force -- $tmp_name $file_name
+  }] } {
+    catch { close $fd }
+    catch { file delete -- $tmp_name }
+    return "$file_name write error\n"
+  }
   return ""
 }
 

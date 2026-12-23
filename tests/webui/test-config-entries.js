@@ -51,13 +51,17 @@ function run(content, script) {
   fs.writeFileSync(scriptFile, `source ${JSON.stringify(FILE_IO)}\n` + script.replaceAll('@FILE@', file), 'latin1');
   const result = childProcess.spawnSync(TCLSH, [scriptFile], { encoding: 'utf8' });
   const after = content !== false && fs.existsSync(file) ? fs.readFileSync(file, 'latin1') : null;
+  const mode = after === null ? null : fs.statSync(file).mode & 0o777;
+  const left = fs.readdirSync(dir).filter((name) => name.endsWith('.tmp'));
   fs.rmSync(dir, { recursive: true, force: true });
   assert.equal(result.status, 0, result.stderr);
-  return { output: result.stdout.trim(), after };
+  assert.deepEqual(left, [], 'temporary file left');
+  return { output: result.stdout.trim(), after, mode };
 }
 
-function saveTimeout(content, timeout) {
+function saveTimeout(content, timeout, prepare = '') {
   return run(content, `
+    ${prepare}
     proc http_head {} {}
     proc import {name} { upvar $name value; set value {${timeout}} }
     proc put_message {title message} { puts $title }
@@ -66,8 +70,9 @@ function saveTimeout(content, timeout) {
   `);
 }
 
-function saveLogging(content, loghost) {
+function saveLogging(content, loghost, prepare = '') {
   return run(content, `
+    ${prepare}
     ${tclProc(COMMON, 'read_var')}
     set RFD_URL rfd
     set HS485D_URL hs485d
@@ -77,6 +82,17 @@ function saveLogging(content, loghost) {
     puts [set_log_config {${loghost}} 1 2 3 INFO]
   `);
 }
+
+// Lets every write fail as on a full disk (when the data is flushed).
+const FULL_DISK = `
+  rename open tcl_open
+  proc open {name args} {
+    set fd [eval [list tcl_open $name] $args]
+    if {$args == "w"} { close $fd; set fd [tcl_open /dev/full w] }
+    return $fd
+  }
+`;
+const NO_FULL = SKIP || (fs.existsSync('/dev/full') ? false : 'no /dev/full');
 
 const SAVED = '${dialogSettingsSecurityMessageSessionTimeOutSaveTitle}';
 const FAILED = '${dialogSettingsSecurityMessageSessionTimeOutErrorTitle}';
@@ -148,6 +164,21 @@ test('the logging settings keep the other entries of syslog', { skip: SKIP }, ()
   assert.equal(result.after, levels);
 });
 
+test('a failed write keeps the file and is reported', { skip: NO_FULL }, () => {
+  const rega = 'A=1\nSessionTimeout=300\n';
+  let result = saveTimeout(rega, 600, FULL_DISK);
+  assert.equal(result.output, FAILED);
+  assert.equal(result.after, rega);
+  const syslog = 'LOGLEVEL_MULTIMACD=4\nLOGLEVEL_RFD=5\nLOGHOST=old\n';
+  result = saveLogging(syslog, 'new', FULL_DISK);
+  assert.equal(result.output, '0');
+  assert.equal(result.after, syslog);
+});
+
+test('the file keeps its permissions', { skip: SKIP }, () => {
+  assert.equal(saveTimeout('A=1\n', 600, 'file attributes @FILE@ -permissions 0640').mode, 0o640);
+});
+
 test('the dialogs load the file with setVarInFile', () => {
   for (const name of ['cp_security.cgi', 'cp_maintenance.cgi', 'cp_advancedsettings.cgi']) {
     assert.match(read('config', name), /^sourceOnce file_io\.tcl$/m, name);
@@ -156,7 +187,11 @@ test('the dialogs load the file with setVarInFile', () => {
 
 test('setVarInFile removes the entry with an empty value', { skip: SKIP }, () => {
   const script = 'puts "\\[[setVarInFile @FILE@ CP_DEVCONFIG {}]\\]"';
-  assert.deepEqual(run('A=1\nCP_DEVCONFIG=1\n', script), { output: '[]', after: 'A=1\n' });
-  assert.deepEqual(run('CP_DEVCONFIG=1\n', script), { output: '[]', after: null });
-  assert.deepEqual(run(null, script), { output: '[]', after: null });
+  const remove = (content) => {
+    const { output, after } = run(content, script);
+    return { output, after };
+  };
+  assert.deepEqual(remove('A=1\nCP_DEVCONFIG=1\n'), { output: '[]', after: 'A=1\n' });
+  assert.deepEqual(remove('CP_DEVCONFIG=1\n'), { output: '[]', after: null });
+  assert.deepEqual(remove(null), { output: '[]', after: null });
 });

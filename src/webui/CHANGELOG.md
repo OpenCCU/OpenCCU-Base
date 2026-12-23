@@ -14,10 +14,10 @@ is published.
   and `/etc/config/syslog`: both files were written anew with only the
   entries of the dialog, so that own settings like `ProgramWorkerThreads`,
   `ScriptVariableScope` or `BindAddress` of ReGaHss and
-  `LOGLEVEL_MULTIMACD` were lost without a notice. If `rega.conf` can not
-  be written, the dialog no longer reports success. The session timeout
-  is checked to be a whole number before it is used, and the dialog shows
-  the stored session timeout instead of an empty field.
+  `LOGLEVEL_MULTIMACD` were lost without a notice. If a file can not be
+  written, it stays unchanged and the dialog reports the failure. The
+  session timeout is checked to be a whole number before it is used, and
+  the dialog shows the stored session timeout instead of an empty field.
   ([#537](https://github.com/OpenCCU/OpenCCU-Base/pull/537), @MichaelN0815)
 
 ## 3.89.15 (2026-12-21)

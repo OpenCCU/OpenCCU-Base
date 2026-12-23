@@ -1648,14 +1648,13 @@ proc set_log_config {loghost level_rfd level_hs485d level_rega level_hmip} {
 
   # syslog may hold further settings (e.g. LOGLEVEL_MULTIMACD); an empty
   # LOGHOST removes its line
-  foreach {varname value} [list \
+  set errMsg [setVarInFile /etc/config/syslog \
     LOGLEVEL_RFD $level_rfd \
     LOGLEVEL_HS485D $level_hs485d \
     LOGLEVEL_REGA $level_rega \
     LOGLEVEL_HMIP $level_hmip \
-    LOGHOST $loghost] {
-    if { [setVarInFile /etc/config/syslog $varname $value] != "" } { return 0 }
-  }
+    LOGHOST $loghost]
+  if { $errMsg != "" } { return 0 }
 
   if { "$LOGLEVEL_RFD" != "$level_rfd" } {
     catch { xmlrpc $RFD_URL logLevel [list int $level_rfd]}
