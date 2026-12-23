@@ -19,8 +19,10 @@ is published.
   rename and delete groups with the button "Gruppen" and choose the groups of
   an entry by a click into the column, or the entries of a group in its head
   ("Verwalten ...") and in the dialog of the groups
-  (fixes [OpenCCU#328](https://github.com/OpenCCU/OpenCCU/issues/328),
-  [OpenCCU#932](https://github.com/OpenCCU/OpenCCU/issues/932), @MichaelN0815, @unbox-digital-print)
+  ([#541](https://github.com/OpenCCU/OpenCCU-Base/pull/541),
+  fixes [OpenCCU#328](https://github.com/OpenCCU/OpenCCU/issues/328),
+  [OpenCCU#932](https://github.com/OpenCCU/OpenCCU/issues/932), @MichaelN0815,
+  @unbox-digital-print)
 
 ## 3.89.15 (2026-12-21)
 
