@@ -263,4 +263,5 @@ iseSubMenuControl.placeOpenMenus = function() {
   });
 };
 
-jQuery(window).on("resize", iseSubMenuControl.placeOpenMenus);
+// (after the resize handler of the dialog, which may move it into the window)
+jQuery(window).on("resize", function() { setTimeout(iseSubMenuControl.placeOpenMenus, 0); });

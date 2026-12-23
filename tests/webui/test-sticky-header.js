@@ -292,6 +292,7 @@ test('open fixed filter menus are placed again when the window changes its size'
   // run the resize handler with an open and a closed menu
   let handler = null;
   const placed = [];
+  const timers = [];
   const menus = [{style: {display: ''}, iseSubMenuControl: {positionSubMenu: () => placed.push('open')}},
     {style: {display: 'none'}, iseSubMenuControl: {positionSubMenu: () => placed.push('closed')}},
     {style: {display: ''}}];
@@ -300,6 +301,7 @@ test('open fixed filter menus are placed again when the window changes its size'
     NAV_MOZ: false,
     Class: {create: () => function () {}},
     window: {},
+    setTimeout: (callback) => timers.push(callback),
     jQuery: (target) => ({
       on: (event, callback) => { if (target === context.window && event === 'resize') { handler = callback; } },
       each: (callback) => { assert.equal(target, '.StickyHeader > thead .FilterSubMenu'); menus.forEach((menu) => callback.call(menu)); },
@@ -309,6 +311,9 @@ test('open fixed filter menus are placed again when the window changes its size'
   vm.runInContext(code, context);
   assert.equal(typeof handler, 'function');
   handler();
+  // not before the resize handler of a dialog has moved it into the window
+  assert.deepEqual(placed, []);
+  timers.forEach((callback) => callback());
   assert.deepEqual(placed, ['open']);
 });
 
