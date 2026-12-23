@@ -9,6 +9,12 @@ is published.
 
 ## Unreleased
 
+* the program editor and the print view show a space again between the name of
+  the channel or system variable and the selection of its value, if the
+  condition is "any value": the space came with the selection "when" /
+  "not when", which this condition does not have.
+  ([#543](https://github.com/OpenCCU/OpenCCU-Base/pull/543),
+  fixes [OpenCCU#4955](https://github.com/OpenCCU/OpenCCU/issues/4955), @jens-maus)
 * the list of the programs in "Status und Bedienung" loads faster with many
   programs: the buttons of each program translated the whole page again when
   they were written, now only themselves. In a test with 300 programs, the
