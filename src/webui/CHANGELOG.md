@@ -26,7 +26,8 @@ is published.
   writable data point, e.g. of a window contact, also when an alarm variable
   is assigned to it. Such a channel was missing there, even after the
   assignment had been removed, while "Geräte" showed it.
-  (see [OpenCCU#4756](https://github.com/OpenCCU/OpenCCU/issues/4756), @jens-maus)
+  ([#545](https://github.com/OpenCCU/OpenCCU-Base/pull/545),
+  see [OpenCCU#4756](https://github.com/OpenCCU/OpenCCU/issues/4756), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 
