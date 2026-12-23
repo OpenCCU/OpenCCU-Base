@@ -17,7 +17,7 @@ is published.
   `true` also in this case and reports an error now. The page is reloaded
   after both have answered instead of before they were asked, and the
   requests no longer block the browser.
-  ([#540](https://github.com/OpenCCU/OpenCCU-Base/pull/540),
+  ([#544](https://github.com/OpenCCU/OpenCCU-Base/pull/544),
   cf. [OpenCCU#4942](https://github.com/OpenCCU/OpenCCU/issues/4942), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
