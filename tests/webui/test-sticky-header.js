@@ -41,6 +41,8 @@ const PAGES = [
   {file: ['www_source', 'webui', 'resource', 'devicelist_tree.jst'], table: 'id="DeviceListTable"', filters: []},
   {file: ['www_source', 'webui', 'resource', 'channelchooser.jst'], table: 'id="ChannelChooserTable"', filters: []},
   {file: ['www_source', 'webui', 'resource', 'multichannelchooser.jst'], table: 'id="MultiChannelChooserTable"', filters: []},
+  {file: ['rega', 'www', 'pages', 'msg', 'sysVarsSelection.htm'], table: 'id="sysVarsSelectionTable"', filters: ['btnFilterName', 'btnFilterVarType', 'btnFilterUnit']},
+  {file: ['rega', 'www', 'pages', 'msg', 'programChooser.htm'], table: 'id="programChooserTable"', filters: ['btnFilterName']},
   // (put_tableheader writes the head of the table)
   {file: ['www', 'config', 'ic_linkpeerlist.cgi'], table: 'class=\\"LinkListTbl', head: 'proc put_tableheader', filters: []},
 ];
@@ -100,10 +102,14 @@ test('style.css makes only the heads of StickyHeader tables sticky', () => {
   assert.match(cover.body, /bottom\s*:\s*100%/);
   assert.match(cover.body, /height\s*:\s*10px/);
   assert.match(cover.body, /border-bottom\s*:\s*1px solid/);
-  // the channel selection dialogs have no margin above their list
-  const dialogs = rules.find((rule) => rule.selector.replace(/\s+/g, ' ') === '#ChannelChooserTable > thead, #MultiChannelChooserTable > thead');
-  assert.ok(dialogs, 'no rule for the heads of the channel selection');
-  assert.match(dialogs.body, /top\s*:\s*0/);
+  // the selection dialogs have no margin above their list
+  const heads = (suffix, ...tables) => tables.map((table) => '#' + table + ' > thead' + suffix).join(', ');
+  const bodyOf = (selector) => (rules.find((rule) => rule.selector.replace(/\s+/g, ' ') === selector) || {body: ''}).body;
+  const dialogs = ['ChannelChooserTable', 'MultiChannelChooserTable', 'sysVarsSelectionTable', 'programChooserTable'];
+  assert.match(bodyOf(heads('', ...dialogs)), /top\s*:\s*0/);
+  assert.match(bodyOf(heads('::before', ...dialogs)), /display\s*:\s*none/);
+  // the rows are not seen through the gaps between the cells of the head
+  assert.match(bodyOf(heads('', 'sysVarsSelectionTable', 'programChooserTable')), /background-color\s*:\s*\$_\(black\)/);
   const fixed = rules.find((rule) => rule.selector === '.StickyHeader > thead .FilterSubMenu');
   assert.ok(fixed, 'no rule for the filter menus in the sticky head');
   assert.match(fixed.body, /position\s*:\s*fixed/);
@@ -304,4 +310,22 @@ test('open fixed filter menus are placed again when the window changes its size'
   assert.equal(typeof handler, 'function');
   handler();
   assert.deepEqual(placed, ['open']);
+});
+
+test('the filter menus of the selection dialogs are placed below their buttons', () => {
+  // the menus are fixed in the sticky head: the position for a popup
+  // (6th argument), relative to the dialog, would be wrong for them
+  for (const [file, count] of [['sysVarsSelection.htm', 3], ['programChooser.htm', 1]]) {
+    const source = read('rega', 'www', 'pages', 'msg', file);
+    const calls = source.match(/new iseSubMenuControl\(.*\);/g);
+    assert.equal(calls.length, count, file);
+    for (const call of calls) {
+      assert.match(call, /mouseOpts, false, true\);$/, file);
+    }
+  }
+});
+
+test('an open filter menu moves along when its dialog is dragged', () => {
+  const code = read('www_source', 'ise', 'js', 'iseMessageBox.js');
+  assert.match(code, /drag: function\(\) \{ setTimeout\(iseSubMenuControl\.placeOpenMenus, 0\); \}/);
 });

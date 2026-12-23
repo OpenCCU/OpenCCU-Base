@@ -7,6 +7,16 @@ The WebUI has no version of its own: changes not yet released are collected
 under `Unreleased` and get the OpenCCU-Base release they are part of when it
 is published.
 
+## Unreleased
+
+* the dialogs to select a system variable or a program, e.g. to add them to
+  a favorites list, keep their column titles and filter row at the top while
+  the list scrolls. A filter menu opened there stays below its button, also
+  when the list is scrolled or the dialog is moved or resized; before, it
+  opened far away from the button in a scrolled list.
+  (fixes [OpenCCU#4954](https://github.com/OpenCCU/OpenCCU/issues/4954),
+  @jens-maus)
+
 ## 3.89.15 (2026-12-21)
 
 * the script editor no longer marks umlauts and the other characters from
