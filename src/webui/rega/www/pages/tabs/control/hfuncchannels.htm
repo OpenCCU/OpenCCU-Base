@@ -23,17 +23,22 @@
         object oTmp = dom.GetObject( sTmp );
         if( oTmp )
         {
-          boolean bHasDPs = (oTmp.DPs().EnumEnabledVisibleIDs().Length());
-          boolean bIsSysVarDP = false;
-          object oTmpDP = dom.GetObject( oTmp.DefaultDPWrite() );
-          if( oTmpDP )
+          ! A channel is listed if it has a visible data point other than an alarm
+          ! variable. One that only consists of an assigned alarm variable is left out
+          ! of the function list. DefaultDPWrite() does not tell that: for a channel
+          ! without a writable data point, e.g. of a window contact, it returns the
+          ! assigned alarm variable, also after its assignment was removed.
+          boolean bHasDPs = false;
+          string sTmpDP;
+          foreach(sTmpDP, oTmp.DPs().EnumEnabledVisibleIDs())
           {
-            ! This prevents that a channel linked with a system variable is visible in the function list
-            ! The Weather-Channel e. g. is of the type VARDP.
-            ! bIsSysVarDP = ( oTmpDP.IsTypeOf( OT_VARDP ) || oTmpDP.IsTypeOf( OT_ALARMDP ) );
-            bIsSysVarDP = oTmpDP.IsTypeOf( OT_ALARMDP ) ;
+            object oTmpDP = dom.GetObject( sTmpDP );
+            if( oTmpDP )
+            {
+              if( !oTmpDP.IsTypeOf( OT_ALARMDP ) ) { bHasDPs = true; }
+            }
           }
-          if( (bHasDPs) && (!bIsSysVarDP) )
+          if( bHasDPs )
           {
             oUser.UserTempViewIDs().Add( oTmp.ID() );
           }
