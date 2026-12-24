@@ -33,7 +33,9 @@ is published.
   an entry by a click into the column, or the entries of a group in its head
   ("Verwalten ...") and in the dialog of the groups. The column and the group
   filter are also in the selection of a system variable in the program editor and in
-  the selection of a system variable and of a program in the favorites
+  the selection of a system variable and of a program in the favorites. When
+  the program selection is reopened, a filter kept in the browser filters its
+  list again; before, the filter button was marked active but the list was not.
   ([#541](https://github.com/OpenCCU/OpenCCU-Base/pull/541),
   fixes [OpenCCU#328](https://github.com/OpenCCU/OpenCCU/issues/328),
   [OpenCCU#932](https://github.com/OpenCCU/OpenCCU/issues/932), @MichaelN0815,
