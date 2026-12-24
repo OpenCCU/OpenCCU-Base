@@ -9,6 +9,13 @@ is published.
 
 ## Unreleased
 
+* the program editor no longer offers the script editor for a new activity
+  without a selected type. A script entered there was stored, but never
+  executed, and it was lost when "Skript" was selected afterwards. The link
+  stays for activities that already have such a script, so that it can still
+  be copied. An activity of the type "Skript" without a script now shows the
+  button "Skript erstellen" instead of the link "...".
+  (fixes [OpenCCU#4962](https://github.com/OpenCCU/OpenCCU/issues/4962), @MichaelN0815)
 * the dialogs to select a system variable or a program, e.g. to add them to
   a favorites list, keep their column titles and filter row at the top while
   the list scrolls. A filter menu opened there stays below its button, also
