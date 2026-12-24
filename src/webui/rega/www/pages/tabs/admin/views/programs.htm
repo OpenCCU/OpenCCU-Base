@@ -982,10 +982,12 @@
     jQuery("#prgrulecontent select[name='selectConditionWhen'] option").each(function() {
       var option = jQuery(this);
       var value = String(option.val());
-      if ((value.indexOf(":[ANY]") === -1) || option.data("anyValueLabeled")) {
+      if ((value.indexOf(":[ANY]") === -1) || option.attr("data-any-value-labeled")) {
         return;
       }
-      option.data("anyValueLabeled", true);
+      // (an attribute, not .data(): it has to survive "innerHTML +=", which adds
+      // the further branches of a program and creates all options anew)
+      option.attr("data-any-value-labeled", "true");
       var options = option.siblings("option").map(function() {
         return { value: String(jQuery(this).val()), text: jQuery(this).text() };
       }).get();

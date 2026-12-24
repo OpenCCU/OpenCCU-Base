@@ -69,3 +69,10 @@ test('the values in the name of "any value" are limited, special values left out
   const options = [['10:[SV]X', 'X'], ['10:0', 'a'], ['10:1', 'b'], ['10:2', 'c'], ['10:3', 'd'], ['11:1', 'e']];
   assert.equal(anyValueName(options, '10:[ANY]'), 'a / b / c / ...');
 });
+
+test('the marker of a labeled "any value" is an attribute, which survives "innerHTML +="', () => {
+  const [labels] = PROGRAMS.match(/^ {2}SetConditionAnyValueLabels = function[\s\S]*?^ {2}\};\n/m);
+  assert.match(labels, /\|\| option\.attr\("data-any-value-labeled"\)\) \{/);
+  assert.match(labels, /option\.attr\("data-any-value-labeled", "true"\);/);
+  assert.doesNotMatch(labels, /option\.data\(/);
+});
