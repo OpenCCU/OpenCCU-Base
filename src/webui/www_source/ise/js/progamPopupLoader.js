@@ -14,11 +14,12 @@ programPopupLoader = Class.create();
 programPopupLoader.prototype =
 {
   
-  initialize: function(path,colName)
+  initialize: function(path,colName,fltObj)
   {
     this.currentIndex = 0;
     this.path = path;
     this.colName = colName;
+    this.filter = fltObj;
     this.loadPopupProgram(this.currentIndex);
   },
 
@@ -81,7 +82,10 @@ programPopupLoader.prototype =
          ]);
         tr.appendChild(td);
 
-        tableBody.appendChild(tr);       
+        tableBody.appendChild(tr);
+        if (this.filter && !this.filter.objPassFilter(arProgs[i])) {
+          hide(tr);
+        }
       }
       Cursor.set(Cursor.NORMAL);   
    } 
