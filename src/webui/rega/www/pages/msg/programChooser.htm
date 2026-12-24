@@ -40,6 +40,7 @@
       <col style="width:20%;"/>
       <col style="width:15%;"/>
       <col style="width:15%;"/>
+      <col style="width:15%;"/>
     </colgroup>
     <thead id="prgHead">
     <tr id="rowhead">
@@ -49,6 +50,8 @@
       <th class="CLASS01302"><div id="prginfo" class="pt11 <%Write(sCssName); %>" onclick="DivSort('prginfo');">${thDescription}</div></th>
       <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="active"){sCssName="SortSelected";} %>
       <th class="CLASS01302"><div id="active" class="pt11 <%Write(sCssName); %>" onclick="DivSort('active');">${thActivity}</div></th>
+      <%string sCssGroups="Sort"; if(system.GetSessionVar("sessionLS")=="groups"){sCssGroups="SortSelected";} %>
+      <th class="CLASS01302"><div id="groups" class="pt11 <%Write(sCssGroups); %>" onclick="DivSort('groups');">${thGroupings}</div></th>
       <th class="CLASS01302">${thAction}</th>
     </tr>
     <tr id="rowflt">
@@ -62,6 +65,10 @@
       </td>
       <td class="CLASS01308"></td>
       <td class="CLASS01303">&nbsp;</td>
+      <td class="CLASS01303">
+        <div id="btnFilterGroup" role="button" tabindex="0" class="CLASS01304">${thFilter}</div>
+        <div class="FilterSubMenu" id="btnFilterGroupSub" style="display:none;"></div>
+      </td>
       <td class="CLASS01308"></td>
     </tr>
    </thead>
@@ -97,6 +104,9 @@ var mouseOpts = {
   }
 };
 new iseSubMenuControl("btnFilterName", "btnFilterNameSub", "prgHead", {d: 20},  mouseOpts, true, true);
+  iseGroupings.setData(<% Call("/esp/groupings.fn::WriteGroupingsData()"); %>);
+  iseGroupings.buildFilterMenu(fltPCH);
+  new iseSubMenuControl("btnFilterGroup", "btnFilterGroupSub", "prgHead", {d: 20}, mouseOpts, true, true);
 
   updateTable = function() {
     for (var i = 0; i < arProgs.length; i++) {

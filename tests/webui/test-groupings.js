@@ -291,6 +291,24 @@ for (const page of PAGES) {
   });
 }
 
+test('the selection dialogs have the sortable, filterable group column', () => {
+  const sel = read('rega', 'www', 'pages', 'msg', 'sysVarsSelection.htm');
+  const prg = read('rega', 'www', 'pages', 'msg', 'programChooser.htm');
+  for (const [src, flt] of [[sel, 'fltSVS'], [prg, 'fltPCH']]) {
+    for (const text of ['id="groups"', "DivSort('groups')", 'id="btnFilterGroup"', 'id="btnFilterGroupSub"',
+      'iseGroupings.setData(', 'iseGroupings.buildFilterMenu(' + flt + ')',
+      'iseSubMenuControl("btnFilterGroup"']) {
+      assert.ok(src.includes(text), text + ' is missing');
+    }
+  }
+  const svLoader = read('www_source', 'ise', 'js', 'sysVarsPopupLoader.js');
+  const prgLoader = read('www_source', 'ise', 'js', 'progamPopupLoader.js');
+  assert.match(svLoader, /iseGroupings\.applyToList\(arSysVars, false\)/);
+  assert.match(svLoader, /arSysVars\[i\]\['groups'\]/);
+  assert.match(prgLoader, /iseGroupings\.applyToList\(arProgs, false\)/);
+  assert.match(prgLoader, /arProgs\[i\]\['groups'\]/);
+});
+
 test('groupings.fn writes the data of the dialogs and changes groups only for administrators', () => {
   for (const name of ['WriteGroupingsEditorData', 'WriteGroupingMembersData', 'CreateGrouping', 'RenameGrouping', 'DeleteGrouping', 'SetObjectGroupings', 'SetGroupingMembers']) {
     const start = FN.indexOf('function ::' + name + '()');

@@ -60,6 +60,7 @@ programPopupLoader.prototype =
         tableBody.deleteRow(x);
       }
 
+      iseGroupings.applyToList(arProgs, false);
       IseSort(arProgs,this.colName,false);
       for (var i = 0; i < arProgs.length; i++) 
       {
@@ -70,6 +71,9 @@ programPopupLoader.prototype =
         td = Builder.node('td', {className: 'SysVarsTblPopup'}, arProgs[i]['prginfo']);
         tr.appendChild(td);
         td = Builder.node('td', {className: 'SysVarsTblPopup'},  translateString(arProgs[i]['active']) );
+        tr.appendChild(td);
+
+        td = Builder.node('td', {className: 'SysVarsTblPopup'}, arProgs[i]['groups'] || '');
         tr.appendChild(td);
       
         td = Builder.node('td', {className: 'WhiteBkg'}, [

@@ -72,6 +72,7 @@ sysVarsPopupLoader.prototype = {
         tableBody.deleteRow(x);
       }
 
+      iseGroupings.applyToList(arSysVars, false);
       IseSort(arSysVars,this.colName,false,true);
       for (var i = 0; i < arSysVars.length; i++) 
       {
@@ -90,6 +91,8 @@ sysVarsPopupLoader.prototype = {
         var td = Builder.node('td', {}, translateString(arSysVars[i]['name']));
         tr.appendChild(td);
         td = Builder.node('td', {}, translateString(arSysVars[i]['desc']));
+        tr.appendChild(td);
+        td = Builder.node('td', {}, arSysVars[i]['groups'] || '');
         tr.appendChild(td);
         td = Builder.node('td', {}, translateString(arSysVars[i]['typenames']));
         tr.appendChild(td);

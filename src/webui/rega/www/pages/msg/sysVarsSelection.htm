@@ -77,7 +77,8 @@
   <table class="popupTableScript CLASS00301" cellpadding="0" >
     <colgroup>
       <col style="width: 10%;"/>
-      <col style="width: 50%;"/>
+      <col style="width: 30%;"/>
+      <col style="width: 20%;"/>
       <col style="width: 5%;"/>
       <col style="width: 30%;"/>
       <col style="width: 5%;"/>
@@ -87,6 +88,8 @@
       <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="name"){sCssName="SortSelected";} %>
       <th class="CLASS00302"><div id="name" class="pt11 <%Write(sCssName); %>" onclick="DivSort('name');">${thName}</div></th>
       <th class="CLASS00302">${thDescription}</th>
+      <%string sCssGroups="Sort"; if(system.GetSessionVar("sessionLS")=="groups"){sCssGroups="SortSelected";} %>
+      <th class="CLASS00302"><div id="groups" class="pt11 <%Write(sCssGroups); %>" onclick="DivSort('groups');">${thGroupings}</div></th>
       <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="typenames"){sCssName="SortSelected";} %>
       <th class="CLASS00302"><div id="typenames" class="pt11 <%Write(sCssName); %>" onclick="DivSort('typenames');">${thTypeOfVariable}</div></th>
       <th class="CLASS00302">${thValues}</th>
@@ -104,6 +107,10 @@
         </div>
       </td>
       <td class="CLASS00307"></td>
+      <td class="CLASS00307">
+        <div id="btnFilterGroup" role="button" tabindex="0" class="FilterBtn">${thFilter}</div>
+        <div class="FilterSubMenu" id="btnFilterGroupSub" style="display:none;"></div>
+      </td>
       <td class="CLASS00308">
         <div id="btnFilterVarType" class="FilterBtn">${thFilter}</div>
         <div class="FilterSubMenu" id="btnFilterVarTypeSub" style="display:none;">
@@ -168,6 +175,9 @@
   new iseSubMenuControl("btnFilterName", "btnFilterNameSub", "svsBody", {d: 2},  mouseOpts, true, true);
   new iseSubMenuControl("btnFilterVarType", "btnFilterVarTypeSub", "svsBody", {d: 2}, mouseOpts, true, true);  
   new iseSubMenuControl("btnFilterUnit", "btnFilterUnitSub", "svsBody", {d: 2}, mouseOpts, true, true);
+  iseGroupings.setData(<% Call("/esp/groupings.fn::WriteGroupingsData()"); %>);
+  iseGroupings.buildFilterMenu(fltSVS);
+  new iseSubMenuControl("btnFilterGroup", "btnFilterGroupSub", "svsBody", {d: 2}, mouseOpts, true, true);
 
   jQuery("#btnFilterName").click(function(){
     jQuery("#ftName").focus();
