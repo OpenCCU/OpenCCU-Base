@@ -262,6 +262,7 @@ jobs:
           tests/webui/test-linkpeerlist.js
           tests/webui/test-devicelist-tree.js
           tests/webui/test-programlist.js
+          tests/webui/test-groupings.js
           tests/webui/test-insert-value.js
           tests/webui/test-logging-levels.js
           tests/webui/test-statusdisplay-defaults.js
@@ -277,6 +278,7 @@ jobs:
           tests/webui/test-print.js
           tests/webui/test-condition-any-value.js
           tests/webui/test-sysvar-selection-filter.js
+          tests/webui/test-program-selection-filter.js
           tests/webui/test-text-edit.js
           tests/webui/test-sync-xhr.js
           tests/webui/test-load-text-resource.js

@@ -22,6 +22,24 @@ is published.
   "not when", which this condition does not have.
   ([#543](https://github.com/OpenCCU/OpenCCU-Base/pull/543),
   fixes [OpenCCU#4955](https://github.com/OpenCCU/OpenCCU/issues/4955), @jens-maus)
+* programs and system variables can be put into groups, which ReGaHss keeps
+  since R1.00.0388.0283. The lists of programs and system variables,
+  also those of "Status und Bedienung", have a column "Gruppen" to sort and
+  filter by, and the button "Gruppenansicht" shows the entries below their
+  groups, which can be collapsed. An entry can be in several groups; there it
+  is listed in full in the first one, the others refer to it. The browser
+  keeps the filter, the view and the collapsed groups. Administrators create,
+  rename and delete groups with the button "Gruppen" and choose the groups of
+  an entry by a click into the column, or the entries of a group in its head
+  ("Verwalten ...") and in the dialog of the groups. The column and the group
+  filter are also in the selection of a system variable in the program editor and in
+  the selection of a system variable and of a program in the favorites. When
+  the program selection is reopened, a filter kept in the browser filters its
+  list again; before, the filter button was marked active but the list was not.
+  ([#541](https://github.com/OpenCCU/OpenCCU-Base/pull/541),
+  fixes [OpenCCU#328](https://github.com/OpenCCU/OpenCCU/issues/328),
+  [OpenCCU#932](https://github.com/OpenCCU/OpenCCU/issues/932), @MichaelN0815,
+  @unbox-digital-print)
 
 ## 3.89.15 (2026-12-21)
 

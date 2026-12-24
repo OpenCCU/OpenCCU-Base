@@ -65,6 +65,7 @@
   <col />
   <col />
   <col />
+  <col />
   <col style="width:200px;" />
   <col style="width:100px;" />
 </colgroup>
@@ -79,9 +80,11 @@
   <th class="thCell">${thValues}</th>
   <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="unit"){sCssName="SortSelected";} %>
   <th class="thCell CLASS05200"><div id="name" class="pt11 <%Write(sCssName);%>" onclick="DivSort('unit');">${thUnit}</div></th>
+  <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="groups"){sCssName="SortSelected";} %>
+  <th class="thCell CLASS05200"><div id="groups" role="button" tabindex="0" class="pt11 <%Write(sCssName);%>" onclick="DivSort('groups');">${thGroupings}</div></th>
   <%string sCssName="Sort"; if(system.GetSessionVar("sessionLS")=="chn"){sCssName="SortSelected";} %>
   <th class="thCell CLASS05200"><div id="name" class="pt11 <%Write(sCssName);%>" onclick="DivSort('chn');">${thCannelMapping}</div></th>
-  <th class="thCell">${thAction}</th>
+  <th class="thCell" id="groupingActionColumn">${thAction}</th>
   <th class="thCell">${thLink}</th>
 </tr>
 <tr class="CLASS05201">
@@ -133,6 +136,10 @@
     </div>
   </td>
   <td class="CLASS05202">
+    <div id="btnFilterGroup" role="button" tabindex="0" class="FilterBtn">${thFilter}</div>
+    <div class="FilterSubMenu" id="btnFilterGroupSub" style="display:none"></div>
+  </td>
+  <td class="CLASS05202">
     <div id="btnFilterChn" class="FilterBtn">${thFilter}</div>
     <div class="FilterSubMenu" id="btnFilterChnSub" style="display:none">
         <input id="ftChn" onkeypress="iseSFilterCheckEnterEsc(event.keyCode, 'ftSetChnBtn', 'ftCancelChnBtn')" type="text" size="15" class="CLASS05203" />
@@ -173,6 +180,7 @@
       sHtml = sHtml.Replace("\r\n", "<br/>").Replace("\r", "<br/>").Replace("\n", "<br/>");
       Write(sHtml);
     Write("</td>");
+
     
     Write("<td  style='text-align:center;' class='"#CellBkg#" CLASS05206' >");
       string s = "Unbekannt: " # sv.ValueSubType();
@@ -242,6 +250,8 @@
       sHtml = sHtml.HtmlEncode();
       Write(sHtml);
     Write("</td>");
+    
+    Write("<td id='"#sTrId#"_groups' style='text-align:center;' class='"#CellBkg#" CLASS05206' ></td>");
     
     Write("<td class='"#CellBkg#" CLASS05206' >");
       object svCH = dom.GetObject( sv.Channel() );
@@ -366,6 +376,11 @@
   new iseSubMenuControl("btnFilterVarType", "btnFilterVarTypeSub", "svOffset", {}, mouseOpts, false, true);  
   new iseSubMenuControl("btnFilterUnit", "btnFilterUnitSub", "svOffset", {}, mouseOpts, false, true);
   new iseSubMenuControl("btnFilterChn", "btnFilterChnSub", "svOffset", {}, mouseOpts, false, true);
+
+  iseGroupings.setData(<% Call("/esp/groupings.fn::WriteGroupingsData()"); %>);
+  iseGroupings.applyToList(arSysVars, true);
+  iseGroupings.buildFilterMenu(fltSYV);
+  new iseSubMenuControl("btnFilterGroup", "btnFilterGroupSub", "svOffset", {}, mouseOpts, false, true);
   
   ShowInternalSysVars = function()
   {
@@ -406,6 +421,8 @@
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' onclick='WebUI.goBack()'>${footerBtnPageBack}</div></td>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton CLASS05207' onclick='fltSYV.clearFilters();reloadPage();' >${footerBtnResetFilter}</div></td>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' onclick='newSysVar()'>${footerBtnNew}</div></td>";
+    s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' role='button' tabindex='0' onclick='iseGroupings.openEditor()'>${footerBtnGroupings}</div></td>";
+    s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton' role='button' tabindex='0' id='btnGroupingView' onclick='iseGroupings.toggleView()'></div></td>";
     s += "<td  style='text-align:center; vertical-align: middle;'><div class='FooterButton CLASS04905' onclick='ShowInternalSysVars()'>"+translateKey(internalBtnText)+"</div></td>";
   s += "</tr>";
   s += "</table>";
@@ -449,6 +466,7 @@
         hide(arSysVars[i]['trid']);
       }
     }
+    iseGroupings.updateView();
   }
   
   DeleteSysVar = function(id,name)
@@ -460,5 +478,6 @@
     });    
   };
   translatePage("#sysVars");
+  iseGroupings.initView("sysVars", fltSYV, "sysvars");
   jQuery("#sysVars").show();
 </script>

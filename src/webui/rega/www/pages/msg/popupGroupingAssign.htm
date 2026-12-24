@@ -1,0 +1,29 @@
+<div class="popupTitle" id="groupingAssignTitle"></div>
+<div id="tableContainer" style="overflow-y:auto; overflow-x:hidden">
+  <table class="popupTable" border="1">
+    <colgroup>
+      <col style="width:10%;"/>
+      <col style="width:90%;"/>
+    </colgroup>
+    <tbody id="groupingAssignTable">
+    </tbody>
+  </table>
+</div>
+<table class="popupControls CLASS01501" >
+  <colgroup>
+    <col style="width:25%;"/>
+    <col style="width:25%;"/>
+    <col style="width:25%;"/>
+    <col style="width:25%;"/>
+  </colgroup>
+  <tr>
+    <td><div role="button" tabindex="0" onclick="PopupClose()">${btnCancel}</div></td>
+    <td><div role="button" tabindex="0" onclick="iseGroupings.saveAssign()">${btnOk}</div></td>
+    <td></td>
+    <td></td>
+  </tr>
+</table>
+
+<script type="text/javascript">
+  iseGroupings.buildAssign();
+</script>

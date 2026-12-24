@@ -1,0 +1,7 @@
+<%
+  if( action == "CreateGrouping" ) { Call("groupings.fn::CreateGrouping()"); }
+  if( action == "RenameGrouping" ) { Call("groupings.fn::RenameGrouping()"); }
+  if( action == "DeleteGrouping" ) { Call("groupings.fn::DeleteGrouping()"); }
+  if( action == "SetObjectGroupings" ) { Call("groupings.fn::SetObjectGroupings()"); }
+  if( action == "SetGroupingMembers" ) { Call("groupings.fn::SetGroupingMembers()"); }
+%>

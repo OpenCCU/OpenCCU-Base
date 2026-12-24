@@ -197,6 +197,7 @@ function makeLoader() {
     IseSort: (arr, col) => arr.sort((a, b) => String(a[col]).localeCompare(String(b[col]))),
     hide: (el) => ctx.$(el) && ctx.$(el).hide(),
     iseStripAll: (s) => s.replace(/[\r\n\t]/g, ''),
+    iseGroupings: { applyToList() {} },
     Builder: { node: (tag, attrs) => Object.assign(makeElement(attrs && attrs.id), { tag, cells: [], appendChild(td) { this.cells.push(td); } }) },
   });
   ctx.Ajax.Updater = function (container, url, opts) { updaters.push({ url, opts }); };

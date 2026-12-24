@@ -14,11 +14,13 @@ programPopupLoader = Class.create();
 programPopupLoader.prototype =
 {
   
-  initialize: function(path,colName)
+  initialize: function(path,colName,fltObj)
   {
     this.currentIndex = 0;
     this.path = path;
     this.colName = colName;
+    this.filter = fltObj;
+    programPopupLoader.activeLoader = this;
     this.loadPopupProgram(this.currentIndex);
   },
 
@@ -33,6 +35,8 @@ programPopupLoader.prototype =
       postBody: ReGa.encode(pb),
       onComplete: function(transParams)
       {
+        if (programPopupLoader.activeLoader !== t) { return; }
+        if (!$("prgBody")) { programPopupLoader.activeLoader = null; return; }
         transParams.responseText.evalScripts();
         var resp = iseStripAll(transParams.responseText.stripScripts());
         if( resp == "true" )
@@ -60,6 +64,7 @@ programPopupLoader.prototype =
         tableBody.deleteRow(x);
       }
 
+      iseGroupings.applyToList(arProgs, false);
       IseSort(arProgs,this.colName,false);
       for (var i = 0; i < arProgs.length; i++) 
       {
@@ -71,13 +76,19 @@ programPopupLoader.prototype =
         tr.appendChild(td);
         td = Builder.node('td', {className: 'SysVarsTblPopup'},  translateString(arProgs[i]['active']) );
         tr.appendChild(td);
+
+        td = Builder.node('td', {className: 'SysVarsTblPopup'}, arProgs[i]['groups'] || '');
+        tr.appendChild(td);
       
         td = Builder.node('td', {className: 'WhiteBkg'}, [
           Builder.node('div', {className: 'StdButton', onclick:"saveDlgResult(" + arProgs[i]['id'] + ");PopupClose();"}, translateKey('btnSelect'))
          ]);
         tr.appendChild(td);
 
-        tableBody.appendChild(tr);       
+        tableBody.appendChild(tr);
+        if (this.filter && !this.filter.objPassFilter(arProgs[i])) {
+          hide(tr);
+        }
       }
       Cursor.set(Cursor.NORMAL);   
    } 

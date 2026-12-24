@@ -320,7 +320,7 @@ test('open fixed filter menus are placed again when the window changes its size'
 test('the filter menus of the selection dialogs are placed below their buttons', () => {
   // the menus are fixed in the sticky head: the position for a popup
   // (6th argument), relative to the dialog, would be wrong for them
-  for (const [file, count] of [['sysVarsSelection.htm', 3], ['programChooser.htm', 1]]) {
+  for (const [file, count] of [['sysVarsSelection.htm', 4], ['programChooser.htm', 2]]) {
     const source = read('rega', 'www', 'pages', 'msg', file);
     const calls = source.match(/new iseSubMenuControl\(.*\);/g);
     assert.equal(calls.length, count, file);
