@@ -35,8 +35,9 @@ function makeLoader() {
     iseStripAll: (s) => s.replace(/[\r\n\t]/g, ''),
     IseSort: (arr, col) => arr.sort((a, b) => String(a[col]).localeCompare(String(b[col]))),
     iseGroupings: { applyToList() {} },
+    bodyPresent: true,
     hide: (el) => el.hide(),
-    $: (id) => (id === 'prgBody' ? body : null),
+    $: (id) => (id === 'prgBody' && ctx.bodyPresent ? body : null),
     Builder: { node: (tag, attrs) => Object.assign(makeElement(attrs && attrs.id),
       { tag, appendChild() {} }) },
     Class: { create: () => function () { this.initialize.apply(this, arguments); } },
@@ -76,4 +77,24 @@ test('the loader without a filter shows all rows', () => {
   answer(0, PROGS);
   assert.equal(body.rows.length, 3);
   assert.ok(body.rows.every((r) => !r.hidden));
+});
+
+test('the answers of a replaced loader are ignored', () => {
+  const { ctx, body, answer } = makeLoader();
+  vm.runInContext('new programPopupLoader("/x", "name")', ctx);
+  vm.runInContext('arProgs = []; new programPopupLoader("/x", "active")', ctx);
+  answer(0, PROGS);
+  assert.equal(body.rows.length, 0, 'the old answer is not processed');
+  answer(1, PROGS);
+  assert.equal(body.rows.length, 3, 'only the current loader builds the rows');
+});
+
+test('the loader stops when the selection was closed', () => {
+  const { ctx, body, answer } = makeLoader();
+  vm.runInContext('new programPopupLoader("/x", "name")', ctx);
+  ctx.bodyPresent = false;
+  answer(0, PROGS);
+  assert.equal(body.rows.length, 0, 'no rows are built');
+  assert.equal(vm.runInContext('programPopupLoader.activeLoader', ctx), null,
+    'the active loader is cleared');
 });

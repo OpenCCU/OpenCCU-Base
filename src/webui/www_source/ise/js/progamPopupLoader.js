@@ -20,6 +20,7 @@ programPopupLoader.prototype =
     this.path = path;
     this.colName = colName;
     this.filter = fltObj;
+    programPopupLoader.activeLoader = this;
     this.loadPopupProgram(this.currentIndex);
   },
 
@@ -34,6 +35,8 @@ programPopupLoader.prototype =
       postBody: ReGa.encode(pb),
       onComplete: function(transParams)
       {
+        if (programPopupLoader.activeLoader !== t) { return; }
+        if (!$("prgBody")) { programPopupLoader.activeLoader = null; return; }
         transParams.responseText.evalScripts();
         var resp = iseStripAll(transParams.responseText.stripScripts());
         if( resp == "true" )
