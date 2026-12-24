@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Tests for the condition "any value" in the program editor of the WebUI,
 // src/webui/rega/www/esp/sico.inc: the space between the name of the channel
-// or system variable and the selection of the value.
+// or system variable and the selection of the value, and
+// src/webui/rega/www/pages/tabs/admin/views/programs.htm: the name of the data
+// point in the entry "any value".
 // Run with: node --test tests/webui/test-condition-any-value.js
 'use strict';
 
@@ -9,6 +11,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
+const vm = require('node:vm');
 
 const SICO = fs.readFileSync(
   path.join(__dirname, '..', '..', 'src', 'webui', 'rega', 'www', 'esp', 'sico.inc'), 'latin1')
@@ -27,4 +30,42 @@ test('the selection of the value is separated from the name for "any value"', ()
     'if\\( \\(!bSysVarGeneric\\) && \\(!bSysVarString\\) \\)\\n\\s*\\{\\n' +
     '\\s*if\\( bAnyValue \\) \\{ Write\\( \'&nbsp;\' \\); \\}\\n' +
     '\\s*Write\\( \'<select id="selectConditionWhen\''));
+});
+
+const PROGRAMS = fs.readFileSync(
+  path.join(__dirname, '..', '..', 'src', 'webui', 'rega', 'www', 'pages', 'tabs', 'admin', 'views', 'programs.htm'),
+  'latin1').replace(/\r\n/g, '\n');
+const [SOURCE] = PROGRAMS.match(/^ {2}GetConditionAnyValueName = function[\s\S]*?^ {2}\};\n/m);
+const context = vm.createContext({});
+vm.runInContext(SOURCE, context);
+
+// options: [value, text], anyValue: value of the entry "any value"
+function anyValueName(options, anyValue) {
+  return context.GetConditionAnyValueName(options.map(([value, text]) => ({ value, text })), anyValue);
+}
+
+const CONTACT = [
+  ['10:1', 'offen'], ['10:0', 'geschlossen'], ['10:[ANY]', 'bei jedem Wert'],
+  ['11:0', 'Kein Fehler'], ['11:1', 'Sabotage'], ['11:[ANY]', 'bei jedem Wert'],
+  ['1:1', 'Batterie leer'], ['1:0', 'Batterie OK'], ['1:[ANY]', 'bei jedem Wert'],
+];
+
+test('"any value" is named after the values, if their labels have no name', () => {
+  assert.equal(anyValueName(CONTACT, '10:[ANY]'), 'offen / geschlossen');
+  assert.equal(anyValueName(CONTACT, '11:[ANY]'), 'Kein Fehler / Sabotage');
+  assert.equal(anyValueName(CONTACT, '1:[ANY]'), 'Batterie leer / Batterie OK');
+});
+
+test('"any value" takes the name of the data point from the labels', () => {
+  const options = [['10:0', 'Fensterzustand: verriegelt'], ['10:1', 'Fensterzustand: offen'], ...CONTACT.slice(3)];
+  assert.equal(anyValueName(options, '10:[ANY]'), 'Fensterzustand');
+});
+
+test('"any value" needs no name, if the selection has one data point only', () => {
+  assert.equal(anyValueName(CONTACT.slice(0, 2), '10:[ANY]'), '');
+});
+
+test('the values in the name of "any value" are limited, special values left out', () => {
+  const options = [['10:[SV]X', 'X'], ['10:0', 'a'], ['10:1', 'b'], ['10:2', 'c'], ['10:3', 'd'], ['11:1', 'e']];
+  assert.equal(anyValueName(options, '10:[ANY]'), 'a / b / c / ...');
 });
