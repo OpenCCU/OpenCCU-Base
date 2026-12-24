@@ -283,6 +283,7 @@ jobs:
           tests/webui/test-homematic-preload.js
           tests/webui/test-homematic-send.js
           tests/webui/test-sticky-header.js
+          tests/webui/test-ui-button.js
 
       - name: Check ReGa scripts in bin/
         run: python3 tests/test-hm-scripts.py -v
