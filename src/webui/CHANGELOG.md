@@ -28,7 +28,8 @@ is published.
   named after these values, like "offen / geschlossen: bei jedem Wert" and
   "Batterie leer / Batterie OK: bei jedem Wert". Before, the same entry
   "bei jedem Wert" was listed once per data point.
-  (cf. [#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442),
+  ([#547](https://github.com/OpenCCU/OpenCCU-Base/pull/547),
+  cf. [#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442),
   [OpenCCU#1157](https://github.com/OpenCCU/OpenCCU/issues/1157), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
