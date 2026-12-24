@@ -348,7 +348,7 @@ updateContentCurrentPage = function()
 updateContentLoaded = function()
 {
   iseRefr(true);
-  ListPosition.show(sActPage + (sActPageArgs || ""), updateContentStartsAtTop);
+  var page = ListPosition.show(sActPage + (sActPageArgs || ""), updateContentStartsAtTop);
   // the error page of ReGaHss for an invalid or expired session is shown in
   // the language of the WebUI (see translateSessionInvalid() in translate.js)
   if( typeof translateSessionInvalid == "function" )
@@ -368,7 +368,7 @@ updateContentLoaded = function()
     finally
     {
       // the filters of the page are set now
-      ListPosition.contentLoaded();
+      ListPosition.contentLoaded(page);
       // also after an error of a ContentLoaded handler, so the page load is
       // not blocked
       var pending = updateContentPending;

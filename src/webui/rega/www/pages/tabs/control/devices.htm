@@ -171,10 +171,10 @@
         postBody: pb,
         evalScripts: true,
         onComplete: function() {
-          ListPosition.partLoaded();
+          ListPosition.partLoaded(request);
         }
       };
-      ListPosition.partLoading(id);
+      var request = ListPosition.partLoading(id);
       new Ajax.Updater("chnList", "/pages/tabs/control/hdevichannels.htm?sid=" + SessionId, opts);
     }
     else

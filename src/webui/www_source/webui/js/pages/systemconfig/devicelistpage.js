@@ -737,8 +737,7 @@ if (PLATFORM == "Central") {
     DeviceList.updateDeviceStatus();
     eQ3.HomeMatic.Event.fire({type: 'DeviceListPageLoaded'});
 
-    ListPosition.show("DeviceListPage/" + this.mode);
-    ListPosition.contentLoaded();
+    ListPosition.contentLoaded(ListPosition.show("DeviceListPage/" + this.mode));
   },
   
   onRemoveDevice: function(whatEver)

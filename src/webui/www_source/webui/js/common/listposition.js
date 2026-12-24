@@ -40,6 +40,8 @@ ListPosition = new function()
   var m_isLoaded = false;      // contentLoaded() was called for the page shown
   var m_part = null;           // the part of the page shown, see partLoading()
   var m_isPartLoading = false; // this part is loading
+  var m_page = 0;              // number of the page shown, see show()
+  var m_partRequest = 0;       // number of the last request for a part, see partLoading()
   var m_isMenu = false;        // an action of the main menu is running
 
   // Returns the first visible row of a scroll area below its sticky head.
@@ -137,6 +139,7 @@ ListPosition = new function()
   /**
    * Called when a page was written into #content. key names the page and its
    * arguments. A page opened with startAtTop does not get its position back.
+   * Returns the number of the page for contentLoaded().
    **/
   this.show = function(key, startAtTop)
   {
@@ -153,14 +156,19 @@ ListPosition = new function()
     m_isLoaded = false;
     m_part = null;
     m_isPartLoading = false;
+    m_partRequest++;
     if (m_pending !== null) { window.setTimeout(restore, SCRIPT_DELAY); }
+    return ++m_page;
   };
 
   /**
    * Called when the scripts of the page have run and its filters are set.
+   * page is the number returned by show(): the call for a page that was
+   * replaced meanwhile is ignored.
    **/
-  this.contentLoaded = function()
+  this.contentLoaded = function(page)
   {
+    if (page !== m_page) { return; }
     m_isLoaded = true;
     restore();
     if (!m_isPartLoading) { m_pending = null; }
@@ -170,7 +178,7 @@ ListPosition = new function()
    * Called when a page starts to load a part of its content by itself, e.g.
    * the channels of the room id: the position is set again when partLoaded()
    * was called. If the page shows another part than before, it starts at the
-   * top.
+   * top. Returns the number of the request for partLoaded().
    **/
   this.partLoading = function(id)
   {
@@ -183,14 +191,14 @@ ListPosition = new function()
     }
     m_part = String(id);
     m_isPartLoading = true;
+    return ++m_partRequest;
   };
 
-  this.partLoaded = function()
+  this.partLoaded = function(request)
   {
-    var entry = m_pending;
     window.setTimeout(function() {
-      // another page or part was opened meanwhile
-      if ((entry === null) || (m_pending !== entry)) { return; }
+      // another page or part was opened since the request
+      if (request !== m_partRequest) { return; }
       m_isPartLoading = false;
       restore();
       if (m_isLoaded) { m_pending = null; }

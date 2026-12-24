@@ -63,7 +63,7 @@ function makeWebUI() {
     ListPosition: {
       leave: () => positions.push('leave ' + content.innerHTML),
       show: (key, startAtTop) => positions.push('show ' + key + (startAtTop ? ' at top' : '')),
-      contentLoaded: () => positions.push('contentLoaded'),
+      contentLoaded: (page) => positions.push('contentLoaded ' + page),
     },
     eQ3: { HomeMatic: { Event: { fire: (event) => { events.push(event.type); if (context.failEvent) { throw new Error('handler'); } } } } },
     Ajax: {
@@ -343,6 +343,6 @@ test('the scroll position is kept before and set after the content is replaced',
   ui.advance(100);
   ui.complete(1, 'B');
   ui.advance(100);
-  assert.deepEqual(ui.positions, ['leave START', 'show /pages/a.htm&x=1', 'contentLoaded',
-    'leave A', 'show /pages/b.htm at top', 'contentLoaded']);
+  assert.deepEqual(ui.positions, ['leave START', 'show /pages/a.htm&x=1', 'contentLoaded 2',
+    'leave A', 'show /pages/b.htm at top', 'contentLoaded 5']);
 });

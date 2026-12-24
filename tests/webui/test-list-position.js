@@ -93,9 +93,9 @@ function makePage() {
     open(key, rows, { startAtTop = false, newAreas } = {}) {
       position.leave();
       page.write(rows, newAreas);
-      position.show(key, startAtTop);
+      const number = position.show(key, startAtTop);
       page.timers();
-      position.contentLoaded();
+      position.contentLoaded(number);
       return content.scrollTop;
     },
   };
@@ -189,11 +189,11 @@ test('the position is set again after the filters of the page', () => {
   content.scrollTop = 200;
   position.leave();
   page.write(PROGRAMS);
-  position.show('programs');
+  const number = position.show('programs');
   page.timers();
   assert.equal(content.scrollTop, 300, 'same row in the list without filter');
   content.setRows(visible); // restored at ContentLoaded
-  position.contentLoaded();
+  position.contentLoaded(number);
   assert.equal(content.scrollTop, 200);
 });
 
@@ -206,6 +206,25 @@ test('a page left before its position was set keeps it', () => {
   page.position.show('programs');
   page.open('editor', EDITOR);
   assert.equal(page.open('programs', PROGRAMS), 305);
+});
+
+test('the end of an earlier load does not drop the position of the page shown', () => {
+  const page = makePage();
+  const { position, content } = page;
+  page.open('sysvars', PROGRAMS);
+  content.scrollTop = 305;
+  position.leave();
+  page.write(PROGRAMS);
+  const earlier = position.show('sysvars');
+  position.leave(); // loaded again within 100 ms
+  page.write(PROGRAMS.map((id) => ({ id, hidden: true }))); // hidden until its scripts ran
+  const number = position.show('sysvars');
+  position.contentLoaded(earlier);
+  content.setRows(PROGRAMS);
+  page.timers();
+  assert.equal(content.scrollTop, 305);
+  position.contentLoaded(number);
+  assert.equal(content.scrollTop, 305);
 });
 
 test('a page opened from the main menu starts at the top', () => {
@@ -261,12 +280,12 @@ function openRooms(page, room, channels) {
   const { position } = page;
   position.leave();
   page.write([], [new Area('left', list('room')), new Area('right', [])]);
-  position.show('rooms');
-  position.partLoading(room);
+  const number = position.show('rooms');
+  const request = position.partLoading(room);
   page.timers();
-  position.contentLoaded();
+  position.contentLoaded(number);
   page.area('right').setRows(channels);
-  position.partLoaded();
+  position.partLoaded(request);
   page.timers();
   return [page.area('left').scrollTop, page.area('right').scrollTop];
 }
@@ -287,13 +306,34 @@ test('the right column can be loaded before the filters are set', () => {
   page.area('right').scrollTop = 340;
   page.position.leave();
   page.write([], [new Area('left', list('room')), new Area('right', [])]);
-  page.position.show('rooms');
-  page.position.partLoading(7);
+  const number = page.position.show('rooms');
+  const request = page.position.partLoading(7);
   page.area('right').setRows(list('chn'));
-  page.position.partLoaded();
+  page.position.partLoaded(request);
   page.timers();
   page.area('right').scrollTop = 0; // changed by a filter
-  page.position.contentLoaded();
+  page.position.contentLoaded(number);
+  assert.equal(page.area('right').scrollTop, 340);
+});
+
+test('the answer to an earlier request does not drop the position of the right column', () => {
+  const page = makePage();
+  const { position } = page;
+  openRooms(page, 7, list('chn'));
+  page.area('right').scrollTop = 340;
+  const open = () => {
+    position.leave();
+    page.write([], [new Area('left', list('room')), new Area('right', [])]);
+    return [position.show('rooms'), position.partLoading(7)];
+  };
+  const [, earlier] = open();
+  const [number, request] = open(); // the first request is still running
+  position.partLoaded(earlier);
+  page.timers();
+  position.contentLoaded(number);
+  page.area('right').setRows(list('chn'));
+  position.partLoaded(request);
+  page.timers();
   assert.equal(page.area('right').scrollTop, 340);
 });
 
@@ -313,9 +353,9 @@ test('another room selected later does not change the position', () => {
   page.open('config', EDITOR);
   openRooms(page, 7, list('chn'));
   page.area('right').scrollTop = 0;
-  page.position.partLoading(8);
+  const request = page.position.partLoading(8);
   page.area('right').setRows(list('other'));
-  page.position.partLoaded();
+  page.position.partLoaded(request);
   page.timers();
   assert.equal(page.area('right').scrollTop, 0);
 });
@@ -328,11 +368,11 @@ test('the pages use ListPosition', () => {
   assert.equal(count(read('www_source', 'webui', 'js', 'webui.js'), 'ListPosition.leave();'), 2, 'enter() and reload()');
   assert.equal(count(read('www_source', 'webui', 'js', 'mainmenu.js'), 'ListPosition.runMenuAction.defer('), 2);
   assert.doesNotMatch(read('www_source', 'webui', 'js', 'mainmenu.js'), /\.action\.defer\(/);
-  assert.match(read('www_source', 'webui', 'js', 'pages', 'systemconfig', 'devicelistpage.js'), /ListPosition\.show\("DeviceListPage\/" \+ this\.mode\);/);
+  assert.match(read('www_source', 'webui', 'js', 'pages', 'systemconfig', 'devicelistpage.js'), /ListPosition\.contentLoaded\(ListPosition\.show\("DeviceListPage\/" \+ this\.mode\)\);/);
   for (const page of ['rooms', 'functions', 'devices']) {
     const text = read('rega', 'www', 'pages', 'tabs', 'control', page + '.htm');
-    assert.match(text, /ListPosition\.partLoading\(id\);\n +new Ajax\.Updater\("chnList"/, page);
-    assert.equal(count(text, 'ListPosition.partLoaded();'), 1, page);
+    assert.match(text, /var request = ListPosition\.partLoading\(id\);\n +new Ajax\.Updater\("chnList"/, page);
+    assert.equal(count(text, 'ListPosition.partLoaded(request);'), 1, page);
   }
   const files = read('www_source', 'jsfiles.txt').split('\n');
   assert.ok(files.includes('webui/js/common/listposition.js'));
