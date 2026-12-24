@@ -15,7 +15,8 @@ is published.
   stays for activities that already have such a script, so that it can still
   be copied. An activity of the type "Skript" without a script now shows the
   button "Skript erstellen" instead of the link "...".
-  (fixes [OpenCCU#4962](https://github.com/OpenCCU/OpenCCU/issues/4962), @MichaelN0815)
+  ([#554](https://github.com/OpenCCU/OpenCCU-Base/pull/554),
+  fixes [OpenCCU#4962](https://github.com/OpenCCU/OpenCCU/issues/4962), @MichaelN0815)
 * the dialogs to select a system variable or a program, e.g. to add them to
   a favorites list, keep their column titles and filter row at the top while
   the list scrolls. A filter menu opened there stays below its button, also
