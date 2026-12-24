@@ -888,15 +888,27 @@ a img {
   border-bottom: 1px solid $_(black); /* black */
 }
 
-/* The channel selection dialogs have no margin above their list. */
+/* The selection dialogs have no margin above their list. */
 #ChannelChooserTable > thead,
-#MultiChannelChooserTable > thead {
+#MultiChannelChooserTable > thead,
+#sysVarsSelectionTable > thead,
+#programChooserTable > thead {
   top: 0;
 }
 
 #ChannelChooserTable > thead::before,
-#MultiChannelChooserTable > thead::before {
+#MultiChannelChooserTable > thead::before,
+#sysVarsSelectionTable > thead::before,
+#programChooserTable > thead::before {
   display: none;
+}
+
+/* The lines between the cells of these tables are gaps (border-spacing)
+   which show the background of the table: without one of its own the rows
+   would be seen through the gaps of the head. */
+#sysVarsSelectionTable > thead,
+#programChooserTable > thead {
+  background-color: $_(black); /* black */
 }
 
 /* iseSubMenuControl places the filter menus in viewport coordinates, which

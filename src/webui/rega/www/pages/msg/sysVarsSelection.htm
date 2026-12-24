@@ -74,7 +74,7 @@
   %>
 </div>
 <div class="CLASS00300">
-  <table class="popupTableScript CLASS00301" cellpadding="0" >
+  <table id="sysVarsSelectionTable" class="popupTableScript CLASS00301 StickyHeader" cellpadding="0" >
     <colgroup>
       <col style="width: 10%;"/>
       <col style="width: 30%;"/>
@@ -172,12 +172,12 @@
       selectFilters(fltSVS, divToShow);
     }
   };
-  new iseSubMenuControl("btnFilterName", "btnFilterNameSub", "svsBody", {d: 2},  mouseOpts, true, true);
-  new iseSubMenuControl("btnFilterVarType", "btnFilterVarTypeSub", "svsBody", {d: 2}, mouseOpts, true, true);  
-  new iseSubMenuControl("btnFilterUnit", "btnFilterUnitSub", "svsBody", {d: 2}, mouseOpts, true, true);
+  new iseSubMenuControl("btnFilterName", "btnFilterNameSub", "svsBody", {d: 2},  mouseOpts, false, true);
+  new iseSubMenuControl("btnFilterVarType", "btnFilterVarTypeSub", "svsBody", {d: 2}, mouseOpts, false, true);  
+  new iseSubMenuControl("btnFilterUnit", "btnFilterUnitSub", "svsBody", {d: 2}, mouseOpts, false, true);
   iseGroupings.setData(<% Call("/esp/groupings.fn::WriteGroupingsData()"); %>);
   iseGroupings.buildFilterMenu(fltSVS);
-  new iseSubMenuControl("btnFilterGroup", "btnFilterGroupSub", "svsBody", {d: 2}, mouseOpts, true, true);
+  new iseSubMenuControl("btnFilterGroup", "btnFilterGroupSub", "svsBody", {d: 2}, mouseOpts, false, true);
 
   jQuery("#btnFilterName").click(function(){
     jQuery("#ftName").focus();
