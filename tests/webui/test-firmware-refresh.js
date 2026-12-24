@@ -38,10 +38,13 @@ function extract(source, startMarker, closing) {
 // after the requests were sent. The time limit is reached if an answer is
 // missing, and the answers in late arrive after that. Returns what happened,
 // in order.
-function refresh(answers, { during = () => {}, late = {} } = {}) {
+// The requests of homematic.send() made before are answered at once, or when
+// during() calls sent(). page is the page shown when the upload is answered.
+function refresh(answers, { during = () => {}, late = {}, page = 'DeviceFirmware', isSending = false } = {}) {
   const log = [];
   const callbacks = {};
   const timers = new Map();
+  let sent = null;
   const context = {
     jQuery: {
       each: (list, callback) => list.forEach((entry, i) => callback(i, entry)),
@@ -57,11 +60,13 @@ function refresh(answers, { during = () => {}, late = {} } = {}) {
       log.push('request ' + params.interface);
       callbacks[params.interface] = callback;
     },
+    DeviceFirmware: 'DeviceFirmware',
     conInfo: () => {},
     translateKey: (key) => key,
-    WebUI: { currentPage: 'DeviceFirmware', reload: () => log.push('reload') },
+    WebUI: { currentPage: page, reload: () => log.push('reload') },
     MessageBox: { show: (title, text) => log.push('message ' + text) },
   };
+  context.homematic.whenSent = (callback) => { if (isSending) { sent = callback; } else { callback(true); } };
   const send = (list) => Object.entries(list).forEach(([iface, answer]) => {
     log.push('answer ' + iface);
     callbacks[iface](...answer);
@@ -69,7 +74,7 @@ function refresh(answers, { during = () => {}, late = {} } = {}) {
   vm.createContext(context);
   vm.runInContext(extract(PAGE, '      refreshDeviceFirmwareList = function() {', '\n      };'), context);
   context.refreshDeviceFirmwareList();
-  during(context);
+  during(context, { sent: () => { log.push('sent'); sent(true); }, timers });
   send(answers);
   for (const callback of [...timers.values()]) { log.push('time limit'); callback(); }
   send(late);
@@ -115,6 +120,20 @@ test('a page opened meanwhile is not reloaded, a failure is still shown', () => 
   assert.deepEqual(refresh({ 'BidCos-RF': OK, 'HmIP-RF': OK }, { during }), answers);
   assert.deepEqual(refresh({ 'BidCos-RF': OK, 'HmIP-RF': FAILED }, { during }),
     [...answers, 'message refreshDevFirmwareFailed (HmIP-RF)']);
+});
+
+test('a page opened before the upload was answered is not reloaded', () => {
+  assert.deepEqual(refresh({ 'BidCos-RF': OK, 'HmIP-RF': OK }, { page: 'ProgramListPage' }),
+    [...REQUESTS, 'answer BidCos-RF', 'answer HmIP-RF']);
+});
+
+test('the time limit starts when the requests made before are answered', () => {
+  const during = (context, { sent, timers }) => {
+    assert.equal(timers.size, 0);
+    sent();
+    assert.equal(timers.size, 1);
+  };
+  assert.deepEqual(refresh({ 'BidCos-RF': OK, 'HmIP-RF': OK }, { isSending: true, during }), ['sent', ...START]);
 });
 
 test('adding and deleting a firmware use refreshDeviceFirmwareList()', () => {

@@ -43,11 +43,12 @@
       // reloads the page afterwards, so that it shows the new state, and tells
       // the user if one of them did not do it: it then does not transfer a new
       // firmware to the devices before its next start. An interface without an
-      // answer after REFRESH_TIMEOUT counts as failed. If the user has opened
-      // another page meanwhile, that page is not reloaded.
+      // answer after REFRESH_TIMEOUT counts as failed. That time starts when
+      // the requests of homematic.send() made before are answered, as these two
+      // would only wait for them. If the user has opened another page since the
+      // upload or the deletion was started, that page is not reloaded.
       refreshDeviceFirmwareList = function() {
         var REFRESH_TIMEOUT = 30000,
-        page = WebUI.currentPage,
         failed = [],
         waiting = ["BidCos-RF", "HmIP-RF"],
         timer = null;
@@ -55,27 +56,29 @@
         var finish = function() {
           window.clearTimeout(timer);
           conInfo("Refreshing device firmware list, failed: [" + failed.join(", ") + "]");
-          if (WebUI.currentPage === page) { WebUI.reload(); }
+          if (WebUI.currentPage === DeviceFirmware) { WebUI.reload(); }
           if (failed.length > 0) {
             MessageBox.show(translateKey("dialogInfo"), translateKey("refreshDevFirmwareFailed") + " (" + failed.join(", ") + ")", null, "400", "120");
           }
         };
 
-        timer = window.setTimeout(function() {
-          failed = failed.concat(waiting);
-          waiting = [];
-          finish();
-        }, REFRESH_TIMEOUT);
+        homematic.whenSent(function() {
+          timer = window.setTimeout(function() {
+            failed = failed.concat(waiting);
+            waiting = [];
+            finish();
+          }, REFRESH_TIMEOUT);
 
-        jQuery.each(waiting.slice(), function(index, iface) {
-          homematic("Interface.refreshDeployedDeviceFirmwareList", {"interface": iface}, function(result, error) {
-            var pos = jQuery.inArray(iface, waiting);
-            // too late, see above
-            if (pos == -1) { return; }
-            waiting.splice(pos, 1);
-            // 500: the CCU does not have this interface
-            if ((result !== true) && !(error && (error.code == 500))) { failed.push(iface); }
-            if (waiting.length == 0) { finish(); }
+          jQuery.each(waiting.slice(), function(index, iface) {
+            homematic("Interface.refreshDeployedDeviceFirmwareList", {"interface": iface}, function(result, error) {
+              var pos = jQuery.inArray(iface, waiting);
+              // too late, see above
+              if (pos == -1) { return; }
+              waiting.splice(pos, 1);
+              // 500: the CCU does not have this interface
+              if ((result !== true) && !(error && (error.code == 500))) { failed.push(iface); }
+              if (waiting.length == 0) { finish(); }
+            });
           });
         });
       };
