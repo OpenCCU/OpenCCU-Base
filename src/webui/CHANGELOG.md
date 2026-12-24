@@ -9,6 +9,11 @@ is published.
 
 ## Unreleased
 
+* in Firefox, the column titles and the filter row of the system variable
+  and the program selection stay opaque while the list scrolls; before, the
+  rows showed through a transparent line between them.
+  ([#552](https://github.com/OpenCCU/OpenCCU-Base/pull/552), @MichaelN0815)
+
 * the dialogs to select a system variable or a program, e.g. to add them to
   a favorites list, keep their column titles and filter row at the top while
   the list scrolls. A filter menu opened there stays below its button, also
