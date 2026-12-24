@@ -33,32 +33,33 @@ function extract(source, startMarker, closing) {
   return source.slice(start, end + closing.length);
 }
 
-// Runs refreshDeviceFirmwareList(). answers has the answer [result, error] of
-// each interface; one without an answer is left waiting. during(context) runs
-// after the requests were sent. The time limit is reached if an answer is
-// missing, and the answers in late arrive after that. Returns what happened,
-// in order.
-// The requests of homematic.send() made before are answered at once, or when
-// during() calls sent(). page is the page shown when the upload is answered.
-function refresh(answers, { during = () => {}, late = {}, page = 'DeviceFirmware', isSending = false } = {}) {
+// The page with refreshDeviceFirmwareList() and the real queue of
+// homematic.js. page is the page shown when the upload is answered. log has
+// what happened, in order; answer() answers the oldest open request and
+// wait() lets time pass.
+function makePage({ page = 'DeviceFirmware' } = {}) {
   const log = [];
-  const callbacks = {};
-  const timers = new Map();
-  let sent = null;
+  const open = [];
+  const deferred = [];
+  let now = 0;
+  let timers = [];
+  let lastTimer = 0;
+  const run = () => { while (deferred.length > 0) { deferred.shift()(); } };
   const context = {
     jQuery: {
       each: (list, callback) => list.forEach((entry, i) => callback(i, entry)),
       inArray: (value, list) => list.indexOf(value),
     },
     window: {
-      setTimeout: (callback) => { timers.set(timers.size + 1, callback); return timers.size; },
-      clearTimeout: (id) => timers.delete(id),
+      setTimeout: (callback, delay) => { timers.push({ id: ++lastTimer, at: now + delay, callback }); return lastTimer; },
+      clearTimeout: (id) => { timers = timers.filter((timer) => timer.id !== id); },
     },
-    homematic: (method, params, callback) => {
-      assert.equal(method, 'Interface.refreshDeployedDeviceFirmwareList');
+    console: { warn: () => {}, error: (error) => { throw error; } },
+    getSessionId: () => 'SID',
+    jsonrpc: (url, method, params, callback) => {
       assert.equal(typeof callback, 'function', 'the request must not block the page');
-      log.push('request ' + params.interface);
-      callbacks[params.interface] = callback;
+      log.push('request ' + (params.interface || method));
+      open.push(callback);
     },
     DeviceFirmware: 'DeviceFirmware',
     conInfo: () => {},
@@ -66,74 +67,113 @@ function refresh(answers, { during = () => {}, late = {}, page = 'DeviceFirmware
     WebUI: { currentPage: page, reload: () => log.push('reload') },
     MessageBox: { show: (title, text) => log.push('message ' + text) },
   };
-  context.homematic.whenSent = (callback) => { if (isSending) { sent = callback; } else { callback(true); } };
-  const send = (list) => Object.entries(list).forEach(([iface, answer]) => {
-    log.push('answer ' + iface);
-    callbacks[iface](...answer);
-  });
   vm.createContext(context);
+  // Object.toJSON() and String#evalJSON() of Prototype
+  vm.runInContext('Object.toJSON = function(value) { return JSON.stringify(value); };'
+    + 'String.prototype.evalJSON = function() { return JSON.parse(this); };', context);
+  vm.runInContext(read(ROOT, 'src', 'webui', 'www_source', 'webui', 'js', 'homematic.js'), context);
+  context.homematic.m_defer = (callback) => { deferred.push(callback); };
   vm.runInContext(extract(PAGE, '      refreshDeviceFirmwareList = function() {', '\n      };'), context);
-  context.refreshDeviceFirmwareList();
-  during(context, { sent: () => { log.push('sent'); sent(true); }, timers });
-  send(answers);
-  for (const callback of [...timers.values()]) { log.push('time limit'); callback(); }
-  send(late);
-  return log;
+  return {
+    context,
+    log,
+    send: (method) => { context.homematic.send(method); run(); },
+    refresh: () => { context.refreshDeviceFirmwareList(); run(); },
+    answer: ([result, error]) => { open.shift()({ result, error }); run(); },
+    wait: (time) => {
+      const end = now + time;
+      for (;;) {
+        const next = timers.filter((timer) => timer.at <= end).sort((a, b) => a.at - b.at)[0];
+        if (!next) { break; }
+        now = next.at;
+        timers = timers.filter((timer) => timer !== next);
+        next.callback();
+        run();
+      }
+      now = end;
+    },
+  };
 }
 
 const OK = [true, null];
 const FAILED = [null, { code: 601, message: 'TCL error' }];
 const UNKNOWN = [null, { code: 500, message: 'unknown interface' }];
 const REQUESTS = ['request BidCos-RF', 'request HmIP-RF'];
-const START = [...REQUESTS, 'answer BidCos-RF', 'answer HmIP-RF', 'reload'];
+const DONE = [...REQUESTS, 'reload'];
+
+// Refreshes the list with the answers of BidCos-RF and HmIP-RF.
+function refresh(bidcos, hmip, options) {
+  const page = makePage(options);
+  page.refresh();
+  page.answer(bidcos);
+  page.answer(hmip);
+  return page.log;
+}
 
 test('the page is reloaded once, after both interfaces have answered', () => {
-  assert.deepEqual(refresh({ 'BidCos-RF': OK, 'HmIP-RF': OK }), START);
+  const page = makePage();
+  page.refresh();
+  page.answer(OK);
+  assert.deepEqual(page.log, REQUESTS);
+  page.answer(OK);
+  page.wait(100000);
+  assert.deepEqual(page.log, DONE);
 });
 
 test('a message names the interfaces that failed', () => {
-  assert.deepEqual(refresh({ 'BidCos-RF': OK, 'HmIP-RF': FAILED }),
-    [...START, 'message refreshDevFirmwareFailed (HmIP-RF)']);
-  assert.deepEqual(refresh({ 'BidCos-RF': FAILED, 'HmIP-RF': FAILED }),
-    [...START, 'message refreshDevFirmwareFailed (BidCos-RF, HmIP-RF)']);
+  assert.deepEqual(refresh(OK, FAILED), [...DONE, 'message refreshDevFirmwareFailed (HmIP-RF)']);
+  assert.deepEqual(refresh(FAILED, OK), [...DONE, 'message refreshDevFirmwareFailed (BidCos-RF)']);
+  assert.deepEqual(refresh(FAILED, FAILED), [...DONE, 'message refreshDevFirmwareFailed (BidCos-RF, HmIP-RF)']);
 });
 
 test('an interface the CCU does not have is no failure', () => {
-  assert.deepEqual(refresh({ 'BidCos-RF': UNKNOWN, 'HmIP-RF': OK }), START);
+  assert.deepEqual(refresh(UNKNOWN, OK), DONE);
 });
 
-test('an interface without an answer counts as failed after the time limit', () => {
-  assert.deepEqual(refresh({ 'BidCos-RF': OK }),
-    [...REQUESTS, 'answer BidCos-RF', 'time limit', 'reload', 'message refreshDevFirmwareFailed (HmIP-RF)']);
-  assert.deepEqual(refresh({}),
-    [...REQUESTS, 'time limit', 'reload', 'message refreshDevFirmwareFailed (BidCos-RF, HmIP-RF)']);
+test('an interface that does not answer in time counts as failed', () => {
+  const page = makePage();
+  page.refresh();
+  page.answer(OK);
+  page.wait(29999);
+  assert.deepEqual(page.log, REQUESTS);
+  page.wait(1);
+  const end = [...DONE, 'message refreshDevFirmwareFailed (HmIP-RF)'];
+  assert.deepEqual(page.log, end);
+  page.answer(OK); // too late
+  assert.deepEqual(page.log, end, 'not reloaded again');
 });
 
-test('an answer after the time limit does not reload the page again', () => {
-  assert.deepEqual(refresh({ 'BidCos-RF': OK }, { late: { 'HmIP-RF': OK } }),
-    [...REQUESTS, 'answer BidCos-RF', 'time limit', 'reload', 'message refreshDevFirmwareFailed (HmIP-RF)', 'answer HmIP-RF']);
+test('the time that a request waits for others does not count', () => {
+  const page = makePage();
+  page.send('Before.first');
+  page.send('Before.second');
+  page.refresh();
+  page.send('After.first');
+  page.wait(25000);
+  page.answer(OK);
+  page.wait(25000);
+  page.answer(OK);
+  page.wait(25000);
+  page.answer(OK);
+  page.wait(25000);
+  assert.deepEqual(page.log, ['request Before.first', 'request Before.second', ...REQUESTS]);
+  page.answer(OK);
+  assert.deepEqual(page.log, ['request Before.first', 'request Before.second', ...DONE, 'request After.first']);
 });
 
 test('a page opened meanwhile is not reloaded, a failure is still shown', () => {
-  const during = (context) => { context.WebUI.currentPage = 'ProgramListPage'; };
-  const answers = [...REQUESTS, 'answer BidCos-RF', 'answer HmIP-RF'];
-  assert.deepEqual(refresh({ 'BidCos-RF': OK, 'HmIP-RF': OK }, { during }), answers);
-  assert.deepEqual(refresh({ 'BidCos-RF': OK, 'HmIP-RF': FAILED }, { during }),
-    [...answers, 'message refreshDevFirmwareFailed (HmIP-RF)']);
+  for (const hmip of [OK, FAILED]) {
+    const page = makePage();
+    page.refresh();
+    page.answer(OK);
+    page.context.WebUI.currentPage = 'ProgramListPage';
+    page.answer(hmip);
+    assert.deepEqual(page.log, (hmip === OK) ? REQUESTS : [...REQUESTS, 'message refreshDevFirmwareFailed (HmIP-RF)']);
+  }
 });
 
 test('a page opened before the upload was answered is not reloaded', () => {
-  assert.deepEqual(refresh({ 'BidCos-RF': OK, 'HmIP-RF': OK }, { page: 'ProgramListPage' }),
-    [...REQUESTS, 'answer BidCos-RF', 'answer HmIP-RF']);
-});
-
-test('the time limit starts when the requests made before are answered', () => {
-  const during = (context, { sent, timers }) => {
-    assert.equal(timers.size, 0);
-    sent();
-    assert.equal(timers.size, 1);
-  };
-  assert.deepEqual(refresh({ 'BidCos-RF': OK, 'HmIP-RF': OK }, { isSending: true, during }), ['sent', ...START]);
+  assert.deepEqual(refresh(OK, OK, { page: 'ProgramListPage' }), REQUESTS);
 });
 
 test('adding and deleting a firmware use refreshDeviceFirmwareList()', () => {
