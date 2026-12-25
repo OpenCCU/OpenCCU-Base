@@ -57,6 +57,7 @@ function makePage({ page = 'DeviceFirmware' } = {}) {
     console: { warn: () => {}, error: (error) => { throw error; } },
     getSessionId: () => 'SID',
     jsonrpc: (url, method, params, callback) => {
+      if (!callback && !params.interface) { log.push('sync ' + method); return { result: true, error: null }; }
       assert.equal(typeof callback, 'function', 'the request must not block the page');
       log.push('request ' + (params.interface || method));
       open.push(callback);
@@ -78,6 +79,7 @@ function makePage({ page = 'DeviceFirmware' } = {}) {
     context,
     log,
     send: (method) => { context.homematic.send(method); run(); },
+    sync: (method) => { context.homematic(method); run(); },
     refresh: () => { context.refreshDeviceFirmwareList(); run(); },
     answer: ([result, error]) => { open.shift()({ result, error }); run(); },
     wait: (time) => {
@@ -141,6 +143,26 @@ test('an interface that does not answer in time counts as failed', () => {
   assert.deepEqual(page.log, end);
   page.answer(OK); // too late
   assert.deepEqual(page.log, end, 'not reloaded again');
+});
+
+test('an interface that answers late, but before the other one, has not failed', () => {
+  const page = makePage();
+  page.refresh();
+  page.wait(30000);
+  assert.deepEqual(page.log, REQUESTS);
+  page.answer(OK); // BidCos-RF
+  page.answer(OK);
+  assert.deepEqual(page.log, DONE);
+});
+
+test('a synchronous request meanwhile does not make the waiting ones block the page', () => {
+  const page = makePage();
+  page.refresh();
+  page.sync('Any.get');
+  assert.deepEqual(page.log, [REQUESTS[0], REQUESTS[1], 'sync Any.get']);
+  page.answer(OK);
+  page.wait(30000);
+  assert.deepEqual(page.log.slice(3), ['reload', 'message refreshDevFirmwareFailed (HmIP-RF)']);
 });
 
 test('the time that a request waits for others does not count', () => {

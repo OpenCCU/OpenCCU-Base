@@ -34,7 +34,6 @@ homematic = function(method, params, callback)
   {
     // keeps the order with the requests of homematic.send()
     homematic.send(method, _params_, callback);
-    homematic.m_sendQueue[homematic.m_sendQueue.length - 1].wait = true;
     return true;
   }
   
@@ -295,8 +294,7 @@ homematic.m_sendWithTimeout = function(request, next)
 
 /**
  * Sends the waiting requests of homematic.send() now and in their order:
- * synchronously, except those with a callback that only wait their turn,
- * which stay asynchronous.
+ * synchronously, except those with a callback, which stay asynchronous.
  **/
 homematic.m_sendFlush = function()
 {
@@ -308,7 +306,7 @@ homematic.m_sendFlush = function()
     // A function of homematic.whenSent() stays: it is called when the
     // requests before it are answered, also those that are on their way.
     if (null === queue[i].method) { homematic.m_sendQueue.push(queue[i]); }
-    else                          { homematic.m_sendNow(queue[i], queue[i].wait === true); }
+    else                          { homematic.m_sendNow(queue[i], typeof(queue[i].callback) == "function"); }
   }
   
   homematic.m_sendNext();

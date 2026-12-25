@@ -565,7 +565,7 @@ jQuery.extend(true,langJSON, {
     "addDevFirmwareSuccess" : "Die Firmware wurde erfolgreich hinzugef%FCgt.",
     "addDevFirmwareFailed" : "Fehler: Die Firmwaredatei konnte nicht hinzugef%FCgt werden.",
     "addDevFirmwareInfoCorrupt" : "Die 'info'-Datei ist entweder nicht vorhanden, oder fehlerhaft.",
-    "refreshDevFirmwareFailed" : "Die Ger%E4te-Firmware konnte nicht neu eingelesen werden. Eine neue Firmware wird m%F6glicherweise erst nach einem Neustart der Zentrale an die Ger%E4te %FCbertragen.",
+    "refreshDevFirmwareFailed" : "Die Ger%E4te-Firmware wurde m%F6glicherweise nicht neu eingelesen. Eine neue Firmware wird dann erst nach einem Neustart der Zentrale an die Ger%E4te %FCbertragen.",
     "delDevFirmwareFailed" : "Beim L%F6schen der Firmware ist ein Fehler aufgetreten!",
     "delDevFirmwareSuccessA" : "Firmware ",
     "delDevFirmwareSuccessB" : " gel%F6scht.",

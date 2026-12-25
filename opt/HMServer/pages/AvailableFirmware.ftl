@@ -44,8 +44,9 @@
       // the user if one of them did not do it: it then does not transfer a new
       // firmware to the devices before its next start. An interface also counts
       // as failed if it does not answer within homematic.SEND_TIMEOUT after its
-      // request was sent. If the user has opened another page since the upload
-      // or the deletion was started, that page is not reloaded.
+      // request was sent, unless it does so while the other one is still waited
+      // for. If the user has opened another page since the upload or the
+      // deletion was started, that page is not reloaded.
       refreshDeviceFirmwareList = function() {
         // until they answer
         var failed = ["BidCos-RF", "HmIP-RF"];

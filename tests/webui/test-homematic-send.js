@@ -108,12 +108,10 @@ test('a failed request or a throwing callback does not stop the queue', () => {
 
 test('a synchronous request in the same script sends the waiting requests first', () => {
   const { homematic, run, methods } = load();
-  const seen = [];
-  homematic.send('A.set', { value: 1 }, (result) => { seen.push(result); });
+  homematic.send('A.set', { value: 1 });
   homematic.send('B.set');
   assert.equal(homematic('A.get'), 'sync:A.get');
   assert.deepEqual(methods(), ['sync A.set', 'sync B.set', 'sync A.get']);
-  assert.deepEqual(seen, ['sync:A.set']);
   run();
   assert.deepEqual(methods(), ['sync A.set', 'sync B.set', 'sync A.get'], 'nothing is sent twice');
 });
@@ -170,6 +168,23 @@ test('a synchronous request sends waiting requests with a callback asynchronousl
   assert.deepEqual(seen, ['polled']);
   answer(0, true);
   assert.deepEqual(methods(), ['A.set', 'A.poll', 'sync B.set', 'sync A.get'], 'nothing is sent twice');
+});
+
+test('a synchronous request also sends waiting requests of send() with a callback asynchronously', () => {
+  const { homematic, answer, run, methods, timers } = load();
+  const seen = [];
+  homematic.send('A.set');
+  run();
+  homematic.send('B.set', null, (result) => { seen.push(result); });
+  homematic.whenSent((inTime) => { seen.push(inTime); });
+  homematic('A.get');
+  assert.deepEqual(methods(), ['A.set', 'B.set', 'sync A.get']);
+  answer(0, true);
+  assert.deepEqual(seen, [], 'B.set is not answered yet');
+  timers[1]();
+  assert.deepEqual(seen, [false], 'B.set has its own timeout');
+  answer(1, 'late');
+  assert.deepEqual(seen, [false, 'late']);
 });
 
 test('a synchronous request empties the queue also when nothing is running', () => {
