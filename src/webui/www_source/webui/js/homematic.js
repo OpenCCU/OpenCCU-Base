@@ -315,6 +315,31 @@ homematic.m_sendFlush = function()
 };
 
 /**
+ * Error of a request that was not sent, see homematic.discardWaiting().
+ **/
+homematic.ERROR_NOT_SENT = {"code": 0, "message": "request not sent, the session has ended"};
+
+/**
+ * Discards the requests that still wait, for a page that may go on with
+ * another session: they were made for the one that has ended. Those with a
+ * callback are answered with ERROR_NOT_SENT after the running script.
+ **/
+homematic.discardWaiting = function()
+{
+  var queue = homematic.m_sendQueue;
+  
+  homematic.m_sendQueue = [ ];
+  queue.forEach(function(request) {
+    // a function of homematic.whenSent() stays, as in m_sendFlush()
+    if (null === request.method) { homematic.m_sendQueue.push(request); }
+    else if (typeof(request.callback) == "function")
+    {
+      homematic.m_defer(function() { request.callback(null, homematic.ERROR_NOT_SENT); });
+    }
+  });
+};
+
+/**
  * Sends the waiting requests of homematic.send() when the page is left:
  * they would be lost with it. The browser completes such a request after
  * the page is gone; its answer is not waited for.

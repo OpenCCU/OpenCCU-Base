@@ -110,7 +110,7 @@ test('withVars passes the values of the placeholders to ReGa.runScript', () => {
 
 test('"Skript testen" checks and runs with the values of the placeholders', () => {
   const source = fs.readFileSync(EXECUTOR, 'latin1');
-  assert.match(source, /iseScriptCheck\.check\(this\.m_input, this\.m_output, this\.m_getVars\(\), run, true\);/);
+  assert.match(source, /iseScriptCheck\.check\(this\.m_input, this\.m_output, vars, run, true\);/);
 });
 
 test('a cancelled check does not execute its script', () => {
@@ -319,4 +319,52 @@ test('both script dialogs have a help image and the fields of the test values sh
     assert.ok(executor.includes(`["${field}", "${placeholder}", "dialogScriptEditHint${hint}"]`), field);
     assert.ok(editor.includes(`jQuery('#${field}').data('powertip', translateKey("dialogScriptEditHint${hint}"))`), field);
   }
+});
+
+// The methods of HMScriptExecutor on a stand-in for its window. The order of
+// the calls is in log, present() is the callback of whenPresent().
+function makeWindow() {
+  const log = [];
+  const input = makeEditor('WriteLine(1);');
+  const context = {
+    DIALOG_SIZE_STORAGE_PREFIX: '',
+    Class: { create: (methods) => methods },
+    homematic: { discardWaiting: () => log.push('discard') },
+    iseScriptObjects: { forget: () => undefined },
+    iseScriptCheck: {
+      isBusy: () => false,
+      cancelCheck: () => log.push('cancelCheck'),
+      check: (editor, output, vars, run) => log.push([editor.code, vars.val, run]),
+    },
+  };
+  vm.runInNewContext(fs.readFileSync(EXECUTOR, 'latin1') + '\nthis.methods = HMScriptExecutor;', context);
+  const win = Object.assign(Object.create(context.methods), {
+    m_input: input, m_output: makeEditor(''), val: '1',
+    m_getVars: () => ({ val: win.val }),
+    m_lockedHint: { toggle: () => undefined }, m_updateButtons: () => undefined, m_layout: () => undefined,
+    m_liveLog: { setEnabled: (isEnabled) => log.push('liveLog ' + isEnabled) },
+    m_sessionWatcher: { whenPresent: (callback) => { win.present = callback; } },
+  });
+  return { win, input, log };
+}
+
+test('"Skript testen" runs what was there when it was clicked, also if it waits for the WebUI', () => {
+  const { win, input, log } = makeWindow();
+  win.m_check(true);
+  win.val = '2';
+  win.present();
+  assert.deepEqual(JSON.parse(JSON.stringify(log)), [['WriteLine(1);', '1', true]]);
+  win.m_check(true);
+  input.setValue('WriteLine(2);');
+  win.present();
+  assert.equal(log.length, 1, 'an edited script is not executed');
+});
+
+test('locking "Skript testen" discards waiting requests, then ends the live log before the check', () => {
+  const { win, log } = makeWindow();
+  win.m_setLocked(true);
+  assert.deepEqual(log, ['discard', 'liveLog false', 'cancelCheck']);
+  log.length = 0;
+  win.m_setLocked(false);
+  assert.deepEqual(log, ['liveLog true']);
 });

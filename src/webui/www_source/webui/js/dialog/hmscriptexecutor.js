@@ -158,12 +158,15 @@ HMScriptExecutor = Class.create({
    **/
   m_setLocked: function(isLocked)
   {
-    if (isLocked) { iseScriptCheck.cancelCheck(this.m_input); }
+    // a script that still waits to be sent must not run with the next session
+    if (isLocked) { homematic.discardWaiting(); }
     this.m_lockedHint.toggle(isLocked);
     this.m_updateButtons();
     this.m_liveLog.setEnabled(!isLocked);
     iseScriptObjects.isEnabled = !isLocked;
     iseScriptObjects.forget();
+    // after the live log is off: it would poll once more
+    if (isLocked) { iseScriptCheck.cancelCheck(this.m_input); }
     this.m_layout();
   },
 
@@ -239,10 +242,14 @@ HMScriptExecutor = Class.create({
   /* checks the script and, with run, executes it then */
   m_check: function(run)
   {
+    var generation = this.m_input.changeGeneration();
+    var vars = this.m_getVars();
     this.m_sessionWatcher.whenPresent(function() {
       if (iseScriptCheck.isBusy(this.m_input)) { return; }
+      // edited while the WebUI was loaded again: not the script of the click
+      if (this.m_input.changeGeneration() !== generation) { return; }
       this.m_output.setValue("");
-      iseScriptCheck.check(this.m_input, this.m_output, this.m_getVars(), run, true);
+      iseScriptCheck.check(this.m_input, this.m_output, vars, run, true);
     }.bind(this));
   },
 

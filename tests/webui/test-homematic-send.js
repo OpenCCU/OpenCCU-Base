@@ -307,6 +307,28 @@ test('the waiting requests are sent when the page is left', () => {
   assert.equal(sent.length, 3, 'nothing is sent twice');
 });
 
+test('discardWaiting() drops what is not sent yet and tells its callers', () => {
+  const { homematic, answer, run, methods } = load();
+  const seen = [];
+  homematic.send('A.set');
+  run();
+  homematic.send('B.set');
+  homematic('Script.run', {}, (result, error) => { seen.push([result, error.code]); });
+  homematic.whenSent((isInTime) => { seen.push(isInTime); });
+  homematic.discardWaiting();
+  // made afterwards, e.g. to release something: is sent
+  homematic.send('C.set');
+  assert.deepEqual(seen, [], 'not answered within the call');
+  run();
+  assert.deepEqual(seen, [[null, 0]]);
+  answer(0, true);
+  assert.deepEqual(seen, [[null, 0], true]);
+  assert.deepEqual(methods(), ['A.set', 'C.set']);
+  answer(1, true);
+  homematic.m_sendOnLeave();
+  assert.deepEqual(methods(), ['A.set', 'C.set']);
+});
+
 test('the callers of the WebUI use send() only where the result is not used', () => {
   const { scanText } = require('./sync-xhr/scan.js');
   assert.equal(scanText('homematic.send("A.set", {value: 1});').homematic, 0, 'not counted as synchronous');
