@@ -102,3 +102,79 @@ test('the program list writes the labels of the values of "any value" as hidden,
   assert.match(fn, /if\( bAnyValue \)\n\s*\{\n\s*Call\( "\/esp\/programs\.fn::WriteConditionAnyValue\(\)" \);/);
   assert.match(fn, /<span class="conditionAnyValueLabel" style="display:none">'#sValue\.HtmlEncode\(\)#'<\/span>/);
 });
+
+test('the CCU names a system variable of a channel and marks "any value" of a system variable as labeled', () => {
+  const fn = read('rega', 'www', 'esp', 'programs.fn');
+  assert.match(fn, /\(!oLV\.IsTypeOf\( OT_HSSDP \)\) \)\n\s*\{\n\s*sRet = sRet#oLV\.Name\(\)\.HtmlEncode\(\)#': ';/);
+  assert.match(read('rega', 'www', 'esp', 'sico.inc'), /#oLV\.ID\(\)#':\[ANY\]" data-any-value-labeled="true"'/);
+});
+
+// A minimal jQuery for the calls of labelOptions() and labelTexts().
+function element({ text = '', value, attrs = {}, className, children = [] }) {
+  const elem = { value, attrs, className, children, own: text };
+  elem.text = () => elem.children.map((child) => child.text()).join('') + elem.own;
+  children.forEach((child) => { child.parent = elem; });
+  return elem;
+}
+
+function fakeJQuery(selectors) {
+  const wrap = (elems) => ({
+    length: elems.length,
+    each(fn) { elems.forEach((elem) => fn.call(elem)); return this; },
+    map(fn) { const result = elems.map((elem) => fn.call(elem)); return { get: () => result }; },
+    find: (selector) => wrap(selectors[selector] || []),
+    children: (selector) => wrap(elems[0].children.filter((child) => '.' + child.className === selector)),
+    siblings: () => wrap(elems[0].parent.children.filter((child) => child !== elems[0])),
+    remove() { elems.forEach((elem) => { elem.parent.children = elem.parent.children.filter((c) => c !== elem); }); },
+    val: () => elems[0].value,
+    attr(name, value) {
+      if (value === undefined) { return elems[0].attrs[name]; }
+      elems[0].attrs[name] = value;
+    },
+    text(value) {
+      if (value === undefined) { return elems.map((elem) => elem.text()).join(''); }
+      elems[0].children = [];
+      elems[0].own = value;
+    },
+  });
+  return (target) => wrap(typeof target === 'string' ? [element({})] : [target]);
+}
+
+function withJQuery(selectors) {
+  const page = vm.createContext({ jQuery: fakeJQuery(selectors) });
+  page.window = page;
+  vm.runInContext(SOURCE, page);
+  return page.iseConditionAnyValue;
+}
+
+test('labelOptions() labels each "any value" once and leaves marked options alone', () => {
+  const options = CONTACT.map(([value, text]) => element({ value, text }));
+  element({ children: options });
+  const variable = [
+    element({ value: '20:0', text: 'Status: aus' }),
+    element({ value: '20:[ANY]', text: 'bei jedem Wert', attrs: { 'data-any-value-labeled': 'true' } }),
+  ];
+  element({ children: variable });
+  const labels = withJQuery({ "select[name='selectConditionWhen'] option": [...options, ...variable] });
+  labels.labelOptions('#x');
+  labels.labelOptions('#x');
+  assert.deepEqual(options.filter((o) => o.value.endsWith('[ANY]')).map((o) => o.text()), [
+    'offen / geschlossen: bei jedem Wert',
+    'Kein Fehler / Sabotage: bei jedem Wert',
+    'Batterie leer / Batterie OK: bei jedem Wert',
+  ]);
+  assert.equal(options[0].text(), 'offen');
+  assert.equal(variable[1].text(), 'bei jedem Wert');
+});
+
+test('labelTexts() replaces the hidden labels by the name once', () => {
+  const label = (text) => element({ text, className: 'conditionAnyValueLabel' });
+  const device = element({ text: 'bei jedem Wert', children: [label('geschlossen'), label('offen')] });
+  const variable = element({ text: 'Zone 1: Alarm: bei jedem Wert' });
+  const labels = withJQuery({ '.conditionAnyValue': [device, variable] });
+  labels.labelTexts('#x');
+  labels.labelTexts('#x');
+  assert.equal(device.text(), 'geschlossen / offen: bei jedem Wert');
+  assert.equal(device.children.length, 0);
+  assert.equal(variable.text(), 'Zone 1: Alarm: bei jedem Wert');
+});

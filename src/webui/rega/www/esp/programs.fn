@@ -1,12 +1,17 @@
 ! Adds the text of a condition "any value" to [sRet]. For a data point of a device ([iLVT] is
 ! ivtObjectId) the labels of its values, like in the selection of the program editor (sico.inc), or
 ! the label of a number are added as hidden elements: iseConditionAnyValue.labelTexts() replaces
-! them by the name of the data point once they are translated.
+! them by the name of the data point once they are translated. A system variable of a channel is
+! shown with its own name.
 ! [oCC]: channel, [oLV]: data point or system variable of the condition
 function ::WriteConditionAnyValue()
 {
   sRet = sRet#' <span class="conditionAnyValue">';
-  if( iLVT == ivtObjectId )
+  if( (iLVT == ivtObjectId) && (!oLV.IsTypeOf( OT_HSSDP )) )
+  {
+    sRet = sRet#oLV.Name().HtmlEncode()#': ';
+  }
+  if( (iLVT == ivtObjectId) && (oLV.IsTypeOf( OT_HSSDP )) )
   {
     ! [oDP], [sVLValue], [sShortKey], [sValue], [showChannelParam]: used by functions.fn
     object oDP = oLV;
@@ -14,8 +19,7 @@ function ::WriteConditionAnyValue()
     string sVLValue = "";
     string sShortKey = "";
     string sValue = "";
-    string sAnyHssId = "";
-    if( oDP.IsTypeOf( OT_HSSDP ) ) { sAnyHssId = oDP.HSSID(); }
+    string sAnyHssId = oDP.HSSID();
     boolean bAnyEnum = ( (oDP.ValueType() == ivtInteger) && (oDP.ValueSubType() == istEnum) );
     boolean bAnyBinary = ( (oDP.ValueType() == ivtBinary) && (oDP.ValueSubType() != istAction) );
     ! (one label without a value for a number)

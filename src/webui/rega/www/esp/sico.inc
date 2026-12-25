@@ -344,9 +344,10 @@
         }
         if( bOptionList || bBinary )
         {
-          ! (any value of the system variable)
+          ! (any value of the system variable: its name is already shown, so the marker
+          ! keeps iseConditionAnyValue.labelOptions() from adding one)
           if( bAnyValue ) { sSelected = " selected"; } else { sSelected = ""; }
-          Write( '<option value="'#oLV.ID()#':[ANY]"'#sSelected#'>${ruleConditionLblAnyValue}</option>' );
+          Write( '<option value="'#oLV.ID()#':[ANY]" data-any-value-labeled="true"'#sSelected#'>${ruleConditionLblAnyValue}</option>' );
         }
       }
 
