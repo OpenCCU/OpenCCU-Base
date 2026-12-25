@@ -296,6 +296,14 @@ iseScriptLiveLog = Class.create({
     }
   },
 
+  /* disabled, the live log is off and cannot be switched on */
+  setEnabled: function(isEnabled)
+  {
+    this.m_checkbox.checked = false;
+    this.m_checkbox.disabled = !isEnabled;
+    this.m_applyState();
+  },
+
   /* switches the live log off and tells why by a translation key */
   m_switchOff: function(key)
   {

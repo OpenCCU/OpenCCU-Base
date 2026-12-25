@@ -190,108 +190,125 @@ test('loadDialogSize returns null if the storage is blocked', () => {
 });
 
 // ---------------------------------------------------------------------------
-// HMScriptExecutor: height of the output, set by the divider
+// iseScriptLayout: height of the output in both script dialogs, set by the divider
 // ---------------------------------------------------------------------------
 
-// The constants of the dialog, its functions for the browser storage and
-// m_getOutputHeight() as a method of a dialog with the given editor height.
-function loadScriptExecutor(editorHeight, storage) {
+// The functions of HMScriptExecutor for the browser storage, and a dialog with
+// the given editor height.
+function loadScriptLayout(editorHeight, storage) {
   const functions = read('functions.js');
   const text = read('hmscriptexecutor.js', DIALOG_JS_DIR);
   const code =
     slice(functions, 'DIALOG_VIEWPORT_MARGIN ', 'GROUPASSIGNMENT') +
     'HMScriptExecutor = function() {};\n' +
-    slice(text, '\nHMScriptExecutor.WIDTH_RATIO', '/**\n * Size of the content area') +
-    'HMScriptExecutor.prototype = {\n' +
-    slice(text, 'm_getOutputHeight: function(wanted)', '/* sizes the editors') +
-    '};\n';
+    slice(text, '\nHMScriptExecutor.WIDTH_RATIO', '/**\n * Opens the window') +
+    'Class = {create: function(methods) {\n' +
+    '  var C = function() { this.initialize.apply(this, arguments); };\n' +
+    '  C.prototype = methods;\n' +
+    '  return C;\n' +
+    '}};\n' +
+    read('iseScriptLayout.js');
   const context = {};
   if (storage) { context.localStorage = storage; }
   vm.runInNewContext(code, context);
-  const dialog = new context.HMScriptExecutor();
+  const editor = () => ({ setSize(width, height) { this.height = height; } });
+  const dialog = new context.iseScriptLayout(editor(), editor(), context.iseScriptLayout.PROGRAM_STORAGE_KEY);
   dialog.m_editorHeight = editorHeight;
-  return { c: context, H: context.HMScriptExecutor, dialog };
+  return { c: context, H: context.HMScriptExecutor, L: context.iseScriptLayout, dialog };
 }
 
-test('the output takes a part of the editor height by default', () => {
-  const { H, dialog } = loadScriptExecutor(400);
-  assert.equal(dialog.m_getOutputHeight(null), 400 * H.OUTPUT_HEIGHT_RATIO);
-  dialog.m_editorHeight = 205;
-  assert.equal(dialog.m_getOutputHeight(null), Math.round(205 * H.OUTPUT_HEIGHT_RATIO));
+test('the editors get the height left by the rest of the dialog', () => {
+  const { L, dialog } = loadScriptLayout(0, { getItem: (key) => (/_editScriptOutput$/.test(key) ? '120' : null) });
+  const others = 130;
+  const getHeight = () => others + dialog.m_input.height + dialog.m_output.height;
+  dialog.layout(600, getHeight);
+  assert.equal(getHeight(), 600);
+  assert.equal(dialog.m_output.height, 120);
+  dialog.layout(150, getHeight);
+  assert.deepEqual([dialog.m_input.height, dialog.m_output.height], [L.EDITOR_MIN_HEIGHT, L.EDITOR_MIN_HEIGHT]);
 });
 
-test('the default height of the output has an upper limit', () => {
-  const { H, dialog } = loadScriptExecutor(1000);
-  assert.equal(dialog.m_getOutputHeight(null), H.OUTPUT_MAX_HEIGHT);
+test('each script dialog keeps its own height of the output', () => {
+  const { L } = loadScriptLayout(0);
+  assert.notEqual(L.EXECUTOR_STORAGE_KEY, L.PROGRAM_STORAGE_KEY);
+  const editScript = read('editScript.htm', MSG_DIR);
+  assert.match(editScript, /new iseScriptLayout\(editor_code, editor_output, iseScriptLayout\.PROGRAM_STORAGE_KEY\)/);
+  assert.match(read('hmscriptexecutor.js', DIALOG_JS_DIR), /new iseScriptLayout\(this\.m_input, this\.m_output, iseScriptLayout\.EXECUTOR_STORAGE_KEY\)/);
+});
+
+test('the output takes a part of the editor height by default', () => {
+  const { L, dialog } = loadScriptLayout(400);
+  assert.equal(dialog.m_getOutputHeight(null), 400 * L.OUTPUT_HEIGHT_RATIO);
+  dialog.m_editorHeight = 205;
+  assert.equal(dialog.m_getOutputHeight(null), Math.round(205 * L.OUTPUT_HEIGHT_RATIO));
 });
 
 test('the output keeps a wanted height within its limits', () => {
-  const { H, dialog } = loadScriptExecutor(650);
+  const { dialog } = loadScriptLayout(650);
   assert.equal(dialog.m_getOutputHeight(282), 282);
-  // larger than the default limit: that one is for the default height only
-  assert.ok(282 > H.OUTPUT_MAX_HEIGHT);
   assert.equal(dialog.m_getOutputHeight(100.4), 100);
 });
 
 test('the output gets at most a part of the editor height', () => {
-  const { H, dialog } = loadScriptExecutor(650);
-  assert.equal(dialog.m_getOutputHeight(600), 650 * H.OUTPUT_MAX_RATIO);
-  assert.equal(dialog.m_getOutputHeight(650), 650 * H.OUTPUT_MAX_RATIO);
+  const { L, dialog } = loadScriptLayout(650);
+  assert.equal(dialog.m_getOutputHeight(600), 650 * L.OUTPUT_MAX_RATIO);
+  assert.equal(dialog.m_getOutputHeight(650), 650 * L.OUTPUT_MAX_RATIO);
   // a small dialog: the wanted height is used again when it gets larger
   dialog.m_editorHeight = 204;
-  assert.equal(dialog.m_getOutputHeight(282), 204 * H.OUTPUT_MAX_RATIO);
+  assert.equal(dialog.m_getOutputHeight(282), 204 * L.OUTPUT_MAX_RATIO);
 });
 
 test('the output keeps its minimum height', () => {
-  const { H, dialog } = loadScriptExecutor(650);
-  assert.equal(dialog.m_getOutputHeight(0), H.EDITOR_MIN_HEIGHT);
-  assert.equal(dialog.m_getOutputHeight(10), H.EDITOR_MIN_HEIGHT);
+  const { L, dialog } = loadScriptLayout(650);
+  assert.equal(dialog.m_getOutputHeight(0), L.EDITOR_MIN_HEIGHT);
+  assert.equal(dialog.m_getOutputHeight(10), L.EDITOR_MIN_HEIGHT);
   // the limits the divider gets leave both editors their minimum height
   const inputMin = 650 - dialog.m_getOutputHeight(650);
   const inputMax = 650 - dialog.m_getOutputHeight(0);
-  assert.ok(inputMin >= H.EDITOR_MIN_HEIGHT);
-  assert.equal(inputMax, 650 - H.EDITOR_MIN_HEIGHT);
+  assert.ok(inputMin >= L.EDITOR_MIN_HEIGHT);
+  assert.equal(inputMax, 650 - L.EDITOR_MIN_HEIGHT);
 });
 
-test('loadOutputHeight returns the height that is kept', () => {
+test('loadPixels returns the height that is kept', () => {
   const keys = [];
-  const { c, H } = loadScriptExecutor(650, {
+  const { c, H } = loadScriptLayout(650, {
     getItem: (key) => { keys.push(key); return '282'; }
   });
-  assert.equal(H.loadOutputHeight(), 282);
-  assert.deepEqual(keys, [c.DIALOG_SIZE_STORAGE_PREFIX + H.OUTPUT_STORAGE_KEY]);
+  keys.length = 0;
+  assert.equal(H.loadPixels('test'), 282);
+  assert.deepEqual(keys, [c.DIALOG_SIZE_STORAGE_PREFIX + 'test']);
 });
 
-test('loadOutputHeight returns null without a valid height', () => {
+test('loadPixels returns null without a valid height', () => {
   [null, '', ' 50', '50 ', '-50', '12.5', '1e2', '50px', '123456', '800x600',
    '[object Object]'].forEach((value) => {
-    const { H } = loadScriptExecutor(650, { getItem: () => value });
-    assert.equal(H.loadOutputHeight(), null, `"${value}"`);
+    const { H } = loadScriptLayout(650, { getItem: () => value });
+    assert.equal(H.loadPixels('test'), null, `"${value}"`);
   });
 });
 
-test('loadOutputHeight returns null if the storage is blocked', () => {
+test('loadPixels returns null if the storage is blocked', () => {
   const blocked = { getItem: () => { throw new Error('SecurityError'); } };
-  assert.equal(loadScriptExecutor(650, blocked).H.loadOutputHeight(), null);
+  assert.equal(loadScriptLayout(650, blocked).H.loadPixels('test'), null);
   // no localStorage at all
-  assert.equal(loadScriptExecutor(650).H.loadOutputHeight(), null);
+  assert.equal(loadScriptLayout(650).H.loadPixels('test'), null);
 });
 
-test('saveOutputHeight keeps the height as a whole number', () => {
+test('savePixels keeps the height as a whole number', () => {
   const items = {};
-  const { c, H } = loadScriptExecutor(650, {
+  const { c, H } = loadScriptLayout(650, {
     getItem: (key) => (key in items ? items[key] : null),
     setItem: (key, value) => { items[key] = value; }
   });
-  H.saveOutputHeight(281.6);
-  assert.deepEqual(items, { [c.DIALOG_SIZE_STORAGE_PREFIX + H.OUTPUT_STORAGE_KEY]: '282' });
-  assert.equal(H.loadOutputHeight(), 282);
+  H.savePixels('test', 281.6);
+  assert.deepEqual(items, { [c.DIALOG_SIZE_STORAGE_PREFIX + 'test']: '282' });
+  assert.equal(H.loadPixels('test'), 282);
 });
 
-test('saveOutputHeight ignores a blocked storage', () => {
+test('savePixels ignores a blocked storage', () => {
   const blocked = { setItem: () => { throw new Error('QuotaExceededError'); } };
-  loadScriptExecutor(650, blocked).H.saveOutputHeight(282);
-  loadScriptExecutor(650).H.saveOutputHeight(282);
+  loadScriptLayout(650, blocked).H.savePixels('test', 282);
+  loadScriptLayout(650).H.savePixels('test', 282);
 });
 
 // ---------------------------------------------------------------------------
@@ -738,7 +755,7 @@ function loadEditorLayout() {
   const editor = (name) => ({ setSize: (width, height) => { assert.equal(width, '100%'); sizes[name] = height; } });
   const children = () => [{ h: 20 }, { h: 80 + sizes.code + sizes.output }, { h: 40 }];
   const context = {
-    editor_code: editor('code'), editor_output: editor('output'),
+    scriptLayout: Object.assign(loadScriptLayout(0).dialog, { m_input: editor('code'), m_output: editor('output') }),
     liveLog: { layout: () => 240 }, liveLogHost: { css: (name, value) => { sizes[name] = value; } },
     jQuery: (el) => (el === '#messagebox'
       ? { children: () => ({ not: () => ({ each(fn) { children().forEach((child) => fn.call(child)); } }) }) }
@@ -755,7 +772,7 @@ test('the editors of the script take the height left in the dialog', () => {
   assert.deepEqual(sizes, { code: 300, output: 200, 'padding-right': '240px' });
   layout(441);
   assert.equal(sizes.code + sizes.output, 301);
-  assert.equal(sizes.code, Math.floor(301 * 0.6));
+  assert.equal(sizes.output, Math.round(301 * 0.4));
   // never less than 100px for both
   layout(150);
   assert.equal(sizes.code + sizes.output, 100);

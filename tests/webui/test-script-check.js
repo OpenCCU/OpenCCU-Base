@@ -18,6 +18,7 @@ const ROOT = path.join(__dirname, '..', '..', 'src', 'webui');
 const REGA = path.join(ROOT, 'www_source', 'ise', 'js', 'rega.js');
 const SCRIPTCHECK = path.join(ROOT, 'www_source', 'ise', 'js', 'iseScriptCheck.js');
 const EXECUTOR = path.join(ROOT, 'www_source', 'webui', 'js', 'dialog', 'hmscriptexecutor.js');
+const WINDOW = path.join(ROOT, 'rega', 'www', 'pages', 'scripteditor.htm');
 
 // The ReGa script of a request body made by ReGa.encode(), decoded like ReGaHss
 // does: %XX of two hex digits back to its byte.
@@ -107,15 +108,9 @@ test('withVars passes the values of the placeholders to ReGa.runScript', () => {
   assert.deepEqual(calls.params, { script: 'WriteLine("$src$");', val: '1', this: '2', src: '3' });
 });
 
-test('"Skript testen" runs without the values of the placeholders', () => {
-  const { context, calls } = load();
+test('"Skript testen" checks and runs with the values of the placeholders', () => {
   const source = fs.readFileSync(EXECUTOR, 'latin1');
-  assert.match(source, /iseScriptCheck\.check\(this\.m_input, this\.m_output, \{val: "", ths: "2459", src: ""\}, true\);/);
-  const input = makeEditor('WriteLine("$this$");');
-  const output = makeEditor('');
-  vm.runInNewContext('iseScriptCheck.check(input, output, {val: "", ths: "2459", src: ""}, true);',
-    Object.assign(context, { input, output }));
-  assert.deepEqual(calls.params, { script: 'WriteLine("$this$");' });
+  assert.match(source, /iseScriptCheck\.check\(this\.m_input, this\.m_output, this\.m_getVars\(\), run, true\);/);
 });
 
 test('an error is shown, marked and its tooltip ends before the repeated script', () => {
@@ -244,7 +239,11 @@ test('the busy state ends with every reply', () => {
 test('both script dialogs disable their buttons while the script is busy', () => {
   const executor = fs.readFileSync(EXECUTOR, 'latin1');
   assert.match(executor, /this\.m_input\.onScriptBusy = this\.m_setBusy\.bind\(this\);/);
-  assert.match(executor, /this\.m_runButton\.setEnabled\(!isBusy\);\s*this\.m_importButton\.setEnabled\(!isBusy\);/);
+  const page = fs.readFileSync(WINDOW, 'latin1');
+  for (const name of ['check', 'run', 'import']) {
+    assert.match(page, new RegExp('class="[^"]*j_scriptBusy[^"]* j_' + name + '"'));
+  }
+  assert.match(executor, /toggleClass\(UI\.Button\.DISABLED_CLASS_NAME, isBusy \|\| \(isLocked && /);
   const editScript = fs.readFileSync(path.join(ROOT, 'rega', 'www', 'pages', 'msg', 'editScript.htm'), 'latin1');
   for (const action of ['CheckSyntax', 'RunScript', 'ImportScript']) {
     assert.match(editScript, new RegExp('class="[^"]*j_scriptBusy[^"]*" onclick="' + action + '\\(\\);"'));
@@ -291,11 +290,12 @@ test('the help shows the keys and, in the script editor of a program, the placeh
 
 test('both script dialogs have a help image and the fields of the test values show their placeholder', () => {
   const executor = fs.readFileSync(EXECUTOR, 'latin1');
-  assert.match(executor, /iseScriptCheck\.showHelp\(false\)/);
+  assert.match(executor, /iseScriptCheck\.showHelp\(true\)/);
   const editor = fs.readFileSync(path.join(ROOT, 'rega', 'www', 'pages', 'msg', 'editScript.htm'), 'latin1');
   assert.match(editor, /onclick="iseScriptCheck\.showHelp\(true\);"/);
   for (const [field, placeholder, hint] of [['Text1', '$val$', 'Val'], ['Text2', '$this$', 'This'], ['Text3', '$src$', 'Src']]) {
     assert.ok(editor.includes(`$('${field}').placeholder = "${placeholder}";`), field);
+    assert.ok(executor.includes(`["${field}", "${placeholder}", "dialogScriptEditHint${hint}"]`), field);
     assert.ok(editor.includes(`jQuery('#${field}').data('powertip', translateKey("dialogScriptEditHint${hint}"))`), field);
   }
 });

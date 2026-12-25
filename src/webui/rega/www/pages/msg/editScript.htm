@@ -149,25 +149,23 @@
   jQuery("#messagebox .popupTitle").append(liveLog.getToggleButton());
 
   // heights of the editors for a height of the dialog (px), also when it is
-  // resized by its grip (iseMessageBox, ID_EDIT_SCRIPT): the code gets 60% of
-  // the height left by the title, the test values and the buttons, measured
-  // with both editors 50px high; the live log is right of all but the buttons
+  // resized by its grip (iseMessageBox, ID_EDIT_SCRIPT), see iseScriptLayout;
+  // the live log is right of all but the title and the buttons below
   var scriptDialogHeight = frameHeight;
+  var scriptLayout = new iseScriptLayout(editor_code, editor_output, iseScriptLayout.PROGRAM_STORAGE_KEY);
   layoutScriptEditors = function(dialogHeight) {
-    var others = -100;
     scriptDialogHeight = dialogHeight;
     liveLogHost.css("padding-right", liveLog.layout() + "px");
-    editor_code.setSize("100%", 50);
-    editor_output.setSize("100%", 50);
-    jQuery("#messagebox").children().not(".ui-resizable-handle").each(function() {
-      others += jQuery(this).outerHeight(true);
+    scriptLayout.layout(dialogHeight, function() {
+      var height = 0;
+      jQuery("#messagebox").children().not(".ui-resizable-handle").each(function() {
+        height += jQuery(this).outerHeight(true);
+      });
+      return height;
     });
-    var height = Math.max(100, dialogHeight - others);
-    var codeHeight = parseInt(height * 0.6);
-    editor_code.setSize("100%", codeHeight);
-    editor_output.setSize("100%", height - codeHeight);
   };
   layoutScriptEditors(frameHeight);
+  scriptLayout.enableDivider();
   liveLog.enableDivider();
 
   // the fields of the test values show their placeholder, the hint is a

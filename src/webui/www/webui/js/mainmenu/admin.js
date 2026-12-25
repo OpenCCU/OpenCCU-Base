@@ -21,7 +21,7 @@
   [
     {id: "submenuDirectLinks"                , action: function() { ConfigData.check(function() { WebUI.enter(LinkListPage); }); }   },
     {id: "submenuProgramsLinks", action: function() { ConfigData.check( function() { WebUI.enter(ProgramListPage); }); }},
-    {id: "submenuScriptExecutor", action: function() { new HMScriptExecutor(); }}
+    {id: "submenuScriptExecutor", action: function() { HMScriptExecutor.open(); }}
   ]},
   {id: "menuSettingsPage", align: "left", action: function() { ConfigData.check(function() { WebUI.enter(SystemConfigPage); }); }, submenu:
   [ 

@@ -157,7 +157,9 @@ ise/js/iseScriptCheck.js
 ise/js/iseScriptFile.js
 ise/js/iseScriptOutput.js
 ise/js/iseScriptObjects.js
+ise/js/iseScriptLayout.js
 ise/js/iseScriptLiveLog.js
+ise/js/iseSessionLink.js
 ise/js/iseButtonsSwitch.js
 ise/js/iseButtonsDimmer.js
 ise/js/iseButtonsDimmerBacklightingReceiver.js

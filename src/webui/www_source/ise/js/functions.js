@@ -915,6 +915,7 @@ logout = function() {
   // stop all update monitors
   regaMonitor.stop();
   InterfaceMonitor.stop();
+  iseSessionLink.stopWebui();
 
   // save the regadom first, since Session.logout ends the session
   homematic('system.saveObjectModel', {}, function() {

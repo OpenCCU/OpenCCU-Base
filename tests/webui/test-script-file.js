@@ -254,11 +254,8 @@ test('any name gives a valid file name', () => {
 test('the texts exist in all languages', () => {
   const used = new Set();
   for (const file of [path.join(ISE, 'iseScriptFile.js'), EDITSCRIPT,
-    path.join(ROOT, 'www_source', 'webui', 'js', 'dialog', 'hmscriptexecutor.js')]) {
+    path.join(ROOT, 'rega', 'www', 'pages', 'scripteditor.htm')]) {
     for (const key of fs.readFileSync(file, 'latin1').match(/dialogScriptFile\w+/g)) { used.add(key); }
-  }
-  for (const suffix of ['Short', 'Letter']) {
-    used.add('dialogScriptFileBtnImport' + suffix).add('dialogScriptFileBtnExport' + suffix);
   }
   for (const lang of ['de', 'en']) {
     const texts = fs.readFileSync(path.join(ROOT, 'www', 'webui', 'js', 'lang', lang, 'translate.lang.extension.js'), 'latin1');

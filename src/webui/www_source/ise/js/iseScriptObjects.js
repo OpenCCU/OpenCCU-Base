@@ -55,6 +55,9 @@ iseScriptObjects = {
   /* kind of the objects of a list that has names to suggest */
   KIND_OF_LIST: {ID_SYSTEM_VARIABLES: "V", ID_CHANNELS: "C", ID_DEVICES: "D"},
 
+  // false: nothing is requested, e.g. while the window of the editor is locked
+  isEnabled: true,
+
   m_objects: null,     // see load()
   m_time: 0,           // when they were read, or their request failed
   m_hasFailed: false,
@@ -169,6 +172,7 @@ iseScriptObjects = {
   /* executes a script and calls callback once with its lines, split at the tabs, or with null */
   m_request: function(script, callback)
   {
+    if (!this.isEnabled) { callback(null); return; }
     var isDone = false;
     var done = function(lines) {
       if (isDone) { return; } // answered after REQUEST_TIMEOUT

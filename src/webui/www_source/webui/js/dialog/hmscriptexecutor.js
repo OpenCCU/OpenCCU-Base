@@ -8,89 +8,46 @@
  **/
  
 /**
- * @class HMScriptExecturor
- * Dialog zum Testen von HomeMatic Script.
+ * @class HMScriptExecutor
+ * Window for testing HomeMatic Script ("Skript testen"). It is a browser window
+ * of its own, opened by HMScriptExecutor.open(), and fills it completely. Its
+ * page (/pages/scripteditor.htm) has the layout of the script editor of a
+ * program (editScript.htm). It works while the WebUI is open with the same session,
+ * see iseSessionLink.
  **/
 HMScriptExecutor = Class.create({
 
   initialize: function()
   {
-    var screenWidth  = WebUI.getWidth();
-    var screenHeight = WebUI.getHeight();
-    var frameWidth   = parseInt(screenWidth * HMScriptExecutor.WIDTH_RATIO);
-    var frameHeight  = parseInt(screenHeight * HMScriptExecutor.HEIGHT_RATIO);
-    // wide enough for the buttons also in a narrow browser window
-    var minWidth     = Math.min(HMScriptExecutor.MIN_WIDTH, getDialogMaxSize().width);
-    frameWidth = Math.max(frameWidth, HMScriptExecutor.getContentSize(minWidth, 0).width);
-    // the size set by the grip last time, if there is one
-    var savedSize    = loadDialogSize(HMScriptExecutor.STORAGE_KEY, HMScriptExecutor.MIN_WIDTH, HMScriptExecutor.MIN_HEIGHT);
-    if (savedSize) {
-      var savedContentSize = HMScriptExecutor.getContentSize(savedSize.width, savedSize.height);
-      frameWidth  = savedContentSize.width;
-      frameHeight = savedContentSize.height;
-    }
-    var frameX       = parseInt((screenWidth  - frameWidth)  / 2);
-    var frameY       = parseInt((screenHeight - frameHeight) / 2);
+    var _this_ = this;
+    this.m_element = jQuery(".scriptWindow");
+    this.m_lockedHint = this.m_element.children(".scriptWindowLocked");
+    this.m_liveLogHost = this.m_element.children(".scriptLiveLogHost");
+    this.m_fields = {val: "Text1", ths: "Text2", src: "Text3"};
 
-    HMScriptExecutor.TITLE = translateKey("dialogScriptExecuterTitle");
-    HMScriptExecutor.TEXT_RUN = translateKey("dialogScriptExecuterBtnExecute");
-    HMScriptExecutor.TEXT_CLOSE = translateKey("dialogScriptExecuterBtnClose");
-    
-    this.m_layer = document.createElement("div");
-    // The texts of the dialog are set by translateKey(). translatePage() must
-    // not change the script and its output in the editors (see isNoTranslateNode).
-    this.m_layer.className = "DialogLayer j_noTranslate";
+    // the script and its output are not translated (see isNoTranslateNode)
+    translatePage(".scriptWindow");
+    this.m_initLockedHint();
+    document.title = translateKey("dialogScriptExecuterTitle") + " - " + document.title;
+    $("code").value = 'WriteLine("'+ translateKey("dialogScriptExecuterHelloWorld") +'");';
 
-    // positioned by m_layout()
-    this.m_runButton = new UI.Button()
-      .setText(HMScriptExecutor.TEXT_RUN)
-      .setAction(this.run, this);
-    this.m_closeButton = new UI.Button()
-      .setText(HMScriptExecutor.TEXT_CLOSE)
-      .setAction(this.close, this);
-    this.m_importButton = new UI.Button()
-      .setAction(function() { iseScriptFile.load(this.m_input); }, this);
-    this.m_exportButton = new UI.Button()
-      .setAction(function() { iseScriptFile.save(this.m_input); }, this);
-    this.m_helpImage = new UI.Image()
-      .setPath(HMScriptExecutor.HELP_IMAGE)
-      .setWidth(HMScriptExecutor.HELP_IMAGE_SIZE)
-      .setHeight(HMScriptExecutor.HELP_IMAGE_SIZE);
-    this.m_helpImage.getElement().style.cursor = "pointer";
-    this.m_helpImage.getElement().onclick = function() { iseScriptCheck.showHelp(false); };
+    // the fields of the test values show their placeholder, the hint is a tooltip
+    [["Text1", "$val$", "dialogScriptEditHintVal"],
+     ["Text2", "$this$", "dialogScriptEditHintThis"],
+     ["Text3", "$src$", "dialogScriptEditHintSrc"]].forEach(function(field) {
+      $(field[0]).placeholder = field[1];
+      jQuery("#" + field[0]).data("powertip", translateKey(field[2])).powerTip({placement: "se", followMouse: true});
+    });
 
-    var outputLabel = new UI.Text()
-      .setStyle('margin-left: 5px')
-      .setHtml('<b>' + translateKey("dialogScriptExecuterLblOutput") + '</b>')
-      .setClass("");
-
-    this.m_frame = new UI.Frame(true)
-      .setTitle(HMScriptExecutor.TITLE)
-      .setContentSize(frameWidth, frameHeight)
-      .setPosition(frameX, frameY)
-      .add(new UI.Text()
-        .setStyle('margin-left: 5px')
-        .setHtml('<b>' + translateKey("dialogScriptExecuterLblInput") + '</b>')
-        .setClass("")
-      )
-      .add(new UI.Textarea()
-        .setID("code")
-        .setName("code")
-        .setText('WriteLine("'+ translateKey("dialogScriptExecuterHelloWorld") +'");')
-      )
-      .add(outputLabel)
-      .add(new UI.Textarea()
-        .setID("output")
-        .setName("output")
-      )
-      .add(this.m_runButton)
-      .add(this.m_helpImage)
-      .add(this.m_importButton)
-      .add(this.m_exportButton)
-      .add(this.m_closeButton);
-      
-    this.m_layer.appendChild(this.m_frame.getElement());
-    Layer.add(this.m_layer);
+    var onClick = function(name, action) {
+      _this_.m_element.find(name).click(function() { action.call(_this_); });
+    };
+    onClick(".j_check", function() { this.m_check(false); });
+    onClick(".j_run", function() { this.m_check(true); });
+    onClick(".j_import", function() { iseScriptFile.load(this.m_input); });
+    onClick(".j_export", this.m_export);
+    onClick(".j_help", function() { iseScriptCheck.showHelp(true); });
+    onClick(".j_close", this.close);
 
     iseScriptObjects.forget();
     this.m_input = CCUCodeMirror6.fromTextArea(document.getElementById('code'), {
@@ -151,206 +108,163 @@ HMScriptExecutor = Class.create({
       lineWrapping: true,
       lineNumbers: false
     });
-    outputLabel.getElement().appendChild(iseScriptOutput.createCopyButton(this.m_output));
+    this.m_element.find(".scriptOutputLabel").append(iseScriptOutput.createCopyButton(this.m_output));
     // no second execution or import while one is running
+    this.m_isBusy = false;
     this.m_input.onScriptBusy = this.m_setBusy.bind(this);
     // side bar with the values of the script
     this.m_liveLog = new iseScriptLiveLog(this.m_input, {
-      getContentWidth: function() { return this.m_frame.getContentWidth(); }.bind(this),
-      editorMinWidth: HMScriptExecutor.EDITOR_MIN_WIDTH,
-      onLayout: this.m_layoutLiveLog.bind(this)
+      getContentWidth: function() { return _this_.m_liveLogHost.outerWidth(); },
+      editorMinWidth: iseScriptLiveLog.PROGRAM_EDITOR_MIN_WIDTH,
+      onLayout: this.m_layout.bind(this),
+      getVars: this.m_getVars.bind(this)
     });
-    this.m_frame.m_content.appendChild(this.m_liveLog.getToggleButton());
-    this.m_frame.m_content.appendChild(this.m_liveLog.getElement());
-    // height of the output set by the divider last time, null until it is moved
-    this.m_outputHeight = HMScriptExecutor.loadOutputHeight();
-    this.m_layout(frameWidth, frameHeight);
+    this.m_liveLogHost.append(this.m_liveLog.getElement());
+    this.m_element.children(".popupTitle").append(this.m_liveLog.getToggleButton());
+    this.m_editors = new iseScriptLayout(this.m_input, this.m_output, iseScriptLayout.EXECUTOR_STORAGE_KEY);
+    this.m_layout();
+    this.m_element.css("visibility", "visible"); // see scripteditor.htm
+    this.m_input.focus(); // autofocus does nothing while it is hidden
 
-    var _this_ = this;
-    this.m_enableDivider();
+    this.m_editors.enableDivider();
     this.m_liveLog.enableDivider();
-    enableDialogResize(this.m_frame.getElement(), {
-      minWidth: HMScriptExecutor.MIN_WIDTH,
-      minHeight: HMScriptExecutor.MIN_HEIGHT,
-      storageKey: HMScriptExecutor.STORAGE_KEY,
-      onResize: function(width, height) {
-        var contentSize = HMScriptExecutor.getContentSize(width, height);
-        _this_.m_layout(contentSize.width, contentSize.height);
-      }
-    });
+
+    window.addEventListener("resize", this.m_onWindowResize.bind(this));
+    window.addEventListener("beforeunload", this.m_onBeforeUnload.bind(this));
+
+    this.m_sessionWatcher = new iseSessionLink.Watcher(this.m_setLocked.bind(this));
+    this.m_input.onScriptFailed = function() { this.m_sessionWatcher.checkSession(); }.bind(this);
+  },
+
+  /* hint above the editors while the window is locked, see m_setLocked() */
+  m_initLockedHint: function()
+  {
+    // (the name of the user is a user text: set as text, "$" has no meaning in it)
+    this.m_lockedHint.children("span").text(translateKey("dialogScriptWindowLocked")
+      .replace("%s", function() { return document.body.getAttribute("data-user"); }));
+    this.m_lockedHint.children("button").click(function() { window.open("/", "_blank"); });
+  },
+
+  /* the test values of $val$, $this$ and $src$, an empty one is not replaced in the script */
+  m_getVars: function()
+  {
+    return {val: $F(this.m_fields.val), ths: $F(this.m_fields.ths), src: $F(this.m_fields.src)};
   },
 
   /**
-   * Lays out the dialog for a content area of the given size (px): the
-   * buttons at its bottom, the close button left of the resize grip, and the
-   * input and output editor in the height left by the labels and buttons. The
-   * import and export button are centered in the dialog, as far as the help
-   * and the close button leave room. In a narrow dialog the import and export
-   * button get a short text, then the run and close button get narrower, and
-   * at last the import and export button show only a letter (see
-   * getButtonWidths). The live log, if it is shown, is right of the editors.
+   * Without the WebUI, or after a logout, the window is locked: the script can
+   * be edited, copied, imported and exported, but nothing is requested from
+   * the CCU, which would keep the session alive.
    **/
-  m_layout: function(contentWidth, contentHeight)
+  m_setLocked: function(isLocked)
   {
-    var buttonY = contentHeight - HMScriptExecutor.BUTTON_BOTTOM;
-    var widths = HMScriptExecutor.getButtonWidths(contentWidth);
-    var helpX = HMScriptExecutor.BUTTON_MARGIN + widths.main + HMScriptExecutor.HELP_IMAGE_GAP;
-    var closeX = contentWidth - widths.main - HMScriptExecutor.BUTTON_MARGIN - HMScriptExecutor.RESIZE_GRIP_SIZE;
-    // room for the import and export button between the help and the close button
-    var fileMinX = helpX + HMScriptExecutor.HELP_IMAGE_SIZE + HMScriptExecutor.HELP_IMAGE_GAP;
-    var fileMaxX = closeX - HMScriptExecutor.HELP_IMAGE_GAP;
-    var fileButtonWidth = widths.file;
-    var fileGroupWidth = (2 * fileButtonWidth) + HMScriptExecutor.FILE_BUTTON_GAP;
-    var importX = Math.max(fileMinX, Math.min(parseInt((contentWidth - fileGroupWidth) / 2), fileMaxX - fileGroupWidth));
+    this.m_lockedHint.toggle(isLocked);
+    this.m_updateButtons();
+    this.m_liveLog.setEnabled(!isLocked);
+    iseScriptObjects.isEnabled = !isLocked;
+    iseScriptObjects.forget();
+    this.m_layout();
+  },
 
-    this.m_editorHeight = contentHeight - HMScriptExecutor.EDITOR_RESERVED_HEIGHT;
-    this.m_frame.setContentSize(contentWidth, contentHeight);
-    this.m_runButton.setWidth(widths.main).setPosition(HMScriptExecutor.BUTTON_MARGIN, buttonY);
-    this.m_helpImage.setPosition(helpX, buttonY + (UI.Button.DEFAULT_HEIGHT - HMScriptExecutor.HELP_IMAGE_SIZE) / 2);
-    this.m_importButton.setWidth(fileButtonWidth).setPosition(importX, buttonY);
-    this.m_exportButton.setWidth(fileButtonWidth).setPosition(importX + fileButtonWidth + HMScriptExecutor.FILE_BUTTON_GAP, buttonY);
-    this.m_setFileButtonText(this.m_importButton, "dialogScriptFileBtnImport", widths.textSuffix);
-    this.m_setFileButtonText(this.m_exportButton, "dialogScriptFileBtnExport", widths.textSuffix);
-    this.m_closeButton.setWidth(widths.main).setPosition(closeX, buttonY);
-    this.m_layoutLiveLog();
+  /* the size of the window is kept in the browser for the next time */
+  m_onWindowResize: function(event)
+  {
+    // the resize events of jQuery UI bubble up to the window as well
+    if (event.target !== window) { return; }
+    try {
+      localStorage.setItem(DIALOG_SIZE_STORAGE_PREFIX + HMScriptExecutor.STORAGE_KEY,
+                           window.innerWidth + "x" + window.innerHeight);
+    } catch (e) {}
+    this.m_layout();
+  },
+
+  m_export: function()
+  {
+    iseScriptFile.save(this.m_input);
+    this.m_exportedGeneration = this.m_input.changeGeneration();
+  },
+
+  /* true if the script was changed since it was imported or exported */
+  m_isUnsaved: function()
+  {
+    return iseScriptFile.isChanged(this.m_input) && (this.m_input.changeGeneration() !== this.m_exportedGeneration);
   },
 
   /**
-   * Lays out the editors and right of them, if it is shown, the live log,
-   * which ends with the output. Its button is above the right end of the input.
+   * The browser asks before an unsaved script is lost, if the window is closed
+   * or loaded again without the close button. Its question cannot be changed.
    **/
-  m_layoutLiveLog: function()
+  m_onBeforeUnload: function(event)
   {
-    var width = this.m_liveLog.layout();
-    var outputHost = this.m_output.view.dom.parentNode;
-    this.m_editorWidth = this.m_frame.getContentWidth() - width;
-    this.m_layoutEditors(this.m_getOutputHeight(this.m_outputHeight));
-    this.m_liveLog.getElement().style.height = (outputHost.offsetTop + outputHost.offsetHeight) + "px";
-    this.m_liveLog.getToggleButton().style.right = (width + HMScriptExecutor.BUTTON_MARGIN) + "px";
+    if (this.m_isClosing || !this.m_isUnsaved()) { return; }
+    event.preventDefault();
+    event.returnValue = "";
   },
 
-  /* disables the run and the import button while the script is busy (see iseScriptCheck.isBusy) */
+  /**
+   * Lays out the content for the size of the browser window, but at least the
+   * smallest size of the script editor of a program (see iseScriptLayout).
+   * The live log, if it is shown, is right of all but the title and the close button.
+   **/
+  m_layout: function()
+  {
+    var element = this.m_element;
+    element.css("width", Math.max(DIALOG_EDIT_SCRIPT_MIN_WIDTH, document.documentElement.clientWidth) + "px");
+    this.m_liveLogHost.css("padding-right", this.m_liveLog.layout() + "px");
+    this.m_editors.layout(Math.max(DIALOG_EDIT_SCRIPT_MIN_HEIGHT, document.documentElement.clientHeight),
+                          function() { return element.outerHeight(); });
+  },
+
+  /* disables the buttons while the script is busy (see iseScriptCheck.isBusy) */
   m_setBusy: function(isBusy)
   {
-    this.m_runButton.setEnabled(!isBusy);
-    this.m_importButton.setEnabled(!isBusy);
+    this.m_isBusy = isBusy;
+    this.m_updateButtons();
     if (!isBusy) { iseScriptObjects.forget(); } // the script may have changed them
     this.m_liveLog.onScriptBusy(isBusy);
   },
 
-  /* text of the import or export button: if shortened, the full text is its tooltip */
-  m_setFileButtonText: function(button, key, textSuffix)
+  /* j_scriptBusy: disabled while the script is busy, with j_scriptCcu also while the window is locked */
+  m_updateButtons: function()
   {
-    button.setText(translateKey(key + textSuffix));
-    button.getElement().title = textSuffix ? translateKey(key) : "";
-  },
-
-  /**
-   * Height of the output (px) for the wanted height, or for the default
-   * height if wanted is null: the default is a part of the editor height, at
-   * most OUTPUT_MAX_HEIGHT. The output gets at most OUTPUT_MAX_RATIO of the
-   * editor height, so it gets smaller with a small dialog, and the input keeps
-   * at least EDITOR_MIN_HEIGHT.
-   **/
-  m_getOutputHeight: function(wanted)
-  {
-    var editorHeight = this.m_editorHeight;
-    if (wanted === null) {
-      wanted = Math.min(HMScriptExecutor.OUTPUT_MAX_HEIGHT, editorHeight * HMScriptExecutor.OUTPUT_HEIGHT_RATIO);
-    }
-    var maxHeight = Math.min(editorHeight * HMScriptExecutor.OUTPUT_MAX_RATIO,
-                             editorHeight - HMScriptExecutor.EDITOR_MIN_HEIGHT);
-    return Math.round(Math.max(HMScriptExecutor.EDITOR_MIN_HEIGHT, Math.min(wanted, maxHeight)));
-  },
-
-  /* sizes the editors: the output in the given height, the input in the rest */
-  m_layoutEditors: function(outputHeight)
-  {
-    this.m_input.setSize(this.m_editorWidth, Math.max(0, this.m_editorHeight - outputHeight));
-    this.m_output.setSize(this.m_editorWidth, outputHeight);
-  },
-
-  /**
-   * The lower edge of the input is a divider to the output: dragging it sets
-   * the height of the output, which is kept in the browser. The output keeps
-   * this height when the dialog is resized, within the limits of
-   * m_getOutputHeight().
-   **/
-  m_enableDivider: function()
-  {
-    var _this_ = this;
-    var inputHost = jQuery(this.m_input.view.dom).parent();
-    // jQuery UI gives and limits the height of the input without its border,
-    // the editors are sized with it (box-sizing: border-box)
-    var borderHeight = 0;
-    if (typeof jQuery.fn.resizable != "function") { return; }
-
-    inputHost.resizable({
-      handles: "s",
-      // limits of the divider by the current editor height
-      start: function() {
-        borderHeight = inputHost.outerHeight() - inputHost.height();
-        inputHost.resizable("option", {
-          minHeight: _this_.m_editorHeight - _this_.m_getOutputHeight(_this_.m_editorHeight) - borderHeight,
-          maxHeight: _this_.m_editorHeight - _this_.m_getOutputHeight(0) - borderHeight
-        });
-      },
-      resize: function(event, ui) {
-        _this_.m_outputHeight = _this_.m_getOutputHeight(_this_.m_editorHeight - ui.size.height - borderHeight);
-        _this_.m_layoutEditors(_this_.m_outputHeight);
-      },
-      stop: function() {
-        HMScriptExecutor.saveOutputHeight(_this_.m_outputHeight);
-      }
+    var isBusy = this.m_isBusy;
+    var isLocked = this.m_sessionWatcher.isLocked();
+    this.m_element.find(".j_scriptBusy").each(function() {
+      var button = jQuery(this);
+      button.toggleClass(UI.Button.DISABLED_CLASS_NAME, isBusy || (isLocked && button.hasClass("j_scriptCcu")));
     });
   },
 
-  run: function()
+  /* checks the script and, with run, executes it then */
+  m_check: function(run)
   {
-    this.m_output.setValue("");
-    iseScriptCheck.check(this.m_input, this.m_output, {val: "", ths: "2459", src: ""}, true);
+    this.m_sessionWatcher.whenPresent(function() {
+      if (iseScriptCheck.isBusy(this.m_input)) { return; }
+      this.m_output.setValue("");
+      iseScriptCheck.check(this.m_input, this.m_output, this.m_getVars(), run, true);
+    }.bind(this));
   },
-  
+
   close: function()
   {
-    var inputHost = jQuery(this.m_input.view.dom).parent();
-    if (inputHost.hasClass("ui-resizable")) { inputHost.resizable("destroy"); }
-    disableDialogResize(this.m_frame.getElement());
-    this.m_liveLog.dispose();
-    Layer.remove(this.m_layer);
+    var _this_ = this;
+    var close = function() {
+      _this_.m_isClosing = true;
+      window.close();
+    };
+    if (!this.m_isUnsaved()) { close(); return; }
+    new YesNoDialog(translateKey("dialogSafetyCheck"), translateKey("dialogScriptWindowClose"), function(answer) {
+      if (answer === YesNoDialog.RESULT_YES) { close(); }
+    });
   }
-  
+
 });
 
-HMScriptExecutor.WIDTH_RATIO  = 0.65; // content area when opened, as part of the
-HMScriptExecutor.HEIGHT_RATIO = 0.8;  // browser window
-HMScriptExecutor.MIN_WIDTH    = 505;  // smallest size of the dialog (px, with border)
-HMScriptExecutor.MIN_HEIGHT   = 300;  // when resized by the grip
-HMScriptExecutor.EDITOR_RESERVED_HEIGHT = 70;  // height of the content area not used by the editors
-HMScriptExecutor.OUTPUT_HEIGHT_RATIO    = 0.3; // default height of the output: part of the editor
-HMScriptExecutor.OUTPUT_MAX_HEIGHT      = 180; // height, at most this (px)
-HMScriptExecutor.OUTPUT_MAX_RATIO       = 0.5; // the output gets at most this part of the editor height
-HMScriptExecutor.EDITOR_MIN_HEIGHT      = 50;  // smallest height of each editor (px): about 3 lines
-                                               // (".cm-line" has a line height of 14px)
-HMScriptExecutor.BUTTON_MARGIN    = 5;  // gap of the buttons to the left and right edge
-HMScriptExecutor.BUTTON_BOTTOM    = 30; // top of the buttons above the bottom of the content area
-HMScriptExecutor.HELP_IMAGE       = "/ise/img/help.png"; // opens the help, right of the run button
-HMScriptExecutor.HELP_IMAGE_SIZE  = 18; // (px), like the help images of the other dialogs
-HMScriptExecutor.HELP_IMAGE_GAP   = 10; // gap to the run button (px)
-HMScriptExecutor.FILE_BUTTON_WIDTH       = 80; // import and export button, centered (px),
-HMScriptExecutor.FILE_BUTTON_SHORT_WIDTH = 50; // and with the short text in a narrow dialog
-HMScriptExecutor.FILE_BUTTON_LETTER_WIDTH = 25; // and with a letter only in a very narrow dialog
-HMScriptExecutor.FILE_BUTTON_GAP         = 15; // gap between the import and the export button (px)
-HMScriptExecutor.MAIN_BUTTON_MIN_WIDTH   = 90; // run and close button, at least (px)
-HMScriptExecutor.EDITOR_MIN_WIDTH        = 200; // smallest width of the editors beside the live log (px)
-// added to the translation key of the import and export text for the short
-// text and the letter (dialogScriptFileBtnImportShort, ...Letter)
-HMScriptExecutor.FILE_TEXT_SHORT  = "Short";
-HMScriptExecutor.FILE_TEXT_LETTER = "Letter";
-HMScriptExecutor.RESIZE_GRIP_SIZE = 16; // grip of enableDialogResize(), see
-                                        // ".DialogResizable > .ui-resizable-se" in dialog.css
-HMScriptExecutor.STORAGE_KEY = "scriptExecutor"; // the size set by the grip, see loadDialogSize()
-HMScriptExecutor.OUTPUT_STORAGE_KEY = "scriptExecutorOutput"; // the height of the output set by the divider
+HMScriptExecutor.URL          = "/pages/scripteditor.htm";
+HMScriptExecutor.WINDOW_NAME  = "webuiScriptEditor"; // with the ID of the user behind
+HMScriptExecutor.WIDTH_RATIO  = 0.65; // window when opened for the first time, as part
+HMScriptExecutor.HEIGHT_RATIO = 0.8;  // of the browser window of the WebUI
+HMScriptExecutor.STORAGE_KEY = "scriptExecutor"; // the size of the window, "<width>x<height>"
 
 /**
  * A size (px) last set by a divider, kept in the browser as a number. null if
@@ -370,55 +284,59 @@ HMScriptExecutor.savePixels = function(storageKey, value)
   try { localStorage.setItem(DIALOG_SIZE_STORAGE_PREFIX + storageKey, String(Math.round(value))); } catch (e) {}
 };
 
-/* height of the output, see loadPixels() */
-HMScriptExecutor.loadOutputHeight = function()
+/**
+ * Opens the window for testing scripts. There is only one for a user in a
+ * browser: if it is open, it is brought to the front and its script is kept. The
+ * browser allows that only for a window opened by the same tab, else the user
+ * is told that it is open.
+ **/
+HMScriptExecutor.open = function()
 {
-  return HMScriptExecutor.loadPixels(HMScriptExecutor.OUTPUT_STORAGE_KEY);
+  iseSessionLink.findWindow(function(found) {
+    if (found && !found.isOwn) {
+      MessageBox.show(translateKey("dialogScriptExecuterTitle"), translateKey("dialogScriptWindowOpen"));
+      return;
+    }
+    HMScriptExecutor.m_openWindow();
+  });
 };
 
-HMScriptExecutor.saveOutputHeight = function(height)
+HMScriptExecutor.m_openWindow = function()
 {
-  HMScriptExecutor.savePixels(HMScriptExecutor.OUTPUT_STORAGE_KEY, height);
+  var size = HMScriptExecutor.getWindowSize();
+  // an empty address does not load a window again that is already open
+  var win = window.open("", HMScriptExecutor.WINDOW_NAME + userId,
+    "popup=yes,resizable=yes,scrollbars=yes,width=" + size.width + ",height=" + size.height +
+    ",left=" + Math.round(window.screenX + (window.outerWidth - size.width) / 2) +
+    ",top=" + Math.round(window.screenY + (window.outerHeight - size.height) / 2));
+  if (!win) {
+    MessageBox.show(translateKey("dialogScriptExecuterTitle"), translateKey("dialogScriptWindowBlocked"));
+    return;
+  }
+  // new, or an error page, e.g. after it was loaded again with an ended session
+  var isEmpty = true;
+  try {
+    isEmpty = (win.location.href === "about:blank") || ((win.document.readyState === "complete") && !win.HMScriptExecutor);
+  } catch (e) {}
+  if (isEmpty) { win.location.href = HMScriptExecutor.URL + "?sid=" + SessionId + "&lang=" + getLang(); }
+  win.focus();
 };
 
 /**
- * Size of the content area for a size of the frame including its border, as
- * the grip and loadDialogSize() give it.
+ * Size of the window (px, its content): the last one, or a part of the browser
+ * window of the WebUI, but not larger than the screen.
  **/
-HMScriptExecutor.getContentSize = function(frameWidth, frameHeight)
+HMScriptExecutor.getWindowSize = function()
 {
+  var value = null;
+  try { value = localStorage.getItem(DIALOG_SIZE_STORAGE_PREFIX + HMScriptExecutor.STORAGE_KEY); } catch (e) {}
+  // the browser storage can be changed by anyone
+  var match = /^(\d{1,5})x(\d{1,5})$/.exec(value || "");
+  var limit = function(size, minSize, maxSize) { return Math.round(Math.max(minSize, Math.min(size, maxSize))); };
   return {
-    width:  frameWidth  - (2 * UI.Frame.BORDER_SIZE),
-    height: frameHeight - (3 * UI.Frame.BORDER_SIZE) - UI.Frame.TITLE_HEIGHT
+    width: limit(match ? parseInt(match[1], 10) : WebUI.getWidth() * HMScriptExecutor.WIDTH_RATIO,
+                 DIALOG_EDIT_SCRIPT_MIN_WIDTH, window.screen.availWidth),
+    height: limit(match ? parseInt(match[2], 10) : WebUI.getHeight() * HMScriptExecutor.HEIGHT_RATIO,
+                  DIALOG_EDIT_SCRIPT_MIN_HEIGHT, window.screen.availHeight)
   };
 };
-
-/**
- * Widths of the buttons at the bottom for a content area contentWidth wide
- * (px): {main: run and close button, file: import and export button,
- * textSuffix: added to the translation key of the import and export text}.
- * As long as there is room, the import and export button show their text,
- * then a short text, then the run and close button get narrower down to
- * MAIN_BUTTON_MIN_WIDTH, and at last the import and export button show only
- * a letter. Below that the buttons overlap.
- **/
-HMScriptExecutor.getButtonWidths = function(contentWidth)
-{
-  // room left for the run and the close button with import and export buttons fileWidth wide
-  var mainWidth = function(fileWidth) {
-    return parseInt((contentWidth - (2 * HMScriptExecutor.BUTTON_MARGIN) - HMScriptExecutor.RESIZE_GRIP_SIZE
-                     - (3 * HMScriptExecutor.HELP_IMAGE_GAP) - HMScriptExecutor.HELP_IMAGE_SIZE
-                     - (2 * fileWidth) - HMScriptExecutor.FILE_BUTTON_GAP) / 2);
-  };
-  if (mainWidth(HMScriptExecutor.FILE_BUTTON_WIDTH) >= UI.Button.DEFAULT_WIDTH) {
-    return {main: UI.Button.DEFAULT_WIDTH, file: HMScriptExecutor.FILE_BUTTON_WIDTH, textSuffix: ""};
-  }
-  if (mainWidth(HMScriptExecutor.FILE_BUTTON_SHORT_WIDTH) >= HMScriptExecutor.MAIN_BUTTON_MIN_WIDTH) {
-    return {main: Math.min(UI.Button.DEFAULT_WIDTH, mainWidth(HMScriptExecutor.FILE_BUTTON_SHORT_WIDTH)),
-            file: HMScriptExecutor.FILE_BUTTON_SHORT_WIDTH, textSuffix: HMScriptExecutor.FILE_TEXT_SHORT};
-  }
-  return {main: Math.max(HMScriptExecutor.MAIN_BUTTON_MIN_WIDTH,
-                         Math.min(UI.Button.DEFAULT_WIDTH, mainWidth(HMScriptExecutor.FILE_BUTTON_LETTER_WIDTH))),
-          file: HMScriptExecutor.FILE_BUTTON_LETTER_WIDTH, textSuffix: HMScriptExecutor.FILE_TEXT_LETTER};
-};
-

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+
+<html lang="de">
+  <head>
+    <!--
+      Window for testing scripts ("Skript testen"), opened by HMScriptExecutor.open()
+      with the session of the WebUI. It has only the parts of the WebUI that the
+      editor needs and does not call WebUI.start(). It is locked while the WebUI
+      is not open, see iseSessionLink.js.
+    -->
+    <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+    <meta name="viewport" content="width=device-width">
+
+    <link rel="icon" type="image/png" href="/ise/img/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="/ise/img/favicon.svg" />
+    <link rel="shortcut icon" href="/ise/img/favicon.ico" />
+
+    <title><% if ((system.Name() == 'ReGaRA Demo') || (system.Name() == '')) { Write('OpenCCU WebUI'); } else { Write(system.Name().HtmlEncode()); } %></title>
+
+    <!-- white from the start, not in the color of the WebUI; the content is
+         shown when it is translated and laid out (HMScriptExecutor) -->
+    <style type="text/css">
+      html, body { background: white !important; }
+      .scriptWindow { visibility: hidden; }
+      /* a question (YesNoDialog) in a window narrower than it */
+      @media (max-width: 610px) {
+        .YesNoDialog { left: 0 !important; width: 100% !important; margin-left: 0 !important; }
+        .YesNoDialogTitle, .YesNoDialogContentWrapper, .YesNoDialogFooter { width: calc(100% - 4px) !important; box-sizing: border-box; }
+        .YesNoDialog_yesButton { left: auto !important; right: 4px; }
+      }
+    </style>
+
+    <!-- what webui.js needs when it is loaded and what the editor uses, in the order of index.htm -->
+    <script type="text/javascript" src="/webui/js/extern/jquery.js"></script>
+    <script type="text/javascript" src="/webui/js/extern/jqueryURLPlugin.js"></script>
+    <script type="text/javascript" src="/webui/js/extern/prototype.js"></script>
+    <script type="text/javascript" src="/webui/js/extern/wz_jsgraphics.js"></script>
+    <script type="text/javascript" src="/webui/js/extern/template.js"></script>
+    <script type="text/javascript" src="/webui/js/lang/loadTextResource.js"></script>
+    <script type="text/javascript" src="/webui/js/lang/translate.js"></script>
+    <link rel="stylesheet" type="text/css" href="/webui/css/extern/smoothness/jquery-ui.min.css">
+    <script type="text/javascript" src="/webui/js/extern/jquery-ui.min.js"></script>
+    <script type="text/javascript" src="/webui/js/extern/jquery.powertip.js"></script>
+    <link rel="stylesheet" type="text/css" href="/webui/css/extern/jquery.powertip.css" />
+    <link rel="stylesheet" type="text/css" href="/webui/css/extern/main.min.css" />
+    <link rel="stylesheet" type="text/css" href="/webui/css/extern/hmBootstrap.css" />
+    <link id="idCss" rel="stylesheet" type="text/css" href="/webui/style.cgi" />
+
+    <%
+      object oUser = dom.GetObject( system.GetSessionVar('sessionUserID') );
+      string sUserFullName = oUser.UserFirstName()#' '#oUser.UserLastName();
+      if( sUserFullName == ' ' ){ sUserFullName = oUser.Name(); }
+      string sUserLevel = "lblGuest";
+      if (oUser.UserLevel() == iulAdmin) { sUserLevel = "lblAdmin"; }
+      elseif (oUser.UserLevel() == iulUser) { sUserLevel = "lblUser"; }
+      ! the name of the CCU as in the header of the WebUI (setPath()): not shown if it has none
+      string sSystemName = "";
+      if ((system.Name() != 'ReGaRA Demo') && (system.Name() != '')) { sSystemName = '[' # system.Name() # ']'; }
+    %>
+    <script type="text/javascript">
+      // no events from the CCU, see event.js
+      isStandaloneWindow = true;
+
+      // used by webui.js, as in index.htm
+      PLATFORM = "Central";
+      WEBUI_VERSION = "XXX-WEBUI-VERSION-XXX";
+      PRODUCT = "XXX-PRODUCT-XXX";
+      userId = <% Write(oUser.ID()); %>;
+      urlDebug = jQuery.url().param('debug');
+
+      // SessionId is written into the page by ReGaHss. It changes when the
+      // window goes on with a new session (see iseSessionLink.js).
+      function getSessionId()
+      {
+        return SessionId.replace(/@/g, "");
+      }
+    </script>
+
+    <link rel="stylesheet" type="text/css" href="/webui/js/extern/codemirror6/codemirror6.bundle.css">
+    <script type="text/javascript" src="/webui/js/extern/codemirror6/codemirror6.bundle.js"></script>
+  </head>
+  <body id="body" data-user="<% Write(sUserFullName.HtmlEncode()); %>">
+    <!-- the layout of the script editor of a program, see msg/editScript.htm -->
+    <div class="scriptWindow">
+      <!-- the header of the WebUI (ise/htm/header.htm), smaller; the names are not translated -->
+      <div class="scriptWindowHeader">
+        <img src="/ise/img/occu-logo_small.png" alt="OpenCCU">
+        <div>
+          <div><span class="j_noTranslate"><% Write(sUserFullName.HtmlEncode()); %></span> <span>(${<% Write(sUserLevel); %>})</span></div>
+          <div class="j_noTranslate"><% Write(sSystemName.HtmlEncode()); %></div>
+        </div>
+      </div>
+      <div class="scriptWindowLocked" style="display: none"><span></span><button type="button" class="scriptSmallButton">${dialogScriptWindowOpenWebui}</button></div>
+      <div class="popupTitle">&nbsp; ${dialogScriptExecuterTitle}</div>
+      <div class="scriptLiveLogHost">
+        <table class="popupTableScript CLASS00002" border="0" cellspacing="0" cellpadding="0" style="width: 100%; table-layout: fixed">
+          <colgroup><col><col class="scriptButtonColumn"></colgroup>
+          <tr class="popupTableRow">
+            <td colspan="2" class="j_noTranslate"><textarea id="code"></textarea></td>
+          </tr>
+          <tr>
+            <td class="scriptVariablesCell">
+              <div class="scriptVariables">
+                <span>$val$ = <input id="Text1" type="text"/></span>
+                <span>$this$ = <input id="Text2" type="text"/></span>
+                <span>$src$ = <input id="Text3" type="text"/></span>
+                <img src="/ise/img/help.png" class="j_help" style="cursor: pointer; width: 18px; height:18px; vertical-align: middle;" alt="">
+              </div>
+            </td>
+            <td class="scriptButtonCell">
+              <div class="scriptButtons">
+                <div class="StdButton CLASS00012 j_scriptBusy j_scriptCcu j_check">${lblErrorCheck}</div>
+                <div class="StdButton CLASS00012 j_scriptBusy j_scriptCcu j_run">${dialogScriptExecuterBtnExecute}</div>
+                <div class="StdButton CLASS00012 j_scriptBusy j_import">${dialogScriptFileBtnImport}</div>
+                <div class="StdButton CLASS00012 j_export">${dialogScriptFileBtnExport}</div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td colspan="2" class="scriptOutputLabel">${dialogScriptExecuterLblOutput}</td>
+          </tr>
+          <tr>
+            <td colspan="2" class="j_noTranslate"><textarea id="output"></textarea></td>
+          </tr>
+        </table>
+      </div>
+      <div class="popupControls">
+        <table>
+          <tr>
+            <td><div class="StdButton CLASS05109 j_close">${dialogScriptExecuterBtnClose}</div></td>
+          </tr>
+        </table>
+      </div>
+    </div>
+    <script type="text/javascript" src="/webui/webui.js"></script>
+    <script type="text/javascript">
+      Layer.init();
+      loadTextResource(function() { new HMScriptExecutor(); });
+    </script>
+  </body>
+</html>

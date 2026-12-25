@@ -9,6 +9,22 @@ is published.
 
 ## Unreleased
 
+* "Skript testen" opens in a browser window of its own instead of a dialog,
+  so the WebUI can be used beside it. There is one window for a user in a
+  browser: a further click brings it to the front and keeps the script. It
+  uses the session of the WebUI, but does not keep it alive: when the WebUI
+  is closed or the user logs out, the window is locked. The script can still
+  be edited, imported and exported then, and executed again as soon as the
+  same user has logged in with this browser. Closing the window asks first,
+  if the script was changed and not exported (@MichaelN0815)
+* "Skript testen" has the layout of the script editor of a program, with the
+  button "Fehlerprüfung" and the test values of `$val$`, `$this$` and
+  `$src$`. An empty test value is not replaced. The syntax check no longer
+  uses the ID 2459 for `$this$`: a script with `$this$` passed the check, but
+  did nothing when it was executed (@MichaelN0815)
+* the height of the output can be set with the mouse in the script editor of
+  a program too, not only in "Skript testen". The browser keeps it for each
+  of the two (@MichaelN0815)
 * the script editors ("Skript testen" and the script of a program) can show
   a live log right of the script: the data points and system variables the
   script uses, each with its last three values and their time, also the ones
@@ -36,8 +52,7 @@ is published.
   question if it was changed, and can be undone with Ctrl+Z; binary files,
   empty files and files larger than 512 kB are rejected. The script of a
   program is saved under the name of the program, with a number if the
-  program has more than one script. "Skript testen" is at least 505 instead
-  of 360 pixels wide to fit the buttons. While a syntax check, an execution
+  program has more than one script. While a syntax check, an execution
   or the read of an imported file runs, the buttons that would start another
   one are disabled, so that the output of a running script is no longer
   replaced by that of a second one or dropped by an import

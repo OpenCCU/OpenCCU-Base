@@ -63,14 +63,18 @@ test('the beginning of the script in the activity has the class j_noTranslate', 
   assert.match(writes[0], /<b class="CLASS02400 j_noTranslate" onclick="EditScript\(/);
 });
 
+// page of "Skript testen"
+const WINDOW = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'webui', 'rega', 'www', 'pages', 'scripteditor.htm'), 'latin1');
+
 test('the script, its output and "Skript testen" have the class j_noTranslate', () => {
   // isNoTranslateNode() (translate.js) looks for the class above the text
   for (const id of ['scrinp', 'scrout']) {
     assert.match(SOURCE, new RegExp('<td [^>]*class="j_noTranslate">\\s*<textarea [^>]*id="' + id + '"'));
   }
   // "Skript testen"
-  const dialog = fs.readFileSync(path.join(DIALOGS, 'hmscriptexecutor.js'), 'latin1');
-  assert.match(dialog, /this\.m_layer\.className = "DialogLayer j_noTranslate";/);
+  for (const id of ['code', 'output']) {
+    assert.match(WINDOW, new RegExp('<td [^>]*class="j_noTranslate">\\s*<textarea [^>]*id="' + id + '"'));
+  }
 });
 
 test('a message box translates only itself', () => {
@@ -144,15 +148,15 @@ function classOf(source, markup) {
 const SCRIPT = '  ! roomLiving ${lblError}\nWriteLine("${btnOk}");';
 
 test('translatePage() changes no script in the editors and in the activity', () => {
-  const executor = fs.readFileSync(path.join(DIALOGS, 'hmscriptexecutor.js'), 'latin1');
   const classes = {
     // the beginning of the script in the activity (side.inc)
     activity: classOf(SIDE, /<b class="([^"]*)" onclick="EditScript\(/),
     // "Skript bearbeiten": the cells of the script and of its output
     scrinp: classOf(SOURCE, /<td [^>]*class="([^"]*)">\s*<textarea [^>]*id="scrinp"/),
     scrout: classOf(SOURCE, /<td [^>]*class="([^"]*)">\s*<textarea [^>]*id="scrout"/),
-    // "Skript testen": the whole dialog
-    executor: classOf(executor, /this\.m_layer\.className = "([^"]*)";/),
+    // "Skript testen": the same
+    code: classOf(WINDOW, /<td [^>]*class="([^"]*)">\s*<textarea [^>]*id="code"/),
+    output: classOf(WINDOW, /<td [^>]*class="([^"]*)">\s*<textarea [^>]*id="output"/),
   };
   for (const [name, className] of Object.entries(classes)) {
     // the text as CodeMirror shows it: a line with a span per token

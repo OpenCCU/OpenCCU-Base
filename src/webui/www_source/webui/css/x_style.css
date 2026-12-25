@@ -110,6 +110,67 @@
 	text-align: left;
 }
 
+/* window for testing scripts (HMScriptExecutor) */
+.scriptWindow {
+	position: absolute;
+	top: 0;
+	left: 0;
+	background-color: $_(white);
+	color: $_(textColorB);
+	text-align: left;
+}
+
+/* like the header of the WebUI (#header), but less high */
+.scriptWindowHeader {
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	height: 40px;
+	padding: 0 10px;
+	background-color: $_(background);
+	color: $_(textColorA);
+	font-size: 12px;
+	line-height: 16px;
+	white-space: nowrap;
+}
+
+.scriptWindowHeader > img {
+	height: 28px;
+	margin-right: 16px;
+}
+
+/* long names are cut */
+.scriptWindowHeader > div {
+	min-width: 0;
+}
+
+.scriptWindowHeader > div > div {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* holds the button of the live log */
+.scriptWindow > .popupTitle {
+	position: relative;
+}
+
+/* lines between the cells like in the script editor of a program */
+.scriptWindow .popupTableScript {
+	border-collapse: separate;
+	border-spacing: 2px;
+}
+
+.scriptWindowLocked {
+	padding: 6px;
+	border-bottom: 1px solid $_(black);
+	font-weight: bold;
+	color: $_(red);
+}
+
+.scriptWindowLocked > button {
+	margin-left: 10px;
+}
+
 /* live log of the script dialogs (iseScriptLiveLog.js) */
 .scriptLiveLog {
 	position: absolute;

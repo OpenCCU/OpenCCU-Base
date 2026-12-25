@@ -73,6 +73,11 @@ iseScriptCheck = {
     {
       if( editor.m_scriptCheckRequest === request ) { iseScriptCheck.setBusy(editor, false); }
     };
+    // a request has failed, perhaps because the session has ended
+    var failed = function()
+    {
+      if( editor.onScriptFailed ) { editor.onScriptFailed(); }
+    };
 
     var pb = "";
     pb += 'string action = "SyntaxCheck";';
@@ -91,6 +96,7 @@ iseScriptCheck = {
         {
           done();
           output.setValue(translateKey("lblError") + ": HTTP " + t.status);
+          failed();
         }
         else if( iseStripAll(t.responseText).length == 0 )
         {
@@ -114,6 +120,7 @@ iseScriptCheck = {
               else
               {
                 output.setValue(translateKey("lblError") + ": " + Object.toJSON(error));
+                failed();
               }
             });
           }
