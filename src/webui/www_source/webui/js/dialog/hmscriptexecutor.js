@@ -142,7 +142,7 @@ HMScriptExecutor = Class.create({
     // (the name of the user is a user text: set as text, "$" has no meaning in it)
     this.m_lockedHint.children("span").text(translateKey("dialogScriptWindowLocked")
       .replace("%s", function() { return document.body.getAttribute("data-user"); }));
-    this.m_lockedHint.children("button").click(function() { window.open("/", "_blank"); });
+    this.m_lockedHint.children("button").click(function() { this.m_sessionWatcher.openWebui(); }.bind(this));
   },
 
   /* the test values of $val$, $this$ and $src$, an empty one is not replaced in the script */
@@ -158,6 +158,7 @@ HMScriptExecutor = Class.create({
    **/
   m_setLocked: function(isLocked)
   {
+    if (isLocked) { iseScriptCheck.cancelCheck(this.m_input); }
     this.m_lockedHint.toggle(isLocked);
     this.m_updateButtons();
     this.m_liveLog.setEnabled(!isLocked);

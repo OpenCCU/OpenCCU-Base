@@ -113,6 +113,27 @@ test('"Skript testen" checks and runs with the values of the placeholders', () =
   assert.match(source, /iseScriptCheck\.check\(this\.m_input, this\.m_output, this\.m_getVars\(\), run, true\);/);
 });
 
+test('a cancelled check does not execute its script', () => {
+  const { context, calls } = load(true);
+  const editor = makeEditor('WriteLine("a");');
+  const output = makeEditor('');
+  const check = () => context.iseScriptCheck.check(editor, output, { val: '', ths: '', src: '' }, true, true);
+  check();
+  context.iseScriptCheck.cancelCheck(editor);
+  assert.equal(context.iseScriptCheck.isBusy(editor), false);
+  calls.pending[0].onComplete(context.reply);
+  assert.equal(calls.method, null);
+  // nothing to cancel: the next one is executed
+  context.iseScriptCheck.cancelCheck(editor);
+  check();
+  calls.pending[1].onComplete(context.reply);
+  assert.equal(calls.method, 'ReGa.runScript');
+  // the import of a file is no check, it goes on
+  context.iseScriptCheck.setBusy(editor, true);
+  context.iseScriptCheck.cancelCheck(editor);
+  assert.equal(context.iseScriptCheck.isBusy(editor), true);
+});
+
 test('an error is shown, marked and its tooltip ends before the repeated script', () => {
   const { context, calls } = load();
   const code = 'var a = 1;\nWriteLine(a);\nstring s = ;\nWriteLine(s);';

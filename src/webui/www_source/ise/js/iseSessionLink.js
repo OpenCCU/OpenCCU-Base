@@ -7,7 +7,12 @@
  * open. Otherwise it is locked until the same user has logged in again, and
  * then goes on with the new session.
  *
- * Messages: {type, sid, userId}
+ * Every page of the CCU can read the channel, also one of an addon. Therefore
+ * the messages have only a key of the session (see getKey()), never SessionId.
+ * A window takes a new SessionId from the page of the WebUI itself: from the one
+ * that opened the window, or from the one opened by openWebui() of the window.
+ *
+ * Messages: {type, key, userId}
  *   ASK      a window asks which pages of the WebUI are open
  *   PRESENT  a page of the WebUI is open: when it starts and as answer to ASK
  *   GONE     a page of the WebUI is closed or loaded again
@@ -70,12 +75,29 @@ iseSessionLink = {
     return channel;
   },
 
+  /**
+   * Short key of a SessionId, only to compare sessions: 16 bits are far too few
+   * to find the session, which has about 60. (Web Crypto needs HTTPS.)
+   **/
+  getKey: function(sid)
+  {
+    var key = 0;
+    for (var i = 0; i < sid.length; i++) { key = (key * 31 + sid.charCodeAt(i)) % 65521; }
+    return key;
+  },
+
+  /* true in a page of the WebUI that is open and logged in, also read by the window */
+  isWebuiOpen: function()
+  {
+    return (iseSessionLink.m_channel !== null) && !iseSessionLink.m_isGone;
+  },
+
   /* a page of the WebUI is open from now on, until it is closed or the user logs out */
   startWebui: function()
   {
     if (iseSessionLink.m_channel) { return; }
     iseSessionLink.m_channel = iseSessionLink.open(function(message) {
-      if ((message.type === iseSessionLink.ASK) && !iseSessionLink.m_isGone) { iseSessionLink.m_send(iseSessionLink.PRESENT); }
+      if ((message.type === iseSessionLink.ASK) && iseSessionLink.isWebuiOpen()) { iseSessionLink.m_send(iseSessionLink.PRESENT); }
       else if ((message.type === iseSessionLink.FOUND) && iseSessionLink.m_token && (message.token === iseSessionLink.m_token)) {
         iseSessionLink.m_onFound({isOwn: message.isOwn === true});
       }
@@ -124,7 +146,7 @@ iseSessionLink = {
   m_send: function(type)
   {
     if (!iseSessionLink.m_channel) { return; }
-    iseSessionLink.m_channel.postMessage({type: type, sid: SessionId, userId: userId});
+    iseSessionLink.m_channel.postMessage({type: type, key: iseSessionLink.getKey(SessionId), userId: userId});
   }
 
 };
@@ -144,6 +166,7 @@ iseSessionLink.Watcher = Class.create({
     this.m_waiting = [];       // requests of m_checkWebui(): {callback, timer}
     this.m_reloadEnd = 0;      // until then a page of the WebUI may be loaded again
     this.m_verifying = null;   // session whose user is asked for, and since when
+    this.m_webui = null;       // page of the WebUI opened by this window
     this.m_channel = iseSessionLink.open(this.m_onMessage.bind(this));
 
     this.m_check();
@@ -161,8 +184,13 @@ iseSessionLink.Watcher = Class.create({
     var _this_ = this;
     if (this.m_isLocked) { return; }
     var request = {callback: callback};
-    var timeout = Math.max(iseSessionLink.ANSWER_TIMEOUT, this.m_reloadEnd - new Date().getTime());
-    request.timer = window.setTimeout(function() { _this_.m_lock(); }, timeout);
+    var getReloadTime = function() { return _this_.m_reloadEnd - new Date().getTime(); };
+    var onTimeout = function() {
+      // the WebUI is loaded again since the request
+      if (getReloadTime() > 0) { request.timer = window.setTimeout(onTimeout, getReloadTime()); }
+      else { _this_.m_lock(); }
+    };
+    request.timer = window.setTimeout(onTimeout, Math.max(iseSessionLink.ANSWER_TIMEOUT, getReloadTime()));
     this.m_waiting.push(request);
     this.m_ask();
   },
@@ -192,10 +220,10 @@ iseSessionLink.Watcher = Class.create({
 
   m_onMessage: function(message)
   {
-    var isOwn = (message.sid === SessionId);
+    var isOwn = (message.key === iseSessionLink.getKey(SessionId));
     switch (message.type) {
       case iseSessionLink.PRESENT:
-        if (this.m_isLocked) { this.m_tryUnlock(message); }
+        if (this.m_isLocked) { this.m_tryUnlock(); }
         else if (isOwn) { this.m_answered(); }
         break;
       case iseSessionLink.GONE:
@@ -215,11 +243,40 @@ iseSessionLink.Watcher = Class.create({
     }
   },
 
-  /* true if the page of the WebUI with this token is the one that opened the window */
+  /* opens the WebUI, e.g. for the login, or shows the one that was opened before */
+  openWebui: function()
+  {
+    if (this.m_webui && !this.m_webui.closed) { this.m_webui.focus(); }
+    else { this.m_webui = window.open("/", "_blank"); }
+  },
+
+  /* first result of check(page) that is not null for the pages of the WebUI this window knows */
+  m_findWebui: function(check)
+  {
+    var pages = [this.m_webui, window.opener];
+    for (var i = 0; i < pages.length; i++) {
+      // fails if the page is closed or another one is in its tab now
+      try {
+        var result = pages[i].iseSessionLink.isWebuiOpen() ? check(pages[i]) : null;
+        if (result !== null) { return result; }
+      } catch (e) {}
+    }
+    return null;
+  },
+
+  /* true if this window can be brought to the front by the page of the WebUI with this token */
   m_isOpenedBy: function(token)
   {
-    // fails if there is another page in its tab now
-    try { return window.opener.iseSessionLink.m_token === token; } catch (e) { return false; }
+    return this.m_findWebui(function(page) { return (page.iseSessionLink.m_token === token) ? true : null; }) === true;
+  },
+
+  /* SessionId of an open page of the WebUI of the same user, or null */
+  m_findSession: function()
+  {
+    return this.m_findWebui(function(page) {
+      var sid = String(page.SessionId);
+      return ((page.userId === userId) && iseSessionLink.SID_PATTERN.test(sid)) ? sid : null;
+    });
   },
 
   m_answered: function()
@@ -248,13 +305,11 @@ iseSessionLink.Watcher = Class.create({
   },
 
   /* goes on with the session of a page of the WebUI, if it is one of the same user */
-  m_tryUnlock: function(message)
+  m_tryUnlock: function()
   {
     var _this_ = this;
-    var sid = message.sid;
-    if ((typeof sid !== "string") || !iseSessionLink.SID_PATTERN.test(sid)) { return; }
-    // spares the request, the CCU is asked in any case
-    if (message.userId !== userId) { return; }
+    var sid = this.m_findSession();
+    if (sid === null) { return; }
     var now = new Date().getTime();
     if (this.m_verifying && (this.m_verifying.sid === sid) &&
         (now - this.m_verifying.time < iseSessionLink.VERIFY_TIMEOUT)) { return; }
@@ -263,7 +318,8 @@ iseSessionLink.Watcher = Class.create({
     this.m_verify(sid, function(isValid) {
       if (_this_.m_verifying !== verifying) { return; }
       _this_.m_verifying = null;
-      if (!isValid || !_this_.m_isLocked) { return; }
+      // the user may have logged out or closed the WebUI meanwhile
+      if (!isValid || !_this_.m_isLocked || (_this_.m_findSession() !== sid)) { return; }
       SessionId = sid;
       // the window can be loaded again with this session
       try { history.replaceState(null, "", location.pathname + "?sid=" + sid + "&lang=" + getLang()); } catch (e) {}

@@ -15,7 +15,7 @@ const SID2 = '@BBBBBBBBBB@';
 
 // A browser with one clock and one channel for all pages; users: session -> user ID.
 function makeBrowser(users) {
-  const browser = { now: 0, timers: [], channels: [], requests: [], users };
+  const browser = { now: 0, timers: [], channels: [], messages: [], requests: [], replies: null, users };
   browser.advance = (ms) => {
     const end = browser.now + ms;
     for (;;) {
@@ -42,11 +42,13 @@ function makeBrowser(users) {
       jsonrpc: (url, method, params, callback) => {
         browser.requests.push(params._session_id_);
         const user = browser.users['@' + params._session_id_ + '@'];
-        callback(user ? { result: user + ';8;Name;;;', error: null } : { result: null, error: { code: 400 } });
+        const reply = () => callback(user ? { result: user + ';8;Name;;;', error: null } : { result: null, error: { code: 400 } });
+        if (browser.replies) { browser.replies.push(reply); } else { reply(); }
       },
       BroadcastChannel: class {
         constructor() { browser.channels.push(this); }
         postMessage(data) {
+          browser.messages.push(JSON.stringify(data));
           browser.channels.filter((c) => c !== this).forEach((c) => c.onmessage({ data: JSON.parse(JSON.stringify(data)) }));
         }
         close() { browser.channels = browser.channels.filter((c) => c !== this); }
@@ -132,25 +134,101 @@ test('a crashed WebUI is noticed, and nothing is executed without it', () => {
   assert.deepEqual(editor.changes, [true]);
 });
 
+// The WebUI in the tab that opened the editor, after a login with another session.
+function login(browser, editor, sid, userId) {
+  const webui = browser.page(sid, userId);
+  editor.window.opener = webui;
+  webui.iseSessionLink.startWebui();
+  return webui;
+}
+
 test('after a logout the window goes on with the new session of the same user only', () => {
-  const browser = makeBrowser({ [SID]: 1004, [SID2]: 1004, '@CCCCCCCCCC@': 1011 });
-  browser.webui(SID, 1004).iseSessionLink.stopWebui();
+  const OTHER = '@CCCCCCCCCC@';
+  const browser = makeBrowser({ [SID]: 1004, [SID2]: 1004, [OTHER]: 1011 });
   const webui = browser.webui(SID, 1004);
   const editor = browser.editor(SID, 1004);
   delete browser.users[SID];
   webui.iseSessionLink.stopWebui();
   assert.deepEqual(editor.changes, [true]);
-  browser.webui('@CCCCCCCCCC@', 1011);
+  login(browser, editor, OTHER, 1011).close();
   // says it is the same user, but the CCU knows better
-  browser.webui('@CCCCCCCCCC@', 1004);
+  login(browser, editor, OTHER, 1004).close();
   // no session ID
-  browser.webui('@A"); x("@', 1004);
+  login(browser, editor, '@A"); x("@', 1004).close();
   assert.deepEqual(editor.changes, [true]);
   assert.equal(editor.SessionId, SID);
-  browser.webui(SID2, 1004);
+  login(browser, editor, SID2, 1004);
   assert.deepEqual(editor.changes, [true, false]);
   assert.equal(editor.SessionId, SID2);
   assert.equal(editor.url, '/pages/scripteditor.htm?sid=' + SID2 + '&lang=de');
+});
+
+test('the channel never has a session ID, and a page the window does not know cannot unlock it', () => {
+  const browser = makeBrowser({ [SID]: 1004, [SID2]: 1004 });
+  const webui = browser.webui(SID, 1004);
+  const editor = browser.editor(SID, 1004);
+  webui.iseSessionLink.findWindow(() => {});
+  webui.iseSessionLink.stopWebui();
+  const other = browser.webui(SID2, 1004);
+  browser.advance(60000);
+  other.close();
+  assert.deepEqual(editor.changes, [true]);
+  assert.ok(browser.messages.length > 5);
+  assert.ok(!browser.messages.some((message) => /AAAA|BBBB|"sid"/.test(message)));
+  assert.notEqual(editor.iseSessionLink.getKey(SID), editor.iseSessionLink.getKey(SID2));
+});
+
+test('openWebui() opens the WebUI once, and its login unlocks the window', () => {
+  const browser = makeBrowser({ [SID]: 1004, [SID2]: 1004 });
+  const webui = browser.webui(SID, 1004);
+  const editor = browser.editor(SID, 1004);
+  webui.iseSessionLink.stopWebui();
+  const page = browser.page(SID2, 1004);
+  let opened = 0;
+  let focused = 0;
+  page.focus = () => { focused++; };
+  editor.window.open = () => { opened++; return page; };
+  editor.watcher.openWebui();
+  editor.watcher.openWebui();
+  assert.deepEqual([opened, focused], [1, 1]);
+  page.iseSessionLink.startWebui();
+  assert.deepEqual(editor.changes, [true, false]);
+  assert.equal(editor.SessionId, SID2);
+});
+
+test('a late answer about a session does not unlock the window after its logout or close', () => {
+  for (const end of [(webui) => webui.iseSessionLink.stopWebui(), (webui) => webui.close()]) {
+    const browser = makeBrowser({ [SID]: 1004, [SID2]: 1004 });
+    const webui = browser.webui(SID, 1004);
+    const editor = browser.editor(SID, 1004);
+    webui.iseSessionLink.stopWebui();
+    browser.replies = [];
+    const next = login(browser, editor, SID2, 1004);
+    assert.equal(browser.replies.length, 1);
+    end(next);
+    browser.replies.forEach((reply) => reply());
+    assert.deepEqual(editor.changes, [true]);
+    assert.equal(editor.SessionId, SID);
+  }
+});
+
+test('a request from before the reload of the WebUI does not lock the window', () => {
+  const browser = makeBrowser({ [SID]: 1004 });
+  const webui = browser.webui(SID, 1004);
+  const editor = browser.editor(SID, 1004);
+  // the page does not answer any more, but its GONE comes later
+  const link = webui.iseSessionLink;
+  link.m_isGone = true;
+  let runs = 0;
+  editor.watcher.whenPresent(() => { runs++; });
+  browser.advance(1000);
+  webui.close();
+  browser.advance(10000);
+  assert.deepEqual(editor.changes, []);
+  browser.webui(SID, 1004);
+  assert.equal(runs, 1);
+  browser.advance(60000);
+  assert.deepEqual(editor.changes, []);
 });
 
 test('findWindow() finds the window of the same user and knows who opened it', () => {

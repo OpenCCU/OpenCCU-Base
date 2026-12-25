@@ -178,7 +178,7 @@ iseScriptObjects = {
       if (isDone) { return; } // answered after REQUEST_TIMEOUT
       isDone = true;
       window.clearTimeout(timeout);
-      callback(lines);
+      callback(iseScriptObjects.isEnabled ? lines : null); // disabled meanwhile
     };
     var timeout = window.setTimeout(function() { done(null); }, this.REQUEST_TIMEOUT);
     homematic("ReGa.runScript", {script: script}, function(response, error) {

@@ -11,12 +11,14 @@ is published.
 
 * "Skript testen" opens in a browser window of its own instead of a dialog,
   so the WebUI can be used beside it. There is one window for a user in a
-  browser: a further click brings it to the front and keeps the script. It
+  browser: a further click in the tab that opened it brings it to the front
+  and keeps the script, in another tab a message says that it is open. It
   uses the session of the WebUI, but does not keep it alive: when the WebUI
   is closed or the user logs out, the window is locked. The script can still
   be edited, imported and exported then, and executed again as soon as the
-  same user has logged in with this browser. Closing the window asks first,
-  if the script was changed and not exported
+  same user has logged in again, in the same tab or by the button "WebUI
+  öffnen" of the window. Closing the window asks first, if the script was
+  changed and not exported
   ([#557](https://github.com/OpenCCU/OpenCCU-Base/pull/557), @MichaelN0815)
 * "Skript testen" has the layout of the script editor of a program, with the
   button "Fehlerprüfung" and the test values of `$val$`, `$this$` and

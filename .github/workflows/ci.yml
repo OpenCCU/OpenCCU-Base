@@ -278,6 +278,7 @@ jobs:
           tests/webui/test-script-objects.js
           tests/webui/test-script-output.js
           tests/webui/test-script-live-log-requests.js
+          tests/webui/test-session-link.js
           tests/webui/test-program-notes.js
           tests/webui/test-print.js
           tests/webui/test-sysvar-selection-filter.js

@@ -68,6 +68,7 @@ iseScriptCheck = {
     editor.m_scriptCheckRequest = request;
     editor.clearError();
     iseScriptCheck.setBusy(editor, true);
+    editor.m_isCheckRunning = true; // the syntax check, not the execution behind it
     // the check or execution has ended
     var done = function()
     {
@@ -91,6 +92,7 @@ iseScriptCheck = {
       onComplete: function(t)
       {
         if( editor.m_scriptCheckRequest !== request ) { return; }
+        editor.m_isCheckRunning = false;
         conInfo( "iseScriptCheck: SyntaxCheck returned: ["+iseStripAll(t.responseText)+"]" );
         if( t.status < 200 || t.status >= 300 )
         {
@@ -142,12 +144,22 @@ iseScriptCheck = {
   },
 
   /**
+   * Discards a check of editor that is still running, so that its script is not
+   * executed. An execution goes on, the CCU cannot stop it.
+   **/
+  cancelCheck: function(editor)
+  {
+    if( editor.m_isCheckRunning ) { iseScriptCheck.discard(editor); }
+  },
+
+  /**
    * Discards the reply of a check of editor that is still running and the
    * marked error, for a script that replaces the checked one.
    **/
   discard: function(editor)
   {
     editor.m_scriptCheckRequest = (editor.m_scriptCheckRequest || 0) + 1;
+    editor.m_isCheckRunning = false;
     editor.clearError();
     iseScriptCheck.setBusy(editor, false);
   },
