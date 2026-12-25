@@ -271,6 +271,7 @@ jobs:
           tests/webui/test-hmip-weekly-program.js
           tests/webui/test-rega-encode.js
           tests/webui/test-led-brightness.js
+          tests/webui/test-shutter-control.js
           tests/webui/test-extern-libs.js
           tests/webui/test-script-check.js
           tests/webui/test-script-lint.js

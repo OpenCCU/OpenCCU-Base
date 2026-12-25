@@ -24,7 +24,7 @@ shutterControl.prototype = {
     
 
     $("shutter" + id).innerHTML = "<div id='shutterBg" + id + "' style='width:139px;height:"+this.MAX_HEIGHT+"px;background-image:url(/ise/img/shutterCtrl.png);'>" +
-        "<div style='text-align:left;' id='spec"+id+"'><div id='shutterCtrl" +id +"' style='border-bottom:solid 1px Black;width:98px;height:"+ parseInt(this.MAX_HEIGHT - 1) + "px;background-color:" + this.m_color + ";position:relative;left:1px;top:1px;'></div>" +
+        "<div style='text-align:left;' id='spec"+id+"'><div id='shutterCtrl" +id +"' style='border-bottom:solid 1px Black;width:98px;height:"+ parseInt(this.MAX_HEIGHT - 1) + "px;background-color:" + WebUI.getColor("shutterOpeningDegree") + ";position:relative;left:1px;top:1px;'></div>" +
         "</div></div>";
     this.divShutter = $("shutterCtrl" + id);
     this.divShutterBg = $("shutterBg" + id);
