@@ -16,15 +16,18 @@ is published.
   is closed or the user logs out, the window is locked. The script can still
   be edited, imported and exported then, and executed again as soon as the
   same user has logged in with this browser. Closing the window asks first,
-  if the script was changed and not exported (@MichaelN0815)
+  if the script was changed and not exported
+  ([#557](https://github.com/OpenCCU/OpenCCU-Base/pull/557), @MichaelN0815)
 * "Skript testen" has the layout of the script editor of a program, with the
   button "Fehlerprüfung" and the test values of `$val$`, `$this$` and
   `$src$`. An empty test value is not replaced. The syntax check no longer
   uses the ID 2459 for `$this$`: a script with `$this$` passed the check, but
-  did nothing when it was executed (@MichaelN0815)
+  did nothing when it was executed
+  ([#557](https://github.com/OpenCCU/OpenCCU-Base/pull/557), @MichaelN0815)
 * the height of the output can be set with the mouse in the script editor of
   a program too, not only in "Skript testen". The browser keeps it for each
-  of the two (@MichaelN0815)
+  of the two
+  ([#557](https://github.com/OpenCCU/OpenCCU-Base/pull/557), @MichaelN0815)
 * the script editors ("Skript testen" and the script of a program) can show
   a live log right of the script: the data points and system variables the
   script uses, each with its last three values and their time, also the ones
