@@ -345,7 +345,6 @@ jQuery.extend(true,langJSON, {
     "dialogScriptLiveLogError" : "Die Werte konnten nicht gelesen werden. Das Live-Log wurde abgeschaltet.",
     "dialogScriptWindowLocked" : "Gesperrt, weil die WebUI geschlossen oder die Anmeldung beendet ist. Bearbeiten, Import und Export sind weiter m%F6glich. Ausf%FChren geht wieder, sobald sich %s im bisherigen Tab der WebUI oder %FCber diesen Button anmeldet:",
     "dialogScriptWindowOpenWebui" : "WebUI %F6ffnen",
-    "dialogScriptWindowOpen" : "Das Fenster zum Testen von Skripten ist schon offen. Es wurde aus einem anderen Tab der WebUI ge%F6ffnet, bitte dorthin wechseln.",
     "dialogScriptWindowClose" : "Das Skript wurde ge%E4ndert und nicht exportiert. Fenster trotzdem schlie%DFen?",
     "dialogScriptWindowBlocked" : "Der Browser hat das Fenster blockiert. Bitte Pop-ups f%FCr diese Seite erlauben.",
     "dialogScriptExecuterBtnClose" : "Schlie%DFen",

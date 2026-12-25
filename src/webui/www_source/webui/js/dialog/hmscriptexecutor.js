@@ -12,8 +12,8 @@
  * Window for testing HomeMatic Script ("Skript testen"). It is a browser window
  * of its own, opened by HMScriptExecutor.open(), and fills it completely. Its
  * page (/pages/scripteditor.htm) has the layout of the script editor of a
- * program (editScript.htm). It works while the WebUI is open with the same session,
- * see iseSessionLink.
+ * program (editScript.htm). It works while the tab of the WebUI that opened it is
+ * open with the same session, see iseSessionLink.
  **/
 HMScriptExecutor = Class.create({
 
@@ -286,23 +286,10 @@ HMScriptExecutor.savePixels = function(storageKey, value)
 };
 
 /**
- * Opens the window for testing scripts. There is only one for a user in a
- * browser: if it is open, it is brought to the front and its script is kept. The
- * browser allows that only for a window opened by the same tab, else the user
- * is told that it is open.
+ * Opens the window for testing scripts. There is one for a tab of the WebUI: if
+ * it is open, it is brought to the front and its script is kept.
  **/
 HMScriptExecutor.open = function()
-{
-  iseSessionLink.findWindow(function(found) {
-    if (found && !found.isOwn) {
-      MessageBox.show(translateKey("dialogScriptExecuterTitle"), translateKey("dialogScriptWindowOpen"));
-      return;
-    }
-    HMScriptExecutor.m_openWindow();
-  });
-};
-
-HMScriptExecutor.m_openWindow = function()
 {
   var size = HMScriptExecutor.getWindowSize();
   // an empty address does not load a window again that is already open

@@ -345,7 +345,6 @@ jQuery.extend(true, langJSON, {
     "dialogScriptLiveLogError" : "The values could not be read. The live log was switched off.",
     "dialogScriptWindowLocked" : "Locked, because the WebUI is closed or the login has ended. Editing, import and export are still possible. The script can be executed again as soon as %s logs in on the previous tab of the WebUI or by this button:",
     "dialogScriptWindowOpenWebui" : "Open WebUI",
-    "dialogScriptWindowOpen" : "The window for testing scripts is already open. It was opened from another tab of the WebUI, please switch to it.",
     "dialogScriptWindowClose" : "The script was changed and not exported. Close the window anyway?",
     "dialogScriptWindowBlocked" : "The browser has blocked the window. Please allow pop-ups for this page.",
     "dialogScriptExecuterBtnClose" : "Close",
