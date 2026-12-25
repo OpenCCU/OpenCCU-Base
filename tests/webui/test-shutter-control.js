@@ -19,8 +19,8 @@ const COLORS = Object.fromEntries(read('www', 'webui', 'color.map').split(/\r?\n
   .filter((entry) => entry.length === 2));
 
 // Creates the picture of the channel 1234 with a level in percent and returns
-// the style of its panel and the function that sets the level.
-function makeShutter(level) {
+// its HTML, the style of its panel and the function that sets the level.
+function makeShutter(level, colors = COLORS) {
   const elements = {};
   const context = {
     // Class.create() and $() of Prototype
@@ -28,21 +28,27 @@ function makeShutter(level) {
     $: (id) => { elements[id] ??= { style: {} }; return elements[id]; },
     WebUI: {
       getColor: (id) => {
-        assert.ok(id in COLORS, 'unknown color id ' + id);
-        return COLORS[id];
+        assert.ok(id in colors, 'unknown color id ' + id);
+        return colors[id];
       },
     },
   };
   vm.createContext(context);
   vm.runInContext(read('www_source', 'ise', 'js', 'shutterControl.js'), context);
   const shutter = new context.shutterControl(1234, level);
-  const [, css] = /id='shutterCtrl1234' style='([^']*)'/.exec(elements.shutter1234.innerHTML);
-  const style = Object.fromEntries(css.split(';').filter(Boolean).map((rule) => rule.split(/:(.*)/).slice(0, 2)));
-  return { style, setValue: (value) => { shutter.setValue(value); return elements.shutterCtrl1234.style.height; } };
+  assert.match(elements.shutter1234.innerHTML, /<div id='shutterCtrl1234' /, 'the panel is part of the picture');
+  const { style } = elements.shutterCtrl1234;
+  return { html: elements.shutter1234.innerHTML, style, setValue: (value) => { shutter.setValue(value); return style.height; } };
 }
 
 test('the panel has a color', () => {
-  assert.match(makeShutter(0).style['background-color'], /^#[0-9a-f]{6}$/i);
+  assert.match(makeShutter(0).style.backgroundColor, /^#[0-9a-f]{6}$/i);
+});
+
+test('the color is not part of the HTML', () => {
+  // (WebUI.setWebUIColors stores the value as it is)
+  const { html } = makeShutter(0, { shutterOpeningDegree: "red;'><img src=x>" });
+  assert.doesNotMatch(html, /red|<img/);
 });
 
 test('the panel covers the picture according to the position', () => {
