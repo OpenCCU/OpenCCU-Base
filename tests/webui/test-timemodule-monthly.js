@@ -2,8 +2,8 @@
 // Tests for the serial pattern "monthly" of the time module dialog
 // (src/webui/rega/www/pages/tabs/admin/msg/timemodule.htm): it is preselected
 // as the first day of each month, and a time module can be due on the last
-// day of the month, saved as the day 0 without a weekday
-// (OpenCCU/OpenCCU#4883). The script of the page is run in a small stub of
+// day of the month, saved as the day 0 without a weekday, or on the last of a
+// weekday, saved as the position 6 (OpenCCU/OpenCCU#4883). The script of the page is run in a small stub of
 // Prototype and the WebUI functions; the part of its ReGa script loading a
 // monthly time module and the one of the print view (programs.fn) are run as
 // JavaScript.
@@ -145,6 +145,19 @@ test('the last day of the month is saved as the day 0 without a weekday', () => 
   assert.deepEqual(save(env), { type: 6, period: 0, calrep: 3, wd: 0 });
 });
 
+test('the last weekday is the sixth position in the month', () => {
+  for (const id of ['ptmCount', 'ptyCount']) {
+    const options = PAGE.slice(PAGE.indexOf("<select id='" + id + "'")).split('</select>')[0].match(/timeModuleSelectSerialPattern\w+/g);
+    assert.deepEqual(options.map((key) => key.replace('timeModuleSelectSerialPattern', '')), ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Last'], id);
+  }
+  const env = load();
+  env.select('ptmS');
+  env.inputs.ptmCount.selectedIndex = 5;
+  env.inputs.ptmDays.selectedIndex = 4;
+  assert.equal(env.context.checkInputs(), true);
+  assert.deepEqual(save(env), { type: 6, period: 6, calrep: 1, wd: 16 });
+});
+
 test('the number of months is checked', () => {
   const env = load();
   env.select('ptmL');
@@ -159,7 +172,7 @@ test('the number of months is checked', () => {
 });
 
 test('a loaded time module shows its line and is saved unchanged', () => {
-  for (const [period, calrep, wd, radio] of [[15, 2, 0, 'ptmN'], [5, 1, 4, 'ptmS'], [0, 1, 0, 'ptmL'], [0, 3, 0, 'ptmL']]) {
+  for (const [period, calrep, wd, radio] of [[15, 2, 0, 'ptmN'], [5, 1, 4, 'ptmS'], [6, 2, 16, 'ptmS'], [0, 1, 0, 'ptmL'], [0, 3, 0, 'ptmL']]) {
     const env = show(period, calrep, wd);
     assert.deepEqual(selected(env), [radio]);
     assert.equal(env.context.checkInputs(), true);
@@ -194,10 +207,15 @@ test('the print view names the last day of the month', () => {
   assert.equal(print(5, 1, 1), '${lblPrintTmMonthlyWeekday}\tnth\tday\t1');
 });
 
+test('the print view names the position of the last weekday', () => {
+  assert.ok(PROGRAMS_FN.includes('elseif( iPrintPeriod == 6 ) { sPrintNth = "${timeModuleSelectSerialPatternLast}"; }'));
+});
+
 test('the texts are translated', () => {
   for (const lang of ['de', 'en']) {
     const texts = ['translate.lang.js', 'translate.lang.extension.js'].map((file) => read('www', 'webui', 'js', 'lang', lang, file)).join('');
     assert.match(texts, /"timeModuleLblSerialPatternMonthlyLast" : "[^"]+"/, lang);
+    assert.match(texts, /"timeModuleSelectSerialPatternLast" : "[^"]+"/, lang);
     assert.match(texts, /"lblPrintTmMonthlyLast" : "[^"]*%1[^"]*"/, lang);
   }
 });

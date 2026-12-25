@@ -1079,6 +1079,7 @@ jQuery.extend(true,langJSON, {
     "timeModuleSelectSerialPatternThird" : "dritten",
     "timeModuleSelectSerialPatternFourth" : "vierten",
     "timeModuleSelectSerialPatternFifth" : "f%FCnften",
+    "timeModuleSelectSerialPatternLast" : "letzten",
     "timeModuleSelectSerialPatternHours" : "Stunden",
     "timeModuleSelectSerialPatternMinutes" : "Minuten",
     "timeModuleSelectSerialPatternSeconds" : "Sekunden",
