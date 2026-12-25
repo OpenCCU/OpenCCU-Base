@@ -37,7 +37,8 @@ is published.
   offen / geschlossen: bei jedem Wert" or "Temperatur: bei jedem Wert". Before,
   they showed the name of the channel only, so a condition for the state could
   not be told apart from one for the battery.
-  (cf. [#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442), @jens-maus)
+  ([#555](https://github.com/OpenCCU/OpenCCU-Base/pull/555),
+  cf. [#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 
