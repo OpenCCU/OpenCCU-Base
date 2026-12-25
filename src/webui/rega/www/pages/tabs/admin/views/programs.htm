@@ -940,29 +940,58 @@
       });
   };
 
+  // Returns the name of the data point the option "any value" with the value
+  // anyValue ("<id>:[ANY]") belongs to. options: value and text of all options
+  // of its selection. The name is taken from the translated label of one of its
+  // values (e.g. "Fensterzustand" of "Fensterzustand: verriegelt"). If the
+  // labels have no name (e.g. "offen", "geschlossen"), the values themselves
+  // are the name ("offen / geschlossen"), but only if the selection has other
+  // data points, too: otherwise "any value" is unambiguous without a name.
+  GetConditionAnyValueName = function(options, anyValue)
+  {
+    var maxValues = 3;
+    var dpPrefix = anyValue.substr(0, anyValue.indexOf(":") + 1);
+    var texts = [];
+    var otherDPs = false;
+    for (var i = 0; i < options.length; i++) {
+      var value = options[i].value;
+      if (value.indexOf(dpPrefix) !== 0) {
+        otherDPs = true;
+      } else if (value.indexOf("[") === -1) {
+        var pos = options[i].text.indexOf(": ");
+        if (pos > 0) {
+          return options[i].text.substr(0, pos);
+        }
+        texts.push(options[i].text);
+      }
+    }
+    if (!otherDPs) {
+      return "";
+    }
+    if (texts.length > maxValues) {
+      texts = texts.slice(0, maxValues).concat("...");
+    }
+    return texts.join(" / ");
+  };
+
   // labels the option "any value" of a data point of a device in the conditions
-  // with the name of the data point, taken from the translated label of one of
-  // its values (e.g. "Fensterzustand: verriegelt" gives "Fensterzustand: bei
-  // jedem Wert"), see OpenCCU/OpenCCU#1157
+  // with the name of the data point (e.g. "Fensterzustand: bei jedem Wert"),
+  // see GetConditionAnyValueName() and OpenCCU/OpenCCU#1157
   SetConditionAnyValueLabels = function()
   {
     jQuery("#prgrulecontent select[name='selectConditionWhen'] option").each(function() {
       var option = jQuery(this);
       var value = String(option.val());
-      if ((value.indexOf(":[ANY]") === -1) || option.data("anyValueLabeled")) {
+      if ((value.indexOf(":[ANY]") === -1) || option.attr("data-any-value-labeled")) {
         return;
       }
-      option.data("anyValueLabeled", true);
-      var dpPrefix = value.substr(0, value.indexOf(":") + 1);
-      var name = "";
-      option.siblings("option").each(function() {
-        var siblingValue = String(jQuery(this).val());
-        var text = jQuery(this).text();
-        var pos = text.indexOf(": ");
-        if (!name && (siblingValue.indexOf(dpPrefix) === 0) && (siblingValue.indexOf("[") === -1) && (pos > 0)) {
-          name = text.substr(0, pos);
-        }
-      });
+      // (an attribute, not .data(): it has to survive "innerHTML +=", which adds
+      // the further branches of a program and creates all options anew)
+      option.attr("data-any-value-labeled", "true");
+      var options = option.siblings("option").map(function() {
+        return { value: String(jQuery(this).val()), text: jQuery(this).text() };
+      }).get();
+      var name = GetConditionAnyValueName(options, value);
       if (name) {
         option.text(name + ": " + option.text());
       }

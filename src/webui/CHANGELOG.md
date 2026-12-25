@@ -22,6 +22,15 @@ is published.
   "not when", which this condition does not have.
   ([#543](https://github.com/OpenCCU/OpenCCU-Base/pull/543),
   fixes [OpenCCU#4955](https://github.com/OpenCCU/OpenCCU/issues/4955), @jens-maus)
+* the entries "any value" ("bei jedem Wert") in the selection of the value in
+  the conditions of programs can be told apart for devices whose values are
+  shown without the name of the data point, e.g. window contacts: they are
+  named after these values, like "offen / geschlossen: bei jedem Wert" and
+  "Batterie leer / Batterie OK: bei jedem Wert". Before, the same entry
+  "bei jedem Wert" was listed once per data point.
+  ([#547](https://github.com/OpenCCU/OpenCCU-Base/pull/547),
+  cf. [#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442),
+  [OpenCCU#1157](https://github.com/OpenCCU/OpenCCU/issues/1157), @jens-maus)
 * "Status und Bedienung" > "Räume" and "Gewerke" list a channel without a
   writable data point, e.g. of a window contact, also when an alarm variable
   is assigned to it. Such a channel was missing there, even after the
