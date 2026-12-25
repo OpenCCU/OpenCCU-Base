@@ -1182,6 +1182,7 @@ jQuery.extend(true,langJSON, {
     "lblPrintTmWeeklyEvery" : "w%F6chentlich, alle %1 Wochen%2",
     "lblPrintTmWeekly" : "w%F6chentlich, jede Woche am:%1",
     "lblPrintTmMonthlyDay" : "monatlich, am %1. Tag jedes %2. Monats",
+    "lblPrintTmMonthlyLast" : "monatlich, am letzten Tag jedes %1. Monats",
     "lblPrintTmMonthlyWeekday" : "monatlich, jeden %1 %2 jedes %3. Monats",
     "lblPrintTmYearlyDay" : "j%E4hrlich, jeden %1. %2",
     "lblPrintTmYearlyWeekday" : "j%E4hrlich, am %1 %2 im %3",

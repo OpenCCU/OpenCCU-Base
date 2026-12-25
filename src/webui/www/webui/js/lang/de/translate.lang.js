@@ -1073,6 +1073,7 @@ jQuery.extend(true,langJSON, {
     "timeModuleLblSerialPatternMonthlyA" : ".Tag jedes",
     "timeModuleLblSerialPatternMonthlyB" : "jedes",
     "timeModuleLblSerialPatternMonthlyMonth" : ".Monats",
+    "timeModuleLblSerialPatternMonthlyLast" : "Am letzten Tag jedes",
     "timeModuleSelectSerialPatternFirst" : "ersten",
     "timeModuleSelectSerialPatternSecond" : "zweiten",
     "timeModuleSelectSerialPatternThird" : "dritten",

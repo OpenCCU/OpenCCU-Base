@@ -672,6 +672,7 @@
     tmSetDisabled(["txtptwN"], !tmIsChecked("ptwN"));
     tmSetDisabled(["ptmN1", "ptmN2"], !tmIsChecked("ptmN"));
     tmSetDisabled(["ptmCount", "ptmDays", "txtptmN"], !tmIsChecked("ptmS"));
+    tmSetDisabled(["txtptmL"], !tmIsChecked("ptmL"));
     tmSetDisabled(["txtptyN", "selptyN"], !tmIsChecked("ptyN"));
     tmSetDisabled(["ptyCount", "ptyDays", "ptyMonth"], !tmIsChecked("ptyS"));
 
@@ -720,12 +721,13 @@
     }
     
     if (id == "ptMonthly") {
+      // (preselected as the first day of each month)
       s += "<table class='popupTable CLASS05110' border='0' >";
       s += "<tr>";
         s += "<td>";
-        s += "<input id='ptmN' type='radio' name='monthlyPattern' onclick='tmUpdateControls();' />";
+        s += "<input id='ptmN' type='radio' name='monthlyPattern' onclick='tmUpdateControls();' checked='checked' />";
         //s += "Am <input type='text' id='ptmN1' name='montlyPattern' size='3' />. Tag jedes <input id='ptmN2' type='text' size='2' />. Monats";
-        s += translateKey("timeModuleLblSerialPatternMonthlyAt")+" <input type='text' id='ptmN1' name='montlyPattern' size='3' /> "+translateKey("timeModuleLblSerialPatternMonthlyA")+" <input id='ptmN2' type='text' size='2' /> " + translateKey("timeModuleLblSerialPatternMonthlyMonth");
+        s += translateKey("timeModuleLblSerialPatternMonthlyAt")+" <input type='text' id='ptmN1' name='montlyPattern' size='3' value='1' /> "+translateKey("timeModuleLblSerialPatternMonthlyA")+" <input id='ptmN2' type='text' size='2' value='1' /> " + translateKey("timeModuleLblSerialPatternMonthlyMonth");
         s += "</td></tr>";
         s += "<td>";
         s += "<input id='ptmS' type='radio' name='monthlyPattern' onclick='tmUpdateControls();' />";
@@ -738,6 +740,12 @@
         s += "<option>"+translateKey("timeModuleLblSelSerialPatternThursday")+"</option><option>"+translateKey("timeModuleLblSelSerialPatternFriday")+"</option><option>"+translateKey("timeModuleLblSelSerialPatternSaturday")+"</option><option>"+translateKey("timeModuleLblSelSerialPatternSunday")+"</option>";
         s += "</select> ";
         s += translateKey("timeModuleLblSerialPatternMonthlyB")+" <input id='txtptmN' type='text' size='3' /> "+translateKey("timeModuleLblSerialPatternMonthlyMonth");
+        s += "</td>";
+      s += "</tr>";
+      s += "<tr>";
+        s += "<td>";
+        s += "<input id='ptmL' type='radio' name='monthlyPattern' onclick='tmUpdateControls();' />";
+        s += translateKey("timeModuleLblSerialPatternMonthlyLast")+" <input id='txtptmL' type='text' size='3' value='1' /> "+translateKey("timeModuleLblSerialPatternMonthlyMonth");
         s += "</td>";
       s += "</tr>";
       s += "</table>";
@@ -971,6 +979,11 @@
         }
       }
     }
+    if( $("ptMonthly").checked && $("ptmL").checked && !( parseInt( $("txtptmL").value, 10 ) >= 1 ) )
+    {
+      alert(translateKey("timeModuleAlertMonthly"));
+      return false;
+    }
     if( $("ptYearly").checked && $("ptyN").checked )
     {
       var bOK = true;
@@ -1175,6 +1188,11 @@
         tm.wd = Math.pow(2, $("ptmDays").selectedIndex);
         tm.period = $("ptmCount").selectedIndex + 1;
         tm.calrep = $("txtptmN").value;
+      }
+      // (no weekday and the day 0: the last day of the month)
+      if ($("ptmL").checked) {
+        tm.period = 0;
+        tm.calrep = parseInt($("txtptmL").value,10);
       }
     }
     
@@ -1535,9 +1553,17 @@
         WriteLine("$('ptMonthly').checked = true;");
         WriteLine("onChangePattern('ptMonthly');"); 
         if (iWdays == 0) {
-          WriteLine("$('ptmN').checked = true;");
-          WriteLine("$('ptmN1').value = "#iPeriod#";");
-          WriteLine("$('ptmN2').value = "#iRepVal#";");
+          if (iPeriod == 0) {
+            ! (the last day of the month; a repetition of 0 is each month, too)
+            if (iRepVal == 0) { iRepVal = 1; }
+            WriteLine("$('ptmL').checked = true;");
+            WriteLine("$('txtptmL').value = "#iRepVal#";");
+          }
+          else {
+            WriteLine("$('ptmN').checked = true;");
+            WriteLine("$('ptmN1').value = "#iPeriod#";");
+            WriteLine("$('ptmN2').value = "#iRepVal#";");
+          }
         }
         else {
           WriteLine("$('ptmS').checked = true;");
