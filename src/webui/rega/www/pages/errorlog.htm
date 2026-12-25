@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+
+<html lang="de">
+  <head>
+    <!--
+      Window with the logs of the CCU ("Fehlerprotokoll"), opened by the control
+      panel with the session of the WebUI. It has only the parts of the WebUI
+      that it needs, does not call WebUI.start(), and pauses while the tab of the WebUI that opened
+      it is closed or logged out, see iseSessionLink.js.
+    -->
+    <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+    <meta name="viewport" content="width=device-width">
+
+    <link rel="icon" type="image/png" href="/ise/img/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="/ise/img/favicon.svg" />
+    <link rel="shortcut icon" href="/ise/img/favicon.ico" />
+
+    <title><% if ((system.Name() == 'ReGaRA Demo') || (system.Name() == '')) { Write('OpenCCU WebUI'); } else { Write(system.Name().HtmlEncode()); } %></title>
+
+    <!-- white from the start, not in the color of the WebUI; the content is
+         shown when it is translated (errorlog.js) -->
+    <style type="text/css">
+      html, body { background: white !important; }
+      #errorLog { visibility: hidden; }
+    </style>
+
+    <!-- what webui.js needs when it is loaded and what the window uses, in the order of index.htm -->
+    <script type="text/javascript" src="/webui/js/extern/jquery.js"></script>
+    <script type="text/javascript" src="/webui/js/extern/jqueryURLPlugin.js"></script>
+    <script type="text/javascript" src="/webui/js/extern/prototype.js"></script>
+    <script type="text/javascript" src="/webui/js/extern/wz_jsgraphics.js"></script>
+    <script type="text/javascript" src="/webui/js/extern/template.js"></script>
+    <script type="text/javascript" src="/webui/js/lang/loadTextResource.js"></script>
+    <script type="text/javascript" src="/webui/js/lang/translate.js"></script>
+    <link rel="stylesheet" type="text/css" href="/webui/css/extern/smoothness/jquery-ui.min.css">
+    <script type="text/javascript" src="/webui/js/extern/jquery-ui.min.js"></script>
+    <script type="text/javascript" src="/webui/js/extern/jquery.powertip.js"></script>
+    <link rel="stylesheet" type="text/css" href="/webui/css/extern/jquery.powertip.css" />
+    <link rel="stylesheet" type="text/css" href="/webui/css/extern/main.min.css" />
+    <link rel="stylesheet" type="text/css" href="/webui/css/extern/hmBootstrap.css" />
+    <link id="idCss" rel="stylesheet" type="text/css" href="/webui/style.cgi" />
+    <link rel="stylesheet" type="text/css" href="/webui/css/errorlog.css" />
+
+    <%
+      object oUser = dom.GetObject( system.GetSessionVar('sessionUserID') );
+      string sUserFullName = oUser.UserFirstName()#' '#oUser.UserLastName();
+      if( sUserFullName == ' ' ){ sUserFullName = oUser.Name(); }
+      string sUserLevel = "lblGuest";
+      if (oUser.UserLevel() == iulAdmin) { sUserLevel = "lblAdmin"; }
+      elseif (oUser.UserLevel() == iulUser) { sUserLevel = "lblUser"; }
+      ! the name of the CCU before the title of the window, not shown if it has none
+      string sSystemName = "";
+      if ((system.Name() != 'ReGaRA Demo') && (system.Name() != '')) { sSystemName = '[' # system.Name() # '] -'; }
+    %>
+    <script type="text/javascript">
+      // no events from the CCU, see event.js
+      isStandaloneWindow = true;
+
+      // used by webui.js, as in index.htm
+      PLATFORM = "Central";
+      WEBUI_VERSION = "XXX-WEBUI-VERSION-XXX";
+      PRODUCT = "XXX-PRODUCT-XXX";
+      userId = <% Write(oUser.ID()); %>;
+      urlDebug = jQuery.url().param('debug');
+
+      // SessionId is written into the page by ReGaHss. It changes when the
+      // window goes on with a new session (see iseSessionLink.js).
+      function getSessionId()
+      {
+        return SessionId.replace(/@/g, "");
+      }
+    </script>
+  </head>
+  <body id="body" data-user="<% Write(sUserFullName.HtmlEncode()); %>">
+    <div id="errorLog">
+      <!-- the header of the WebUI, smaller, with the title of the window; the names are not translated -->
+      <div class="errorLogHeader">
+        <img src="/ise/img/occu-logo_small.png" alt="OpenCCU">
+        <div>
+          <div><span class="j_noTranslate"><% Write(sUserFullName.HtmlEncode()); %></span> <span>(${<% Write(sUserLevel); %>})</span></div>
+          <div><span class="j_noTranslate"><% Write(sSystemName.HtmlEncode()); %></span> <span>${errorLogTitle}</span></div>
+        </div>
+      </div>
+      <div class="errorLogLocked" style="display: none"><span></span><button type="button" class="errorLogButton">${errorLogOpenWebui}</button></div>
+      <div id="errorLogBar">
+        <label>${errorLogTime}
+          <select class="errorLogSelect" id="errorLogTime">
+            <option value="60">${errorLogTimeMinute}</option>
+            <option value="600">${errorLogTime10Minutes}</option>
+            <option value="3600">${errorLogTimeHour}</option>
+            <option value="86400" selected>${errorLogTimeDay}</option>
+            <option value="">${errorLogTimeAll}</option>
+          </select>
+        </label>
+        <label>${errorLogLevel}
+          <select class="errorLogSelect" id="errorLogLevel">
+            <option value="all" selected>${errorLogLevelAll}</option>
+            <option value="nodebug">${errorLogLevelNoDebug}</option>
+            <option value="warning">${errorLogLevelWarning}</option>
+            <option value="error">${errorLogLevelError}</option>
+          </select>
+        </label>
+        <div class="errorLogSourcesLabel">${errorLogSource}
+          <!-- looks like the other listboxes, but with check boxes -->
+          <details id="errorLogSources">
+            <summary class="errorLogSelect" id="errorLogSourcesState"></summary>
+            <div id="errorLogSourcesPanel">
+              <button type="button" class="errorLogButton" id="errorLogSourcesAll">${errorLogSourcesAll}</button>
+              <button type="button" class="errorLogButton" id="errorLogSourcesNone">${errorLogSourcesNone}</button>
+              <div id="errorLogSourcesList" class="j_noTranslate"></div>
+            </div>
+          </details>
+        </div>
+        <label>${errorLogText}
+          <input type="search" id="errorLogText" autocomplete="off" spellcheck="false">
+        </label>
+        <button type="button" class="errorLogButton" id="errorLogReset">${errorLogReset}</button>
+        <button type="button" class="errorLogButton" id="errorLogCopy">${errorLogCopy}</button>
+        <span id="errorLogCount"></span>
+      </div>
+      <div id="errorLogState" style="display: none"></div>
+      <div id="errorLogNote" style="display: none">
+        <span id="errorLogNoteText"></span>
+        <button type="button" class="errorLogButton" id="errorLogOlder">${errorLogOlder}</button>
+      </div>
+      <div id="errorLogList" class="j_noTranslate"></div>
+      <button type="button" class="errorLogButton" id="errorLogToEnd" style="display: none">${errorLogToEnd}</button>
+    </div>
+    <script type="text/javascript" src="/webui/webui.js"></script>
+    <script type="text/javascript" src="/webui/js/common/errorlog.js"></script>
+    <script type="text/javascript">
+      loadTextResource(iseErrorLog.start);
+    </script>
+  </body>
+</html>

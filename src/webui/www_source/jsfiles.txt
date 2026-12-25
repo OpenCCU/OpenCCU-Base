@@ -154,6 +154,7 @@ ise/js/iseAcousticDisplayReceiver.js
 ise/js/debug_funcs.js
 ise/js/iseFilter.js
 ise/js/iseScriptCheck.js
+ise/js/iseSessionLink.js
 ise/js/iseButtonsSwitch.js
 ise/js/iseButtonsDimmer.js
 ise/js/iseButtonsDimmerBacklightingReceiver.js

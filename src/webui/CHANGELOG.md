@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* the control panel has a button "Fehlerprotokoll" (error log): a browser
+  window of its own shows the entries of all logs of the CCU in the order of
+  time and adds new ones every 2 seconds, without SSH. They can be filtered
+  by time, level, source and text, and copied. The logs of addons in
+  `/var/log` are included if their time format is known. The end of each log
+  is loaded at first, older entries on request. Only administrators can read
+  the logs. The window uses the session of the WebUI, but does not keep it
+  alive: it pauses when the tab that opened it is closed or logged out
+  (fixes [OpenCCU#3015](https://github.com/OpenCCU/OpenCCU/issues/3015),
+  @MichaelN0815)
 * the dialogs to select a system variable or a program, e.g. to add them to
   a favorites list, keep their column titles and filter row at the top while
   the list scrolls. A filter menu opened there stays below its button, also

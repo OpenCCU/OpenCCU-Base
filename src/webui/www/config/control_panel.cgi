@@ -71,6 +71,14 @@ puts {
       </div>
     </div>
 
+    <!-- Fehlerprotokoll -->
+    <div class="cpCell">
+      <div class="cpButton">
+        <div class="StdTableBtn CLASS21701" onclick="showErrorLog()">${btnSysConfErrorLog}</div>
+        <div class="StdTableBtnHelp"><img id="showErrorLogHelp" src="/ise/img/help.png"></div>
+      </div>
+    </div>
+
     <!-- Zeit- und Positionseinstellung -->
     <div class="cpCell">
       <div class="cpButton">
@@ -248,6 +256,24 @@ puts {
 puts {
   <script type="text/javascript">
 
+    // Opens the window with the logs of the CCU or brings the open one to the front.
+    // (without var: this script is not evaluated in the global scope)
+    showErrorLog = function() {
+      // an empty address does not load a window again that is already open
+      var win = window.open("", "webuiErrorLog" + userId, "popup=yes,resizable=yes,scrollbars=yes,width=1200,height=800"),
+      isEmpty = true;
+      if (!win) {
+        MessageBox.show(translateKey("errorLogTitle"), translateKey("errorLogBlocked"));
+        return;
+      }
+      // new, or an error page, e.g. after it was loaded again with an ended session
+      try {
+        isEmpty = (win.location.href === "about:blank") || ((win.document.readyState === "complete") && !win.iseErrorLog);
+      } catch (e) {}
+      if (isEmpty) { win.location.href = "/pages/errorlog.htm?sid=" + SessionId + "&lang=" + getLang(); }
+      win.focus();
+    };
+
     function createAddOnTooltips() {
        jQuery.each(jQuery(".j_addOn"), function(index, elem){
          var addonId = elem.id.split("_")[1],
@@ -278,7 +304,7 @@ puts {
     };
 
     function setTooltips() {
-      var helpContainer = ["#showMaintenanceCPHelp","#showSecurityCPHelp","#showTimeCPHelp","#showNetworkCPHelp","#newFirewallConfigDialogHelp","#showBidCosConfigHelp","#showSoftwareCPHelp", "#showCouplingCPHelp", "#showGeneralSettingsCPHelp", "#showSecuritySettingsCPHelp", "#showAdvancedSettingsCPHelp"];
+      var helpContainer = ["#showMaintenanceCPHelp","#showSecurityCPHelp","#showTimeCPHelp","#showNetworkCPHelp","#newFirewallConfigDialogHelp","#showBidCosConfigHelp","#showSoftwareCPHelp", "#showCouplingCPHelp", "#showGeneralSettingsCPHelp", "#showSecuritySettingsCPHelp", "#showAdvancedSettingsCPHelp", "#showErrorLogHelp"];
       var help = [
         "<h1>"+translateKey("btnSysConfCentralMaintenace")+"</h1><ul><li>"+translateKey("lblSysConfCentralMaintenance1")+"</li><li>"+translateKey("lblSysConfCentralMaintenance2")+"</li><li>"+translateKey("lblSysConfCentralMaintenance3")+"</li></ul>",
         "<h1>"+translateKey("btnSysConfSecurity")+"</h1><ul><li>"+translateKey("lblSysConfSecurity1")+"</li><li>"+translateKey("lblSysConfSecurity2")+"</li><li>"+translateKey("lblSysConfSecurity3")+"</li><li>"+translateKey("lblSysConfSecurity4")+"</li><li>"+translateKey("lblSysConfSecurity5")+"</li><li>"+translateKey("lblSysConfSecurity6")+"</li><li>"+translateKey("lblSysConfSecurity7")+"</li><li>"+translateKey("lblSysConfSecurity8")+"</li></ul>",
@@ -290,7 +316,8 @@ puts {
         "<h1>"+translateKey("btnSysConfCoupling")+"</h1><ul><li>OSRAM Lightify</li><li>Philips Hue</li></ul>",
         "<h1>"+translateKey("btnSysConfGeneralSettings")+"</h1><ul><li>"+translateKey("lblSysConfStorage")+"</li><li>"+translateKey("lblSysConfSetPowerCost")+"</li></ul>",
         "<h1>"+translateKey("btnSecuritySettings")+"</h1><ul><li>"+translateKey("lblSecuritySettings1")+"</li><li>"+translateKey("lblSecuritySettings2")+"</li></ul>",
-        "<h1>"+translateKey("btnSysConfAdvancedSettings")+"</h1><ul><li>"+translateKey("lblSysConfAdvancedSettings1")+"</li></ul>"
+        "<h1>"+translateKey("btnSysConfAdvancedSettings")+"</h1><ul><li>"+translateKey("lblSysConfAdvancedSettings1")+"</li></ul>",
+        "<h1>"+translateKey("btnSysConfErrorLog")+"</h1><ul><li>"+translateKey("lblSysConfErrorLog1")+"</li><li>"+translateKey("lblSysConfErrorLog2")+"</li></ul>"
         ];
 
        jQuery.each(helpContainer, function(index, container){
