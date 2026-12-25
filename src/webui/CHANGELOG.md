@@ -17,7 +17,8 @@ is published.
   is loaded at first, older entries on request. Only administrators can read
   the logs. The window uses the session of the WebUI, but does not keep it
   alive: it pauses when the tab that opened it is closed or logged out
-  (fixes [OpenCCU#3015](https://github.com/OpenCCU/OpenCCU/issues/3015),
+  ([#559](https://github.com/OpenCCU/OpenCCU-Base/pull/559),
+  fixes [OpenCCU#3015](https://github.com/OpenCCU/OpenCCU/issues/3015),
   @MichaelN0815)
 * the dialogs to select a system variable or a program, e.g. to add them to
   a favorites list, keep their column titles and filter row at the top while
