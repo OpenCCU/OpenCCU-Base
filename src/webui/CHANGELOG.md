@@ -9,6 +9,12 @@ is published.
 
 ## Unreleased
 
+* the print button of the print view no longer crashes Safari on macOS. The
+  print view called print() from the WebUI window for the window of the print
+  view, Safari then crashed in its print preview; the button now calls print()
+  in the print view itself, as the addon hm-print did
+  ([#553](https://github.com/OpenCCU/OpenCCU-Base/pull/553),
+  [OpenCCU#4963](https://github.com/OpenCCU/OpenCCU/issues/4963), @MichaelN0815)
 * the dialogs to select a system variable or a program, e.g. to add them to
   a favorites list, keep their column titles and filter row at the top while
   the list scrolls. A filter menu opened there stays below its button, also
