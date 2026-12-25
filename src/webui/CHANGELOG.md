@@ -31,6 +31,13 @@ is published.
   ([#547](https://github.com/OpenCCU/OpenCCU-Base/pull/547),
   cf. [#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442),
   [OpenCCU#1157](https://github.com/OpenCCU/OpenCCU/issues/1157), @jens-maus)
+* the program list, the head of the program editor and the print view name the
+  data point of a condition "any value" ("bei jedem Wert") of a device, like
+  the selection of the value in the program editor, e.g. "Fenster Bad
+  offen / geschlossen: bei jedem Wert" or "Temperatur: bei jedem Wert". Before,
+  they showed the name of the channel only, so a condition for the state could
+  not be told apart from one for the battery.
+  (cf. [#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 

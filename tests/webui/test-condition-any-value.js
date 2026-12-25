@@ -2,8 +2,9 @@
 // Tests for the condition "any value" in the program editor of the WebUI,
 // src/webui/rega/www/esp/sico.inc: the space between the name of the channel
 // or system variable and the selection of the value, and
-// src/webui/rega/www/pages/tabs/admin/views/programs.htm: the name of the data
-// point in the entry "any value".
+// src/webui/www_source/ise/js/iseConditionAnyValue.js: the name of the data
+// point of "any value" in the program editor, the print view and the program
+// list.
 // Run with: node --test tests/webui/test-condition-any-value.js
 'use strict';
 
@@ -32,16 +33,17 @@ test('the selection of the value is separated from the name for "any value"', ()
     '\\s*Write\\( \'<select id="selectConditionWhen\''));
 });
 
-const PROGRAMS = fs.readFileSync(
-  path.join(__dirname, '..', '..', 'src', 'webui', 'rega', 'www', 'pages', 'tabs', 'admin', 'views', 'programs.htm'),
-  'latin1').replace(/\r\n/g, '\n');
-const [SOURCE] = PROGRAMS.match(/^ {2}GetConditionAnyValueName = function[\s\S]*?^ {2}\};\n/m);
+const WEBUI = path.join(__dirname, '..', '..', 'src', 'webui');
+const read = (...file) => fs.readFileSync(path.join(WEBUI, ...file), 'latin1').replace(/\r\n/g, '\n');
+const SOURCE = read('www_source', 'ise', 'js', 'iseConditionAnyValue.js');
 const context = vm.createContext({});
+context.window = context;
 vm.runInContext(SOURCE, context);
+const { name, optionName } = context.iseConditionAnyValue;
 
 // options: [value, text], anyValue: value of the entry "any value"
 function anyValueName(options, anyValue) {
-  return context.GetConditionAnyValueName(options.map(([value, text]) => ({ value, text })), anyValue);
+  return optionName(options.map(([value, text]) => ({ value, text })), anyValue);
 }
 
 const CONTACT = [
@@ -57,11 +59,13 @@ test('"any value" is named after the values, if their labels have no name', () =
 });
 
 test('"any value" takes the name of the data point from the labels', () => {
-  const options = [['10:0', 'Fensterzustand: verriegelt'], ['10:1', 'Fensterzustand: offen'], ...CONTACT.slice(3)];
-  assert.equal(anyValueName(options, '10:[ANY]'), 'Fensterzustand');
+  const handle = [['10:0', 'Fensterzustand: verriegelt'], ['10:1', 'Fensterzustand: offen']];
+  assert.equal(anyValueName([...handle, ...CONTACT.slice(3)], '10:[ANY]'), 'Fensterzustand');
+  // (also as the only data point of the selection)
+  assert.equal(anyValueName(handle, '10:[ANY]'), 'Fensterzustand');
 });
 
-test('"any value" needs no name, if the selection has one data point only', () => {
+test('"any value" needs no name in a selection with one data point only', () => {
   assert.equal(anyValueName(CONTACT.slice(0, 2), '10:[ANY]'), '');
 });
 
@@ -70,9 +74,31 @@ test('the values in the name of "any value" are limited, special values left out
   assert.equal(anyValueName(options, '10:[ANY]'), 'a / b / c / ...');
 });
 
+test('a condition of the program list is always named: it does not show the other data points', () => {
+  assert.equal(name(['offen', 'geschlossen']), 'offen / geschlossen');
+  assert.equal(name(['Fensterzustand: verriegelt', 'Fensterzustand: offen']), 'Fensterzustand');
+  assert.equal(name(['Temperatur']), 'Temperatur');
+  assert.equal(name([]), '');
+});
+
 test('the marker of a labeled "any value" is an attribute, which survives "innerHTML +="', () => {
-  const [labels] = PROGRAMS.match(/^ {2}SetConditionAnyValueLabels = function[\s\S]*?^ {2}\};\n/m);
-  assert.match(labels, /\|\| option\.attr\("data-any-value-labeled"\)\) \{/);
-  assert.match(labels, /option\.attr\("data-any-value-labeled", "true"\);/);
-  assert.doesNotMatch(labels, /option\.data\(/);
+  assert.match(SOURCE, /\|\| option\.attr\(LABELED\)\) \{ return; \}/);
+  assert.match(SOURCE, /option\.attr\(LABELED, 'true'\);/);
+  assert.doesNotMatch(SOURCE, /option\.data\(/);
+});
+
+test('each view labels "any value" after it was translated', () => {
+  const views = ['rega', 'www', 'pages', 'tabs', 'admin', 'views'];
+  const editor = read(...views, 'programs.htm');
+  assert.match(editor, /translatePage\('#prgrulecontent'\);[\s\S]{0,100}iseConditionAnyValue\.labelOptions\('#prgrulecontent'\);/);
+  assert.match(editor, /translatePage\('#ProgramTable'\);iseConditionAnyValue\.labelTexts\('#ProgramTable'\);/);
+  assert.match(read(...views, 'programlist.htm'), /translatePage\("#ProgramListTable"\);\n\s*iseConditionAnyValue\.labelTexts\("#ProgramListTable"\);/);
+  assert.match(read('www', 'webui', 'js', 'common', 'print.js'), /translatePage\(content\);\n\s*iseConditionAnyValue\.labelOptions\(content\);/);
+  assert.match(read('www_source', 'jsfiles.txt'), /^ise\/js\/iseConditionAnyValue\.js$/m);
+});
+
+test('the program list writes the labels of the values of "any value" as hidden, encoded texts', () => {
+  const fn = read('rega', 'www', 'esp', 'programs.fn');
+  assert.match(fn, /if\( bAnyValue \)\n\s*\{\n\s*Call\( "\/esp\/programs\.fn::WriteConditionAnyValue\(\)" \);/);
+  assert.match(fn, /<span class="conditionAnyValueLabel" style="display:none">'#sValue\.HtmlEncode\(\)#'<\/span>/);
 });

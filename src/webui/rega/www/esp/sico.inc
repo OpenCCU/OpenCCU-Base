@@ -177,7 +177,7 @@
                   }
                 }
                 ! (any value of the data point, labeled with its name by
-                ! SetConditionAnyValueLabels() of the program page)
+                ! iseConditionAnyValue.labelOptions())
                 if( bDPShown )
                 {
                   if( (oDP.ID() == iLV) && (bAnyValue) ) { sSelected = " selected"; } else { sSelected = ""; }
