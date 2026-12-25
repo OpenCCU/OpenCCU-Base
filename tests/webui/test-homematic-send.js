@@ -278,6 +278,37 @@ test('whenSent() tells whether the requests were answered in time', () => {
   assert.deepEqual(seen, [true, false, true], 'at once and true when nothing waits');
 });
 
+test('whenSent() does not wait for requests made after it when a synchronous request empties the queue', () => {
+  const { homematic, answer, run, methods, timers } = load();
+  const seen = [];
+  const barrier = (name) => homematic.whenSent((inTime) => { seen.push([name, inTime]); });
+  homematic.send('A.set', null, () => {});
+  run();
+  homematic.send('B.set', null, () => {});
+  barrier('after B');
+  homematic.send('C.set', null, () => {});
+  barrier('after C');
+  homematic('A.get');
+  assert.deepEqual(methods(), ['A.set', 'B.set', 'C.set', 'sync A.get']);
+  timers[2](); // C.set is not answered in time
+  assert.deepEqual(seen, [], 'A.set and B.set are not answered yet');
+  answer(0, true);
+  assert.deepEqual(seen, [], 'B.set is not answered yet');
+  answer(1, true);
+  assert.deepEqual(seen, [['after B', true], ['after C', false]]);
+
+  homematic.send('D.set', null, () => {});
+  run();
+  barrier('after D');
+  homematic.send('E.set', null, () => {});
+  barrier('after E');
+  homematic('A.get');
+  answer(4, true);
+  assert.deepEqual(seen.slice(2), [['after D', true]], 'does not wait for E.set');
+  answer(5, true);
+  assert.deepEqual(seen.slice(3), [['after E', true]]);
+});
+
 test('a request with a callback sent by a synchronous request does not hold up the queue for good', () => {
   const { homematic, answer, run, methods, timers } = load();
   const seen = [];
@@ -297,7 +328,7 @@ test('a request with a callback sent by a synchronous request does not hold up t
   assert.deepEqual(seen, [false]);
   assert.deepEqual(methods().slice(4), ['C.set'], 'the queue goes on');
   answer(1, true);
-  assert.equal(homematic.m_sendPending, 0, 'the late answer is not counted twice');
+  assert.equal(homematic.m_sendPending.length, 0, 'the late answer is not counted twice');
 });
 
 test('the waiting requests are sent when the page is left', () => {

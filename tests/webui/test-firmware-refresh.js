@@ -141,8 +141,13 @@ test('an interface that does not answer in time counts as failed', () => {
   page.wait(1);
   const end = [...DONE, 'message refreshDevFirmwareFailed (HmIP-RF)'];
   assert.deepEqual(page.log, end);
+  page.send('Next.first');
+  page.send('Next.second');
+  assert.deepEqual(page.log, [...end, 'request Next.first']);
   page.answer(OK); // too late
-  assert.deepEqual(page.log, end, 'not reloaded again');
+  assert.deepEqual(page.log, [...end, 'request Next.first'], 'not reloaded again, and the queue does not go on');
+  page.answer(OK);
+  assert.deepEqual(page.log, [...end, 'request Next.first', 'request Next.second']);
 });
 
 test('an interface that answers late, but before the other one, has not failed', () => {

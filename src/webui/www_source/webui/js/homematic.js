@@ -147,9 +147,9 @@ homematic.m_sendQueue = [ ];
 homematic.m_sendActive = false;
 homematic.m_sendScheduled = false;
 // requests with a callback that a synchronous request sent out of turn
-homematic.m_sendPending = 0;
-// number of requests that were not answered in time so far
-homematic.m_sendTimeouts = 0;
+homematic.m_sendPending = [ ];
+// number of the last request or function of homematic.whenSent()
+homematic.m_sendNumber = 0;
 
 /**
  * Time in milliseconds after which the next request is sent although the
@@ -179,7 +179,7 @@ homematic.send = function(method, params, callback)
   // the parameters as they are now, the caller may change them afterwards
   if (params) { _params_ = Object.toJSON(params).evalJSON(); }
   
-  homematic.m_sendQueue.push({method: method, params: _params_, callback: callback});
+  homematic.m_sendQueue.push({number: ++homematic.m_sendNumber, method: method, params: _params_, callback: callback});
   
   if (!homematic.m_sendActive && !homematic.m_sendScheduled)
   {
@@ -201,9 +201,9 @@ homematic.send = function(method, params, callback)
  **/
 homematic.whenSent = function(callback)
 {
-  if (!homematic.m_sendActive && (0 === homematic.m_sendPending) && (0 === homematic.m_sendQueue.length)) { callback(true); return; }
+  if (!homematic.m_sendActive && (0 === homematic.m_sendPending.length) && (0 === homematic.m_sendQueue.length)) { callback(true); return; }
   
-  homematic.m_sendQueue.push({method: null, params: { }, callback: callback, timeouts: homematic.m_sendTimeouts});
+  homematic.m_sendQueue.push({number: ++homematic.m_sendNumber, method: null, params: { }, callback: callback, isInTime: true});
 };
 
 /**
@@ -232,22 +232,36 @@ homematic.m_sendDone = function(request, response)
 };
 
 /**
+ * Checks if a request that was made before a function of
+ * homematic.whenSent(), and that a synchronous request sent on its way, is
+ * not answered yet. (Those made after it are no matter.)
+ **/
+homematic.m_isPendingBefore = function(waiting)
+{
+  for (var i = 0, len = homematic.m_sendPending.length; i < len; i++)
+  {
+    if (homematic.m_sendPending[i].number < waiting.number) { return true; }
+  }
+  return false;
+};
+
+/**
  * Sends the next waiting request of homematic.send().
  **/
 homematic.m_sendNext = function()
 {
   if (homematic.m_sendActive || (0 === homematic.m_sendQueue.length)) { return; }
   
-  // a function of homematic.whenSent() also waits for the requests that a
-  // synchronous request sent on their way
-  if ((null === homematic.m_sendQueue[0].method) && (homematic.m_sendPending > 0)) { return; }
+  // a function of homematic.whenSent() also waits for the requests before it
+  // that a synchronous request sent on their way
+  if ((null === homematic.m_sendQueue[0].method) && homematic.m_isPendingBefore(homematic.m_sendQueue[0])) { return; }
   
   var request = homematic.m_sendQueue.shift();
   
   // a function of homematic.whenSent()
   if (null === request.method)
   {
-    try     { request.callback(request.timeouts === homematic.m_sendTimeouts); }
+    try     { request.callback(request.isInTime); }
     finally { homematic.m_sendNext(); }
     return;
   }
@@ -279,7 +293,11 @@ homematic.m_sendWithTimeout = function(request, next)
   
   timer = window.setTimeout(function() {
     if (!close()) { return; }
-    homematic.m_sendTimeouts++;
+    // (the functions of homematic.whenSent() called after this request)
+    for (var i = 0, len = homematic.m_sendQueue.length; i < len; i++)
+    {
+      if (homematic.m_sendQueue[i].number > request.number) { homematic.m_sendQueue[i].isInTime = false; }
+    }
     if (typeof(console) != "undefined") { console.warn("homematic.send: " + request.method + " was not answered in time"); }
     next();
   }, homematic.SEND_TIMEOUT);
@@ -364,9 +382,12 @@ homematic.m_sendNow = function(request, isAsync)
   {
     if (isAsync)
     {
-      homematic.m_sendPending++;
+      homematic.m_sendPending.push(request);
       homematic.m_sendWithTimeout(request, function() {
-        homematic.m_sendPending--;
+        for (var i = homematic.m_sendPending.length - 1; i >= 0; i--)
+        {
+          if (homematic.m_sendPending[i] === request) { homematic.m_sendPending.splice(i, 1); }
+        }
         homematic.m_sendNext();
       });
     }
