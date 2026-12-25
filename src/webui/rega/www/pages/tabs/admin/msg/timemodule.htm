@@ -922,67 +922,20 @@
     }
     if( $("ptMonthly").checked )
     {
-      if( $("ptmN").checked )
+      // the numbers of the selected line
+      var arIds = [];
+      if( $("ptmN").checked ) { arIds = ["ptmN1", "ptmN2"]; }
+      if( $("ptmS").checked ) { arIds = ["txtptmN"]; }
+      if( $("ptmL").checked ) { arIds = ["txtptmL"]; }
+      for( var i = 0; i < arIds.length; i++ )
       {
-        var bOK = true;
-        var iVal = parseInt( $("ptmN1").value, 10 );
-        if( isNaN(iVal ) )
+        // (parseInt() would accept e.g. "1.5")
+        if( !/^\s*0*[1-9][0-9]*\s*$/.test( $(arIds[i]).value ) )
         {
-          bOK = false;
-        }
-        else
-        {
-          if( iVal < 1 )
-          {
-            bOK = false;
-          }
-        }
-        var iVal = parseInt( $("ptmN2").value, 10 );
-        if( isNaN(iVal ) )
-        {
-          bOK = false;
-        }
-        else
-        {
-          if( iVal < 1 )
-          {
-            bOK = false;
-          }
-        }
-        if( !bOK )
-        {
-          //alert("Bitte geben Sie eine gültige Zahl ein: Serienmuster Monatlich");
           alert(translateKey("timeModuleAlertMonthly"));
           return false;
         }
       }
-      if( $("ptmS").checked )
-      {
-        var bOK = true;
-        var iVal = parseInt( $("txtptmN").value, 10 );
-        if( isNaN(iVal ) )
-        {
-          bOK = false;
-        }
-        else
-        {
-          if( iVal < 1 )
-          {
-            bOK = false;
-          }
-        }
-        if( !bOK )
-        {
-          //alert("Bitte geben Sie eine gültige Zahl ein: Serienmuster Monatlich");
-          alert(translateKey("timeModuleAlertMonthly"));
-          return false;
-        }
-      }
-    }
-    if( $("ptMonthly").checked && $("ptmL").checked && !( parseInt( $("txtptmL").value, 10 ) >= 1 ) )
-    {
-      alert(translateKey("timeModuleAlertMonthly"));
-      return false;
     }
     if( $("ptYearly").checked && $("ptyN").checked )
     {
@@ -1188,7 +1141,7 @@
         tm.wd = Math.pow(2, $("ptmDays").selectedIndex);
         // (the position in the month: 1 to 5, 6 is the last one)
         tm.period = $("ptmCount").selectedIndex + 1;
-        tm.calrep = $("txtptmN").value;
+        tm.calrep = parseInt($("txtptmN").value,10);
       }
       // (no weekday and the day 0: the last day of the month)
       if ($("ptmL").checked) {

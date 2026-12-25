@@ -158,17 +158,26 @@ test('the last weekday is the sixth position in the month', () => {
   assert.deepEqual(save(env), { type: 6, period: 6, calrep: 1, wd: 16 });
 });
 
-test('the number of months is checked', () => {
-  const env = load();
-  env.select('ptmL');
-  for (const value of ['', '0', '-1', 'x']) {
-    env.inputs.txtptmL.value = value;
-    assert.equal(env.context.checkInputs(), false, value);
+test('the numbers of the selected line are checked', () => {
+  for (const [radio, ids] of [['ptmN', ['ptmN1', 'ptmN2']], ['ptmS', ['txtptmN']], ['ptmL', ['txtptmL']]]) {
+    for (const id of ids) {
+      const env = load();
+      env.select(radio);
+      for (const value of ['', '0', '-1', 'x', '1.5', '2x']) {
+        env.inputs[id].value = value;
+        assert.equal(env.context.checkInputs(), false, id + ' ' + value);
+      }
+      assert.deepEqual(env.alerts, Array(6).fill('timeModuleAlertMonthly'));
+      // (not the inputs of the other lines)
+      env.select(RADIOS.find((other) => other !== radio));
+      assert.equal(env.context.checkInputs(), true);
+      env.select(radio);
+      for (const value of ['1', '3', '12', ' 2 ', '02']) {
+        env.inputs[id].value = value;
+        assert.equal(env.context.checkInputs(), true, id + ' ' + value);
+      }
+    }
   }
-  assert.deepEqual(env.alerts, Array(4).fill('timeModuleAlertMonthly'));
-  // (not if another line is selected)
-  env.select('ptmN');
-  assert.equal(env.context.checkInputs(), true);
 });
 
 test('a loaded time module shows its line and is saved unchanged', () => {
@@ -186,6 +195,8 @@ test('a time module saved without a selected line shows the last day of each mon
   assert.deepEqual(selected(env), ['ptmL']);
   assert.equal(env.inputs.txtptmL.value, 1);
   assert.equal(env.context.checkInputs(), true);
+  // (the repetition 1 is the same: each month)
+  assert.deepEqual(save(env), { type: 6, period: 0, calrep: 1, wd: 0 });
 });
 
 test('the print view names the last day of the month', () => {
