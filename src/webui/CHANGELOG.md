@@ -72,7 +72,8 @@ is published.
   without radio module. One such channel was enough to show `${thName}`
   instead of the column titles. The channel is named in the console of the
   browser.
-  (fixes [OpenCCU#4964](https://github.com/OpenCCU/OpenCCU/issues/4964), @jens-maus)
+  ([#564](https://github.com/OpenCCU/OpenCCU-Base/pull/564),
+  fixes [OpenCCU#4964](https://github.com/OpenCCU/OpenCCU/issues/4964), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 
