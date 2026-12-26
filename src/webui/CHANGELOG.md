@@ -15,7 +15,8 @@ is published.
   change the gateway or its gateway has no value yet, the gateway with the
   best reception is used. A gateway assigned in the device settings is used
   at once.
-  (fixes [OpenCCU#2214](https://github.com/OpenCCU/OpenCCU/issues/2214), @jens-maus)
+  ([#566](https://github.com/OpenCCU/OpenCCU-Base/pull/566),
+  fixes [OpenCCU#2214](https://github.com/OpenCCU/OpenCCU/issues/2214), @jens-maus)
 * after a device firmware was added or deleted, the page of the device
   firmware shows a message if `rfd` or the HmIP server did not read the
   firmware on the CCU again, e.g. as it was not reachable: a new firmware
