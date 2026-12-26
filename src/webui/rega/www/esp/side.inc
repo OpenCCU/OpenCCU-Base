@@ -154,9 +154,12 @@
       }
     }
   }
-  if( (iP == ivtString) || (iP == "string") )
+  ! (not == "string": ReGa takes this as 0 and so as true for ivtEmpty)
+  ! Without a selected activity type the link is only shown for a script that is already there:
+  ! older versions allowed to enter one, it is never executed (OpenCCU/OpenCCU#4962).
+  if( (iP == ivtString) || ((iP == ivtEmpty) && (iVT == ivtString)) )
   {
-    if( (iVT == ivtString) || (iVT == "string") )
+    if( iVT == ivtString )
     {
       ! the beginning of the script, HTML encoded after shortening it (else the
       ! browser shows e.g. &deg; as the degree sign and takes < as markup,
