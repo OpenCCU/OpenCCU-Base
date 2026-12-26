@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* after a device firmware was added or deleted, the page of the device
+  firmware shows a message if `rfd` or the HmIP server did not read the
+  firmware on the CCU again, e.g. as it was not reachable: a new firmware
+  may then not be transferred to the devices until the CCU is restarted.
+  `Interface.refreshDeployedDeviceFirmwareList` of the JSON API returned
+  `true` also in this case and reports an error now. The page is reloaded
+  after both have answered instead of before they were asked, and the
+  requests no longer block the browser.
+  ([#544](https://github.com/OpenCCU/OpenCCU-Base/pull/544),
+  cf. [OpenCCU#4942](https://github.com/OpenCCU/OpenCCU/issues/4942), @jens-maus)
 * the dialogs to select a system variable or a program, e.g. to add them to
   a favorites list, keep their column titles and filter row at the top while
   the list scrolls. A filter menu opened there stays below its button, also

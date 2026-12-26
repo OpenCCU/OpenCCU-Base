@@ -565,6 +565,7 @@ jQuery.extend(true, langJSON, {
     "addDevFirmwareSuccess" : "Firmware successful added!",
     "addDevFirmwareFailed" : "Error: Adding the firmware failed!",
     "addDevFirmwareInfoCorrupt" : "The info file is corrupt or not available!",
+    "refreshDevFirmwareFailed" : "The device firmware may not have been read again. In this case, a new firmware is not transferred to the devices until the CCU is restarted.",
     "delDevFirmwareFailed" : "Error while deleting the firmware file!",
     "delDevFirmwareSuccessA" : "Firmware ",
     "delDevFirmwareSuccessB" : " deleted",
