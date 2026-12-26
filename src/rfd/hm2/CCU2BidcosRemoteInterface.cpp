@@ -232,7 +232,8 @@ bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uin
 	bool done = BidcosInterface::SetDeviceAesPolicy(address, aes_key, aes_channels);
 	//Get current aes_channels values
 	std::string devChannels;
-	if(!AddDeviceRemote(address, &devChannels) && done && !pCommController->isDeviceOpen()) {
+	const bool added = AddDeviceRemote(address, &devChannels);
+	if(!added && done && !pCommController->isDeviceOpen()) {
 		//Not connected: republishAllDevices() applies the policy stored above once the coprocessor is restored.
 		//While connected, e.g. during that restore, go on as before.
 		return true;
@@ -241,7 +242,8 @@ bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uin
 	LOG(Logger::LOG_ALL, "CCU2BidcosRemoteInterface::SetDeviceAesPolicy(): dev aes_channels: %ld", devAuthChannels);
 	//Invert bidcos aes_channels value (bidcos 0 is off; device: 1 is off)
 	const uint64 bidcosAuthChannels = ~ aes_channels ;
-	done = false;
+	//Nothing to update is a success as well, if the current values are known
+	done = added;
 	//Compare with aes_channels value from device
 	if(devAuthChannels != bidcosAuthChannels) {
 		//not equal -> update device auth channels

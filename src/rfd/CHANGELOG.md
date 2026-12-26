@@ -17,9 +17,11 @@ version and date with the next version bump (`version.sh` and
   was gone, and the device was reported as unreachable. rfd now takes the
   connected interface with the best known RSSI, including the AES settings of
   the device, and returns to the previous one when that is back, unless
-  roaming has found a better one in the meantime. The first frame such a
-  device sends to another interface is no longer lost. For a device without
-  roaming a command now fails at once instead of after 4 seconds
+  another one has received the device in the meantime. A device is only moved
+  to an interface that accepts it and supports its burst type, and not during
+  a firmware update. The first frame such a device sends to another interface
+  is no longer lost. For a device without roaming a command now fails at once
+  instead of after 4 seconds
   ([#567](https://github.com/OpenCCU/OpenCCU-Base/pull/567),
   cf. [OpenCCU#4869](https://github.com/OpenCCU/OpenCCU/issues/4869), @jens-maus)
 * add the optional setting `ConnectionStateFile` for an interface of the type

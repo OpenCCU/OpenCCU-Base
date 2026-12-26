@@ -204,6 +204,11 @@ public:
 	bool SetInterfaceTo10kMode(int address);
 	bool SendUpdataFrame(const std::string &uFrame, int deviceAddress);
 	bool DutyCycleForUpdate(int address,UpdateFile &uFile);
+    //! Keeps a device on its interface, whatever is received or fails meanwhile, e.g. during a firmware update
+    /*!
+     *  If its interface is not connected, a roaming device is moved to another one before.
+     */
+    void KeepInterface(int address, bool keep);
 private:
     //! Klasse f�r die von einem BidcosConcentrator f�r ein Ger�t gespeicherten Informationen
 	class DeviceData
@@ -216,7 +221,8 @@ private:
             FLAG_TEMPORARY=4, //!< Es handelt sich um ein tempor�res Ger�t w�hrend des Anlernvorganges
             FLAG_ROAM_INHIBIT=8, //!< Roaming ist f�r das Ger�t zeitweilig nicht erlaubt
             FLAG_LAZY_CONFIG=16, //!< Ger�t soll mit LazyConfig konfiguriert werden
-			FLAG_TRIPLE_BURST=32 //!< Ger�t unterst�tzt Triple Burst anstatt Single Burst
+			FLAG_TRIPLE_BURST=32, //!< Ger�t unterst�tzt Triple Burst anstatt Single Burst
+			FLAG_KEEP_INTERFACE=64 //!< The device must not change its interface, e.g. during a firmware update
 		};
         //! Konstruktor
 		DeviceData();
@@ -253,6 +259,8 @@ private:
 		uint64 aes_channels;
         //! Kopie des letzten vom Ger�t empfangenen Rahmens
 		BidcosFrame last_received_frame;
+        //! Copy of the last frame other than a response passed on for processing, to recognize it when another interface delivers it later
+		BidcosFrame last_processed_frame;
 	};
 
     //! F�gt ein Interface hinzu
@@ -272,23 +280,33 @@ private:
     bool CheckAndUpdateInterfaceAssociation(DeviceData& dev_data);
 
     //! Moves a device to another interface, including its AES policy and a pending wakeup request
-    void ChangeInterfaceAssociation(DeviceData& dev_data, const std::string& interface_id);
+    /*!
+     *  \return false if the new interface did not accept the device, which stays with its interface then
+     */
+    bool ChangeInterfaceAssociation(DeviceData& dev_data, const std::string& interface_id);
+    //! Returns true if an interface is connected and supports the burst type of the device
+    bool CanUseInterface(const DeviceData& dev_data, const std::string& interface_id);
     //! Moves a roaming device away from an interface that is not connected
     /*!
      *  \param dev_data The device
      *  \param interface_id Serial number of the new interface
+     *  \return false if the new interface did not accept the device
      */
-    void LeaveFailedInterface(DeviceData& dev_data, const std::string& interface_id);
+    bool LeaveFailedInterface(DeviceData& dev_data, const std::string& interface_id);
     //! Returns true if roaming is enabled for the device and its current interface is not connected
     bool IsRoamingDeviceOnFailedInterface(DeviceData& dev_data);
     //! Before sending: uses another interface while the one of a roaming device is not connected
     /*!
      *  Takes the connected interface with the best known RSSI. Once the previous interface is connected again,
-     *  the device returns to it, unless it has been received in the meantime and roaming decides.
+     *  the device returns to it, unless another interface received it in the meantime and roaming decides.
      */
     void CheckInterfaceConnection(DeviceData& dev_data);
     //! Returns the connected interface with the best known RSSI for a device, NULL if there is none
-    BidcosInterface* FindConnectedInterface(const DeviceData& dev_data);
+    /*!
+     *  \param dev_data The device
+     *  \param excluded Serial numbers of the interfaces not to take
+     */
+    BidcosInterface* FindConnectedInterface(const DeviceData& dev_data, const std::set<std::string>& excluded);
 
 	//! Interne Methode zum Senden eines Frames �ber das jeweilige Interface.
 	bool SendFrame(BidcosFrame*	frame, BidcosInterface* iface, const int receiver, uint64_t& waitTime);
