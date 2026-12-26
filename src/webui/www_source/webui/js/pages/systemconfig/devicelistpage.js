@@ -678,6 +678,9 @@ if (PLATFORM == "Central") {
    **/
   updateView: function(updateData)
   {
+    // the page was left before the view was built
+    if (!this.m_visible) { return; }
+
     this.content.setStyle({"cursor": "default"});
     if (updateData === true) { this.updateData(); }
 
@@ -738,6 +741,9 @@ if (PLATFORM == "Central") {
     eQ3.HomeMatic.Event.fire({type: 'DeviceListPageLoaded'});
 
     ListPosition.contentLoaded(ListPosition.show("DeviceListPage/" + this.mode));
+    // entering the page again shows the tree, so the position in the sorted
+    // list is of no use then
+    if (this.mode == this.MODE.FLAT) { ListPosition.forget(); }
   },
   
   onRemoveDevice: function(whatEver)
