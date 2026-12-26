@@ -232,7 +232,7 @@ bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uin
 	bool done = BidcosInterface::SetDeviceAesPolicy(address, aes_key, aes_channels);
 	//Get current aes_channels values
 	std::string devChannels;
-	if(!AddDeviceRemote(address, &devChannels) && done && !IsConnected()) {
+	if(!AddDeviceRemote(address, &devChannels) && done && !pCommController->isDeviceOpen()) {
 		//Not connected: republishAllDevices() applies the policy stored above once the coprocessor is restored.
 		//While connected, e.g. during that restore, go on as before.
 		return true;
@@ -407,6 +407,7 @@ bool CCU2BidcosRemoteInterface::InitCCU2SerialPortCommController(std::map<std::s
 		LOG(Logger::LOG_ERROR, "Init failed. Parameter 'ComPortFile' not set in bidcos configuration file.");
 		return false;
 	}
+	connectionStateFile = OSCompat::FixPath(params["ConnectionStateFile"]);
 	std::string access = params["AccessFile"];
 	if(!improvedCoproInit && access.empty()) {
 		LOG(Logger::LOG_ERROR, "Init failed. Parameter 'AccessFile' not set in bidcos configuration file.");
@@ -478,7 +479,22 @@ bool CCU2BidcosRemoteInterface::InitHMLGWPortCommController(std::map<std::string
 
 bool CCU2BidcosRemoteInterface::IsConnected() 
 {
-	return pCommController->isDeviceOpen();
+	return pCommController->isDeviceOpen() && IsRadioModuleConnected();
+}
+
+bool CCU2BidcosRemoteInterface::IsRadioModuleConnected() const
+{
+	if(connectionStateFile.empty()) {
+		return true;
+	}
+	//Only a "0" means that the connection is lost: a missing file must not disable a working interface
+	bool connected = true;
+	FILE* file = fopen(connectionStateFile.c_str(), "r");
+	if(file != NULL) {
+		connected = (fgetc(file) != '0');
+		fclose(file);
+	}
+	return connected;
 }
 
 bool CCU2BidcosRemoteInterface::IsRestorePending()

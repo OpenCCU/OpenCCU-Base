@@ -237,6 +237,8 @@ private:
 		int address;
         //! Seriennummer des zugeordneten Interfaces
         std::string cur_interface_id;
+        //! Serial number of the interface the device was moved away from because it is not connected, otherwise empty
+        std::string failed_interface_id;
         //! Bitfeld f�r Flags
 		int flags;
         //! Index des vom Ger�t verwendeten AES-Schl�ssels
@@ -268,6 +270,25 @@ private:
 
     //! Setzt das Interface aus DeviceData::last_received_frame als neues Interface
     bool CheckAndUpdateInterfaceAssociation(DeviceData& dev_data);
+
+    //! Moves a device to another interface, including its AES policy and a pending wakeup request
+    void ChangeInterfaceAssociation(DeviceData& dev_data, const std::string& interface_id);
+    //! Moves a roaming device away from an interface that is not connected
+    /*!
+     *  \param dev_data The device
+     *  \param interface_id Serial number of the new interface
+     */
+    void LeaveFailedInterface(DeviceData& dev_data, const std::string& interface_id);
+    //! Returns true if roaming is enabled for the device and its current interface is not connected
+    bool IsRoamingDeviceOnFailedInterface(DeviceData& dev_data);
+    //! Before sending: uses another interface while the one of a roaming device is not connected
+    /*!
+     *  Takes the connected interface with the best known RSSI. Once the previous interface is connected again,
+     *  the device returns to it, unless it has been received in the meantime and roaming decides.
+     */
+    void CheckInterfaceConnection(DeviceData& dev_data);
+    //! Returns the connected interface with the best known RSSI for a device, NULL if there is none
+    BidcosInterface* FindConnectedInterface(const DeviceData& dev_data);
 
 	//! Interne Methode zum Senden eines Frames �ber das jeweilige Interface.
 	bool SendFrame(BidcosFrame*	frame, BidcosInterface* iface, const int receiver, uint64_t& waitTime);

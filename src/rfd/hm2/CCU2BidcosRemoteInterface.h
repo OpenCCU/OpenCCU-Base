@@ -185,6 +185,11 @@ public:
 	bool SetInterfaceClockBySystemTime();
 
 private:
+	/** \brief Optional file (parameter ConnectionStateFile) that contains "0" while the connection to the radio module is lost.
+	* \details With multimacd in between, the serial device stays open and even answers most requests while a radio
+	* module connected via network (HB-RF-ETH) is not reachable. Its kernel driver reports the state in sysfs.*/
+	std::string connectionStateFile;
+
 
 	//! Constants for AES keys (Copied from BidcosRemoteInterface.h)
 	enum AesKeyType{
@@ -231,6 +236,8 @@ private:
 	/** \brief Like IsRestorePending(), for the decision to leave a failed request to the restore, see
 	* CCU2CommController::deferUntilRestored().*/
 	bool DeferUntilRestored();
+	/** \brief Tells if the radio module behind the serial device is reachable, see connectionStateFile.*/
+	bool IsRadioModuleConnected() const;
 
 	void setupAuthChannelNrDistribution(const uint64& bidcosAuthChannels, const uint64& deviceAuthChannels, std::vector<int>& activeChannels, std::vector<int>& inactiveChannels);
 	

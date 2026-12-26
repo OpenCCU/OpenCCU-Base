@@ -521,6 +521,8 @@ public:
     void UpdateRssiInfo( int sender_address, const std::string& receiver_serial, int rssi);
     //! Aktualisiert einen Wert in den gespeicherten RSSI-Informationen
     void UpdateRssiInfo( const std::string& sender_serial, const std::string& receiver_serial, int rssi);
+    //! Returns the last RSSI an interface received a device with, BidcosFrame::INVALID_RSSI_VALUE if there is none
+    int GetRssiInfo( int sender_address, const std::string& receiver_serial);
 	
 	/*! Setzt die UTC Zeit f�r den CCU2 Coprozessor und ap�ter vll. noch ein paar weitere Interfaces.
 	* \param utcSeconds Anzahl Sekunden seit 01.01.1970 00:00 Uhr (UTC)

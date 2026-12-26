@@ -9,6 +9,27 @@ Changes not yet released are collected under `Unreleased` and get the
 version and date with the next version bump (`version.sh` and
 `generated-rfd-version.h`).
 
+## Unreleased
+
+* use another interface for a device with roaming enabled while its own is not
+  connected: rfd only changed the interface of a device when another one
+  received it, so commands kept going to a radio module or LAN gateway that
+  was gone, and the device was reported as unreachable. rfd now takes the
+  connected interface with the best known RSSI, including the AES settings of
+  the device, and returns to the previous one when that is back, unless
+  roaming has found a better one in the meantime. The first frame such a
+  device sends to another interface is no longer lost. For a device without
+  roaming a command now fails at once instead of after 4 seconds
+  (cf. [OpenCCU#4869](https://github.com/OpenCCU/OpenCCU/issues/4869), @jens-maus)
+* add the optional setting `ConnectionStateFile` for an interface of the type
+  `CCU2` in `rfd.conf`: a file that contains `0` while the radio module is not
+  reachable, e.g. `/sys/class/hb-rf-eth/hb-rf-eth/is_connected` for a module
+  connected via HB-RF-ETH. multimacd keeps its device open in that case, so
+  `listBidcosInterfaces` reported the interface as connected
+  (cf. [OpenCCU#4869](https://github.com/OpenCCU/OpenCCU/issues/4869), @jens-maus)
+* fix a device keeping roaming until the next start of rfd after it was
+  switched off with `setBidcosInterface`. (@jens-maus)
+
 ## 2.7.2 (2026-12-21)
 
 * apply approved BidCos-RF gateway serial replacements when starting,
