@@ -40,6 +40,9 @@ set LOG_EXCLUDED [list lighttpd-access.log]
 # maximum number of bytes read from a file at once
 set LOG_MAX_BYTES [expr 512 * 1024]
 
+# maximum number of bytes of the first line used to recognize a file
+set LOG_ID_BYTES 64
+
 proc readlog_bool { value } {
   if { $value } then { return "true" }
   return "false"
@@ -51,33 +54,57 @@ proc readlog_bool { value } {
 proc readlog_parsePosition { value p_id p_position } {
   upvar $p_id id
   upvar $p_position position
-  if { ![regexp {^([0-9]+):(0|[1-9][0-9]*)$} $value dummy id position] } then { return 0 }
+  if { ![regexp {^([0-9]+-[0-9a-f]*):(0|[1-9][0-9]*)$} $value dummy id position] } then { return 0 }
   return [expr [string length $position] < 16]
 }
 
-proc readlog_readBlock { path start length } {
+##
+# Opens a file and returns its channel. The ID consists of the inode and the
+# begin of the first line, which has the time in a log: it also changes if the
+# file is rotated by copytruncate and has grown again since.
+##
+proc readlog_open { path p_id p_size } {
+  global LOG_ID_BYTES
+  upvar $p_id id
+  upvar $p_size size
+
   set fd [open $path r]
   fconfigure $fd -translation binary
+  file stat $path info
+
+  set line [read $fd $LOG_ID_BYTES]
+  set lineEnd [string first "\n" $line]
+  if { $lineEnd >= 0 } then {
+    set line [string range $line 0 $lineEnd]
+  } elseif { [string length $line] < $LOG_ID_BYTES } then {
+    set line "" ;# still incomplete, nothing of the file was returned so far
+  }
+  binary scan $line H* hex
+  set id "$info(ino)-$hex"
+
+  seek $fd 0 end
+  set size [tell $fd]
+  return $fd
+}
+
+proc readlog_readBlock { fd start length } {
   seek $fd $start
-  set text [read $fd $length]
-  close $fd
-  return $text
+  return [read $fd $length]
 }
 
 ##
 # Reads the lines before a position and returns their JSON object, "" if the
 # file was rotated or has no older lines.
 ##
-proc readlog_older { path before } {
+proc readlog_older { name fd id size before } {
   global LOG_MAX_BYTES
 
-  file stat $path info
-  if { ![readlog_parsePosition $before id end] } then { return "" }
-  if { ([string compare $id $info(ino)] != 0) || ($end > $info(size)) || ($end == 0) } then { return "" }
+  if { ![readlog_parsePosition $before beforeId end] } then { return "" }
+  if { ([string compare $beforeId $id] != 0) || ($end > $size) || ($end == 0) } then { return "" }
 
   set start [expr $end - $LOG_MAX_BYTES]
   if { $start < 0 } then { set start 0 }
-  set text [readlog_readBlock $path $start [expr $end - $start]]
+  set text [readlog_readBlock $fd $start [expr $end - $start]]
 
   # The block starts within a line, unless a single line fills it.
   if { $start > 0 } then {
@@ -88,7 +115,7 @@ proc readlog_older { path before } {
     }
   }
 
-  set    result "\{\"name\":[json_toString [file tail $path]]"
+  set    result "\{\"name\":[json_toString $name]"
   append result ",\"start\":[json_toString "$id:$start"]"
   append result ",\"truncated\":[readlog_bool [expr $start > 0]]"
   append result ",\"text\":[json_toString $text]\}"
@@ -96,19 +123,18 @@ proc readlog_older { path before } {
 }
 
 ##
-# Reads the new lines of a file and returns its JSON object.
+# Reads the new lines of a file and returns its JSON object. p_restarted is set
+# to whether they do not continue the last call.
 ##
-proc readlog_file { path lastPosition } {
+proc readlog_file { name fd id size lastPosition p_restarted } {
   global LOG_MAX_BYTES
+  upvar $p_restarted restarted
 
-  file stat $path info
-  set id        $info(ino)
-  set size      $info(size)
   set start     0
   set restarted 1
   set truncated 0
 
-  # A file that is shorter than before was rotated (copytruncate).
+  # A file with another ID or shorter than before was rotated.
   if { [readlog_parsePosition $lastPosition lastId lastPos] } then {
     if { ([string compare $lastId $id] == 0) && ($lastPos <= $size) } then {
       set start     $lastPos
@@ -122,7 +148,7 @@ proc readlog_file { path lastPosition } {
 
   set text ""
   if { $size > $start } then {
-    set text [readlog_readBlock $path $start $LOG_MAX_BYTES]
+    set text [readlog_readBlock $fd $start $LOG_MAX_BYTES]
   }
   set isFull [expr [string length $text] == $LOG_MAX_BYTES]
 
@@ -141,7 +167,7 @@ proc readlog_file { path lastPosition } {
   }
   set end [expr $start + [string length $text]]
 
-  set    result "\{\"name\":[json_toString [file tail $path]]"
+  set    result "\{\"name\":[json_toString $name]"
   append result ",\"position\":[json_toString "$id:$end"]"
   append result ",\"start\":[json_toString "$id:$start"]"
   append result ",\"restarted\":[readlog_bool $restarted]"
@@ -169,11 +195,13 @@ foreach pattern $LOG_PATTERNS {
     # regular files only (no links); a file may disappear meanwhile
     catch {
       if { [string compare [file type $path] "file"] == 0 } then {
-        lappend readlog_files [readlog_file $path $position]
-        if { [info exists readlog_before($name)] } then {
-          set older [readlog_older $path $readlog_before($name)]
+        set fd [readlog_open $path id size]
+        lappend readlog_files [readlog_file $name $fd $id $size $position restarted]
+        if { !$restarted && [info exists readlog_before($name)] } then {
+          set older [readlog_older $name $fd $id $size $readlog_before($name)]
           if { [string length $older] > 0 } then { lappend readlog_olderFiles $older }
         }
+        close $fd
       }
     }
   }

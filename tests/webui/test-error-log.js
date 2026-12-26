@@ -19,9 +19,13 @@ const vm = require('node:vm');
 
 const WWW = path.join(__dirname, '..', '..', 'src', 'webui', 'www');
 
-const context = vm.createContext({});
-vm.runInContext(fs.readFileSync(path.join(WWW, 'webui', 'js', 'common', 'errorlog.js'), 'latin1'), context);
-const errorLog = context.iseErrorLog;
+function loadErrorLog() {
+  const context = vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(WWW, 'webui', 'js', 'common', 'errorlog.js'), 'latin1'), context);
+  return context.iseErrorLog;
+}
+
+const errorLog = loadErrorLog();
 
 const NOW = errorLog.parseNow('2026-12-25 12:00:00');
 
@@ -117,7 +121,7 @@ test('entries are sorted by time, the oldest ones are dropped except those of th
   errorLog.addEntries(entries, [entry(30, 'c'), entry(10, 'a')], 10);
   errorLog.addEntries(entries, [entry(20, 'b'), entry(30, 'd')], 10);
   assert.deepEqual(entries.map(({ text }) => text), ['boot', 'a', 'b', 'c', 'd']);
-  errorLog.addEntries(entries, [entry(40, 'e')], 4);
+  errorLog.addEntries(entries, [entry(40, 'e')], 3);
   assert.deepEqual(entries.map(({ text }) => text), ['boot', 'c', 'd', 'e']);
 });
 
@@ -223,6 +227,32 @@ test('CCU.readLog returns only complete lines that were added', { skip: SKIP }, 
   });
 });
 
+test('CCU.readLog notices copytruncate if the file has grown again since', { skip: SKIP }, () => {
+  withLogs({ 'messages': 'old 1\nold 2\n' }, (dir) => {
+    const first = readLog(dir);
+    // the same file, as long as before and longer
+    for (const text of ['new 1\nnew 2\n', 'again 1\nagain 2\nagain 3\n']) {
+      fs.writeFileSync(path.join(dir, 'messages'), text);
+      const result = readLog(dir, positionsOf(first), { messages: first.files[0].position });
+      assert.equal(result.files[0].restarted, true);
+      assert.equal(result.files[0].text, text);
+      assert.deepEqual(result.older, []);
+    }
+  });
+});
+
+test('CCU.readLog returns no older lines of a file that was rotated', { skip: SKIP }, () => {
+  // the first line is the same, only the size shows the rotation
+  withLogs({ 'messages': 'header\n' + 'x\n'.repeat(20) }, (dir) => {
+    const first = readLog(dir);
+    const id = first.files[0].position.split(':')[0];
+    fs.writeFileSync(path.join(dir, 'messages'), 'header\nnew\n');
+    const result = readLog(dir, positionsOf(first), { messages: id + ':7' });
+    assert.equal(result.files[0].text, 'header\nnew\n');
+    assert.deepEqual(result.older, []);
+  });
+});
+
 test('CCU.readLog ignores invalid positions', { skip: SKIP }, () => {
   withLogs({ 'messages': 'a\n' }, (dir) => {
     for (const position of ['', 'x', '1:[exit]', '1:-1', '1:08', '99999999999999999999999:99999999999999999999999']) {
@@ -254,9 +284,9 @@ test('CCU.readLog starts with the end of a long file, older lines follow on requ
 
 test('CCU.readLog reads a line longer than a block in parts', { skip: SKIP }, () => {
   const text = 'x'.repeat(3 * MAX_BYTES) + '\nend\n';
-  withLogs({ 'messages': '' }, (dir) => {
+  withLogs({ 'messages': 'start\n' }, (dir) => {
     let positions = positionsOf(readLog(dir));
-    fs.writeFileSync(path.join(dir, 'messages'), text);
+    fs.appendFileSync(path.join(dir, 'messages'), text);
     let read = '';
     for (let more = true, i = 0; more; i++) {
       assert.ok(i < 10);
@@ -267,4 +297,125 @@ test('CCU.readLog reads a line longer than a block in parts', { skip: SKIP }, ()
     }
     assert.equal(read, text);
   });
+});
+
+const MAX_ENTRIES = 20000;
+
+const syslogLine = (seconds, text) =>
+  'Dec 25 ' + new Date(seconds * 1000).toISOString().substring(11, 19) + ' ccu user.err rfd: ' + text + '\n';
+
+// A log of the CCU in memory; answers like CCU.readLog with size bytes at first.
+function createLog(name, id, size) {
+  const log = { text: '', end: 0 };
+  const cut = (from) => (from > 0 ? log.text.indexOf('\n', from - 1) + 1 : 0);
+  log.read = (isRestarted = false) => {
+    const start = isRestarted ? cut(log.text.length - size) : log.end;
+    log.end = log.text.length;
+    return { name, position: `${id}:${log.end}`, start: `${id}:${start}`, restarted: isRestarted,
+      truncated: isRestarted && start > 0, more: false, text: log.text.substring(start) };
+  };
+  log.readOlder = (before) => {
+    const end = Number(before.split(':')[1]);
+    const start = cut(end - size);
+    return { name, start: `${id}:${start}`, truncated: start > 0, text: log.text.substring(start, end) };
+  };
+  return log;
+}
+
+const answer = (files, older = []) => ({ now: '2026-12-25 12:00:00', files, older });
+
+test('dropped entries can be loaded again without a gap', () => {
+  const window = loadErrorLog();
+  const log = createLog('messages', '1-a', 500000);
+  const add = (from, to) => {
+    for (let i = from; i < to; i++) log.text += syslogLine(i, `n${i}`) + (i % 10 ? '' : `\tmore ${i}\n`);
+  };
+  const check = (from, to) => {
+    const texts = Array.from(window.getEntries(), ({ text }) => text);
+    assert.deepEqual(texts, Array.from({ length: to - from }, (_, k) => {
+      const i = from + k;
+      return `n${i}` + (i % 10 ? '' : `\n\tmore ${i}`);
+    }));
+  };
+  const state = () => window.getFiles().messages;
+
+  add(0, 15000);
+  window.addResult(answer([log.read(true)]));
+  assert.equal(state().truncated, true);
+  add(15000, 32000);
+  window.addResult(answer([log.read()])); // drops the first ones
+  check(12000, 32000);
+  assert.equal(state().truncated, true);
+
+  // new entries drop some of the older ones of the same answer again
+  let older = log.readOlder(state().start);
+  add(32000, 32100);
+  window.addResult(answer([log.read()], [older]));
+  const first = Number(/^n(\d+)/.exec(window.getEntries()[0].text)[1]);
+  assert.ok(first > 0 && first < 12000);
+  check(first, 32100);
+
+  for (let i = 0; state().truncated; i++) {
+    assert.ok(i < 10);
+    older = log.readOlder(state().start);
+    window.addResult(answer([log.read()], [older]));
+  }
+  check(0, 32100);
+});
+
+test('a file whose entries were all dropped goes on and can be loaded again', () => {
+  const window = loadErrorLog();
+  const old = createLog('hmserver.log', '2-b', 500000);
+  old.text = '2026-12-24 11:00:00,1 a.B ERROR [main] text\n';
+  const log = createLog('messages', '1-a', 1000000);
+  for (let i = 0; i < MAX_ENTRIES; i++) log.text += syslogLine(i, 'x');
+  window.addResult(answer([old.read(true), log.read(true)]));
+  const state = window.getFiles()['hmserver.log'];
+  assert.equal(window.getEntries().length, MAX_ENTRIES);
+  assert.equal(state.truncated, true);
+  old.text += '\tat a.b\n';
+  window.addResult(answer([old.read(), log.read()]));
+  assert.equal(state.unknown, false);
+  window.addResult(answer([old.read(), log.read()], [old.readOlder(state.start)]));
+  assert.equal(window.getEntries()[0].text, 'a.B [main] text\n\tat a.b');
+  assert.equal(state.truncated, false);
+});
+
+test('more lines of the boot process than entries allowed do not displace the others', () => {
+  const window = loadErrorLog();
+  const boot = createLog('boot.log', '3-c', 1000000);
+  boot.text = 'x\n'.repeat(MAX_ENTRIES + 1);
+  window.addResult(answer([boot.read(true)]));
+  const log = createLog('messages', '1-a', 1000);
+  log.text = syslogLine(1, 'text');
+  window.addResult(answer([boot.read(), log.read(true)]));
+  assert.equal(window.getEntries().length, MAX_ENTRIES + 2);
+});
+
+test('the lines of a file with an unknown format are not collected', () => {
+  const window = loadErrorLog();
+  const log = createLog('other.log', '4-d', 1000);
+  log.text = 'no time\n';
+  window.addResult(answer([log.read(true)]));
+  for (let i = 0; i < 5; i++) {
+    log.text += 'no time\n';
+    window.addResult(answer([log.read()]));
+  }
+  assert.equal(window.getFiles()['other.log'].unknown, true);
+  assert.equal(window.getFiles()['other.log'].head.length, 1);
+});
+
+test('a rotated file starts anew, its former entries stay', () => {
+  const window = loadErrorLog();
+  const before = createLog('messages', '1-a', 1000);
+  before.text = syslogLine(1, 'old');
+  window.addResult(answer([before.read(true)]));
+  const after = createLog('messages', '1-b', 100);
+  for (let i = 100; i < 120; i++) after.text += syslogLine(i, 'new');
+  window.addResult(answer([after.read(true)]));
+  const { first, truncated, start } = window.getFiles().messages;
+  assert.equal(truncated, true);
+  assert.ok(first >= errorLog.parseNow('2026-12-25 00:01:40'));
+  assert.match(start, /^1-b:/);
+  assert.equal(window.getEntries()[0].text, 'old');
 });

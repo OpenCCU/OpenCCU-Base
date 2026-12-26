@@ -172,13 +172,17 @@ var iseErrorLog = (function () {
    * Splits the text of a file into entries. A line without a time belongs to
    * the entry before it (e.g. a stack trace); last is the last entry of the
    * file so far. Returns {entries, extended: last got further lines, head:
-   * lines at the beginning that belong to an entry not loaded}.
+   * lines at the beginning that belong to an entry not loaded}. The offset of
+   * an entry is the position of its first line in the text.
    */
   function parseText(name, text, now, last) {
     var source = sourceOfFile(name);
     var lines = text.split("\n");
     var result = {entries: [], extended: false, head: []};
+    var next = 0;
     for (var i = 0; i < lines.length; i++) {
+      var offset = next;
+      next += lines[i].length + 1;
       var line = decodeLine(lines[i].replace(/[\0\r]/g, ""));
       if (line === "") {
         continue;
@@ -187,6 +191,7 @@ var iseErrorLog = (function () {
         (parseSyslogLine(line, now) || parseIsoLine(line, source));
       if (entry && !isNaN(entry.time)) {
         entry.severity = SEVERITIES.hasOwnProperty(entry.level) ? SEVERITIES[entry.level] : UNKNOWN;
+        entry.offset = offset;
         result.entries.push(entry);
         last = entry;
       } else if (last) {
@@ -225,7 +230,8 @@ var iseErrorLog = (function () {
     return entries.sort(function (a, b) { return a.time - b.time; });
   }
 
-  // Adds new entries in the order of time and drops the oldest ones above max.
+  // Adds new entries in the order of time, drops the oldest ones above max and
+  // returns them. The entries of the boot process stay and do not count.
   function addEntries(entries, added, max) {
     var inOrder = true;
     for (var i = 0; i < added.length; i++) {
@@ -237,9 +243,8 @@ var iseErrorLog = (function () {
     if (!inOrder) {
       sortEntries(entries);
     }
-    if (entries.length > max) {
-      entries.splice(countBootEntries(entries), entries.length - max);
-    }
+    var boot = countBootEntries(entries);
+    return entries.splice(boot, Math.max(0, entries.length - boot - max));
   }
 
   /* ---------------------------------------------------------------- window */
@@ -247,10 +252,10 @@ var iseErrorLog = (function () {
   var entries = [];
   var maxEntries = MAX_ENTRIES;
   var maxShown = SHOWN_STEP;
-  // name -> {position: for the next call, start: of the text loaded, first:
-  // time of the first entry, last: last entry, head: see parseText(),
-  // truncated: older lines are not loaded, dropped: older entries were dropped,
-  // unknown: format}
+  // name -> {id: of the file, position: for the next call, start: of the text
+  // loaded, first: time of the first entry, last: last entry, head: see
+  // parseText(), truncated: older lines are not loaded, unknown: format}. A
+  // rotated file gets a new object; its entries refer to it as file.
   var files = {};
   var shown = [];        // entries in the list
   var changed = {};      // sources whose state differs from the default
@@ -448,7 +453,7 @@ var iseErrorLog = (function () {
     var seconds = getFilter().seconds;
     return Object.keys(files).filter(function (name) {
       var file = files[name];
-      return (file.truncated || file.dropped) && !file.unknown &&
+      return file.truncated && !file.unknown &&
         ((seconds === null) || !(file.first <= now - seconds * SECOND_MS));
     });
   }
@@ -468,8 +473,7 @@ var iseErrorLog = (function () {
     }
     byId("errorLogNoteText").textContent = notes.join("\n");
     setVisible("errorLogNote", notes.length > 0);
-    setVisible("errorLogOlder", (found > maxShown) ||
-      truncated.some(function (name) { return files[name].truncated; }));
+    setVisible("errorLogOlder", (found > maxShown) || (truncated.length > 0));
     byId("errorLogOlder").disabled = olderRequested;
   }
 
@@ -526,11 +530,25 @@ var iseErrorLog = (function () {
     }
   }
 
+  function offsetOf(position) {
+    return parseInt(position.split(":")[1], 10);
+  }
+
+  // parseText() for the text of a file in the answer of CCU.readLog
+  function parseFile(file, state, last) {
+    var parsed = parseText(file.name, file.text, now, last);
+    parsed.entries.forEach(function (entry) {
+      entry.file = state;
+      entry.offset += offsetOf(file.start);
+    });
+    return parsed;
+  }
+
   function addOlder(result) {
     var added = [];
     result.older.forEach(function (file) {
       var state = files[file.name];
-      var parsed = parseText(file.name, file.text, now, null);
+      var parsed = parseFile(file, state, null);
       var count = parsed.entries.length;
       state.start = file.start;
       state.truncated = file.truncated;
@@ -546,7 +564,27 @@ var iseErrorLog = (function () {
     });
     maxEntries += added.length;
     entries = sortEntries(added.concat(entries));
-    showOlder();
+  }
+
+  // Dropped entries can be loaded again: the text loaded of their files starts
+  // with the oldest entry left.
+  function moveStart(dropped) {
+    Object.keys(files).forEach(function (name) {
+      var state = files[name];
+      var isOfFile = function (entry) { return entry.file === state; };
+      if (!dropped.some(isOfFile)) {
+        return;
+      }
+      var oldest = entries.filter(isOfFile)[0];
+      var offset = oldest ? oldest.offset : offsetOf(state.position);
+      state.start = state.id + ":" + offset;
+      state.truncated = (offset > 0);
+      state.first = oldest ? oldest.time : now;
+      state.head = [];
+      if (dropped.indexOf(state.last) >= 0) {
+        state.last = null;
+      }
+    });
   }
 
   function reset() {
@@ -555,50 +593,45 @@ var iseErrorLog = (function () {
     maxEntries = MAX_ENTRIES;
   }
 
-  // Returns whether a file holds more lines.
+  // Returns {more: a file holds more lines, extended: see parseText()}.
   function addFiles(result) {
     var added = [];
     var extended = false;
     var more = false;
-    now = parseNow(result.now);
     result.files.forEach(function (file) {
       var state = files[file.name];
-      if (!state) {
-        state = files[file.name] = {last: null, first: NaN, head: [], dropped: false, unknown: false};
-      } else if (file.restarted) {
-        state.last = null; // rotated: the first line continues nothing
+      if (!state || file.restarted) {
+        state = files[file.name] = {
+          id: file.start.split(":")[0], start: file.start, truncated: file.truncated,
+          first: NaN, last: null, head: [], unknown: false
+        };
       }
-      if (file.restarted) {
-        state.start = file.start;
-        state.truncated = file.truncated;
-        state.head = [];
-      }
-      var parsed = parseText(file.name, file.text, now, state.last);
+      var parsed = parseFile(file, state, state.last);
       if (parsed.entries.length) {
         if (isNaN(state.first)) {
           state.first = parsed.entries[0].time;
         }
         state.last = parsed.entries[parsed.entries.length - 1];
       }
-      state.head = state.head.concat(parsed.head);
-      state.unknown = !state.last && (state.unknown || (file.text !== ""));
+      if (!state.unknown) { // else the lines would be kept, but never shown
+        state.head = state.head.concat(parsed.head);
+      }
+      state.unknown = isNaN(state.first) && (state.unknown || (file.text !== ""));
       state.position = file.position;
       added = added.concat(parsed.entries);
       extended = extended || parsed.extended;
       more = more || file.more;
     });
-    var isDropping = (entries.length + added.length > maxEntries);
-    addEntries(entries, added, maxEntries);
-    if (isDropping) {
-      Object.keys(files).forEach(function (name) {
-        files[name].dropped = true;
-        files[name].truncated = false; // no gap between the entries
-        files[name].first = entries[countBootEntries(entries)].time;
-      });
-    }
-    loaded = true;
-    update(extended);
-    return more;
+    moveStart(addEntries(entries, added, maxEntries));
+    return {more: more, extended: extended};
+  }
+
+  // Adds the answer of CCU.readLog. The older entries come first: new ones may
+  // drop them again.
+  function addResult(result) {
+    now = parseNow(result.now);
+    addOlder(result);
+    return addFiles(result);
   }
 
   // the time of the next request, none while the window is locked
@@ -650,9 +683,7 @@ var iseErrorLog = (function () {
     if (isOlder) {
       params.before = {};
       getTruncated().forEach(function (name) {
-        if (files[name].truncated) {
-          params.before[name] = files[name].start;
-        }
+        params.before[name] = files[name].start;
       });
     }
 
@@ -671,10 +702,14 @@ var iseErrorLog = (function () {
           state = "errorLogNoAccess";
           watcher.checkSession(); // locks the window if the session has ended
         } else if (response.result) {
-          delay = addFiles(response.result) ? 0 : POLL_INTERVAL_MS;
+          var added = addResult(response.result);
+          delay = added.more ? 0 : POLL_INTERVAL_MS;
+          loaded = true;
           if (isOlder) {
             olderRequested = false;
-            addOlder(response.result);
+            showOlder();
+          } else {
+            update(added.extended);
           }
           lastAnswer = Date.now();
           state = "";
@@ -800,6 +835,9 @@ var iseErrorLog = (function () {
     parseNow: parseNow,
     formatTime: formatTime,
     matches: matches,
-    addEntries: addEntries
+    addEntries: addEntries,
+    addResult: addResult,
+    getEntries: function () { return entries; },
+    getFiles: function () { return files; }
   };
 })();
