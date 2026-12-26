@@ -9,6 +9,14 @@ is published.
 
 ## Unreleased
 
+* the list of direct links no longer shows the internal keys of BidCos-RF
+  actuators as links of an unknown device ("Unbekanntes Gerät", marked as
+  broken, with a button to delete it), e.g. the second key of an
+  HM-LC-Sw1PBU-FM or HM-LC-Bl1PBU-FM, as it did since 3.89.15. Deleting
+  such an entry removed the key as link partner from the actuator. Links to
+  a device that was deleted are still shown and can be deleted.
+  ([#563](https://github.com/OpenCCU/OpenCCU-Base/pull/563),
+  fixes [OpenCCU#4972](https://github.com/OpenCCU/OpenCCU/issues/4972), @jens-maus, @MichaelN0815)
 * after a device firmware was added or deleted, the page of the device
   firmware shows a message if `rfd` or the HmIP server did not read the
   firmware on the CCU again, e.g. as it was not reachable: a new firmware
