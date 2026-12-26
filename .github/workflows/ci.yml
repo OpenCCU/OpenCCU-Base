@@ -262,6 +262,7 @@ jobs:
           tests/webui/test-timemodule-monthly.js
           tests/webui/test-timemodule-range.js
           tests/webui/test-linkpeerlist.js
+          tests/webui/test-link-channel-filter.js
           tests/webui/test-devicelist-tree.js
           tests/webui/test-list-filter.js
           tests/webui/test-device-pending.js
