@@ -1226,6 +1226,7 @@ function ::PrintTimeModule()
         elseif( iPrintPeriod == 3 ) { sPrintNth = "${timeModuleSelectSerialPatternThird}"; }
         elseif( iPrintPeriod == 4 ) { sPrintNth = "${timeModuleSelectSerialPatternFourth}"; }
         elseif( iPrintPeriod == 5 ) { sPrintNth = "${timeModuleSelectSerialPatternFifth}"; }
+        elseif( iPrintPeriod == 6 ) { sPrintNth = "${timeModuleSelectSerialPatternLast}"; }
         ! (the month of a yearly pattern)
         string sPrintMonth = "";
         if( iPrintRep == 1 ) { sPrintMonth = "${timeModuleSelectSerialPatternJan}"; }
@@ -1298,7 +1299,16 @@ function ::PrintTimeModule()
         }
         elseif( iPrintType == ttCalMonthly )
         {
-          if( iPrintWd == 0 ) { Write( "${lblPrintTmMonthlyDay}\t"#iPrintPeriod#"\t"#iPrintRep ); }
+          if( iPrintWd == 0 )
+          {
+            if( iPrintPeriod == 0 )
+            {
+              ! (the last day of the month; a repetition of 0 is each month, too)
+              if( iPrintRep == 0 ) { iPrintRep = 1; }
+              Write( "${lblPrintTmMonthlyLast}\t"#iPrintRep );
+            }
+            else { Write( "${lblPrintTmMonthlyDay}\t"#iPrintPeriod#"\t"#iPrintRep ); }
+          }
           else { Write( "${lblPrintTmMonthlyWeekday}\t"#sPrintNth#"\t"#sPrintDay#"\t"#iPrintRep ); }
         }
         elseif( iPrintType == ttCalYearly )

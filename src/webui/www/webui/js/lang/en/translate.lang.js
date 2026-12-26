@@ -1125,12 +1125,14 @@ jQuery.extend(true,langJSON, {
     "timeModuleLblSerialPatternMonthlyA" : ". day of every",
     "timeModuleLblSerialPatternMonthlyB" : "of every",
     "timeModuleLblSerialPatternMonthlyMonth" : ". month",
+    "timeModuleLblSerialPatternMonthlyLast" : "On the last day of every",
 
     "timeModuleSelectSerialPatternFirst" : "first",
     "timeModuleSelectSerialPatternSecond" : "second",
     "timeModuleSelectSerialPatternThird" : "third",
     "timeModuleSelectSerialPatternFourth" : "fourth",
     "timeModuleSelectSerialPatternFifth" : "fifth",
+    "timeModuleSelectSerialPatternLast" : "last",
 
     "timeModuleSelectSerialPatternHours" : "Hours",
     "timeModuleSelectSerialPatternMinutes" : "Minutes",

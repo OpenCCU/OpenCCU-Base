@@ -55,6 +55,34 @@ UI.Button = Class.create(UI.Component, {
     return this;
   },
 
+  /**
+   * Setzt die Breite des Button samt Beschriftungsfeld in Pixeln
+   **/
+  setWidth: function(width)
+  {
+    width = parseInt(width, 10);
+    Element.setStyle(this.m_element, { width: width + "px" });
+    Element.setStyle(this.m_text, {
+      width: (width - (2 * UI.Button.BORDER_SIZE)) + "px"
+    });
+    return this;
+  },
+
+  /**
+   * Setzt die Hoehe des Button samt Beschriftungsfeld in Pixeln
+   **/
+  setHeight: function(height)
+  {
+    height = parseInt(height, 10);
+    var textHeight = (height - (2 * UI.Button.BORDER_SIZE)) + "px";
+    Element.setStyle(this.m_element, { height: height + "px" });
+    Element.setStyle(this.m_text, {
+      height: textHeight,
+      lineHeight: textHeight
+    });
+    return this;
+  },
+
   setId: function(id) {
     this.m_text.id = id;
     return this;
