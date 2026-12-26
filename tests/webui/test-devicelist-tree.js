@@ -43,7 +43,7 @@ const ENVIRONMENT = `
     if (!elements[id]) {
       elements[id] = { id: id, shown: null, innerHTML: "",
         show: function() { this.shown = true; }, hide: function() { this.shown = false; },
-        setStyle: function() {} };
+        cursor: "default", setStyle: function(style) { this.cursor = style.cursor; } };
     }
     return elements[id];
   }
@@ -58,6 +58,7 @@ const ENVIRONMENT = `
   var SubsectionList = { list: function() { return []; } };
   var window = this;
   function setTimeout(fn) { if (typeof fn == "string") { eval(fn); } else { fn(); } }
+  function clearTimeout() {}
 
   // devices: two BidCos-RF devices with three channels, an HmIP device with
   // a channel and three virtual receivers (only the first is shown to
@@ -88,6 +89,12 @@ const ENVIRONMENT = `
     getDevice: function(id) { return devices.filter(function(d) { return d.id == id; })[0]; },
     updateDeviceStatus: function() {}
   };
+  var positionCalls = [];
+  var ListPosition = {
+    show: function(key) { positionCalls.push("show " + key); },
+    contentLoaded: function() { positionCalls.push("loaded"); },
+    forget: function() { positionCalls.push("forget"); }
+  };
   var TrimPath = { parseTemplate: function() { return { process: function() { return ""; } }; } };
   var DEVICELIST_TREE_JST = "", DEVICELIST_FLAT_JST = "";
 `;
@@ -110,7 +117,9 @@ function load() {
   const expanded = () => Array.from(devices, (device) => device._expanded === true);
   // the channels of the HmIP device that are in the tree
   const hmipVisible = () => Array.from(devices[2].channels, (channel) => channel._isVisible);
-  return { page, footer, devices, expanded, hmipVisible };
+  // the calls of ListPosition since the last call
+  const positionCalls = () => Array.from(vm.runInContext('positionCalls.splice(0)', context));
+  return { page, footer, devices, expanded, hmipVisible, positionCalls, context };
 }
 
 test('the device list opens with a collapsed tree and offers to open it', () => {
@@ -162,4 +171,59 @@ test('expanding all devices one by one offers to close the tree', () => {
   page.enter();
   assert.deepEqual(expanded(), [true, false, true]);
   assert.equal(footer(), 'open');
+});
+
+test('the position in the tree is remembered, the one in the sorted list is not', () => {
+  const { page, positionCalls } = load();
+  page.enter();
+  assert.deepEqual(positionCalls(), ['show DeviceListPage/1', 'loaded']);
+  page.sortBy('NAME');
+  assert.deepEqual(positionCalls(), ['show DeviceListPage/2', 'loaded', 'forget']);
+  // the page is entered with the tree again
+  page.leave();
+  page.enter();
+  assert.deepEqual(positionCalls(), ['show DeviceListPage/1', 'loaded']);
+});
+
+test('a page opened before the device list was built is not replaced by it', () => {
+  const { page, positionCalls, context } = load();
+  vm.runInContext(`var timers = [];
+    function setTimeout(fn) { timers.push(fn); }
+    function runTimers() { while (timers.length > 0) { var fn = timers.shift(); if (typeof fn == "string") { eval(fn); } else { fn(); } } }`, context);
+  page.enter();
+  page.leave();
+  vm.runInContext('$("content").innerHTML = "next page"; runTimers();', context);
+  assert.equal(vm.runInContext('$("content").innerHTML', context), 'next page');
+  assert.deepEqual(positionCalls(), []);
+  // entered again, it is built
+  page.enter();
+  vm.runInContext('runTimers();', context);
+  assert.deepEqual(positionCalls(), ['show DeviceListPage/1', 'loaded']);
+});
+
+test('leaving the device list before it was built ends the wait cursor', () => {
+  const { page, context } = load();
+  vm.runInContext('var timers = []; function setTimeout(fn) { timers.push(fn); }', context);
+  // runs the next timer, also one that leave() has cancelled too late
+  const runTimer = () => vm.runInContext('var fn = timers.shift(); if (typeof fn == "string") { eval(fn); } else { fn(); }', context);
+  const cursor = () => vm.runInContext('$("content").cursor', context);
+
+  // left before the build was requested
+  page.enter();
+  page.leave();
+  runTimer();
+  assert.equal(cursor(), 'default');
+
+  // left between the request and the build
+  page.enter();
+  runTimer();
+  assert.equal(cursor(), 'wait');
+  page.leave();
+  assert.equal(cursor(), 'default');
+  runTimer();
+  assert.equal(cursor(), 'default');
+
+  // e.g. a dialog of the list closed after it was left
+  page.beginUpdateView();
+  assert.equal(cursor(), 'default');
 });

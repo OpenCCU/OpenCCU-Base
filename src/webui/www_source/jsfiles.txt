@@ -11,6 +11,7 @@ webui/js/common/debug.js
 webui/js/common/jsonrpc.js
 webui/js/common/securityHint.js
 webui/js/common/drag.js
+webui/js/common/listposition.js
 webui/js/configdata.js
 webui/js/webui.js
 webui/js/controlbtn.js
