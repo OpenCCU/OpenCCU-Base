@@ -32,6 +32,14 @@ is published.
   "not when", which this condition does not have.
   ([#543](https://github.com/OpenCCU/OpenCCU-Base/pull/543),
   fixes [OpenCCU#4955](https://github.com/OpenCCU/OpenCCU/issues/4955), @jens-maus)
+* the buttons of the dialogs to correct the gateway assignments and to keep
+  the assignments after a changed gateway serial number are filled over their
+  whole width, with the text in the middle, and react to clicks
+  everywhere: only the left 150 pixels of them were a button, the rest was
+  grey background.
+  ([#548](https://github.com/OpenCCU/OpenCCU-Base/pull/548), reported in
+  [homematic-forum.de](https://homematic-forum.de/forum/viewtopic.php?f=65&t=89036&start=20#p870920),
+  @jens-maus)
 * time modules can be due on the last day of the month: the serial pattern
   "Monatlich" of the time module dialog has the new line "Am letzten Tag
   jedes [1]. Monats". Monthly and yearly time modules can also be due on the
