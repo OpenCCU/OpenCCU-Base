@@ -33,6 +33,8 @@ is published.
   deleted. Before, they always started at the top. A list opened from the main
   menu or an overview page still starts at the top, as does the list of the
   system variables when it is sorted.
+  The channels of a room, function or device that arrive late no longer
+  replace those of the one selected after it.
   ([#546](https://github.com/OpenCCU/OpenCCU-Base/pull/546),
   fixes [OpenCCU#4854](https://github.com/OpenCCU/OpenCCU/issues/4854), @jens-maus)
 * the program editor and the print view show a space again between the name of

@@ -117,6 +117,9 @@ ListPosition = new function()
     {
       m_entries = [];
     }
+    // While a part is loading, the page still shows the rows of the part
+    // before: their position does not fit to the part selected.
+    else if (m_isPartLoading && (m_pending === null)) {}
     // m_node is gone if the page has replaced #content by itself
     else if ((key !== null) && (m_node !== null) && $("content").contains(m_node))
     {
@@ -194,8 +197,15 @@ ListPosition = new function()
     return ++m_partRequest;
   };
 
-  this.partLoaded = function(request)
+  /**
+   * Called with the answer to the request for a part: writes it into the
+   * element id. The answer is ignored if another page or part was opened since
+   * the request, so an answer that comes late does not replace the part shown.
+   **/
+  this.partLoaded = function(request, id, html)
   {
+    if ((request !== m_partRequest) || !$(id)) { return; }
+    $(id).update(html);
     window.setTimeout(function() {
       // another page or part was opened since the request
       if (request !== m_partRequest) { return; }

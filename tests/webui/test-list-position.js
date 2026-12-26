@@ -27,6 +27,7 @@ class Area {
     this.rows = rows.map((row) => (typeof row === 'string' ? { id: row } : row));
     this.scrollTop = this.offset;
   }
+  update(rows) { this.setRows(rows); }
   get scrollTop() { return this.offset; }
   set scrollTop(value) {
     const height = this.head + this.rows.filter((row) => !row.hidden).length * ROW;
@@ -284,8 +285,7 @@ function openRooms(page, room, channels) {
   const request = position.partLoading(room);
   page.timers();
   position.contentLoaded(number);
-  page.area('right').setRows(channels);
-  position.partLoaded(request);
+  position.partLoaded(request, 'right', channels);
   page.timers();
   return [page.area('left').scrollTop, page.area('right').scrollTop];
 }
@@ -308,8 +308,7 @@ test('the right column can be loaded before the filters are set', () => {
   page.write([], [new Area('left', list('room')), new Area('right', [])]);
   const number = page.position.show('rooms');
   const request = page.position.partLoading(7);
-  page.area('right').setRows(list('chn'));
-  page.position.partLoaded(request);
+  page.position.partLoaded(request, 'right', list('chn'));
   page.timers();
   page.area('right').scrollTop = 0; // changed by a filter
   page.position.contentLoaded(number);
@@ -328,11 +327,10 @@ test('the answer to an earlier request does not drop the position of the right c
   };
   const [, earlier] = open();
   const [number, request] = open(); // the first request is still running
-  position.partLoaded(earlier);
+  position.partLoaded(earlier, 'right', list('late'));
   page.timers();
   position.contentLoaded(number);
-  page.area('right').setRows(list('chn'));
-  position.partLoaded(request);
+  position.partLoaded(request, 'right', list('chn'));
   page.timers();
   assert.equal(page.area('right').scrollTop, 340);
 });
@@ -354,10 +352,69 @@ test('another room selected later does not change the position', () => {
   openRooms(page, 7, list('chn'));
   page.area('right').scrollTop = 0;
   const request = page.position.partLoading(8);
-  page.area('right').setRows(list('other'));
-  page.position.partLoaded(request);
+  page.position.partLoaded(request, 'right', list('other'));
   page.timers();
   assert.equal(page.area('right').scrollTop, 0);
+});
+
+test('the answer for a room selected before does not replace the channels', () => {
+  const page = makePage();
+  const { position } = page;
+  openRooms(page, 7, list('chn'));
+  const earlier = position.partLoading(8);
+  const request = position.partLoading(9);
+  position.partLoaded(request, 'right', list('nine'));
+  position.partLoaded(earlier, 'right', list('eight'));
+  page.timers();
+  assert.equal(page.area('right').rows[0].id, 'nine0');
+  page.area('right').scrollTop = 340;
+  page.open('config', EDITOR);
+  assert.deepEqual(openRooms(page, 9, list('nine')), [0, 340]);
+});
+
+test('an answer after the page was left is ignored', () => {
+  const page = makePage();
+  openRooms(page, 7, list('chn'));
+  const request = page.position.partLoading(8);
+  page.position.leave();
+  page.write([]);
+  page.position.partLoaded(request, 'right', list('eight'));
+  page.timers();
+  assert.equal(page.area('right'), undefined);
+});
+
+test('a page left while another room is loading starts at the top', () => {
+  const page = makePage();
+  openRooms(page, 7, list('chn'));
+  page.area('right').scrollTop = 340; // position in the channels of room 7
+  page.position.partLoading(8);
+  page.open('config', EDITOR);
+  assert.deepEqual(openRooms(page, 8, list('eight')), [0, 0]);
+});
+
+// iseTransferSortedArray() of functions.js: opened(context) runs while the
+// new order is sent
+function sortList(opened) {
+  const functions = read('www_source', 'ise', 'js', 'functions.js');
+  const start = functions.indexOf('iseTransferSortedArray = function');
+  const calls = [];
+  const context = {
+    conInfo() {}, dbg: false, rsp: true, gac: false, isSorting: true, SessionId: 'x', ReGa: { encode: (s) => s },
+    sActPage: 'sysvars', menuPage: 1, updateContentCurrentPage: () => context.menuPage,
+    ListPosition: { forget: () => calls.push('forget') }, reloadSortedPage: () => calls.push('reload'),
+    Ajax: { Request: function (url, opts) { opened(context); opts.onComplete({}); } },
+  };
+  vm.createContext(context);
+  vm.runInContext(functions.slice(start, functions.indexOf('\n};', start) + 3), context);
+  context.iseTransferSortedArray([{ id: 1 }, { id: 2 }], 'name', '', 's');
+  assert.equal(context.isSorting, false);
+  return calls;
+}
+
+test('a sorted list is loaded again only if it is still shown', () => {
+  assert.deepEqual(sortList(() => {}), ['forget', 'reload']);
+  assert.deepEqual(sortList((context) => { context.sActPage = 'programs'; }), []);
+  assert.deepEqual(sortList((context) => { context.menuPage = 2; }), []);
 });
 
 test('the pages use ListPosition', () => {
@@ -371,8 +428,9 @@ test('the pages use ListPosition', () => {
   assert.match(read('www_source', 'webui', 'js', 'pages', 'systemconfig', 'devicelistpage.js'), /ListPosition\.contentLoaded\(ListPosition\.show\("DeviceListPage\/" \+ this\.mode\)\);/);
   for (const page of ['rooms', 'functions', 'devices']) {
     const text = read('rega', 'www', 'pages', 'tabs', 'control', page + '.htm');
-    assert.match(text, /var request = ListPosition\.partLoading\(id\);\n +new Ajax\.Updater\("chnList"/, page);
-    assert.equal(count(text, 'ListPosition.partLoaded(request);'), 1, page);
+    assert.match(text, /var request = ListPosition\.partLoading\(id\);\n +new Ajax\.Request\(/, page);
+    assert.doesNotMatch(text, /Ajax\.Updater\("chnList"/, page);
+    assert.equal(count(text, 'ListPosition.partLoaded(request, "chnList", response.responseText);'), 1, page);
   }
   const files = read('www_source', 'jsfiles.txt').split('\n');
   assert.ok(files.includes('webui/js/common/listposition.js'));

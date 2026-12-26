@@ -169,13 +169,12 @@
       var opts = 
       {
         postBody: pb,
-        evalScripts: true,
-        onComplete: function() {
-          ListPosition.partLoaded(request);
+        onComplete: function(response) {
+          ListPosition.partLoaded(request, "chnList", response.responseText);
         }
       };
       var request = ListPosition.partLoading(id);
-      new Ajax.Updater("chnList", "/pages/tabs/control/hdevichannels.htm?sid=" + SessionId, opts);
+      new Ajax.Request("/pages/tabs/control/hdevichannels.htm?sid=" + SessionId, opts);
     }
     else
     {

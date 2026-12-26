@@ -43,7 +43,7 @@ const ENVIRONMENT = `
     if (!elements[id]) {
       elements[id] = { id: id, shown: null, innerHTML: "",
         show: function() { this.shown = true; }, hide: function() { this.shown = false; },
-        setStyle: function() {} };
+        cursor: "default", setStyle: function(style) { this.cursor = style.cursor; } };
     }
     return elements[id];
   }
@@ -58,6 +58,7 @@ const ENVIRONMENT = `
   var SubsectionList = { list: function() { return []; } };
   var window = this;
   function setTimeout(fn) { if (typeof fn == "string") { eval(fn); } else { fn(); } }
+  function clearTimeout() {}
 
   // devices: two BidCos-RF devices with three channels, an HmIP device with
   // a channel and three virtual receivers (only the first is shown to
@@ -198,4 +199,31 @@ test('a page opened before the device list was built is not replaced by it', () 
   page.enter();
   vm.runInContext('runTimers();', context);
   assert.deepEqual(positionCalls(), ['show DeviceListPage/1', 'loaded']);
+});
+
+test('leaving the device list before it was built ends the wait cursor', () => {
+  const { page, context } = load();
+  vm.runInContext('var timers = []; function setTimeout(fn) { timers.push(fn); }', context);
+  // runs the next timer, also one that leave() has cancelled too late
+  const runTimer = () => vm.runInContext('var fn = timers.shift(); if (typeof fn == "string") { eval(fn); } else { fn(); }', context);
+  const cursor = () => vm.runInContext('$("content").cursor', context);
+
+  // left before the build was requested
+  page.enter();
+  page.leave();
+  runTimer();
+  assert.equal(cursor(), 'default');
+
+  // left between the request and the build
+  page.enter();
+  runTimer();
+  assert.equal(cursor(), 'wait');
+  page.leave();
+  assert.equal(cursor(), 'default');
+  runTimer();
+  assert.equal(cursor(), 'default');
+
+  // e.g. a dialog of the list closed after it was left
+  page.beginUpdateView();
+  assert.equal(cursor(), 'default');
 });
