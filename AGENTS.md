@@ -42,14 +42,16 @@ node --test tests/webui/test-file-button.js            # WebUI file upload butto
 node --test tests/webui/test-error-pages.js            # WebUI "please wait" error pages: hint without translation, readiness check
 node --test tests/webui/test-multimode-input.js        # WebUI multi mode input channels: rows of the operation mode per channel (Tcl)
 node --test tests/webui/test-edit-script.js            # WebUI script editor: the stored script is HTML encoded into its textarea
-node --test tests/webui/test-linkpeerlist.js           # WebUI list of direct links: merged sender/receiver cells (Tcl)
+node --test tests/webui/test-linkpeerlist.js           # WebUI list of direct links: merged sender/receiver cells, hidden internal keys (Tcl)
 node --test tests/webui/test-devicelist-tree.js        # WebUI device list: tree state and its footer button
+node --test tests/webui/test-device-pending.js         # WebUI device list: hourglass of devices and channels without a status since the start
 node --test tests/webui/test-programlist.js            # WebUI program list: setting to show system internal programs, column of the last save
 node --test tests/webui/test-insert-value.js           # WebUI dialog for the value of a program activity: editor preset with the value
 node --test tests/webui/test-logging-levels.js         # WebUI logging settings: log levels of rfd/hs485d while not running (Tcl)
 node --test tests/webui/test-statusdisplay-defaults.js  # WebUI status display presets of program activities match their dialog
 node --test tests/webui/test-program-visibility.js      # WebUI program list and favorites: programs set visible/operable
 node --test tests/webui/test-room-function-channels.js  # WebUI status pages of rooms and functions: which channels are listed (assigned alarm variable)
+node --test tests/webui/test-control-no-paramset.js      # WebUI channel lists: controls whose device configuration cannot be read
 node --test tests/webui/test-hmip-display-text.js       # WebUI HmIP display tile texts (MAIN_TEXT/SUB_TEXT): UTF-8, 16 characters, "?" beyond Latin-1
 node --test tests/webui/test-hmip-weekly-program.js     # HmIP weekly editor astro selection and entry limits
 node --test tests/webui/test-rega-encode.js            # WebUI ReGa.encode(): characters beyond ISO-8859-1 as "?"
@@ -68,6 +70,7 @@ node --test tests/webui/test-homematic-preload.js       # WebUI: homematic.prelo
 node --test tests/webui/test-homematic-send.js          # WebUI: homematic.send() sends requests that write in order without blocking; a synchronous request that follows sends the waiting ones first, synchronously unless they have a callback
 node --test tests/webui/test-sticky-header.js           # WebUI lists: titles and filter row in the sticky head (table.StickyHeader), filter menus inside the window
 node --test tests/webui/test-ui-button.js               # WebUI UI.Button: frame and clickable face keep the same size
+node --test tests/webui/test-list-position.js           # WebUI lists: scroll position kept on the way back and on a reload, top when opened from the menu
 python3 tests/test-hm-scripts.py                       # bin/hm_* equal src/webui/rega/bin/hm_*
 python3 tests/test-devicetypes.py                      # device XMLs parse, devdescr images exist
 python3 tests/test-changelog-links.py                  # changelog link check tests

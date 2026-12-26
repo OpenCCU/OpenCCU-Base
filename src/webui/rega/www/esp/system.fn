@@ -1497,10 +1497,14 @@ function ::getLastTime()
 ! --> bChnNoChange: true when the device has reported a status of the channel
 !     since the start of ReGaHss, but no value of the channel has changed yet
 !     (LastDPActionTime() of the channel is still 0)
+! --> bChnReports: true when the channel has a status the device reports, i.e.
+!     when it can be pending at all (e.g. not the maintenance channel or a
+!     channel with keys only)
 function ::getChnPending()
 {
   boolean bChnPending = false;
   boolean bChnNoChange = false;
+  boolean bChnReports = false;
   object oPendChn = dom.GetObject( system.GetVar("cId") );
   if( oPendChn )
   {
@@ -1534,6 +1538,7 @@ function ::getChnPending()
                 }
               }
             }
+            bChnReports = bPendState;
             bChnPending = ( bPendState && ( !bPendEvent ) );
             bChnNoChange = ( bPendEvent && ( oPendChn.LastDPActionTimeSeconds() == 0 ) );
           }
@@ -1589,7 +1594,10 @@ function ::writeChnNoChangeText()
 
 ! --> writes the IDs of all channels whose device has not reported a status
 !     since the start (see getChnPending()), separated by spaces, for the
-!     list of devices (Settings > Devices)
+!     list of devices (Settings > Devices). The ID of a device is part of the
+!     list if this applies to all of its channels which have a status: some
+!     channels never report one, e.g. the decision value channels of an
+!     HM-ES-PMSw1-Pl which are not used.
 function ::getPendingChannels()
 {
   string sPendList = "";
@@ -1605,14 +1613,23 @@ function ::getPendingChannels()
         string sPendListIface = oPendListIface.Name();
         if( ( sPendListIface == "BidCos-RF" ) || ( sPendListIface == "BidCos-Wired" ) || ( sPendListIface == "HmIP-RF" ) )
         {
+          boolean bPendListReports = false;
+          boolean bPendListEvent = false;
           string sPendListChnId;
           foreach( sPendListChnId, oPendListDev.Channels().EnumUsedIDs() )
           {
             integer cId = sPendListChnId;
             boolean bChnPending = false;
+            boolean bChnReports = false;
             Call("/esp/system.fn::getChnPending()");
             if( bChnPending ) { sPendList = sPendList # sPendListChnId # " "; }
+            if( bChnReports )
+            {
+              bPendListReports = true;
+              if( !bChnPending ) { bPendListEvent = true; }
+            }
           }
+          if( bPendListReports && ( !bPendListEvent ) ) { sPendList = sPendList # sPendListDevId # " "; }
         }
       }
     }

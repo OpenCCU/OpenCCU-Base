@@ -17,6 +17,14 @@ is published.
   at once.
   ([#566](https://github.com/OpenCCU/OpenCCU-Base/pull/566),
   fixes [OpenCCU#2214](https://github.com/OpenCCU/OpenCCU/issues/2214), @jens-maus)
+* the list of direct links no longer shows the internal keys of BidCos-RF
+  actuators as links of an unknown device ("Unbekanntes Gerät", marked as
+  broken, with a button to delete it), e.g. the second key of an
+  HM-LC-Sw1PBU-FM or HM-LC-Bl1PBU-FM, as it did since 3.89.15. Deleting
+  such an entry removed the key as link partner from the actuator. Links to
+  a device that was deleted are still shown and can be deleted.
+  ([#563](https://github.com/OpenCCU/OpenCCU-Base/pull/563),
+  fixes [OpenCCU#4972](https://github.com/OpenCCU/OpenCCU/issues/4972), @jens-maus, @MichaelN0815)
 * after a device firmware was added or deleted, the page of the device
   firmware shows a message if `rfd` or the HmIP server did not read the
   firmware on the CCU again, e.g. as it was not reachable: a new firmware
@@ -34,12 +42,32 @@ is published.
   opened far away from the button in a scrolled list.
   ([#542](https://github.com/OpenCCU/OpenCCU-Base/pull/542),
   fixes [OpenCCU#4954](https://github.com/OpenCCU/OpenCCU/issues/4954), @jens-maus)
+* the lists keep their scroll position: programs, system variables, rooms,
+  functions, the device list, the inbox and the pages of "Status and control"
+  are shown at the same row again after Back, OK or Cancel of a page opened
+  from them, and when they are loaded again, e.g. after a row was saved or
+  deleted. Before, they always started at the top. A list opened from the main
+  menu or an overview page still starts at the top, as does the list of the
+  system variables when it is sorted.
+  The channels of a room, function or device that arrive late no longer
+  replace those of the one selected after it, and the channels of another
+  one start at the top.
+  ([#546](https://github.com/OpenCCU/OpenCCU-Base/pull/546),
+  fixes [OpenCCU#4854](https://github.com/OpenCCU/OpenCCU/issues/4854), @jens-maus)
 * the program editor and the print view show a space again between the name of
   the channel or system variable and the selection of its value, if the
   condition is "any value": the space came with the selection "when" /
   "not when", which this condition does not have.
   ([#543](https://github.com/OpenCCU/OpenCCU-Base/pull/543),
   fixes [OpenCCU#4955](https://github.com/OpenCCU/OpenCCU/issues/4955), @jens-maus)
+* a device in "Settings" - "Devices" shows the hourglass only as long as none
+  of its channels has reported a status since the start of the CCU. Before, a
+  single channel without a status was enough, so that it never went away for
+  devices with channels that do not report one while they are not used, e.g.
+  the decision value channels of an HM-ES-PMSw1-Pl. The channels show it as
+  before.
+  ([#565](https://github.com/OpenCCU/OpenCCU-Base/pull/565),
+  fixes [OpenCCU#4973](https://github.com/OpenCCU/OpenCCU/issues/4973), @jens-maus)
 * the picture of blinds and shutters under "Status and control" and in the
   favorites is covered according to their position again: since OpenCCU-Base
   3.89.15 the panel had no color, so that a closed shutter looked open.
@@ -79,6 +107,14 @@ is published.
   assignment had been removed, while "Geräte" showed it.
   ([#545](https://github.com/OpenCCU/OpenCCU-Base/pull/545),
   see [OpenCCU#4756](https://github.com/OpenCCU/OpenCCU/issues/4756), @jens-maus)
+* the channel lists of "Status und Bedienung" are translated and can be
+  filtered again if the interface of a power meter or of an HmIP light with
+  effects does not answer, e.g. after a backup was restored on a system
+  without radio module. One such channel was enough to show `${thName}`
+  instead of the column titles. The channel is named in the console of the
+  browser.
+  ([#564](https://github.com/OpenCCU/OpenCCU-Base/pull/564),
+  fixes [OpenCCU#4964](https://github.com/OpenCCU/OpenCCU/issues/4964), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 

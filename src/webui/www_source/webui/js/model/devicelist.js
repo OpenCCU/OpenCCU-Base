@@ -414,16 +414,16 @@ DeviceList = Singleton.create({
   {
     var _this_ = this;
 
-    // channels without a status since the start of the CCU: one request for all devices
+    // channels and devices without a status since the start of the CCU: one request for all
     new Ajax.Request("/esp/system.htm?sid=" + SessionId, {
       postBody: ReGa.encode("string action = 'getPendingChannels';"),
       onComplete: function(t) {
         var response = (t && typeof(t.responseText) === 'string') ? t.responseText : '';
-        // nothing but channel IDs, otherwise (e.g. an error page) no channel is marked
+        // nothing but IDs, otherwise (e.g. an error page) nothing is marked
         if (!/^[0-9\s]*$/.test(response)) { response = ''; }
         var pendingIds = {};
-        response.split(/\s+/).each(function(chnId) {
-          if (chnId !== '') { pendingIds[chnId] = true; }
+        response.split(/\s+/).each(function(pendingId) {
+          if (pendingId !== '') { pendingIds[pendingId] = true; }
         });
         for (var id in _this_.devices)
         {

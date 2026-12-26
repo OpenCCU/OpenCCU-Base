@@ -348,6 +348,7 @@ updateContentCurrentPage = function()
 updateContentLoaded = function()
 {
   iseRefr(true);
+  var page = ListPosition.show(sActPage + (sActPageArgs || ""), updateContentStartsAtTop);
   // the error page of ReGaHss for an invalid or expired session is shown in
   // the language of the WebUI (see translateSessionInvalid() in translate.js)
   if( typeof translateSessionInvalid == "function" )
@@ -366,6 +367,8 @@ updateContentLoaded = function()
     }
     finally
     {
+      // the filters of the page are set now
+      ListPosition.contentLoaded(page);
       // also after an error of a ContentLoaded handler, so the page load is
       // not blocked
       var pending = updateContentPending;
@@ -395,8 +398,19 @@ updateContentLoaded = function()
 // so further calls replace the remembered one and the order is kept.
 updateContentPending = null;
 
+// The page is requested with code to run, e.g. for a filter or another sort
+// order: it shows something else than before and does not get its scroll
+// position back.
+updateContentStartsAtTop = false;
+
+// Number of the calls of updateContent() that open something else than the page
+// shown: another page, other arguments or code to run, e.g. for the programs of
+// another device. A reload of the page shown does not count.
+updateContentOpened = 0;
+
 updateContent = function(file, argsForUrl, codeToExec, bDontSaveUrl)
 {
+  if( (file != sActPage) || (argsForUrl != sActPageArgs) || codeToExec ) { updateContentOpened++; }
   if( bUpdateContentRunning )
   {
     // A reload of the loading page, as reloadPage() and reloadSortedPage()
@@ -442,6 +456,8 @@ updateContent = function(file, argsForUrl, codeToExec, bDontSaveUrl)
     sActPage = file;
     sActPageArgs = argsForUrl;
     /* ELV --> */
+    updateContentStartsAtTop = !!codeToExec;
+    ListPosition.leave();
     if (dbg) { alert(file); }
     $("content").innerHTML = LoadingHTML();
     //sPreviousPage = sActPage;
@@ -2470,13 +2486,17 @@ iseTransferSortedArray = function(arr,dsc,sortListNumber, sessionVar)
   }
   pb += '";';
   if(dbg)alert(pb);
+  var page = updateContentCurrentPage();
+  var opened = updateContentOpened;
+  var part = ListPosition.getPart();
   var opts = 
   {
     postBody: ReGa.encode(pb),
     onComplete: function(t)
     {
       if(dbg){alert(t.responseText);}
-      if(rsp){conInfo("RELOAD SORTED PAGE");reloadSortedPage();}
+      // not if another page or another list, e.g. of another device, was opened meanwhile
+      if(rsp && (updateContentCurrentPage() === page) && (updateContentOpened === opened) && (ListPosition.getPart() === part)){conInfo("RELOAD SORTED PAGE");ListPosition.forget();reloadSortedPage();}
       if(gac){conInfo("GET ALL CHANNELS"); if (typeof GetAllChannels() == "function") {GetAllChannels();}}
       isSorting = false;
     }

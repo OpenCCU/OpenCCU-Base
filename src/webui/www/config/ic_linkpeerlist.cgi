@@ -248,6 +248,16 @@ proc put_tablebody {} {
 
       catch {array set sender_descr   $link(SENDER_DESCRIPTION)}
       catch {array set receiver_descr $link(RECEIVER_DESCRIPTION)}
+
+      # The channel types of both sides. getLinks returns no description of
+      # a side that is no channel the interface knows, e.g. the second
+      # internal key of an actuator with one channel (HM-LC-Sw1PBU-FM,
+      # HM-LC-Bl1PBU-FM: link :2 -> :1, channel 2 does not exist). Such a
+      # side has no type (OpenCCU/OpenCCU#4972).
+      set senderChType ""
+      set receiverChType ""
+      if {[info exists sender_descr(TYPE)]} { set senderChType $sender_descr(TYPE) }
+      if {[info exists receiver_descr(TYPE)]} { set receiverChType $receiver_descr(TYPE) }
       array set SENTRY ""
 
       #FLAGS auslesen=======
@@ -300,15 +310,15 @@ proc put_tablebody {} {
             || ([string equal -nocase -length 8 $devType "HMIP-PSM"] == 1)
             || ([string equal -nocase -length 8 $devType "HMIP-PDT"] == 1)
             || ([string equal -nocase -length 9 $devType "HMIP-PCBS"] == 1)
-            || (![isInExceptionList $sender_descr(TYPE) $receiver_descr(TYPE)]) } {
+            || (![isInExceptionList $senderChType $receiverChType]) } {
             set hideBtnDelete 1
           }
         }
-        catch {
-          if {([string index $senderParent 0] != "@")  && ([string index $receiverParent 0] != "@") && ![isInExceptionList $sender_descr(TYPE) $receiver_descr(TYPE)]} {
-            set internalLink 1
-            set hideBtnDelete 1
-          }
+        # (not in a catch: a side without description must not show the
+        # link, whose "delete" would remove the internal key from the device)
+        if {([string index $senderParent 0] != "@")  && ([string index $receiverParent 0] != "@") && ![isInExceptionList $senderChType $receiverChType]} {
+          set internalLink 1
+          set hideBtnDelete 1
         }
         catch {
           set devType $sender_descr(PARENT_TYPE)
