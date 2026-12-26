@@ -65,7 +65,9 @@ is published.
   the selection of the value in the program editor, e.g. "Fenster Bad
   offen / geschlossen: bei jedem Wert" or "Temperatur: bei jedem Wert". Before,
   they showed the name of the channel only, so a condition for the state could
-  not be told apart from one for the battery.
+  not be told apart from one for the battery. The print view leaves out the
+  name, as the selection does, if the device has only one data point and its
+  values are shown without a name.
   ([#555](https://github.com/OpenCCU/OpenCCU-Base/pull/555),
   cf. [#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442), @jens-maus)
 * "Status und Bedienung" > "Räume" and "Gewerke" list a channel without a
