@@ -16,7 +16,8 @@ is published.
   are still not kept, as the link partner is another device. A filter for a
   room, function or name with `&`, `<` or `>` shows its channels instead of
   an empty list.
-  (fixes [OpenCCU#940](https://github.com/OpenCCU/OpenCCU/issues/940), @jens-maus)
+  ([#569](https://github.com/OpenCCU/OpenCCU-Base/pull/569),
+  fixes [OpenCCU#940](https://github.com/OpenCCU/OpenCCU/issues/940), @jens-maus)
 * after a device firmware was added or deleted, the page of the device
   firmware shows a message if `rfd` or the HmIP server did not read the
   firmware on the CCU again, e.g. as it was not reachable: a new firmware
