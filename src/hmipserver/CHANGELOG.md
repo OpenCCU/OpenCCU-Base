@@ -6,6 +6,16 @@ is only provided as a binary. Newest version first.
 Changes not yet released are collected under `Unreleased` and get the
 OpenCCU-Base release they are part of when it is published.
 
+## Unreleased
+
+* with an external syslog server, the messages of the HmIP server are valid
+  syslog messages (RFC 5424) with priority, host name and app name. They had
+  no header, so receivers could not assign them or dropped them. Logger and
+  thread are sent as structured data now; filters for the old line format
+  have to be adjusted. OpenCCU has this change in its own `log4j2.xml`.
+  ([OpenCCU#4971](https://github.com/OpenCCU/OpenCCU/pull/4971),
+  cf. [OpenCCU#4969](https://github.com/OpenCCU/OpenCCU/issues/4969), @jens-maus)
+
 ## 3.89.16 (2026-12-22)
 
 * `HmIP-RF` no longer removes a registered XML-RPC client after 3 failed
