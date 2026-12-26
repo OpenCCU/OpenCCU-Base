@@ -32,6 +32,11 @@ is published.
   "not when", which this condition does not have.
   ([#543](https://github.com/OpenCCU/OpenCCU-Base/pull/543),
   fixes [OpenCCU#4955](https://github.com/OpenCCU/OpenCCU/issues/4955), @jens-maus)
+* the picture of blinds and shutters under "Status and control" and in the
+  favorites is covered according to their position again: since OpenCCU-Base
+  3.89.15 the panel had no color, so that a closed shutter looked open.
+  ([#560](https://github.com/OpenCCU/OpenCCU-Base/pull/560),
+  fixes [OpenCCU#4967](https://github.com/OpenCCU/OpenCCU/issues/4967), @jens-maus)
 * the buttons of the dialogs to correct the gateway assignments and to keep
   the assignments after a changed gateway serial number are filled over their
   whole width, with the text in the middle, and react to clicks
