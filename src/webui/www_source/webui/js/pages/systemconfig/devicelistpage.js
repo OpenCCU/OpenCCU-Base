@@ -240,6 +240,9 @@ if (PLATFORM == "Central") {
    **/
   beginUpdateView: function(updateData)
   {
+    // the page was left meanwhile (the filters call this function without this)
+    if (!DeviceListPage.m_visible) { return; }
+
     var _updateData_ = updateData;
     if (typeof(_updateData_) == "undefined") { _updateData_ = false; }
     $("content").setStyle({cursor: "wait"});
@@ -278,12 +281,15 @@ if (PLATFORM == "Central") {
     this.RoomFilter        = new ListFilter("DeviceListPage.RoomFilter", rooms, this.beginUpdateView);
     this.FuncFilter        = new ListFilter("DeviceListPage.FuncFilter", funcs, this.beginUpdateView);
 
-    window.setTimeout(function() {self.beginUpdateView(self.UPDATE_DATA);},50);
+    this.m_enterTimer = window.setTimeout(function() {self.beginUpdateView(self.UPDATE_DATA);},50);
   },
 
   leave: function()
   {
     this.m_visible = false;
+    window.clearTimeout(this.m_enterTimer);
+    // updateView() does not run any more
+    $("content").setStyle({cursor: "default"});
   },
   
   /**
@@ -678,6 +684,9 @@ if (PLATFORM == "Central") {
    **/
   updateView: function(updateData)
   {
+    // the page was left before the view was built
+    if (!this.m_visible) { return; }
+
     this.content.setStyle({"cursor": "default"});
     if (updateData === true) { this.updateData(); }
 
@@ -736,6 +745,11 @@ if (PLATFORM == "Central") {
 
     DeviceList.updateDeviceStatus();
     eQ3.HomeMatic.Event.fire({type: 'DeviceListPageLoaded'});
+
+    ListPosition.contentLoaded(ListPosition.show("DeviceListPage/" + this.mode));
+    // entering the page again shows the tree, so the position in the sorted
+    // list is of no use then
+    if (this.mode == this.MODE.FLAT) { ListPosition.forget(); }
   },
   
   onRemoveDevice: function(whatEver)

@@ -67,6 +67,7 @@ node --test tests/webui/test-homematic-preload.js       # WebUI: homematic.prelo
 node --test tests/webui/test-homematic-send.js          # WebUI: homematic.send() sends requests that write in order without blocking; a synchronous request that follows sends the waiting ones first, synchronously unless they have a callback
 node --test tests/webui/test-sticky-header.js           # WebUI lists: titles and filter row in the sticky head (table.StickyHeader), filter menus inside the window
 node --test tests/webui/test-ui-button.js               # WebUI UI.Button: frame and clickable face keep the same size
+node --test tests/webui/test-list-position.js           # WebUI lists: scroll position kept on the way back and on a reload, top when opened from the menu
 python3 tests/test-hm-scripts.py                       # bin/hm_* equal src/webui/rega/bin/hm_*
 python3 tests/test-devicetypes.py                      # device XMLs parse, devdescr images exist
 python3 tests/test-changelog-links.py                  # changelog link check tests

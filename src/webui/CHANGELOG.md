@@ -26,6 +26,17 @@ is published.
   opened far away from the button in a scrolled list.
   ([#542](https://github.com/OpenCCU/OpenCCU-Base/pull/542),
   fixes [OpenCCU#4954](https://github.com/OpenCCU/OpenCCU/issues/4954), @jens-maus)
+* the lists keep their scroll position: programs, system variables, rooms,
+  functions, the device list, the inbox and the pages of "Status and control"
+  are shown at the same row again after Back, OK or Cancel of a page opened
+  from them, and when they are loaded again, e.g. after a row was saved or
+  deleted. Before, they always started at the top. A list opened from the main
+  menu or an overview page still starts at the top, as does the list of the
+  system variables when it is sorted.
+  The channels of a room, function or device that arrive late no longer
+  replace those of the one selected after it.
+  ([#546](https://github.com/OpenCCU/OpenCCU-Base/pull/546),
+  fixes [OpenCCU#4854](https://github.com/OpenCCU/OpenCCU/issues/4854), @jens-maus)
 * the program editor and the print view show a space again between the name of
   the channel or system variable and the selection of its value, if the
   condition is "any value": the space came with the selection "when" /
