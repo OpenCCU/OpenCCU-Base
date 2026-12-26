@@ -9,6 +9,13 @@ is published.
 
 ## Unreleased
 
+* the print view of programs prints the whole script of an activity whose
+  type is stored as 0 instead of "script". The program logic shows such an
+  activity as a script, but the print view asked for its text with a stricter
+  check, got no answer, printed only the first 60 characters and showed the
+  notice that the print is incomplete
+  ([#549](https://github.com/OpenCCU/OpenCCU-Base/pull/549),
+  [forum](https://homematic-forum.de/forum/viewtopic.php?f=65&t=89036&p=870946#p870946), @MichaelN0815)
 * the dialogs to select a system variable or a program, e.g. to add them to
   a favorites list, keep their column titles and filter row at the top while
   the list scrolls. A filter menu opened there stays below its button, also

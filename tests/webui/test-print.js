@@ -93,7 +93,9 @@ test('the ReGa functions only print programs, script activities and time modules
   assert.match(body('WritePrintPrograms'), /IsTypeOf\( OT_PROGRAM \)/);
   // (the program list without editor copies)
   assert.match(body('WritePrintPrograms'), /ProgramCopyID\(\) != ID_ERROR/);
-  assert.match(body('PrintScript'), /DestinationValueType\(\) == ivtString/);
+  assert.match(body('PrintScript'), /TypeName\(\) == "SINGLEDESTINATION"/);
+  // (no check of DestinationParam: side.inc also shows a script with DestinationParam 0)
+  assert.doesNotMatch(body('PrintScript'), /DestinationParam\(\)/);
   assert.match(body('PrintTimeModule'), /Type\(\) == OT_CALENDARDP/);
   // (a found object is marked, so that print.js tells a missing one from an empty script)
   assert.match(body('PrintScript'), /Write\( "\|"#oPrintSD\.DestinationValue\(\)/);

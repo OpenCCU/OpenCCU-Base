@@ -1284,7 +1284,10 @@ function ::PrintScript()
     object oPrintSD = dom.GetObject( system.GetVar("sdid") );
     if( oPrintSD )
     {
-      if( (oPrintSD.DestinationParam() == ivtString) && (oPrintSD.DestinationValueType() == ivtString) )
+      ! (only the type of the object: the print view asks for the activities that side.inc shows
+      ! as a script, which also takes a DestinationParam 0 for a script, so a check of
+      ! DestinationParam/DestinationValueType here left such scripts out of the print)
+      if( oPrintSD.TypeName() == "SINGLEDESTINATION" )
       {
         Write( "|"#oPrintSD.DestinationValue().ToString() );
       }
