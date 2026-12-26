@@ -263,6 +263,7 @@ jobs:
           tests/webui/test-timemodule-range.js
           tests/webui/test-linkpeerlist.js
           tests/webui/test-devicelist-tree.js
+          tests/webui/test-device-pending.js
           tests/webui/test-programlist.js
           tests/webui/test-insert-value.js
           tests/webui/test-logging-levels.js
