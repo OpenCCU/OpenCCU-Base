@@ -454,6 +454,7 @@ jQuery.extend(true,langJSON, {
     "dialogRangeOfValues" : "Wertebereich einstellen",
     "dialogDeleteSysVar" : "Systemvariable l%F6schen",
     "dialogCreateFavChooseProg" : "Favoritenerstellung - Programmauswahl",
+    "dialogCreateFavChooseSysVar" : "Favoritenerstellung - Systemvariablenauswahl",
     "dialogSetTimeModul" : "Zeitmodul einstellen",
     "dialogStateInfoDataTransferToDeviceSuccess" : "Statusinfo: Daten%FCbertragung erfolgreich",
     "dialogWarningDataTransferToDeviceNotPossible" : "Achtung! Daten%FCbertragung nicht m%F6glich",

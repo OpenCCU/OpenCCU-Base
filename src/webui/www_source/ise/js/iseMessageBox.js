@@ -182,7 +182,8 @@ iseMessageBox.prototype =
         this.setFile( "/pages/msg/delSysVariable.htm" );
         break;
       case ID_SYS_VARS_SELECTION:
-        this.setTitle( translateKey("dialogProgChoseSysVar") );
+      case ID_SYS_VARS_SELECTION_FAV:
+        this.setTitle( translateKey(this.id == ID_SYS_VARS_SELECTION_FAV ? "dialogCreateFavChooseSysVar" : "dialogProgChoseSysVar") );
         this.addToPostBody( 'integer iShowAll = ' + this.type + ';' );
         this.addToPostBody( 'integer iSecondary = '+(this.secondary?"1":"0")+';' );
         this.setWidth(1000);

@@ -9,6 +9,12 @@ is published.
 
 ## Unreleased
 
+* opened from the favorites to add a system variable, the system variable
+  selection shows the title "Favoritenerstellung - Systemvariablenauswahl"
+  now, instead of the title of the program editor "Programme -
+  Systemvariablenauswahl".
+  ([#551](https://github.com/OpenCCU/OpenCCU-Base/pull/551), @MichaelN0815)
+
 * the dialogs to select a system variable or a program, e.g. to add them to
   a favorites list, keep their column titles and filter row at the top while
   the list scrolls. A filter menu opened there stays below its button, also
