@@ -586,6 +586,7 @@ var isePrint = (function () {
       }), function (ok) {
         var requests = markBoxes(content, job);
         translatePage(content);
+        iseConditionAnyValue.labelOptions(content);
         showTranslated(content);
         shortenHeadings(content);
         convertFields(content, null);
