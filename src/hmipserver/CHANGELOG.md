@@ -13,7 +13,8 @@ OpenCCU-Base release they are part of when it is published.
   no header, so receivers could not assign them or dropped them. Logger and
   thread are sent as structured data now; filters for the old line format
   have to be adjusted. OpenCCU has this change in its own `log4j2.xml`.
-  ([OpenCCU#4971](https://github.com/OpenCCU/OpenCCU/pull/4971),
+  ([#562](https://github.com/OpenCCU/OpenCCU-Base/pull/562),
+  [OpenCCU#4971](https://github.com/OpenCCU/OpenCCU/pull/4971),
   cf. [OpenCCU#4969](https://github.com/OpenCCU/OpenCCU/issues/4969), @jens-maus)
 
 ## 3.89.16 (2026-12-22)
