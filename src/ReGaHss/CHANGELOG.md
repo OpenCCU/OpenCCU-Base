@@ -11,6 +11,23 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0291 (2026-12-26)
+
+* fix ReGaHss ending itself with `terminate called after throwing an
+  instance of 'XmlRpc::XmlRpcException'` (SIGABRT) when an interface process
+  answered a request with a value of an unexpected type, e.g.
+  `getDeviceDescription` with an empty string instead of a fault for
+  a device it does not know: ReGaHss read the answer like the description
+  the method is specified to return. Opening the device list of the WebUI
+  was enough for that, as it asks for the type of every device. The same
+  applied to `getParamsetDescription` (changing the transmission mode of
+  a channel) and `listDevices` (`xmlrpc.ListDevices()`,
+  `xmlrpc.CreateDevices()`), and to the descriptions of the channels and
+  data points ReGaHss keeps from the interface processes, if they are of
+  an unexpected form. Such an answer is now logged (`result is of type
+  string instead of struct`) and treated like a failed call.
+  (cf. [#99](https://github.com/OpenCCU/ReGaHss/pull/99), @jens-maus)
+
 ## R1.00.0388.0290 (2026-12-25)
 
 * a monthly time module can be due on the last day of the month, whether

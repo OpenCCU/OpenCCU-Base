@@ -17,6 +17,15 @@ is published.
   at once.
   ([#566](https://github.com/OpenCCU/OpenCCU-Base/pull/566),
   fixes [OpenCCU#2214](https://github.com/OpenCCU/OpenCCU/issues/2214), @jens-maus)
+* a new direct link: the filters for function and room of the channel list
+  are kept for the selection of the link partner and the next new link, until
+  they are reset or the WebUI is loaded again. Before, all filters were lost
+  with each step. The other filters, e.g. for the name or sender/receiver,
+  are still not kept, as the link partner is another device. A filter for a
+  room, function or name with `&`, `<` or `>` shows its channels instead of
+  an empty list.
+  ([#569](https://github.com/OpenCCU/OpenCCU-Base/pull/569),
+  fixes [OpenCCU#940](https://github.com/OpenCCU/OpenCCU/issues/940), @jens-maus)
 * the list of direct links no longer shows the internal keys of BidCos-RF
   actuators as links of an unknown device ("Unbekanntes Gerät", marked as
   broken, with a button to delete it), e.g. the second key of an
@@ -101,6 +110,16 @@ is published.
   ([#547](https://github.com/OpenCCU/OpenCCU-Base/pull/547),
   cf. [#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442),
   [OpenCCU#1157](https://github.com/OpenCCU/OpenCCU/issues/1157), @jens-maus)
+* the program list, the head of the program editor and the print view name the
+  data point of a condition "any value" ("bei jedem Wert") of a device, like
+  the selection of the value in the program editor, e.g. "Fenster Bad
+  offen / geschlossen: bei jedem Wert" or "Temperatur: bei jedem Wert". Before,
+  they showed the name of the channel only, so a condition for the state could
+  not be told apart from one for the battery. The print view leaves out the
+  name, as the selection does, if the selection contains only one data point
+  and its values are shown without a name.
+  ([#555](https://github.com/OpenCCU/OpenCCU-Base/pull/555),
+  cf. [#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442), @jens-maus)
 * "Status und Bedienung" > "Räume" and "Gewerke" list a channel without a
   writable data point, e.g. of a window contact, also when an alarm variable
   is assigned to it. Such a channel was missing there, even after the
