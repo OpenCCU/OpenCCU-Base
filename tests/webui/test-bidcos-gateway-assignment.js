@@ -476,6 +476,34 @@ test('a queued correction skips a device that was assigned otherwise meanwhile',
   assert.equal(devices[1].getGatewayAddress(), 'CCU2GWBUER');
 });
 
+test('a correction does not replace an assignment saved while its request was running', () => {
+  const correct = (change) => {
+    const { page, sandbox } = setup();
+    const pending = [];
+    const cached = [];
+    sandbox.homematic = (method, args, callback) => { pending.push({ args, callback }); };
+    sandbox.DeviceList = { updateInterfaceDisplayName: (...args) => cached.push(args) };
+    sandbox.MessageBox = { show() {} };
+    page.m_unresolvedHint = { style: {} };
+    page.m_unresolvedHintText = {};
+    const device = Object.create(page.Device.prototype);
+    Object.assign(device, { m_gatewayLabel: {}, m_address: 'DEVICE0001', m_name: 'DEVICE0001' });
+    device.setRoaming(false);
+    device.setGateway('CCU2GWKELL');
+    page.m_devices = [device];
+    const [group] = page.getUnresolvedGroups();
+    page.correctAssignments([{ group, target: { address: 'LOCAL00001', displayName: 'BidCos-RF' } }]);
+    change(device);
+    pending.shift().callback(true);
+    assert.equal(pending.length, 0);
+    return { cached, gateway: device.getGatewayAddress(), roaming: device.getRoaming() };
+  };
+  assert.deepEqual(correct(() => {}),
+    { cached: [['DEVICE0001', 'BidCos-RF', 'LOCAL00001', false]], gateway: 'LOCAL00001', roaming: false });
+  assert.deepEqual(correct(device => { device.setGateway('CCU2GWBUER'); device.setRoaming(true); }),
+    { cached: [], gateway: 'CCU2GWBUER', roaming: true });
+});
+
 test('the editor of a device keeps an interface rfd uses that is not in the gateway list', () => {
   const { page, device, dialog } = setup();
   page.m_knownInterfaces = ['LOCAL00001', 'CCU2GWBUER', 'USBIF00001'];

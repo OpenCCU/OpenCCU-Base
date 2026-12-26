@@ -162,6 +162,8 @@ DeviceList = Singleton.create({
   {
     var allBidCosDevsList = homematic("Interface.listDevices", {"interface": "BidCos-RF"});
     var rfGateways = homematic("BidCoS_RF.getConfigurationRF");
+    // also without the gateways, which only an administrator may read, see getBidCosRssiData()
+    if (allBidCosDevsList) { this.allBidCosDevsList = allBidCosDevsList; }
     if (!allBidCosDevsList || !rfGateways || !rfGateways.interfaces) {
       if (typeof this.BidCosGateways === 'undefined') { this.BidCosGateways = []; }
       if (typeof this.BidCosGatewayFilters === 'undefined') { this.BidCosGatewayFilters = []; }
@@ -175,13 +177,12 @@ DeviceList = Singleton.create({
       }
     }
     this.BidCosGatewayFilters = [];
-    this.BidCosGateways=[];	   
-    this.allBidCosDevsList = allBidCosDevsList;
+    var gateways = this.BidCosGateways = [];
     // the interfaces rfd uses show which device assignments refer to a gateway that no longer exists
     this.BidCosInterfaceSerials = null;
     var that = this;
     homematic("Interface.listBidcosInterfaces", {"interface": "BidCos-RF"}, function(interfaces) {
-      if (!Array.isArray(interfaces) || that.allBidCosDevsList !== allBidCosDevsList) { return; }
+      if (!Array.isArray(interfaces) || that.BidCosGateways !== gateways) { return; }
       that.BidCosInterfaceSerials = interfaces.map(function(entry) { return entry.address; });
       that.updateBidCosInterfaceNames();
     });

@@ -28,6 +28,7 @@ function setup({ devices, serials = [GATEWAY_A, GATEWAY_B] }) {
   };
   const { Device, DeviceList } = vm.runInNewContext(
     `${model('devicelist.js')}\n${model('device.js')}\n({ Device, DeviceList });`, sandbox);
+  DeviceList.homematic = handler => { sandbox.homematic = handler; };
   DeviceList.allBidCosDevsList = devices;
   DeviceList.BidCosInterfaceSerials = serials;
   DeviceList.devices = {};
@@ -102,8 +103,23 @@ test('without the list of the gateways the known devices are left out', () => {
   assert.deepEqual(shown('DEVICE0001', [partner('DEVICE0002', NONE, -33), partner(GATEWAY_B, NONE, -50), partner(GATEWAY_A, -88, -90)]), [-88, -90]);
   assert.deepEqual(shown('DEVICE0003', [partner('DEVICE0002', NONE, -33), partner(GATEWAY_B, NONE, -50), partner(GATEWAY_A, -88, -90)]), [UNKNOWN, -50]);
   // neither the gateways nor the devices could be read
-  const none = setup({ devices: undefined, serials: undefined });
+  const none = setup({ devices: undefined, serials: null });
   assert.deepEqual(none.shown('DEVICE0001', [partner(GATEWAY_A, -88, -90)]), [-88, -90]);
+});
+
+test('the devices are known even if the gateways may not be read', () => {
+  const { DeviceList, shown } = setup({ devices: undefined, serials: null });
+  let list = DEVICES();
+  // e.g. a guest, only an administrator may read the configuration of the gateways
+  DeviceList.homematic(method => (method === 'Interface.listDevices' ? list : null));
+  assert.equal(DeviceList.loadBidCosGateways(), false);
+  const partners = [partner('DEVICE0002', NONE, -33), partner(GATEWAY_B, NONE, -50), partner(GATEWAY_A, -88, -90)];
+  assert.deepEqual(shown('DEVICE0001', partners), [-88, -90]);
+  assert.deepEqual(shown('DEVICE0001', partners.slice(0, 2)), [UNKNOWN, -50]);
+  // a failed request keeps the devices
+  list = null;
+  assert.equal(DeviceList.loadBidCosGateways(), false);
+  assert.deepEqual(shown('DEVICE0001', partners), [-88, -90]);
 });
 
 test('a new assignment is used without a reload of the device list', () => {
@@ -124,7 +140,7 @@ test('the dialogs of an assignment pass on the gateway and whether it may change
   const read = name => fs.readFileSync(path.join(__dirname, '../../src/webui', name), 'latin1');
   const page = read('www_source/webui/js/pages/systemconfig/bidcosrfpage.js');
   assert.match(page, /updateInterfaceDisplayName\(this\.m_address, gatewayName, gateway\.getAddress\(\), roaming\);/);
-  assert.match(page, /updateInterfaceDisplayName\(job\.device\.getAddress\(\), job\.target\.displayName, job\.target\.address, job\.device\.getRoaming\(\)\);/);
+  assert.match(page, /updateInterfaceDisplayName\(job\.device\.getAddress\(\), job\.target\.displayName, job\.target\.address, roaming\);/);
   const parameters = read('www/config/ic_deviceparameters.cgi');
   assert.match(parameters, /updateInterfaceDisplayName\(this\.addr, selectedGatewayName, selectedGateway\.serialNumber, this\.roamingCheckbox\.isChecked\(\)\);/);
 });

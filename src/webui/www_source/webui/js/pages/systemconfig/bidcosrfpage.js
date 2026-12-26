@@ -936,15 +936,19 @@ BidcosRfPage =
       var job = queue.shift();
       // the device was assigned otherwise meanwhile, e.g. with its own editor
       if (job.device.getGatewayAddress() !== job.source) { next(); return; }
+      var roaming = (job.device.getRoaming() === true);
       homematic("Interface.setBidcosInterface", {
         "interface": "BidCos-RF",
         "deviceId": job.device.getAddress(),
         "interfaceId": job.target.address,
-        "roaming": job.device.getRoaming() === true
+        "roaming": roaming
       }, function(result) {
         if (result === true) {
-          job.device.setGateway(job.target.address);
-          DeviceList.updateInterfaceDisplayName(job.device.getAddress(), job.target.displayName, job.target.address, job.device.getRoaming());
+          // unless its own editor saved a newer assignment while this request was running
+          if (job.device.getGatewayAddress() === job.source && (job.device.getRoaming() === true) === roaming) {
+            job.device.setGateway(job.target.address);
+            DeviceList.updateInterfaceDisplayName(job.device.getAddress(), job.target.displayName, job.target.address, roaming);
+          }
         } else {
           failed.push(String(job.device.getName()).escapeHTML());
         }
