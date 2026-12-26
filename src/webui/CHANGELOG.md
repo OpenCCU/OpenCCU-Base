@@ -9,6 +9,15 @@ is published.
 
 ## Unreleased
 
+* a new direct link: the filters for function and room of the channel list
+  are kept for the selection of the link partner and the next new link, until
+  they are reset or the WebUI is loaded again. Before, all filters were lost
+  with each step. The other filters, e.g. for the name or sender/receiver,
+  are still not kept, as the link partner is another device. A filter for a
+  room, function or name with `&`, `<` or `>` shows its channels instead of
+  an empty list.
+  ([#569](https://github.com/OpenCCU/OpenCCU-Base/pull/569),
+  fixes [OpenCCU#940](https://github.com/OpenCCU/OpenCCU/issues/940), @jens-maus)
 * the list of direct links no longer shows the internal keys of BidCos-RF
   actuators as links of an unknown device ("Unbekanntes Gerät", marked as
   broken, with a button to delete it), e.g. the second key of an
