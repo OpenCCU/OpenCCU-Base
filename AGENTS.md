@@ -41,7 +41,7 @@ node --test tests/webui/test-file-button.js            # WebUI file upload butto
 node --test tests/webui/test-error-pages.js            # WebUI "please wait" error pages: hint without translation, readiness check
 node --test tests/webui/test-multimode-input.js        # WebUI multi mode input channels: rows of the operation mode per channel (Tcl)
 node --test tests/webui/test-edit-script.js            # WebUI script editor: the stored script is HTML encoded into its textarea
-node --test tests/webui/test-linkpeerlist.js           # WebUI list of direct links: merged sender/receiver cells (Tcl)
+node --test tests/webui/test-linkpeerlist.js           # WebUI list of direct links: merged sender/receiver cells, hidden internal keys (Tcl)
 node --test tests/webui/test-devicelist-tree.js        # WebUI device list: tree state and its footer button
 node --test tests/webui/test-programlist.js            # WebUI program list: setting to show system internal programs, column of the last save
 node --test tests/webui/test-insert-value.js           # WebUI dialog for the value of a program activity: editor preset with the value
