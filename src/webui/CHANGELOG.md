@@ -38,7 +38,8 @@ is published.
   devices with channels that do not report one while they are not used, e.g.
   the decision value channels of an HM-ES-PMSw1-Pl. The channels show it as
   before.
-  (fixes [OpenCCU#4973](https://github.com/OpenCCU/OpenCCU/issues/4973), @jens-maus)
+  ([#565](https://github.com/OpenCCU/OpenCCU-Base/pull/565),
+  fixes [OpenCCU#4973](https://github.com/OpenCCU/OpenCCU/issues/4973), @jens-maus)
 * the picture of blinds and shutters under "Status and control" and in the
   favorites is covered according to their position again: since OpenCCU-Base
   3.89.15 the panel had no color, so that a closed shutter looked open.
