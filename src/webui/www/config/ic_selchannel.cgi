@@ -110,6 +110,7 @@ proc put_page {} {
       if {$step < 3} then  {
         puts "  SORTED_COL = -1;"
         puts "  Sort('ChnListTbl', 0);"
+        puts "  RestoreFilters();"
       }
       puts "</script>"
       

@@ -9,6 +9,12 @@ is published.
 
 ## Unreleased
 
+* a new direct link: the filters for function and room of the channel list
+  are kept for the selection of the link partner and the next new link, until
+  they are reset or the WebUI is loaded again. Before, all filters were lost
+  with each step. The other filters, e.g. for the name or sender/receiver,
+  are still not kept, as the link partner is another device.
+  (fixes [OpenCCU#940](https://github.com/OpenCCU/OpenCCU/issues/940), @jens-maus)
 * after a device firmware was added or deleted, the page of the device
   firmware shows a message if `rfd` or the HmIP server did not read the
   firmware on the CCU again, e.g. as it was not reachable: a new firmware
