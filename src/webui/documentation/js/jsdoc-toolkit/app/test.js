@@ -7,6 +7,26 @@ function symbolize(opt) {
 
 var testCases = [
 	function() {
+		var doc = new JSDOC.DocComment('/** @json {\n * "de\\u0073c": "A \\"quote\\", a \\\\ and a \\/",\n * "since": 1.2e1, "custom": false, "other": null\n * } */');
+		ok(doc.getTag("desc").length == 1 && doc.getTag("desc")[0].desc == 'A "quote", a \\ and a /', "JSON keys and string escapes become documentation text.");
+		ok(doc.getTag("since").length == 1 && doc.getTag("since")[0].desc == "12", "JSON numbers become tag text.");
+		ok(doc.getTag("custom").length == 1 && doc.getTag("custom")[0].desc == "false" &&
+			doc.getTag("other").length == 1 && doc.getTag("other")[0].desc == "null", "JSON booleans and null become tag text.");
+		var warnings = LOG.warnings.length;
+		ok(new JSDOC.DocComment("/** @json {} */").tags.length == 0 && LOG.warnings.length == warnings,
+			"An empty JSON object is accepted after another JSON comment.");
+		ok(new JSDOC.DocComment("/** @desc Plain text */").getTag("desc").length == 1, "Ordinary documentation comments are unchanged.");
+
+		var invalid = ['{"desc":"partial","later":{}}', '{"desc":[]}', '[]', 'null',
+			'{desc:"text"}', '{"desc":1 + 2}', '{"desc":"\\x61"}', '{"desc":01}',
+			'{"desc":"text",}', '{"desc":"text"} true', '{"bad key":"text"}'];
+		for (var i = 0; i < invalid.length; i++) {
+			doc = new JSDOC.DocComment("/** @json " + invalid[i] + " */");
+			ok(doc.tags.length == 0, "Invalid JSON comment produces no tags: " + invalid[i]);
+		}
+	}
+	,
+	function() {
 		symbolize({a:true, p:true, _: [SYS.pwd+"test/overview.js"]});
 		//print(Dumper.dump(symbols));	
 		is('symbols.getSymbolByName("My Cool Library").name', 'My Cool Library', 'File overview can be found by alias.');		
