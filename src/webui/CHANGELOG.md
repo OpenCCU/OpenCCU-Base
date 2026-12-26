@@ -30,6 +30,26 @@ is published.
   ([#548](https://github.com/OpenCCU/OpenCCU-Base/pull/548), reported in
   [homematic-forum.de](https://homematic-forum.de/forum/viewtopic.php?f=65&t=89036&start=20#p870920),
   @jens-maus)
+* time modules can be due on the last day of the month: the serial pattern
+  "Monatlich" of the time module dialog has the new line "Am letzten Tag
+  jedes [1]. Monats". Monthly and yearly time modules can also be due on the
+  last of a weekday, e.g. "Am letzten Freitag jedes 1. Monats". The print
+  view shows both. The last weekday and every n-th month need a ReGaHss
+  newer than R1.00.0388.0289. "Monatlich" is now preselected as the first
+  day of each month. Before, nothing was selected, and a time module saved
+  like this was due on the last day of each month; such time modules now
+  show the new line.
+  ([#556](https://github.com/OpenCCU/OpenCCU-Base/pull/556),
+  cf. [OpenCCU#4883](https://github.com/OpenCCU/OpenCCU/issues/4883), @jens-maus)
+* the entries "any value" ("bei jedem Wert") in the selection of the value in
+  the conditions of programs can be told apart for devices whose values are
+  shown without the name of the data point, e.g. window contacts: they are
+  named after these values, like "offen / geschlossen: bei jedem Wert" and
+  "Batterie leer / Batterie OK: bei jedem Wert". Before, the same entry
+  "bei jedem Wert" was listed once per data point.
+  ([#547](https://github.com/OpenCCU/OpenCCU-Base/pull/547),
+  cf. [#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442),
+  [OpenCCU#1157](https://github.com/OpenCCU/OpenCCU/issues/1157), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 

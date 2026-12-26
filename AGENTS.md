@@ -56,7 +56,7 @@ node --test tests/webui/test-script-check.js           # WebUI script dialogs: s
 node --test tests/webui/test-script-lint.js            # WebUI script editor: strings and "!" comments as ReGa reads them, local warnings, brace pairs
 node --test tests/webui/test-program-notes.js           # WebUI program editor: notes of branches, conditions and activities
 node --test tests/webui/test-print.js                   # WebUI print view: script lines, time module lines, ESP actions, texts, print buttons
-node --test tests/webui/test-condition-any-value.js     # WebUI program editor: space before the selection of a condition "any value"
+node --test tests/webui/test-condition-any-value.js     # WebUI program editor: space before the selection of a condition "any value", name of its data point
 node --test tests/webui/test-sysvar-selection-filter.js # WebUI system variable selection: saved filters applied while loading, variable type filter kept
 node --test tests/webui/test-text-edit.js               # WebUI names and descriptions edited by a click: HTML encoded output, input fields with the text as value
 node --test tests/webui/test-sync-xhr.js                # WebUI: no more synchronous XMLHttpRequests than tests/webui/sync-xhr/baseline.json (update: node tests/webui/sync-xhr/scan.js --update)
