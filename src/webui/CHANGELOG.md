@@ -10,9 +10,8 @@ is published.
 ## Unreleased
 
 * the print button of the print view no longer crashes Safari on macOS. The
-  print view called print() from the WebUI window for the window of the print
-  view, Safari then crashed in its print preview; the button now calls print()
-  in the print view itself, as the addon hm-print did
+  button called print() within the click, Safari then crashed in its print
+  preview; print() now runs only after the click has been handled
   ([#553](https://github.com/OpenCCU/OpenCCU-Base/pull/553),
   [OpenCCU#4963](https://github.com/OpenCCU/OpenCCU/issues/4963), @MichaelN0815)
 * the dialogs to select a system variable or a program, e.g. to add them to

@@ -143,10 +143,10 @@ var isePrint = (function () {
     html += "<div class=\"isePrintBar\">";
     // (buttons: reachable and operable with the keyboard as well)
     html += "<button type=\"button\" id=\"isePrintClose\" class=\"FooterButton\">" + escapeHtml(translateKey("footerBtnPageBack")) + "</button>";
-    // (print() runs in the print view itself, as in the addon hm-print: called
-    // from the WebUI window for the other window, Safari on macOS crashes in
-    // the print preview; the button stays disabled until the content is shown)
-    html += "<button type=\"button\" id=\"isePrintButton\" class=\"FooterButton " + LOADING_CLASS + "\" disabled=\"disabled\" onclick=\"window.focus(); window.print();\">" + escapeHtml(translateKey("footerBtnPrint")) + "</button>";
+    // (print() only after the click has been handled: called within the click,
+    // Safari on macOS crashes in the print preview; the button stays disabled
+    // until the content is shown)
+    html += "<button type=\"button\" id=\"isePrintButton\" class=\"FooterButton " + LOADING_CLASS + "\" disabled=\"disabled\" onclick=\"setTimeout(function () { window.print(); }, 0);\">" + escapeHtml(translateKey("footerBtnPrint")) + "</button>";
     if (withLines) {
       html += "<label class=\"isePrintLines\">" + escapeHtml(translateKey("lblPrintScriptLines")) + " ";
       html += "<input type=\"number\" id=\"isePrintLines\" min=\"0\" step=\"1\" placeholder=\"" + escapeHtml(translateKey("lblPrintAllLines")) + "\" /></label>";
