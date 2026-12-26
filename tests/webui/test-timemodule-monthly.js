@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Tests for the serial pattern "monthly" of the time module dialog
-// (src/webui/rega/www/pages/tabs/admin/msg/timemodule.htm): it is preselected
-// as the first day of each month, and a time module can be due on the last
-// day of the month, saved as the day 0 without a weekday, or on the last of a
-// weekday, saved as the position 6 (OpenCCU/OpenCCU#4883). The script of the page is run in a small stub of
-// Prototype and the WebUI functions; the part of its ReGa script loading a
-// monthly time module and the one of the print view (programs.fn) are run as
-// JavaScript.
+// Tests for the serial patterns "monthly" and "yearly" of the time module
+// dialog (src/webui/rega/www/pages/tabs/admin/msg/timemodule.htm): "monthly" is
+// preselected as the first day of each month, and a time module can be due on
+// the last day of the month, saved as the day 0 without a weekday, or on the
+// last of a weekday, saved as the position 6 (OpenCCU/OpenCCU#4883). The script
+// of the page is run in a small stub of Prototype and the WebUI functions; the
+// parts of its ReGa script loading such a time module and the one of the print
+// view (programs.fn) are run as JavaScript.
 // Run with: node --test tests/webui/test-timemodule-monthly.js
 'use strict';
 
@@ -156,6 +156,36 @@ test('the last weekday is the sixth position in the month', () => {
   env.inputs.ptmDays.selectedIndex = 4;
   assert.equal(env.context.checkInputs(), true);
   assert.deepEqual(save(env), { type: 6, period: 6, calrep: 1, wd: 16 });
+});
+
+test('the last weekday of a month in the yearly pattern is saved and loaded', () => {
+  // (the statements of the page as for the monthly pattern)
+  const saveStart = PAGE.indexOf('    if ($("ptYearly").checked) {\n      tm.type');
+  const loadStart = PAGE.indexOf('      if (iType == ttCalYearly) {');
+  assert.ok(saveStart >= 0 && loadStart >= 0, 'yearly pattern not found');
+  const saveYearly = PAGE.slice(saveStart, PAGE.indexOf('\n    }\n', saveStart) + 7);
+  const loadYearly = toJs(PAGE.slice(loadStart, PAGE.indexOf('\n      }\n', loadStart) + 9));
+
+  // the last Sunday in March and, for comparison, the second Tuesday in May
+  for (const [period, wd, month] of [[6, 64, 3], [2, 2, 5]]) {
+    const env = load();
+    let written = '';
+    vm.runInNewContext(loadYearly, {
+      iType: 7, ttCalYearly: 7, iPeriod: period, iRepVal: month, iWdays: wd, WriteLine: (s) => { written += s + '\n'; },
+    });
+    env.inputs.ptMonthly.checked = false;
+    vm.runInContext(written, env.context);
+    env.inputs.ptyN.checked = false;
+    assert.equal(env.inputs.ptYearly.checked, true);
+    assert.equal(env.inputs.ptyS.checked, true);
+    assert.equal(env.inputs.ptyCount.selectedIndex, period - 1);
+    assert.equal(env.inputs.ptyDays.selectedIndex, Math.log2(wd));
+    assert.equal(env.inputs.ptyMonth.selectedIndex, month - 1);
+    env.context.TM_YEARLY = 7;
+    env.context.tm = { period: 0, calrep: 0, wd: 0 };
+    vm.runInContext(saveYearly, env.context);
+    assert.deepEqual({ ...env.context.tm }, { type: 7, period, calrep: month, wd });
+  }
 });
 
 test('the numbers of the selected line are checked', () => {
