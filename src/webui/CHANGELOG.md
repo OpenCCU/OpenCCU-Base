@@ -71,6 +71,14 @@ is published.
   assignment had been removed, while "Geräte" showed it.
   ([#545](https://github.com/OpenCCU/OpenCCU-Base/pull/545),
   see [OpenCCU#4756](https://github.com/OpenCCU/OpenCCU/issues/4756), @jens-maus)
+* the channel lists of "Status und Bedienung" are translated and can be
+  filtered again if the interface of a power meter or of an HmIP light with
+  effects does not answer, e.g. after a backup was restored on a system
+  without radio module. One such channel was enough to show `${thName}`
+  instead of the column titles. The channel is named in the console of the
+  browser.
+  ([#564](https://github.com/OpenCCU/OpenCCU-Base/pull/564),
+  fixes [OpenCCU#4964](https://github.com/OpenCCU/OpenCCU/issues/4964), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 
