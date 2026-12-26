@@ -77,7 +77,7 @@ ListFilter = Class.create({
   {
     for (var i = 0, len = this.list.length; i < len; i++)
     {
-      if (id == this.list[i].id) { return this.list._selected; }
+      if (id == this.list[i].id) { return (true === this.list[i]._selected); }
     }
     return false;
   },
@@ -147,6 +147,7 @@ ListFilter = Class.create({
       if (true === this.list[i]._selected) 
       {
         var id = this.list[i].id;
+        if ((id === ListFilter.NONE_ID) && (list.length === 0)) { return true; }
         for (var j = 0; j < list.length; j++)
         {
           if (list[j].id == id) { return true; }
@@ -219,6 +220,19 @@ ListFilter = Class.create({
   }
   
 });
+
+// id of the entry for objects without any room or function
+ListFilter.NONE_ID = "NONE";
+
+/**
+ * Returns the list for a filter of matchArray() with a first entry for the
+ * objects that have none of its items, e.g. the channels without a room.
+ * nameKey is the translation key of this entry.
+ **/
+ListFilter.withNone = function(list, nameKey)
+{
+  return [{id: ListFilter.NONE_ID, name: translateKey(nameKey)}].concat(list);
+};
 
 ListFilter.TEMPLATE = TrimPath.parseTemplate(LISTFILTER_JST);
 

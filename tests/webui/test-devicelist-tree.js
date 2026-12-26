@@ -54,6 +54,7 @@ const ENVIRONMENT = `
   }
   var StringFilter = acceptAll;
   var ListFilter = acceptAll;
+  ListFilter.withNone = list => list;
   var RoomList = { list: function() { return []; } };
   var SubsectionList = { list: function() { return []; } };
   var window = this;

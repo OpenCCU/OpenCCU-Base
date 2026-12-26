@@ -9,6 +9,13 @@ is published.
 
 ## Unreleased
 
+* the filters for rooms and functions of the device list and of the channel
+  selection have an entry "(ohne Raum)" or "(ohne Gewerk)" ("(no room)", "(no
+  function)"), which shows the devices or channels not assigned to any, also
+  together with rooms or functions. "Close" of such a filter menu no longer
+  removes the check marks of the active filter, so that a later "Set" no
+  longer clears the filter.
+  (fixes [OpenCCU#688](https://github.com/OpenCCU/OpenCCU/issues/688), @jens-maus)
 * the list of direct links no longer shows the internal keys of BidCos-RF
   actuators as links of an unknown device ("Unbekanntes Gerät", marked as
   broken, with a button to delete it), e.g. the second key of an
