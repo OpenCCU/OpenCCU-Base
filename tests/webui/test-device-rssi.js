@@ -1,0 +1,136 @@
+// Tests for the RSSI values of BidCos-RF devices in the device list (OpenCCU/OpenCCU#2214):
+// Device.updateStatus() in src/webui/www_source/webui/js/model/device.js and
+// DeviceList.getBidCosRssiData() in model/devicelist.js show the values of the gateway a device
+// uses, not those of any other gateway or of a device linked to it.
+// Run with: node --test tests/webui/test-device-rssi.js
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const model = name => fs.readFileSync(path.join(__dirname, '../../src/webui/www_source/webui/js/model', name), 'latin1');
+
+const GATEWAY_A = 'GATEWAY001';
+const GATEWAY_B = 'GATEWAY002';
+const NONE = 65536;
+const UNKNOWN = -65535;
+
+const partner = (name, device, peer) => ({ name, rssiData: [device, peer] });
+
+function setup({ devices, serials = [GATEWAY_A, GATEWAY_B] }) {
+  const sandbox = {
+    Class: { create: methods => methods },
+    Singleton: { create: methods => methods },
+    eQ3: { Event: function () {} },
+  };
+  const { Device, DeviceList } = vm.runInNewContext(
+    `${model('devicelist.js')}\n${model('device.js')}\n({ Device, DeviceList });`, sandbox);
+  DeviceList.allBidCosDevsList = devices;
+  DeviceList.BidCosInterfaceSerials = serials;
+  DeviceList.devices = {};
+  // the values the device list shows for a device
+  const shown = (address, partners, interfaceName = 'BidCos-RF', status = {}) => {
+    const device = Object.assign(Object.create(Device), {
+      address, interfaceName, RSSI_DEVICE: null, RSSI_PEER: null, updateRssiColors() {}, renderStatus() {},
+    });
+    device.updateStatus(status, partners === null ? null : [{ name: 'OTHER00001', partner: [partner(GATEWAY_A, -1, -1)] }, { name: address, partner: partners }]);
+    return [device.RSSI_DEVICE, device.RSSI_PEER];
+  };
+  return { DeviceList, shown };
+}
+
+const DEVICES = () => [
+  { address: 'DEVICE0001', interface: GATEWAY_A, roaming: false },
+  { address: 'DEVICE0001:1', interface: '', roaming: false },
+  { address: 'DEVICE0002', interface: GATEWAY_B, roaming: false },
+  { address: 'DEVICE0003', interface: GATEWAY_A, roaming: true },
+];
+
+// the order of the partners is not defined
+function permutations(list) {
+  if (list.length < 2) { return [list]; }
+  return list.flatMap((item, i) => permutations([...list.slice(0, i), ...list.slice(i + 1)]).map(rest => [item, ...rest]));
+}
+
+test('a device shows the values of its assigned gateway, whatever the order of the partners', () => {
+  const { shown } = setup({ devices: DEVICES() });
+  // reported by rfd for a device with two gateways and a linked device
+  for (const partners of permutations([
+    partner('DEVICE0002', NONE, -33), partner(GATEWAY_A, -88, -90), partner(GATEWAY_B, NONE, -50),
+  ])) {
+    assert.deepEqual(shown('DEVICE0001', partners), [-88, -90]);
+  }
+  for (const partners of permutations([
+    partner('DEVICE0001', -33, NONE), partner(GATEWAY_A, NONE, -40), partner(GATEWAY_B, -72, -75),
+  ])) {
+    assert.deepEqual(shown('DEVICE0002', partners), [-72, -75]);
+  }
+});
+
+test('a device that may change the gateway shows the one with the best reception', () => {
+  const { shown } = setup({ devices: DEVICES() });
+  for (const partners of permutations([
+    partner(GATEWAY_A, -62, -95), partner(GATEWAY_B, NONE, -60), partner('DEVICE0001', NONE, -20),
+  ])) {
+    assert.deepEqual(shown('DEVICE0003', partners), [UNKNOWN, -60]);
+  }
+});
+
+test('without a value of the assigned gateway the one with the best reception is shown', () => {
+  const { shown } = setup({ devices: DEVICES(), serials: [GATEWAY_A, GATEWAY_B, 'GATEWAY003'] });
+  assert.deepEqual(shown('DEVICE0001', [partner(GATEWAY_B, NONE, -80), partner('GATEWAY003', -65, -70)]), [-65, -70]);
+  assert.deepEqual(shown('DEVICE0001', [partner(GATEWAY_A, NONE, NONE), partner(GATEWAY_B, NONE, -80)]), [UNKNOWN, -80]);
+  // only the device reported a value
+  assert.deepEqual(shown('DEVICE0001', [partner(GATEWAY_B, -80, NONE)]), [-80, UNKNOWN]);
+  // assigned to a gateway which does not exist any more
+  const stale = setup({ devices: [{ address: 'DEVICE0001', interface: 'GATEWAYOLD', roaming: false }] });
+  assert.deepEqual(stale.shown('DEVICE0001', [partner(GATEWAY_A, -70, -71), partner(GATEWAY_B, -50, -51)]), [-50, -51]);
+  // taught-in after the device list was read
+  assert.deepEqual(shown('DEVICE0009', [partner(GATEWAY_A, -70, -71), partner(GATEWAY_B, -50, -51)]), [-50, -51]);
+});
+
+test('the value of a linked device is never shown', () => {
+  const { shown } = setup({ devices: DEVICES() });
+  assert.deepEqual(shown('DEVICE0001', [partner('DEVICE0002', NONE, -33)]), [UNKNOWN, UNKNOWN]);
+});
+
+test('without the list of the gateways the known devices are left out', () => {
+  const { shown } = setup({ devices: DEVICES(), serials: null });
+  assert.deepEqual(shown('DEVICE0001', [partner('DEVICE0002', NONE, -33), partner(GATEWAY_B, NONE, -50), partner(GATEWAY_A, -88, -90)]), [-88, -90]);
+  assert.deepEqual(shown('DEVICE0003', [partner('DEVICE0002', NONE, -33), partner(GATEWAY_B, NONE, -50), partner(GATEWAY_A, -88, -90)]), [UNKNOWN, -50]);
+  // neither the gateways nor the devices could be read
+  const none = setup({ devices: undefined, serials: undefined });
+  assert.deepEqual(none.shown('DEVICE0001', [partner(GATEWAY_A, -88, -90)]), [-88, -90]);
+});
+
+test('a new assignment is used without a reload of the device list', () => {
+  const { DeviceList, shown } = setup({ devices: DEVICES() });
+  const partners = [partner(GATEWAY_A, -88, -90), partner(GATEWAY_B, -51, -50)];
+  DeviceList.updateInterfaceDisplayName('DEVICE0001', 'Attic', GATEWAY_B, false);
+  assert.deepEqual(shown('DEVICE0001', partners), [-51, -50]);
+  DeviceList.updateInterfaceDisplayName('DEVICE0001', 'Cellar', GATEWAY_A, false);
+  assert.deepEqual(shown('DEVICE0001', partners), [-88, -90]);
+  DeviceList.updateInterfaceDisplayName('DEVICE0001', 'Cellar', GATEWAY_A, true);
+  assert.deepEqual(shown('DEVICE0001', partners), [-51, -50]);
+  // a device taught-in after the device list was read
+  DeviceList.updateInterfaceDisplayName('DEVICE0009', 'Cellar', GATEWAY_A, false);
+  assert.deepEqual(shown('DEVICE0009', partners), [-88, -90]);
+});
+
+test('the dialogs of an assignment pass on the gateway and whether it may change', () => {
+  const read = name => fs.readFileSync(path.join(__dirname, '../../src/webui', name), 'latin1');
+  const page = read('www_source/webui/js/pages/systemconfig/bidcosrfpage.js');
+  assert.match(page, /updateInterfaceDisplayName\(this\.m_address, gatewayName, gateway\.getAddress\(\), roaming\);/);
+  assert.match(page, /updateInterfaceDisplayName\(job\.device\.getAddress\(\), job\.target\.displayName, job\.target\.address, job\.device\.getRoaming\(\)\);/);
+  const parameters = read('www/config/ic_deviceparameters.cgi');
+  assert.match(parameters, /updateInterfaceDisplayName\(this\.addr, selectedGatewayName, selectedGateway\.serialNumber, this\.roamingCheckbox\.isChecked\(\)\);/);
+});
+
+test('other devices keep the values of their own status', () => {
+  const { shown } = setup({ devices: DEVICES() });
+  assert.deepEqual(shown('DEVICE0001', null), [null, null], 'rfd did not answer');
+  assert.deepEqual(shown('0001D3C99C0001', null, 'HmIP-RF', { RSSI_DEVICE: -60, RSSI_PEER: -61 }), [-60, -61]);
+});

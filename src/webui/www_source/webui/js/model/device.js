@@ -179,7 +179,8 @@ Device = Class.create({
 
     // catch RSSI_DEVICE and RSSI_PEER
     // in case of a BidCos-RF device we take the RSSI
-    // values fron the supplied rssiListHmRF
+    // values from the supplied rssiListHmRF: it has one
+    // entry per radio partner of the device
     if (this.interfaceName === 'BidCos-RF')
     {
       if (rssiListHmRF !== null)
@@ -190,13 +191,9 @@ Device = Class.create({
         if (rssiInfo !== null && typeof(rssiInfo) !== 'undefined' &&
             rssiInfo.partner !== null && typeof(rssiInfo.partner) !== 'undefined')
         {
-          var rssiData = rssiInfo.partner[0].rssiData;
-          this.RSSI_DEVICE = rssiData[0];
-          this.RSSI_PEER = rssiData[1];
-          if(this.RSSI_DEVICE === 65536)
-            this.RSSI_DEVICE = -65535;
-          if(this.RSSI_PEER === 65536)
-            this.RSSI_PEER = -65535;
+          var rssiData = DeviceList.getBidCosRssiData(address, rssiInfo.partner);
+          this.RSSI_DEVICE = (rssiData[0] === 65536) ? -65535 : rssiData[0];
+          this.RSSI_PEER = (rssiData[1] === 65536) ? -65535 : rssiData[1];
         }
       }
     }

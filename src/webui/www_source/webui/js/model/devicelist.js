@@ -243,6 +243,36 @@ DeviceList = Singleton.create({
     }
     return { displayName: dispname, filterName: filtername };
   },
+  /**
+   * Returns the RSSI values [received by the device, received by the gateway] of a BidCos-RF
+   * device to show in the device list, 65536 stands for an unknown value. partners are its radio
+   * partners from Interface.rssiInfo, in no particular order: all gateways which received the
+   * device, but also devices linked to it. The values are those of the gateway the device is
+   * assigned to. If the device may change the gateway (roaming) or there is no value for the
+   * assigned one, they are those of the gateway with the best reception.
+   **/
+  getBidCosRssiData: function(address, partners)
+  {
+    var NO_VALUE = 65536;
+    var bidCosDevices = this.allBidCosDevsList || [];
+    var serials = this.BidCosInterfaceSerials;
+    var findDevice = function(name) { return bidCosDevices.find(function(entry) { return entry.address === name; }); };
+    var reception = function(partner) {
+      return (partner.rssiData[1] !== NO_VALUE) ? partner.rssiData[1] : partner.rssiData[0];
+    };
+    var device = findDevice(address);
+    var best = null;
+    for (var i = 0; i < partners.length; i++)
+    {
+      var partner = partners[i];
+      // the list of the gateways is loaded later and not available to guests
+      var isGateway = serials ? (serials.indexOf(partner.name) !== -1) : !findDevice(partner.name);
+      if (!isGateway || reception(partner) === NO_VALUE) { continue; }
+      if (device && !device.roaming && partner.name === device["interface"]) { return partner.rssiData; }
+      if (best === null || reception(partner) > reception(best)) { best = partner; }
+    }
+    return best ? best.rssiData : [NO_VALUE, NO_VALUE];
+  },
   // update the interface names of all devices from the loaded gateways and interfaces
   updateBidCosInterfaceNames: function()
   {
@@ -262,15 +292,20 @@ DeviceList = Singleton.create({
     this.updateBidCosInterfaceNames();
   },
   // serial: the gateway the device was assigned to, keeps later updates of the device on it
-  updateInterfaceDisplayName:function(addr,gwName,serial) {
+  // roaming: whether the device may change the gateway, see getBidCosRssiData()
+  updateInterfaceDisplayName:function(addr,gwName,serial,roaming) {
     var _this_ = this;
     if (serial && this.allBidCosDevsList) {
       var cached = false;
       for (var i = 0; i < this.allBidCosDevsList.length; i++) {
-        if (this.allBidCosDevsList[i].address === addr) { this.allBidCosDevsList[i]["interface"] = serial; cached = true; }
+        if (this.allBidCosDevsList[i].address === addr) {
+          this.allBidCosDevsList[i]["interface"] = serial;
+          this.allBidCosDevsList[i].roaming = (roaming === true);
+          cached = true;
+        }
       }
       // a device added after the list was read
-      if (!cached) { this.allBidCosDevsList.push({"address": addr, "interface": serial}); }
+      if (!cached) { this.allBidCosDevsList.push({"address": addr, "interface": serial, "roaming": (roaming === true)}); }
     }
     for (var id in _this_.devices) {
       var device = _this_.devices[id];

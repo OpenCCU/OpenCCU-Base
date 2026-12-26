@@ -120,7 +120,7 @@ proc put_page {} {
         puts "    InterfaceCellContent.innerHTML = selectedGatewayName.escapeHTML();"
         puts "     if (this.roamingCheckbox.isChecked()) InterfaceCellContent.innerHTML= InterfaceCellContent.innerHTML+'<br/>(ROAMING)';"
         puts "  }"
-        puts "  DeviceList.updateInterfaceDisplayName(this.addr, selectedGatewayName);"
+        puts "  DeviceList.updateInterfaceDisplayName(this.addr, selectedGatewayName, selectedGateway.serialNumber, this.roamingCheckbox.isChecked());"
         puts "  close();"      
         puts "}"    
 

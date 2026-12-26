@@ -944,7 +944,7 @@ BidcosRfPage =
       }, function(result) {
         if (result === true) {
           job.device.setGateway(job.target.address);
-          DeviceList.updateInterfaceDisplayName(job.device.getAddress(), job.target.displayName, job.target.address);
+          DeviceList.updateInterfaceDisplayName(job.device.getAddress(), job.target.displayName, job.target.address, job.device.getRoaming());
         } else {
           failed.push(String(job.device.getName()).escapeHTML());
         }
@@ -1531,7 +1531,7 @@ BidcosRfPage.Device.prototype =
       if (gatewayName.length === 0) {
         gatewayName = (gateway === BidcosRfPage.getDefaultGateway()) ? 'BidCos-RF' : gateway.getAddress();
       }
-      DeviceList.updateInterfaceDisplayName(this.m_address, gatewayName, gateway.getAddress());
+      DeviceList.updateInterfaceDisplayName(this.m_address, gatewayName, gateway.getAddress(), roaming);
       BidcosRfPage.updateUnresolvedHint();
     }
   }
