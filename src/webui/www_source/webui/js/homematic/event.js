@@ -24,6 +24,10 @@ eQ3.HomeMatic.Event = Singleton.create({
 
     this.m_dispatch = this.dispatch.bind(this);
     
+    // A window opened by the WebUI has the same session, e.g. the one for
+    // testing scripts: it would take the events from the WebUI.
+    if (typeof isStandaloneWindow != "undefined") { return; }
+
     // asynchronous: this runs while webui.js is executed and must not block the page
     var self = this;
     this.m_isSubscribed = false;

@@ -1,0 +1,190 @@
+/* Window "error log" (/pages/errorlog.htm, /webui/js/common/errorlog.js) */
+
+#errorLog {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: #ffffff;
+  color: #000000;
+  font-size: 12px;
+  text-align: left;
+}
+#errorLog > * {
+  flex: none;
+}
+#errorLogBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 6px 8px;
+  border-bottom: 1px solid #000000;
+  background-color: #f0f0f0;
+}
+#errorLogText {
+  font: inherit;
+}
+/* the two listboxes, and the list of sources that looks like them */
+.errorLogSelect {
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 24px 0 6px;
+  border: 1px solid #767676;
+  border-radius: 3px;
+  appearance: none;
+  background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 7px center;
+  color: #000000;
+  font: inherit;
+  line-height: 20px;
+  cursor: default;
+}
+.errorLogSourcesLabel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#errorLogSources {
+  position: relative;
+}
+#errorLogSourcesState {
+  min-width: 100px;
+  list-style: none;
+  white-space: nowrap;
+}
+#errorLogSourcesState::-webkit-details-marker {
+  display: none;
+}
+#errorLogSourcesPanel {
+  position: absolute;
+  z-index: 1;
+  top: 22px;
+  left: 0;
+  min-width: 200px;
+  max-height: 70vh;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid #767676;
+  background-color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+#errorLogSourcesList {
+  margin-top: 4px;
+}
+#errorLogSourcesList label {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  white-space: pre;
+}
+#errorLogSourcesList label:hover {
+  background-color: #dde3f5;
+}
+#errorLogText {
+  width: 220px;
+}
+.errorLogButton {
+  padding: 2px 8px;
+  border: 1px solid #000000;
+  border-radius: 5px;
+  background-color: #ffffff;
+  background-image: var(--btnGradient); /* like .StdButton */
+  color: #000000;
+  font: inherit;
+  font-size: 11px;
+  font-weight: normal;
+  line-height: 13px;
+  cursor: pointer;
+}
+/* like the header of the WebUI (#header), but less high */
+.errorLogHeader {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 10px;
+  background-color: #182c6e;
+  color: #ffffff;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.errorLogHeader > img {
+  height: 28px;
+  margin-right: 16px;
+}
+/* long names are cut */
+.errorLogHeader > div {
+  min-width: 0;
+}
+.errorLogHeader > div > div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.errorLogLocked {
+  padding: 6px;
+  border-bottom: 1px solid #000000;
+  color: #ff0000;
+  font-weight: bold;
+}
+.errorLogLocked > button {
+  margin-left: 10px;
+}
+#errorLogState, #errorLogNote {
+  padding: 6px 8px;
+  border-bottom: 1px solid #000000;
+}
+#errorLogState {
+  color: #c00000;
+  font-weight: bold;
+}
+#errorLogNoteText {
+  white-space: pre-line;
+}
+#errorLogOlder {
+  margin-left: 8px;
+}
+#errorLog > #errorLogList {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  font-family: Consolas, "DejaVu Sans Mono", "Courier New", monospace;
+}
+.errorLogEntry {
+  display: flex;
+  gap: 12px;
+  padding: 1px 8px;
+  border-bottom: 1px solid #eeeeee;
+}
+.errorLogEntryTime {
+  flex: 0 0 19ch;
+}
+.errorLogEntrySource {
+  flex: 0 0 16ch;
+  overflow-wrap: anywhere;
+}
+.errorLogEntryLevel {
+  flex: 0 0 7ch;
+}
+.errorLogEntryText {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.errorLogError {
+  background-color: #ffe0e0;
+}
+.errorLogWarning {
+  background-color: #fff4cc;
+}
+.errorLogEmpty {
+  padding: 16px 8px;
+}
+#errorLogToEnd {
+  position: fixed;
+  right: 28px;
+  bottom: 16px;
+}

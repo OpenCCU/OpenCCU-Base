@@ -16,7 +16,7 @@ const WEBUI = path.join(__dirname, '..', '..', 'src', 'webui');
 const LOADER = path.join(WEBUI, 'www', 'webui', 'js', 'lang', 'loadTextResource.js');
 const HTTPLOADER = path.join(WEBUI, 'www_source', 'webui', 'js', 'common', 'httploader.js');
 
-const FILES = 12;
+const FILES = 13;
 
 // Loads loadTextResource.js into a page that is being parsed (parsing = true)
 // or already loaded, with the language "browserLang" of the browser and

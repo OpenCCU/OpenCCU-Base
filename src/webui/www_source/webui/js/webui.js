@@ -50,6 +50,8 @@ WebUI = Singleton.create({
     // a start that was overtaken by a later one, e.g. by a second change of
     // the language, must not build the page with its older answers
     var generation   = this.m_startGeneration = (this.m_startGeneration || 0) + 1;
+    // windows opened by the WebUI work while it is open
+    iseSessionLink.startWebui();
     // The page that is about to be replaced must not be used meanwhile:
     // what is entered there would be lost with it.
     var blocker      = (rebuild === true) ? jQuery("<div>").css({position: "fixed", top: 0, left: 0, width: "100%", height: "100%", zIndex: 100000, cursor: "wait"}).appendTo(document.body) : null;
