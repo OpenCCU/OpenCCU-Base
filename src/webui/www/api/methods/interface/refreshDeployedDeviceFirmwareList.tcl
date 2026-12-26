@@ -12,6 +12,6 @@
 ##
 
 
-set result [catch {[xmlrpc $interface(URL) refreshDeployedDeviceFirmwareList]}]
+checkXmlRpcStatus [catch {xmlrpc $interface(URL) refreshDeployedDeviceFirmwareList}]
 
-jsonrpc_response [toJSONBoolean $result]
+jsonrpc_response true

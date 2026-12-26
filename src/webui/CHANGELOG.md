@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* after a device firmware was added or deleted, the page of the device
+  firmware shows a message if `rfd` or the HmIP server did not read the
+  firmware on the CCU again, e.g. as it was not reachable: a new firmware
+  may then not be transferred to the devices until the CCU is restarted.
+  `Interface.refreshDeployedDeviceFirmwareList` of the JSON API returned
+  `true` also in this case and reports an error now. The page is reloaded
+  after both have answered instead of before they were asked, and the
+  requests no longer block the browser.
+  ([#544](https://github.com/OpenCCU/OpenCCU-Base/pull/544),
+  cf. [OpenCCU#4942](https://github.com/OpenCCU/OpenCCU/issues/4942), @jens-maus)
 * the dialogs to select a system variable or a program, e.g. to add them to
   a favorites list, keep their column titles and filter row at the top while
   the list scrolls. A filter menu opened there stays below its button, also
@@ -27,6 +37,14 @@ is published.
   3.89.15 the panel had no color, so that a closed shutter looked open.
   ([#560](https://github.com/OpenCCU/OpenCCU-Base/pull/560),
   fixes [OpenCCU#4967](https://github.com/OpenCCU/OpenCCU/issues/4967), @jens-maus)
+* the buttons of the dialogs to correct the gateway assignments and to keep
+  the assignments after a changed gateway serial number are filled over their
+  whole width, with the text in the middle, and react to clicks
+  everywhere: only the left 150 pixels of them were a button, the rest was
+  grey background.
+  ([#548](https://github.com/OpenCCU/OpenCCU-Base/pull/548), reported in
+  [homematic-forum.de](https://homematic-forum.de/forum/viewtopic.php?f=65&t=89036&start=20#p870920),
+  @jens-maus)
 * time modules can be due on the last day of the month: the serial pattern
   "Monatlich" of the time module dialog has the new line "Am letzten Tag
   jedes [1]. Monats". Monthly and yearly time modules can also be due on the
@@ -47,6 +65,12 @@ is published.
   ([#547](https://github.com/OpenCCU/OpenCCU-Base/pull/547),
   cf. [#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442),
   [OpenCCU#1157](https://github.com/OpenCCU/OpenCCU/issues/1157), @jens-maus)
+* "Status und Bedienung" > "Räume" and "Gewerke" list a channel without a
+  writable data point, e.g. of a window contact, also when an alarm variable
+  is assigned to it. Such a channel was missing there, even after the
+  assignment had been removed, while "Geräte" showed it.
+  ([#545](https://github.com/OpenCCU/OpenCCU-Base/pull/545),
+  see [OpenCCU#4756](https://github.com/OpenCCU/OpenCCU/issues/4756), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 
