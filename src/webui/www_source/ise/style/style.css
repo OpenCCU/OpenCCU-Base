@@ -911,6 +911,16 @@ a img {
   background-color: $_(black); /* black */
 }
 
+/* Firefox does not keep the background of the head (a row group) in the
+   border-spacing gaps while the head is sticky and the list scrolls; a shadow
+   around each cell fills the gaps as part of the cell, which scrolls with it. */
+#sysVarsSelectionTable > thead > tr > th,
+#sysVarsSelectionTable > thead > tr > td,
+#programChooserTable > thead > tr > th,
+#programChooserTable > thead > tr > td {
+  box-shadow: 0 0 0 1px $_(black); /* black */
+}
+
 /* iseSubMenuControl places the filter menus in viewport coordinates, which
    absolute positions inside the sticky head would no longer be. */
 .StickyHeader > thead .FilterSubMenu {
