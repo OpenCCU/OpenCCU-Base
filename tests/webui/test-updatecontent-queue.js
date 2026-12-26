@@ -346,3 +346,20 @@ test('the scroll position is kept before and set after the content is replaced',
   assert.deepEqual(ui.positions, ['leave START', 'show /pages/a.htm&x=1', 'contentLoaded 2',
     'leave A', 'show /pages/b.htm at top', 'contentLoaded 5']);
 });
+
+test('updateContentOpened counts the calls that open something else, not the reloads', () => {
+  const ui = makeWebUI();
+  const opened = (call) => {
+    const before = ui.context.updateContentOpened;
+    call();
+    return ui.context.updateContentOpened - before;
+  };
+  const load = (...args) => ui.context.updateContent('/pages/programs.htm', ...args);
+  assert.equal(opened(() => load()), 1);
+  ui.complete(0, 'A');
+  ui.advance(200);
+  assert.equal(opened(() => ui.context.reloadSortedPage()), 0);
+  assert.equal(opened(() => ui.context.reloadPage()), 0, 'remembered reload');
+  assert.equal(opened(() => load(undefined, 'filter of another device')), 1);
+  assert.equal(opened(() => load('&x=1')), 1);
+});

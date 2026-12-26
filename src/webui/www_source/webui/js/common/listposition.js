@@ -40,6 +40,7 @@ ListPosition = new function()
   var m_isLoaded = false;      // contentLoaded() was called for the page shown
   var m_part = null;           // the part of the page shown, see partLoading()
   var m_isPartLoading = false; // this part is loading
+  var m_partShown = null;      // the part whose content is shown, see partLoaded()
   var m_page = 0;              // number of the page shown, see show()
   var m_partRequest = 0;       // number of the last request for a part, see partLoading()
   var m_isMenu = false;        // an action of the main menu is running
@@ -128,6 +129,7 @@ ListPosition = new function()
     }
     m_node = null;
     m_pending = null;
+    m_partRequest++; // answers for the page left are ignored
   };
 
   /**
@@ -159,6 +161,7 @@ ListPosition = new function()
     m_isLoaded = false;
     m_part = null;
     m_isPartLoading = false;
+    m_partShown = null;
     m_partRequest++;
     if (m_pending !== null) { window.setTimeout(restore, SCRIPT_DELAY); }
     return ++m_page;
@@ -199,19 +202,37 @@ ListPosition = new function()
 
   /**
    * Called with the answer to the request for a part: writes it into the
-   * element id. The answer is ignored if another page or part was opened since
-   * the request, so an answer that comes late does not replace the part shown.
+   * element id and runs its scripts. The answer is ignored if another page or
+   * part was opened since the request, so an answer that comes late does not
+   * replace the part shown. Another part than the one shown before starts at the
+   * top: the scroll areas around the element id are not replaced with it.
    **/
   this.partLoaded = function(request, id, html)
   {
-    if ((request !== m_partRequest) || !$(id)) { return; }
-    $(id).update(html);
+    var element = $(id);
+    if ((request !== m_partRequest) || !element) { return; }
+    element.update(html.stripScripts());
+    if ((m_pending === null) && (m_partShown !== m_part))
+    {
+      for (var area = element; area && (area !== $("content")); area = area.parentNode)
+      {
+        area.scrollTop = 0;
+      }
+    }
+    m_partShown = m_part;
     window.setTimeout(function() {
       // another page or part was opened since the request
       if (request !== m_partRequest) { return; }
-      m_isPartLoading = false;
-      restore();
-      if (m_isLoaded) { m_pending = null; }
+      try { html.evalScripts(); }
+      finally
+      {
+        if (request === m_partRequest)
+        {
+          m_isPartLoading = false;
+          restore();
+          if (m_isLoaded) { m_pending = null; }
+        }
+      }
     }, SCRIPT_DELAY);
   };
 }();

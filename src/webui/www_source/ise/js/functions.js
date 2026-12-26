@@ -403,8 +403,14 @@ updateContentPending = null;
 // position back.
 updateContentStartsAtTop = false;
 
+// Number of the calls of updateContent() that open something else than the page
+// shown: another page, other arguments or code to run, e.g. for the programs of
+// another device. A reload of the page shown does not count.
+updateContentOpened = 0;
+
 updateContent = function(file, argsForUrl, codeToExec, bDontSaveUrl)
 {
+  if( (file != sActPage) || (argsForUrl != sActPageArgs) || codeToExec ) { updateContentOpened++; }
   if( bUpdateContentRunning )
   {
     // A reload of the loading page, as reloadPage() and reloadSortedPage()
@@ -2481,15 +2487,15 @@ iseTransferSortedArray = function(arr,dsc,sortListNumber, sessionVar)
   pb += '";';
   if(dbg)alert(pb);
   var page = updateContentCurrentPage();
-  var file = sActPage;
+  var opened = updateContentOpened;
   var opts = 
   {
     postBody: ReGa.encode(pb),
     onComplete: function(t)
     {
       if(dbg){alert(t.responseText);}
-      // not if another page was opened meanwhile
-      if(rsp && (updateContentCurrentPage() === page) && (sActPage === file)){conInfo("RELOAD SORTED PAGE");ListPosition.forget();reloadSortedPage();}
+      // not if another page or e.g. the list of another device was opened meanwhile
+      if(rsp && (updateContentCurrentPage() === page) && (updateContentOpened === opened)){conInfo("RELOAD SORTED PAGE");ListPosition.forget();reloadSortedPage();}
       if(gac){conInfo("GET ALL CHANNELS"); if (typeof GetAllChannels() == "function") {GetAllChannels();}}
       isSorting = false;
     }

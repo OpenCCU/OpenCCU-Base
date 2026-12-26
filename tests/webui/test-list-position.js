@@ -103,7 +103,10 @@ function makePage() {
   return page;
 }
 
-const list = (name, count = 50) => Array.from({ length: count }, (_, i) => name + i);
+// Rows of a list, also as the answer to a request: script runs with its scripts.
+const list = (name, count = 50, script = () => {}) => Object.assign(
+  Array.from({ length: count }, (_, i) => name + i),
+  { stripScripts() { return this; }, evalScripts: script });
 const PROGRAMS = list('program');
 const EDITOR = list('rule');
 
@@ -344,17 +347,66 @@ test('the page starts at the top if it shows another room than before', () => {
   assert.deepEqual(openRooms(page, 1, list('other')), [0, 0]);
 });
 
-test('another room selected later does not change the position', () => {
+test('another room selected later starts at the top, the same one keeps its position', () => {
   const page = makePage();
   openRooms(page, 7, list('chn'));
+  page.area('left').scrollTop = 120;
   page.area('right').scrollTop = 340;
   page.open('config', EDITOR);
+  assert.deepEqual(openRooms(page, 7, list('chn')), [120, 340]);
+  const select = (room) => {
+    const request = page.position.partLoading(room);
+    page.position.partLoaded(request, 'right', list('chn'));
+    page.timers();
+    return [page.area('left').scrollTop, page.area('right').scrollTop];
+  };
+  assert.deepEqual(select(7), [120, 340]);
+  assert.deepEqual(select(8), [120, 0]);
+});
+
+test('all scroll areas around the channels start at the top, #content is kept', () => {
+  const page = makePage();
+  const { position, content } = page;
   openRooms(page, 7, list('chn'));
-  page.area('right').scrollTop = 0;
-  const request = page.position.partLoading(8);
-  page.position.partLoaded(request, 'right', list('other'));
+  content.setRows(PROGRAMS);
+  content.scrollTop = 60;
+  const outer = { scrollTop: 340, parentNode: content };
+  page.area('right').parentNode = outer;
+  position.partLoaded(position.partLoading(8), 'right', list('other'));
+  assert.equal(outer.scrollTop, 0);
+  assert.equal(content.scrollTop, 60);
+});
+
+test('the scripts of the channels run only while these are shown', () => {
+  const page = makePage();
+  const { position } = page;
+  const ran = [];
+  const answer = (name) => list(name, 50, () => ran.push(name));
+  openRooms(page, 7, answer('seven'));
+  position.partLoaded(position.partLoading(8), 'right', answer('eight'));
+  position.partLoading(9); // selected before the scripts ran
   page.timers();
-  assert.equal(page.area('right').scrollTop, 0);
+  position.partLoaded(position.partLoading(9), 'right', answer('nine'));
+  position.leave();
+  page.write([]); // the loading image, show() follows with the answer
+  page.timers();
+  assert.deepEqual(ran, ['seven']);
+});
+
+test('an error in the scripts of the channels does not drop the position', () => {
+  const page = makePage();
+  const { position } = page;
+  openRooms(page, 7, list('chn'));
+  page.area('right').scrollTop = 340;
+  position.leave();
+  page.write([], [new Area('left', list('room')), new Area('right', [])]);
+  const number = position.show('rooms');
+  const request = position.partLoading(7);
+  page.timers();
+  position.contentLoaded(number);
+  position.partLoaded(request, 'right', list('chn', 50, () => { throw new Error('script'); }));
+  assert.throws(() => page.timers(), /script/);
+  assert.equal(page.area('right').scrollTop, 340);
 });
 
 test('the answer for a room selected before does not replace the channels', () => {
@@ -400,7 +452,7 @@ function sortList(opened) {
   const calls = [];
   const context = {
     conInfo() {}, dbg: false, rsp: true, gac: false, isSorting: true, SessionId: 'x', ReGa: { encode: (s) => s },
-    sActPage: 'sysvars', menuPage: 1, updateContentCurrentPage: () => context.menuPage,
+    updateContentOpened: 0, menuPage: 1, updateContentCurrentPage: () => context.menuPage,
     ListPosition: { forget: () => calls.push('forget') }, reloadSortedPage: () => calls.push('reload'),
     Ajax: { Request: function (url, opts) { opened(context); opts.onComplete({}); } },
   };
@@ -413,7 +465,7 @@ function sortList(opened) {
 
 test('a sorted list is loaded again only if it is still shown', () => {
   assert.deepEqual(sortList(() => {}), ['forget', 'reload']);
-  assert.deepEqual(sortList((context) => { context.sActPage = 'programs'; }), []);
+  assert.deepEqual(sortList((context) => { context.updateContentOpened++; }), [], 'another page or filter');
   assert.deepEqual(sortList((context) => { context.menuPage = 2; }), []);
 });
 

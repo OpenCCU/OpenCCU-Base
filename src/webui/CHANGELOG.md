@@ -34,7 +34,8 @@ is published.
   menu or an overview page still starts at the top, as does the list of the
   system variables when it is sorted.
   The channels of a room, function or device that arrive late no longer
-  replace those of the one selected after it.
+  replace those of the one selected after it, and the channels of another
+  one start at the top.
   ([#546](https://github.com/OpenCCU/OpenCCU-Base/pull/546),
   fixes [OpenCCU#4854](https://github.com/OpenCCU/OpenCCU/issues/4854), @jens-maus)
 * the program editor and the print view show a space again between the name of
