@@ -147,6 +147,11 @@
     if (! specialFlag) {
       jQuery('body').data('loadCh_'+id, false );
     }
+    // The controls of a blind load their device again after a delay: not if
+    // another device was selected meanwhile.
+    else if (! jQuery("#" + id + "name").hasClass("ButtonStatusRoomsSelected")) {
+      return;
+    }
 
     iseInitUpdateArrays();
     if( id )

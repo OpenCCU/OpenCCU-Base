@@ -2488,14 +2488,15 @@ iseTransferSortedArray = function(arr,dsc,sortListNumber, sessionVar)
   if(dbg)alert(pb);
   var page = updateContentCurrentPage();
   var opened = updateContentOpened;
+  var part = ListPosition.getPart();
   var opts = 
   {
     postBody: ReGa.encode(pb),
     onComplete: function(t)
     {
       if(dbg){alert(t.responseText);}
-      // not if another page or e.g. the list of another device was opened meanwhile
-      if(rsp && (updateContentCurrentPage() === page) && (updateContentOpened === opened)){conInfo("RELOAD SORTED PAGE");ListPosition.forget();reloadSortedPage();}
+      // not if another page or another list, e.g. of another device, was opened meanwhile
+      if(rsp && (updateContentCurrentPage() === page) && (updateContentOpened === opened) && (ListPosition.getPart() === part)){conInfo("RELOAD SORTED PAGE");ListPosition.forget();reloadSortedPage();}
       if(gac){conInfo("GET ALL CHANNELS"); if (typeof GetAllChannels() == "function") {GetAllChannels();}}
       isSorting = false;
     }

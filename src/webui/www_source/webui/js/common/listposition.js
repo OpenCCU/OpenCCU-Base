@@ -51,7 +51,8 @@ ListPosition = new function()
     var rows = area.querySelectorAll("tr[id]");
     var areaTop = area.getBoundingClientRect().top;
     var head = area.querySelector("table.StickyHeader > thead");
-    var top = areaTop + ((head !== null) ? head.offsetHeight : 0);
+    // the head stops below the top of the area (style.css)
+    var top = (head !== null) ? head.getBoundingClientRect().bottom : areaTop;
     for (var i = 0; i < rows.length; i++)
     {
       var rect = rows[i].getBoundingClientRect();
@@ -178,6 +179,14 @@ ListPosition = new function()
     m_isLoaded = true;
     restore();
     if (!m_isPartLoading) { m_pending = null; }
+  };
+
+  /**
+   * Returns the part of the page shown, null if it has none.
+   **/
+  this.getPart = function()
+  {
+    return m_part;
   };
 
   /**

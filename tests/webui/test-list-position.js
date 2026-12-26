@@ -20,6 +20,7 @@ const MODULE = read('www_source', 'webui', 'js', 'common', 'listposition.js');
 const ROW = 20;     // height of a row
 const HEIGHT = 100; // visible height of a scroll area
 const TOP = 50;     // distance of the areas to the top of the window
+const HEAD_TOP = 11; // distance of a sticky head to the top of its area (style.css)
 
 class Area {
   constructor(id, rows, head = 0) { this.id = id; this.offset = 0; this.head = head; this.setRows(rows); }
@@ -30,7 +31,7 @@ class Area {
   update(rows) { this.setRows(rows); }
   get scrollTop() { return this.offset; }
   set scrollTop(value) {
-    const height = this.head + this.rows.filter((row) => !row.hidden).length * ROW;
+    const height = this.rowsTop + this.rows.filter((row) => !row.hidden).length * ROW;
     this.offset = Math.max(0, Math.min(value, height - HEIGHT));
   }
   getBoundingClientRect() { return { top: TOP, bottom: TOP + HEIGHT, height: HEIGHT }; }
@@ -40,14 +41,18 @@ class Area {
       closest: () => null,
       getBoundingClientRect: () => {
         const above = this.rows.slice(0, this.rows.indexOf(row)).filter((r) => !r.hidden).length;
-        const top = row.hidden ? 0 : TOP + this.head + above * ROW - this.offset;
+        const top = row.hidden ? 0 : TOP + this.rowsTop + above * ROW - this.offset;
         const height = row.hidden ? 0 : ROW;
         return { top, height, bottom: top + height };
       },
       area: this,
     };
   }
-  querySelector() { return this.head ? { offsetHeight: this.head } : null; }
+  // the head is already HEAD_TOP below the top before the area is scrolled
+  get rowsTop() { return this.head ? HEAD_TOP + this.head : 0; }
+  querySelector() {
+    return this.head ? { getBoundingClientRect: () => ({ bottom: TOP + this.rowsTop }) } : null;
+  }
   querySelectorAll() { return this.rows.map((row) => this.element(row)); }
   contains(element) { return element.area === this; }
 }
@@ -453,7 +458,7 @@ function sortList(opened) {
   const context = {
     conInfo() {}, dbg: false, rsp: true, gac: false, isSorting: true, SessionId: 'x', ReGa: { encode: (s) => s },
     updateContentOpened: 0, menuPage: 1, updateContentCurrentPage: () => context.menuPage,
-    ListPosition: { forget: () => calls.push('forget') }, reloadSortedPage: () => calls.push('reload'),
+    part: null, ListPosition: { forget: () => calls.push('forget'), getPart: () => context.part }, reloadSortedPage: () => calls.push('reload'),
     Ajax: { Request: function (url, opts) { opened(context); opts.onComplete({}); } },
   };
   vm.createContext(context);
@@ -467,6 +472,34 @@ test('a sorted list is loaded again only if it is still shown', () => {
   assert.deepEqual(sortList(() => {}), ['forget', 'reload']);
   assert.deepEqual(sortList((context) => { context.updateContentOpened++; }), [], 'another page or filter');
   assert.deepEqual(sortList((context) => { context.menuPage = 2; }), []);
+  assert.deepEqual(sortList((context) => { context.part = '8'; }), [], 'channels of another device');
+});
+
+test('a blind does not load its device again if another one was selected', () => {
+  const text = read('rega', 'www', 'pages', 'tabs', 'control', 'devices.htm');
+  const start = text.indexOf('loadChannels = function');
+  const code = text.slice(start, text.indexOf('\n  }\n', start) + 4);
+  const load = (selected, ...args) => {
+    const requests = [];
+    const names = {};
+    const element = (id) => names[id] || (names[id] = { classes: new Set(),
+      addClassName(name) { this.classes.add(name); }, removeClassName(name) { this.classes.delete(name); } });
+    element(selected + 'name').addClassName('ButtonStatusRoomsSelected');
+    const context = {
+      $: (id) => (typeof id !== 'string' ? id : id === 'tblFunctionNames'
+        ? { getElementsByTagName: () => Object.values(names) } : element(id)),
+      jQuery: (selector) => ({ data() {}, hasClass: (name) => element(selector.slice(1)).classes.has(name) }),
+      iseInitUpdateArrays() {}, SessionId: 'x', dbg: false,
+      ListPosition: { partLoading: (id) => requests.push(id) }, Ajax: { Request: function () {} },
+    };
+    vm.createContext(context);
+    vm.runInContext(code, context);
+    context.loadChannels(...args);
+    return [requests, element(selected + 'name').classes.has('ButtonStatusRoomsSelected')];
+  };
+  assert.deepEqual(load(8, 7, true), [[], true], 'late call of the blind of device 7');
+  assert.deepEqual(load(7, 7, true), [[7], true]);
+  assert.deepEqual(load(8, 7), [[7], false], 'selected by the user');
 });
 
 test('the pages use ListPosition', () => {
