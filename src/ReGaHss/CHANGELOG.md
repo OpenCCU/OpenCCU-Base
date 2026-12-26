@@ -11,6 +11,32 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0290 (2026-12-25)
+
+* a monthly time module can be due on the last day of the month, whether
+  this is the 28th, 29th, 30th or 31st: `Period(0)` without weekdays. So far
+  this only worked for every month; for every n-th month the time module
+  was due on the last day of the month before.
+  (cf. [OpenCCU/OpenCCU#4883](https://github.com/OpenCCU/OpenCCU/issues/4883),
+  [#98](https://github.com/OpenCCU/ReGaHss/pull/98), @jens-maus)
+* a monthly or yearly time module can be due on the last of a weekday in the
+  month, whether this is the fourth or the fifth one, e.g. on the last
+  Friday: `Period(6)` with weekdays, after 1 to 5 for the first to the
+  fifth one.
+  (cf. [OpenCCU/OpenCCU#4883](https://github.com/OpenCCU/OpenCCU/issues/4883),
+  [#98](https://github.com/OpenCCU/ReGaHss/pull/98), @jens-maus)
+* fix time modules on the fifth weekday of a month (e.g. "monthly, on the
+  fifth Monday") triggering on a wrong day in months without a fifth
+  weekday, e.g. on the first Monday (2027-02-01) or on a Saturday
+  (2027-06-05): ReGaHss counted on into the following month and used the
+  day number of that date. Such months are skipped now. `Next()` of
+  a time module no longer returns a day of the following month if the month
+  does not have the day (e.g. July 1st for the 31st of every month, or
+  March 1st for February 29th), and returns the date in the same year for
+  a yearly time module whose month is still to come (it was one year late).
+  (cf. [OpenCCU/OpenCCU#4960](https://github.com/OpenCCU/OpenCCU/issues/4960),
+  [#97](https://github.com/OpenCCU/ReGaHss/pull/97), @jens-maus)
+
 ## R1.00.0388.0289 (2026-12-22)
 
 * fix ReGaHss not noticing that an interface process forgot its registration
