@@ -413,8 +413,8 @@ addFilterColumn = function(tr_list, colNr, patternlist)
 
   for (var i=0; i<tr_list.length; i++)
   {
-    var text = tr_list[i].cells[colNr].innerHTML.replace(/<[^>]+>/g,"");
-    text = text.toLowerCase();
+    // not innerHTML, where e.g. "&" is "&amp;"
+    var text = tr_list[i].cells[colNr].textContent.toLowerCase();
 
     for (var j=0; j<patterns.length; j++)
     {

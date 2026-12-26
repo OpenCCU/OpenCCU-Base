@@ -13,7 +13,9 @@ is published.
   are kept for the selection of the link partner and the next new link, until
   they are reset or the WebUI is loaded again. Before, all filters were lost
   with each step. The other filters, e.g. for the name or sender/receiver,
-  are still not kept, as the link partner is another device.
+  are still not kept, as the link partner is another device. A filter for a
+  room, function or name with `&`, `<` or `>` shows its channels instead of
+  an empty list.
   (fixes [OpenCCU#940](https://github.com/OpenCCU/OpenCCU/issues/940), @jens-maus)
 * after a device firmware was added or deleted, the page of the device
   firmware shows a message if `rfd` or the HmIP server did not read the

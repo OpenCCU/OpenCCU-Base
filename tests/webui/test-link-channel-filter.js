@@ -3,8 +3,8 @@
 // (src/webui/www_source/config/js/ic_selchannel.js, ic_selchannel.cgi). Each
 // step loads the list again, which reset all filters (OpenCCU/OpenCCU#940).
 // The filters for function and room are kept, the other ones are not, as they
-// do not fit to the link partner. The module runs with a small model of the
-// table.
+// do not fit to the link partner. A room or function with "&" in its name was
+// not found. The module runs with a small model of the table.
 // Run with: node --test tests/webui/test-link-channel-filter.js
 'use strict';
 
@@ -56,11 +56,15 @@ function makeWebUI() {
     // Loads a list as ic_selchannel.cgi does, by default with all filters.
     open(channels = CHANNELS, checkboxes = CHECKBOXES) {
       rows = channels.map((channel) => {
-        const cells = Array.from({ length: COLUMNS }, () => ({ innerHTML: '', childNodes: [{ style: {} }] }));
-        cells[NAME].innerHTML = channel.name;
-        cells[CATEGORY].innerHTML = channel.category;
-        cells[FUNCTION].innerHTML = channel.func;
-        cells[ROOM].innerHTML = '<b>' + channel.room + '</b>';
+        const cells = Array.from({ length: COLUMNS }, () => ({
+          textContent: '',
+          get innerHTML() { return this.textContent.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); },
+          childNodes: [{ style: {} }],
+        }));
+        cells[NAME].textContent = channel.name;
+        cells[CATEGORY].textContent = channel.category;
+        cells[FUNCTION].textContent = channel.func;
+        cells[ROOM].textContent = channel.room;
         return { cells, className: '', style: {} };
       });
       inputs = { ['input_filtercontrol_' + NAME]: [{ type: 'text', value: '' }] };
@@ -84,7 +88,7 @@ function makeWebUI() {
     type(text) { inputs['input_filtercontrol_' + NAME][0].value = text; },
     ok() { context.filterTable(); },
     reset() { context.ResetFilterAndTable(); },
-    shown: () => rows.filter((row) => row.style.display !== 'none').map((row) => row.cells[NAME].innerHTML),
+    shown: () => rows.filter((row) => row.style.display !== 'none').map((row) => row.cells[NAME].textContent),
     filtered: () => Object.keys(elements)
       .filter((id) => id.startsWith('id_filtertd_') && elements[id].className === 'filtered')
       .map((id) => Number(id.slice('id_filtertd_'.length))),
@@ -154,6 +158,18 @@ test('a room that no longer exists does not hide all channels', () => {
   ui.open(CHANNELS, { ...CHECKBOXES, [ROOM]: ['Kitchen', 'Hall'] });
   assert.deepEqual(ui.shown(), ['Switch', 'Lamp', 'Valve']);
   assert.deepEqual(ui.filtered(), []);
+});
+
+test('rooms and names with special characters are found', () => {
+  const ui = makeWebUI();
+  ui.open([...CHANNELS, { name: 'Pump <1>', category: 'Receiver', func: '', room: 'Garden & Yard' }],
+    { ...CHECKBOXES, [ROOM]: ['Kitchen', 'Garden & Yard'] });
+  ui.check(ROOM, 'Garden & Yard');
+  ui.ok();
+  assert.deepEqual(ui.shown(), ['Pump <1>']);
+  ui.type('<1>');
+  ui.ok();
+  assert.deepEqual(ui.shown(), ['Pump <1>']);
 });
 
 test('a list without these filters does not change them', () => {
