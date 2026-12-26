@@ -52,6 +52,12 @@ is published.
   ([#547](https://github.com/OpenCCU/OpenCCU-Base/pull/547),
   cf. [#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442),
   [OpenCCU#1157](https://github.com/OpenCCU/OpenCCU/issues/1157), @jens-maus)
+* "Status und Bedienung" > "Räume" and "Gewerke" list a channel without a
+  writable data point, e.g. of a window contact, also when an alarm variable
+  is assigned to it. Such a channel was missing there, even after the
+  assignment had been removed, while "Geräte" showed it.
+  ([#545](https://github.com/OpenCCU/OpenCCU-Base/pull/545),
+  see [OpenCCU#4756](https://github.com/OpenCCU/OpenCCU/issues/4756), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 
