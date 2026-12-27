@@ -211,6 +211,30 @@ test('the values are selected anew when the gateways or the assignment change af
   assert.deepEqual([other.RSSI_DEVICE, other.RSSI_PEER], [-70, -71]);
 });
 
+test('the interfaces of an earlier load are ignored, also if the last one could not read the gateways', () => {
+  const { DeviceList, shown } = setup({ devices: undefined, serials: null });
+  const interfacesLoaded = [];
+  let assigned = GATEWAY_A;
+  let gateways = { interfaces: [] };
+  DeviceList.globals({ globalLGWTypes: { HMLGW2: 'HMLGW2' }, DeviceListPage: { INTERFACES: [] } });
+  DeviceList.homematic((method, params, callback) => {
+    if (method === 'Interface.listDevices') { return [{ address: 'DEVICE0001', interface: assigned, roaming: false }]; }
+    if (method === 'Interface.listBidcosInterfaces') { interfacesLoaded.push(callback); return true; }
+    return gateways;
+  });
+  const partners = [partner(GATEWAY_A, -88, -90), partner(GATEWAY_B, -51, -50)];
+  assert.equal(DeviceList.loadBidCosGateways(), true);
+  assigned = GATEWAY_B;
+  gateways = null;
+  assert.equal(DeviceList.loadBidCosGateways(), false);
+  interfacesLoaded[0]([{ address: GATEWAY_A }]);
+  assert.deepEqual(shown('DEVICE0001', partners), [-51, -50]);
+  gateways = { interfaces: [] };
+  DeviceList.loadBidCosGateways();
+  interfacesLoaded[1]([{ address: GATEWAY_A }, { address: GATEWAY_B }]);
+  assert.equal(DeviceList.BidCosInterfaceSerials.length, 2, 'those of the last load are used');
+});
+
 test('the dialogs of an assignment pass on the gateway and whether it may change', () => {
   const read = name => fs.readFileSync(path.join(__dirname, '../../src/webui', name), 'latin1');
   const page = read('www_source/webui/js/pages/systemconfig/bidcosrfpage.js');
@@ -218,6 +242,7 @@ test('the dialogs of an assignment pass on the gateway and whether it may change
   assert.match(page, /updateInterfaceDisplayName\(job\.device\.getAddress\(\), job\.target\.displayName, job\.target\.address, roaming\);/);
   const parameters = read('www/config/ic_deviceparameters.cgi');
   assert.match(parameters, /updateInterfaceDisplayName\(this\.addr, selectedGatewayName, selectedGateway\.serialNumber, this\.roamingCheckbox\.isChecked\(\)\);/);
+  assert.match(parameters, /if \(result !== true\) \{ DeviceList\.refreshBidCosGateways\(\); return; \}/);
 });
 
 test('other devices keep the values of their own status', () => {

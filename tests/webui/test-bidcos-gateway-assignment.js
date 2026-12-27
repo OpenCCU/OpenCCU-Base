@@ -297,6 +297,8 @@ test('unresolved assignments are corrected one device after the other and keep t
   const names = [];
   const messages = [];
   let reloads = 0;
+  // the devices rfd returns again after a failed request
+  const saved = { DEVICE0002: { interface: 'CCU2GWKELL', roaming: false } };
   page.m_unresolvedHint = { style: { display: '' } };
   page.m_unresolvedHintText = {};
   const makeDevice = (address, name, gatewayAddress, roaming) => {
@@ -327,7 +329,7 @@ test('unresolved assignments are corrected one device after the other and keep t
 
   // the page resolves these globals in its context
   sandbox.homematic = (method, args, callback) => { pending.push({ method, args, callback }); };
-  sandbox.DeviceList = { updateInterfaceDisplayName: (address, name, serial) => names.push([address, name, serial]), refreshBidCosGateways: () => { reloads++; } };
+  sandbox.DeviceList = { updateInterfaceDisplayName: (address, name, serial) => names.push([address, name, serial]), refreshBidCosGateways: () => { reloads++; }, getBidCosAssignment: address => saved[address] };
   sandbox.MessageBox = { show: (title, message) => messages.push(message) };
 
   page.correctAssignments([
@@ -357,6 +359,14 @@ test('unresolved assignments are corrected one device after the other and keep t
   assert.deepEqual(messages, ['bidcosUnresolvedAssignmentsFailed Switch &lt;1&gt; &amp; 2'], 'the names are shown as text');
   assert.equal(page.m_unresolvedHintText.textContent, 'bidcosUnresolvedAssignmentsHint 1');
   assert.equal(page.m_unresolvedHint.style.display, '');
+
+  // the answer is lost, but rfd saved the assignment
+  page.correctAssignments([{ group: page.getUnresolvedGroups()[0], target: targets[1] }]);
+  saved.DEVICE0002 = { interface: 'CCU2GWBUER', roaming: true };
+  pending.shift().callback(null);
+  assert.equal(page.m_devices[1].m_gatewayLabel.textContent, 'FLGW_Buero');
+  assert.equal(page.m_devices[1].getRoaming(), true);
+  assert.equal(page.m_unresolvedHint.style.display, 'none', 'no device is left');
 });
 
 test('the device list marks a BidCos-RF device of an unknown gateway and keeps it under BidCos-RF in the filter', () => {
@@ -488,7 +498,7 @@ test('rfd decides if another assignment was saved while the request of a correct
     sandbox.DeviceList = {
       updateInterfaceDisplayName: (...args) => cached.push(args),
       refreshBidCosGateways: () => { list = saved; },
-      getBidCosAssignment: address => { assert.equal(address, 'DEVICE0001'); return list; },
+      getBidCosAssignment: address => (address === 'DEVICE0001' ? list : undefined),
     };
     sandbox.MessageBox = { show() {} };
     page.m_unresolvedHint = { style: {} };
@@ -671,7 +681,7 @@ test('Apply decides anew when the gateways were edited during the read', () => {
 });
 
 test('a gateway assignment rfd could not save keeps the dialog open with a message', () => {
-  const { sandbox, device, dialog } = setup();
+  const { page, sandbox, device, dialog } = setup();
   const messages = [];
   sandbox.homematic = () => null;
   sandbox.MessageBox = { show: (title, message) => messages.push(message) };
@@ -682,4 +692,11 @@ test('a gateway assignment rfd could not save keeps the dialog open with a messa
   assert.deepEqual(messages, ['bidcosAssignmentSaveError']);
   assert.equal(dialog.closed, undefined, 'the dialog stays open');
   assert.equal(device.getGatewayAddress(), 'CCU2GWKELL', 'the row keeps the previous gateway');
+
+  // the answer is lost, but rfd saved the assignment
+  page.m_devices = [device];
+  sandbox.DeviceList.getBidCosAssignment = address => ({ DEVICE0001: { interface: 'CCU2GWBUER', roaming: true } })[address];
+  dialog.ok();
+  assert.equal(device.getGatewayAddress(), 'CCU2GWBUER', 'the row shows what rfd saved');
+  assert.equal(device.getRoaming(), true);
 });

@@ -160,6 +160,8 @@ DeviceList = Singleton.create({
   // returns false and keeps the previously loaded gateways if a request fails
   loadBidCosGateways: function()
   {
+    // the interfaces of an earlier load may still arrive, also if this one fails
+    var generation = this.bidCosLoadGeneration = (this.bidCosLoadGeneration || 0) + 1;
     var allBidCosDevsList = homematic("Interface.listDevices", {"interface": "BidCos-RF"});
     var rfGateways = homematic("BidCoS_RF.getConfigurationRF");
     // also without the gateways, which only an administrator may read, see getBidCosRssiData()
@@ -180,12 +182,12 @@ DeviceList = Singleton.create({
       }
     }
     this.BidCosGatewayFilters = [];
-    var gateways = this.BidCosGateways = [];
+    this.BidCosGateways = [];
     // the interfaces rfd uses show which device assignments refer to a gateway that no longer exists
     this.BidCosInterfaceSerials = null;
     var that = this;
     homematic("Interface.listBidcosInterfaces", {"interface": "BidCos-RF"}, function(interfaces) {
-      if (!Array.isArray(interfaces) || that.BidCosGateways !== gateways) { return; }
+      if (!Array.isArray(interfaces) || that.bidCosLoadGeneration !== generation) { return; }
       that.BidCosInterfaceSerials = interfaces.map(function(entry) { return entry.address; });
       that.updateBidCosInterfaceNames();
       // a status that arrived earlier may show a gateway that no longer exists

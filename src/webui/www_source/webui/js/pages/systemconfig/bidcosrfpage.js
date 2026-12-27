@@ -844,6 +844,20 @@ BidcosRfPage =
     return { state: "missing", label: BidcosRfPage.missingGatewayLabel(address) };
   },
 
+  // Reads the assignments from rfd, e.g. after a request without an answer, and shows them
+  reloadAssignments: function()
+  {
+    DeviceList.refreshBidCosGateways();
+    for (var i = 0, len = this.m_devices.length; i < len; i++) {
+      var assignment = DeviceList.getBidCosAssignment(this.m_devices[i].getAddress());
+      if (assignment) {
+        this.m_devices[i].setGateway(assignment["interface"]);
+        this.m_devices[i].setRoaming(assignment.roaming);
+      }
+    }
+    this.updateUnresolvedHint();
+  },
+
   // Devices whose gateway rfd does not know, grouped by that serial number
   getUnresolvedGroups: function()
   {
@@ -939,7 +953,7 @@ BidcosRfPage =
         that.updateUnresolvedHint();
         if (failed.length > 0) {
           // rfd may have saved an assignment although its answer was lost
-          DeviceList.refreshBidCosGateways();
+          that.reloadAssignments();
           MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosUnresolvedAssignmentsFailed") + " " + failed.join(", "));
         }
         return;
@@ -966,12 +980,7 @@ BidcosRfPage =
             DeviceList.updateInterfaceDisplayName(job.device.getAddress(), job.target.displayName, job.target.address, roaming);
           } else {
             // its own editor saved another assignment while this request was running: only rfd knows the last one
-            DeviceList.refreshBidCosGateways();
-            var assignment = DeviceList.getBidCosAssignment(job.device.getAddress());
-            if (assignment) {
-              job.device.setGateway(assignment["interface"]);
-              job.device.setRoaming(assignment.roaming);
-            }
+            that.reloadAssignments();
           }
         } else {
           failed.push(String(job.device.getName()).escapeHTML());
@@ -1550,7 +1559,8 @@ BidcosRfPage.Device.prototype =
         "roaming": roaming
       });
       if (result !== true) {
-        // e.g. rfd could not write the device file; the device keeps its previous gateway
+        // e.g. rfd could not write the device file, or its answer was lost after it saved the assignment
+        BidcosRfPage.reloadAssignments();
         MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosAssignmentSaveError"));
         return false;
       }

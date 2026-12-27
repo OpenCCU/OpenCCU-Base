@@ -115,7 +115,8 @@ proc put_page {} {
         puts "   'interfaceId': selectedGateway.serialNumber,"
         puts "   'roaming': this.roamingCheckbox.isChecked()"
         puts "  });"
-        puts "  if (result !== true) { return; }"
+        # rfd may have saved the assignment although its answer was lost
+        puts "  if (result !== true) { DeviceList.refreshBidCosGateways(); return; }"
         puts "  if (InterfaceCellContent) {"
         puts "    InterfaceCellContent.innerHTML = selectedGatewayName.escapeHTML();"
         puts "     if (this.roamingCheckbox.isChecked()) InterfaceCellContent.innerHTML= InterfaceCellContent.innerHTML+'<br/>(ROAMING)';"
