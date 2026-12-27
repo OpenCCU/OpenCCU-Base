@@ -19,8 +19,11 @@ version and date with the next version bump (`version.sh` and
   the device, and returns to the previous one when that is back, unless
   another one has received the device in the meantime. A device is only moved
   to an interface that accepts it and supports its burst type, and not during
-  a firmware update. The first frame such a device sends to another interface
-  is no longer lost. For a device without roaming a command now fails at once
+  a firmware update; if the previous interface could not remove the device,
+  rfd tries it again. The first frame such a device sends to another interface
+  is no longer lost. If a radio module or LAN gateway does not answer while
+  rfd restores the channel authentication after a new connection, the restore
+  is repeated. For a device without roaming a command now fails at once
   instead of after 4 seconds
   ([#567](https://github.com/OpenCCU/OpenCCU-Base/pull/567),
   cf. [OpenCCU#4869](https://github.com/OpenCCU/OpenCCU/issues/4869), @jens-maus)

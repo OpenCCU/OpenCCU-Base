@@ -100,6 +100,8 @@ public:
      *  \return \c true im Erfolgsfall, \c false im Fehlerfall
      */
 	virtual bool RemoveDevice(int address);
+    //! Returns true if the device is in the list of this interface, i.e. was added and not removed
+	bool HasDevice(int address);
     //! Setzt den AES-Schl�ssel und die gesicherten Kan�le f�r ein Ger�t 
     /*
      *  \param address Bidcos-Adresse des Ger�tes, dessen AES-Regel modifiziert werden soll

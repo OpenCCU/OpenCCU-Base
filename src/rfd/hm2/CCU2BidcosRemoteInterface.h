@@ -227,6 +227,9 @@ private:
 	/** \brief Registers a device of the local list with the coprocessor.
 	* \param rejected Set to true if the coprocessor answered with an error, see CCU2CommController::sendBidcosRequest(). [out]*/
 	bool AddDeviceRemote(int address, std::string* authChannels = NULL, bool* rejected = NULL);
+	/** \brief Implementation of SetDeviceAesPolicy() above.
+	* \param rejected Set to true if the coprocessor answered with an error, see CCU2CommController::sendBidcosRequest(). Can be NULL. [out]*/
+	bool SetDeviceAesPolicy(int address, int aes_key, uint64 aes_channels, bool* rejected);
 
 	/** \brief Tells if republishAllDevices() will make up for a failed device request to the coprocessor.
 	* \details True while the interface is not connected (e.g. a LAN gateway that was not reachable when rfd

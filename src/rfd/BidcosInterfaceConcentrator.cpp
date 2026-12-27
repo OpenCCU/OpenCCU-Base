@@ -197,8 +197,29 @@ bool BidcosInterfaceConcentrator::RemoveDeviceFromInterface(DeviceData& dev_data
 {
     BidcosInterface* cur_interface=GetInterface(dev_data.cur_interface_id);
     if(!cur_interface)return false;
-	if(!cur_interface->RemoveDevice(dev_data.address))return false;
+	if(!cur_interface->RemoveDevice(dev_data.address)){
+        if(cur_interface->HasDevice(dev_data.address)){
+            pending_removals[dev_data.address].insert(dev_data.cur_interface_id);
+            KillTimer( TIMER_ID_RETRY_REMOVAL | dev_data.address );
+            RequestTimer( REMOVAL_RETRY_DELAY, TIMER_ID_RETRY_REMOVAL | dev_data.address );
+        }
+        return false;
+    }
     return true;
+}
+
+void BidcosInterfaceConcentrator::RetryRemovals(int address)
+{
+    t_pending_removals::iterator it=pending_removals.find(address);
+    if(it==pending_removals.end())return;
+    std::set<std::string>& interface_ids=it->second;
+    for(std::set<std::string>::iterator id=interface_ids.begin();id!=interface_ids.end();){
+        BidcosInterface* iface=GetInterface(*id);
+        if(iface && !iface->RemoveDevice(address) && iface->HasDevice(address))id++;
+        else interface_ids.erase(id++);
+    }
+    if(interface_ids.empty())pending_removals.erase(it);
+    else RequestTimer( REMOVAL_RETRY_DELAY, TIMER_ID_RETRY_REMOVAL | address );
 }
 
 bool BidcosInterfaceConcentrator::AddDeviceToInterface(DeviceData& dev_data)
@@ -206,6 +227,10 @@ bool BidcosInterfaceConcentrator::AddDeviceToInterface(DeviceData& dev_data)
     BidcosInterface* cur_interface = GetInterface(dev_data.cur_interface_id);
     if (!cur_interface)
         return false;
+    // the device belongs to this interface again
+    t_pending_removals::iterator pending = pending_removals.find(dev_data.address);
+    if (pending != pending_removals.end())
+        pending->second.erase(dev_data.cur_interface_id);
     if (!cur_interface->AddDevice(dev_data.address))
         return false;
     bool success = cur_interface->SetDeviceAesPolicy(dev_data.address, dev_data.aes_key, dev_data.aes_channels);
@@ -873,6 +898,11 @@ unsigned BidcosInterfaceConcentrator::handleEvent(unsigned eventType)
         bool frame_already_seen=true;
         bool drop_frame=false;
 		if(it!=map_devices.end()){
+            // the interface may have changed after the frame was processed. The same telegram can only be a new one
+            // much later, e.g. after the device started again
+            const bool already_processed=(it->second.last_processed_frame == frame) &&
+                (it->second.last_processed_frame.GetInterfaceId() != frame.GetInterfaceId()) &&
+                (time_difference(it->second.last_processed_frame.GetTimestamp(), frame.GetTimestamp()) < DUPLICATE_FRAME_TIME);
             // first check if our associated interface is still the first choice
             // there is no point in doing this check with authenticated frames, because
             // we only get them from exactly one interface
@@ -880,7 +910,7 @@ unsigned BidcosInterfaceConcentrator::handleEvent(unsigned eventType)
             // changed in the meantime
             if(!frame.WasAuthenticated()){
                 // the current interface cannot receive the frame: take it, and the device, over right away
-                if( (it->second.cur_interface_id != frame.GetInterfaceId()) &&
+                if( (it->second.cur_interface_id != frame.GetInterfaceId()) && !frame.IsPreliminary() &&
                     CanUseInterface(it->second, frame.GetInterfaceId()) && IsRoamingDeviceOnFailedInterface(it->second) ){
                     LeaveFailedInterface(it->second, frame.GetInterfaceId());
                 }
@@ -905,15 +935,10 @@ unsigned BidcosInterfaceConcentrator::handleEvent(unsigned eventType)
                     // use the frame nevertheless if the device could not be taken over from a failed interface
                     drop_frame=frame_already_seen || !IsRoamingDeviceOnFailedInterface(it->second);
                 }
-                // the interface may have changed after the frame was processed
-                if( (it->second.last_processed_frame == frame) &&
-                    (it->second.last_processed_frame.GetInterfaceId() != frame.GetInterfaceId()) ){
-                    drop_frame=true;
-                }
+                if(already_processed)drop_frame=true;
             }
-            if( (!it->second.failed_interface_id.empty()) && (it->second.failed_interface_id != frame.GetInterfaceId()) &&
-                CanUseInterface(it->second, frame.GetInterfaceId()) ){
-                // another interface receives the device, from now on roaming decides
+            if( !drop_frame && !frame.IsPreliminary() && (it->second.cur_interface_id == frame.GetInterfaceId()) ){
+                // the new interface receives the device, from now on roaming decides
                 it->second.failed_interface_id.clear();
             }
             // responses do not count, the last telegram of the device may still follow from another interface
@@ -991,7 +1016,8 @@ bool BidcosInterfaceConcentrator::ChangeInterfaceAssociation(DeviceData& dev_dat
     const std::string previous_interface_id=dev_data.cur_interface_id;
     // the device stays with its interface until the new one accepted it
     dev_data.cur_interface_id=interface_id;
-    if(!AddDeviceToInterface(dev_data)){
+    // an interface that lost its connection meanwhile only stored the device for later, it may still reject it then
+    if(!AddDeviceToInterface(dev_data) || !CanUseInterface(dev_data, interface_id)){
         RemoveDeviceFromInterface(dev_data);
         dev_data.cur_interface_id=previous_interface_id;
         LOG(Logger::LOG_WARNING, "Interface %s did not accept device 0x%06X, it stays associated with interface %s", interface_id.c_str(), dev_data.address, previous_interface_id.c_str());
@@ -1082,7 +1108,11 @@ BidcosInterface* BidcosInterfaceConcentrator::FindConnectedInterface(const Devic
 
 void BidcosInterfaceConcentrator::OnTimer(uint32_t cookie)
 {
-    if( (cookie & 0xff000000)==TIMER_ID_CHECK_ROAMING ){
+    if( (cookie & 0xff000000)==TIMER_ID_RETRY_REMOVAL ){
+    	pthread_mutex_lock(&mutex_devices);
+        RetryRemovals(cookie&0xffffff);
+        pthread_mutex_unlock(&mutex_devices);
+    }else if( (cookie & 0xff000000)==TIMER_ID_CHECK_ROAMING ){
         int address=cookie&0xffffff;
         BidcosFrame last_frame;
     	pthread_mutex_lock(&mutex_devices);

@@ -209,8 +209,9 @@ bool CCU2BidcosRemoteInterface::AddDeviceRemote(int address, std::string* authCh
 bool CCU2BidcosRemoteInterface::RemoveDevice(int address) 
 {
 	std::string response;
+	bool rejected = false;
 	std::string addrStr = convertBidcosAddressToBigEndianString( address );
-	bool done = pCommController->sendBidcosRequest( BIDCOSCMD_REMOVE_LINK_PEER, addrStr, &response);
+	bool done = pCommController->sendBidcosRequest( BIDCOSCMD_REMOVE_LINK_PEER, addrStr, &response, &rejected);
 	LOG(Logger::LOG_ALL, "BidcosRemoteInterface::RemoveDevice(): Removed device remotely: %s.", toDebugHexStr(addrStr).c_str() );
 	if(done) {
 		done = BidcosInterface::RemoveDevice(address);//Remove address from map.
@@ -222,17 +223,26 @@ bool CCU2BidcosRemoteInterface::RemoveDevice(int address)
 	}
 	else {
 		LOG(Logger::LOG_ERROR, "BidcosRemoteInterface::RemoveDevice(): Can't remove device remotely: %s.", toDebugHexStr(addrStr).c_str() );
+		if(rejected) {
+			//The coprocessor would refuse it again: at least do not register the device again
+			BidcosInterface::RemoveDevice(address);
+		}
 	}
 	return done;
 }
   
 bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uint64 aes_channels) 
 {
+	return SetDeviceAesPolicy(address, aes_key, aes_channels, NULL);
+}
+
+bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uint64 aes_channels, bool* rejected)
+{
 	//set aes channels internally (important to do this first, because AddDeviceRemote calls that)
 	bool done = BidcosInterface::SetDeviceAesPolicy(address, aes_key, aes_channels);
 	//Get current aes_channels values
 	std::string devChannels;
-	const bool added = AddDeviceRemote(address, &devChannels);
+	const bool added = AddDeviceRemote(address, &devChannels, rejected);
 	if(!added && done && !pCommController->isDeviceOpen()) {
 		//Not connected: republishAllDevices() applies the policy stored above once the coprocessor is restored.
 		//While connected, e.g. during that restore, go on as before.
@@ -257,7 +267,7 @@ bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uin
 				LOG(Logger::LOG_ALL, "Deactivating channel authentication for channel nr %d (address: %s)", inactiveChannels.at(i), toDebugHexStr(convertBidcosAddressToBigEndianString( address )).c_str());
 				
 			}
-			done = pCommController->sendBidcosRequest(BIDCOSCMD_AUTHENTICATION_OFF, params); 
+			done = pCommController->sendBidcosRequest(BIDCOSCMD_AUTHENTICATION_OFF, params, NULL, rejected);
 			if(!done) {
 				LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::SetDeviceAesPolicy(): Error disabling channel authentication.");
 				return false;
@@ -270,7 +280,7 @@ bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uin
 				params.append(1, (char)activeChannels.at(i));
 				LOG(Logger::LOG_ALL, "Activating channel authentication for channel nr %d (address: %s)", activeChannels.at(i), toDebugHexStr(convertBidcosAddressToBigEndianString( address )).c_str());
 			}
-			done = pCommController->sendBidcosRequest(BIDCOSCMD_AUTHENTICATION_ON, params); 
+			done = pCommController->sendBidcosRequest(BIDCOSCMD_AUTHENTICATION_ON, params, NULL, rejected);
 			if(!done) {
 				LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::SetDeviceAesPolicy(): Error enabling channel authentication.");
 				return false;
@@ -597,8 +607,13 @@ bool CCU2BidcosRemoteInterface::republishAllDevices()
 				//Restore the channel authentication policy, as it is set after adding a device on startup
 				int aes_key;
 				uint64 aes_channels;
-				if(GetDeviceAesPolicy(devices.at(i), &aes_key, &aes_channels)) {
-					SetDeviceAesPolicy(devices.at(i), aes_key, aes_channels);
+				if(GetDeviceAesPolicy(devices.at(i), &aes_key, &aes_channels) &&
+					!SetDeviceAesPolicy(devices.at(i), aes_key, aes_channels, &rejected)) {
+					LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::republishAllDevices(): Could not restore the channel authentication of the device with address %d(dec).",devices.at(i));
+					//Without an answer the restore is tried again, a refusal would be repeated each time
+					if(!rejected) {
+						retVal = false;
+					}
 				}
 			}
 			else if(rejected) {

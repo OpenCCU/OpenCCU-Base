@@ -269,6 +269,8 @@ private:
 	bool RemoveInterface(const std::string& serial);
     //! Entfernt ein Ger�t vom aktuell Interface DeviceData::cur_interface_id
 	bool RemoveDeviceFromInterface(DeviceData& dev_data);
+    //! Removes a device from the interfaces which could not remove it before, see pending_removals
+    void RetryRemovals(int address);
     //! F�gt ein Ger�t zum Interface DeviceData::cur_interface_id hinzu
 	bool AddDeviceToInterface(DeviceData& dev_data);
     //! Setzt ein neues Standardinterface, falls das alte nicht mehr existiert oder es noch keines gab
@@ -316,11 +318,15 @@ private:
 	};
     enum{
         ROAMING_CHECK_DELAY=150, //!< Zeitpunkt in ms nach dem Empfang eines Rahmens, zu dem die Interfacezuordnung �berpr�ft wird
-        AFTER_SEND_ROAM_INHIBIT_TIME=300 //!< Zeitspanne in ms nach dem Senden eines Rahmens in der kein Roaming statt findet
+        AFTER_SEND_ROAM_INHIBIT_TIME=300, //!< Zeitspanne in ms nach dem Senden eines Rahmens in der kein Roaming statt findet
+        DUPLICATE_FRAME_TIME=2000, //!< Time in ms in which the same frame from another interface is a copy
+        REMOVAL_RETRY_DELAY=10000 //!< Time in ms until an interface is asked again to remove a device
     };
     enum{
         //! Timer-ID f�r die �berpr�fung der Interfacezuordnung. Die unteren drei Byte enthalten die Bidcos-Adresse des Ger�tes.
-        TIMER_ID_CHECK_ROAMING=0x01000000 
+        TIMER_ID_CHECK_ROAMING=0x01000000,
+        //! Timer ID for RetryRemovals(). The lower three bytes contain the BidCoS address of the device.
+        TIMER_ID_RETRY_REMOVAL=0x02000000
     };
     //! Typedef f�r Interface-Map
 	typedef std::map<std::string, BidcosInterface*> t_map_interfaces;
@@ -334,6 +340,11 @@ private:
 	typedef std::map<int, DeviceData> t_map_devices;
     //! Map adresse -> DeviceData der angelernten Ger�te
 	t_map_devices map_devices;
+
+    //! Typedef for the map address -> serial numbers of interfaces
+	typedef std::map<int, std::set<std::string> > t_pending_removals;
+    //! Interfaces which could not remove a device that is assigned to another one or deleted
+	t_pending_removals pending_removals;
 
     //! Bidcos-Adresse des Bidcos-Service
 	int bidcos_address;
