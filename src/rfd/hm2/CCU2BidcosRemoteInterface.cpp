@@ -494,6 +494,11 @@ bool CCU2BidcosRemoteInterface::IsConnected()
 	return pCommController->isDeviceOpen() && IsRadioModuleConnected();
 }
 
+bool CCU2BidcosRemoteInterface::IsReady()
+{
+	return pCommController->isActive() && IsRadioModuleConnected();
+}
+
 bool CCU2BidcosRemoteInterface::IsRadioModuleConnected() const
 {
 	if(connectionStateFile.empty()) {

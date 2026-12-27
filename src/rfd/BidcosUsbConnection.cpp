@@ -41,6 +41,8 @@ bool BidcosUsbConnection::OutputMessageToInterface(BidcosInterfaceMessage& msg)
     //LOG(Logger::LOG_DEBUG, "output_buffer=%s", StructuredFrame(std::string((char*)output_buffer, sizeof(output_buffer))).ToString().c_str());
     bool success=hiddev.SetReport_Interrupt(output_buffer, sizeof(output_buffer), SET_REPORT_TIMEOUT) == HID_DEVICE_SUCCESS;
     pthread_mutex_unlock(&mutex_send);
+    // the message is lost: connect again, this also registers all devices again
+    if(!success)connection_error = true;
 	return success;
 }
 
@@ -140,7 +142,7 @@ bool BidcosUsbConnection::Connect(unsigned int* given_bidcos_address, unsigned i
 
 bool BidcosUsbConnection::Disconnect()
 {
-    if( IsConnected() ){
+    if( IsOpened() ){
         LOG(Logger::LOG_DEBUG, "Disconnected from USB interface %s", serial_number.c_str());
 		ReportConnectionStatus(serial_number, false);
     }
@@ -154,6 +156,11 @@ bool BidcosUsbConnection::Disconnect()
 }
 
 bool BidcosUsbConnection::IsConnected()
+{
+    return !connection_error && IsOpened();
+}
+
+bool BidcosUsbConnection::IsOpened()
 {
 	bool connected=false;
 	struct timespec abs_timeout=millis2abstime(100);

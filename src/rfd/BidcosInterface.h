@@ -145,6 +145,8 @@ public:
     virtual bool Init(std::map<std::string, std::string>& params);
     //! Gibt an, ob aktuell eine Verbindung zum physikalischen Interface besteht
     virtual bool IsConnected()=0;
+    //! Tells if a device can be assigned to the interface now, i.e. it takes over the settings of the device at once
+    virtual bool IsReady(){return IsConnected();};
     //! Gibt die in der Produktion vergebene und die in der Installation gesetzte Adresse des Interfaces zur�ck
     /*!
      *  Wird beim ersten Start des Bidcos-Service aufgerufen, um eine eindeutige Bidcos-Adresse f�r den 

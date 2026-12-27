@@ -47,6 +47,9 @@ private:
     //! Füllt den Eingabequeue und wartet dabei maximal \c msTime ms auf Daten
 	bool FillInputBuffer(int msTime);
 
+    //! Tells if the USB device is open, regardless of errors
+    bool IsOpened();
+
     //! Konstanten
     enum {
         VENDOR_ID = 0x1B1F,//!< USB-Vendor-ID

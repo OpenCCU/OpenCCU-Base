@@ -1016,7 +1016,7 @@ bool BidcosInterfaceConcentrator::ChangeInterfaceAssociation(DeviceData& dev_dat
     const std::string previous_interface_id=dev_data.cur_interface_id;
     // the device stays with its interface until the new one accepted it
     dev_data.cur_interface_id=interface_id;
-    // an interface that lost its connection meanwhile only stored the device for later, it may still reject it then
+    // check again: the interface may have lost its connection meanwhile
     if(!AddDeviceToInterface(dev_data) || !CanUseInterface(dev_data, interface_id)){
         RemoveDeviceFromInterface(dev_data);
         dev_data.cur_interface_id=previous_interface_id;
@@ -1035,7 +1035,8 @@ bool BidcosInterfaceConcentrator::CanUseInterface(const DeviceData& dev_data, co
     BidcosInterface* iface=GetInterface(interface_id);
     if(!iface)return false;
     if((dev_data.flags & DeviceData::FLAG_TRIPLE_BURST) && !iface->SupportsTripleBurst())return false;
-    return iface->IsConnected();
+    // while an interface is being restored it only stores the device, and may still reject it or its settings later
+    return iface->IsReady();
 }
 
 bool BidcosInterfaceConcentrator::LeaveFailedInterface(DeviceData& dev_data, const std::string& interface_id)
