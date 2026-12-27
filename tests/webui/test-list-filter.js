@@ -18,8 +18,8 @@ const read = (...parts) => fs.readFileSync(path.join(WEBUI, ...parts), 'latin1')
 const KITCHEN = { id: 1001, name: 'Kitchen' };
 const BATH = { id: 1002, name: 'Bath' };
 
-// a filter for rooms, storage is the localStorage of the browser
-function makeFilter(storage = {}) {
+// the filter module, storage is the localStorage of the browser
+function loadWebUI(storage = {}) {
   const elements = {};
   const events = [];
   const context = {
@@ -47,22 +47,34 @@ function makeFilter(storage = {}) {
   };
   vm.createContext(context);
   vm.runInContext(read('www_source', 'webui', 'js', 'filter', 'listfilter.js'), context);
-  context.rooms = [{ ...KITCHEN }, { ...BATH }];
+  return { context, elements, events };
+}
+
+// opens a page or dialog with a filter for rooms, rooms is the list of the WebUI
+function openFilter({ context, elements, events }, name = 'Page.RoomFilter', rooms = [{ ...KITCHEN }, { ...BATH }]) {
+  context.rooms = rooms;
   const list = Array.from(vm.runInContext("ListFilter.withNone(rooms, 'filterNoRoom')", context));
-  list.clone = () => list.slice(); // prototype.js
-  const filter = new context.ListFilter('Page.RoomFilter', list, () => {});
-  elements.Page_RoomFilter = { hide() {} };
-  elements.Page_RoomFilterForm = { values: list.map((item) => ({ value: String(item.id), checked: false })) };
-  const form = elements.Page_RoomFilterForm.values;
-  const checked = () => form.filter((input) => input.checked).map((input) => input.value);
+  const filter = new context.ListFilter(name, list, () => {});
+  const id = name.replace('.', '_');
+  // the form as the template builds it from the list of the filter
+  const form = Array.from(filter.list).map((item) => ({ value: String(item.id), checked: item._selected === true }));
+  elements[id] = { hide() {} };
+  elements[id + 'Form'] = {
+    // (as in the browser: only the element itself, if there is only one)
+    values: form.length === 1 ? form[0] : form,
+    querySelectorAll: (selector) => (selector === 'input[name="values"]' ? form : []),
+  };
   return {
-    filter, list, checked,
+    filter, list,
+    checked: () => form.filter((input) => input.checked).map((input) => input.value),
     check(...values) { form.forEach((input) => { input.checked = values.includes(input.value); }); },
     pageLoaded() { events.forEach((handler) => handler()); },
     // the filter for no, one and several rooms
-    matches: () => [[], [KITCHEN], [BATH], [KITCHEN, BATH]].map((rooms) => filter.matchArray(rooms)),
+    matches: () => [[], [KITCHEN], [BATH], [KITCHEN, BATH]].map((ids) => filter.matchArray(ids)),
   };
 }
+
+const makeFilter = (storage) => openFilter(loadWebUI(storage));
 
 test('the first entry stands for no room', () => {
   const { list } = makeFilter();
@@ -111,6 +123,48 @@ test('Close restores the check marks of the active filter', () => {
   assert.deepEqual(matches(), [true, true, false, true]);
   filter.reset();
   assert.deepEqual(checked(), []);
+});
+
+test('it works without any room, where it is the only entry', () => {
+  const webui = loadWebUI();
+  const { filter, check, checked } = openFilter(webui, 'Page.RoomFilter', []);
+  check('NONE');
+  filter.set();
+  assert.equal(filter.isSet(), true);
+  check();
+  filter.close();
+  assert.deepEqual(checked(), ['NONE']);
+  filter.reset();
+  assert.deepEqual(checked(), []);
+});
+
+test('a dialog that is opened again has the same selection', () => {
+  const webui = loadWebUI();
+  const first = openFilter(webui, 'ChannelChooser.RoomFilter');
+  first.check('NONE', '1002');
+  first.filter.set();
+  const second = openFilter(webui, 'ChannelChooser.RoomFilter');
+  assert.deepEqual(second.checked(), ['NONE', '1002']);
+  assert.deepEqual(second.matches(), [true, false, true, true]);
+  second.filter.reset();
+  assert.equal(openFilter(webui, 'ChannelChooser.RoomFilter').filter.isSet(), false);
+});
+
+test('the filters of the device list and the channel selections are independent', () => {
+  const webui = loadWebUI();
+  const rooms = [{ ...KITCHEN }, { ...BATH }]; // the same objects for all
+  const page = openFilter(webui, 'DeviceListPage.RoomFilter', rooms);
+  page.check('1001');
+  page.filter.set();
+  const dialog = openFilter(webui, 'ChannelChooser.RoomFilter', rooms);
+  assert.equal(dialog.filter.isSet(), false);
+  assert.deepEqual(dialog.checked(), []);
+  dialog.check('1002');
+  dialog.filter.set();
+  assert.deepEqual(page.matches(), [false, true, false, true]);
+  dialog.filter.reset();
+  assert.deepEqual(page.matches(), [false, true, false, true]);
+  assert.deepEqual(rooms, [KITCHEN, BATH]);
 });
 
 test('the device list and both channel selections offer it for rooms and functions', () => {

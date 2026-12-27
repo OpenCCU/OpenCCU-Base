@@ -13,9 +13,21 @@ ListFilter = Class.create({
   initialize: function(name, list, callback)
   {
     this.name     = name;
-    this.list     = list.clone();
     this.callback = callback;
     this.id       = name.replace(/\./g, "_");
+    // Entries of its own: the rooms and functions are the same objects for all
+    // filters, but each filter has its own selection. It is still there when
+    // the page or dialog is opened again.
+    var selection = ListFilter.selections[this.id] || [];
+    this.list = [];
+    for (var i = 0, len = list.length; i < len; i++)
+    {
+      this.list.push({
+        id       : list[i].id,
+        name     : list[i].name,
+        _selected: (selection.indexOf(String(list[i].id)) !== -1)
+      });
+    }
     this.formId   = this.id + "Form";
     var self = this;
     function fltrHandler() {
@@ -25,6 +37,15 @@ ListFilter = Class.create({
     eQ3.HomeMatic.Event.subscribe('DeviceListPageLoaded', fltrHandler);
   },
 
+  /**
+   * Returns the check boxes of the form as a list. form.values is the element
+   * itself if there is only one, e.g. "(no room)" without any rooms.
+   **/
+  getCheckboxes: function()
+  {
+    return $(this.formId).querySelectorAll('input[name="values"]');
+  },
+
   restoreFilters: function() {
     var filterValues = null;
     try { filterValues = localStorage.getItem(this.id); } catch (e) {}
@@ -32,7 +53,7 @@ ListFilter = Class.create({
       try {
         filterValues = JSON.parse(filterValues);
         if (!$(this.formId)) { return; }
-        var values = $(this.formId).values;
+        var values = this.getCheckboxes();
         for (var i = 0, len = values.length; i < len; i++) {
          if(filterValues.indexOf(values[i].value) !== -1) {
             values[i].checked = true;
@@ -164,7 +185,7 @@ ListFilter = Class.create({
   {
     if ($(this.formId))
     {
-      var values = $(this.formId).values;
+      var values = this.getCheckboxes();
       var filterValues = [];
 
       for (var i = 0, len = values.length; i < len; i++)
@@ -177,6 +198,7 @@ ListFilter = Class.create({
         $(this.id).hide();
         try {jQuery("#"+ this.id).draggable("destroy");} catch (e) {}
       }
+      ListFilter.selections[this.id] = filterValues;
       // JSON.stringify encodes an array twice???
       try { localStorage.setItem(this.id, JSON.parse(JSON.stringify(filterValues))); } catch (e) {}
       if (this.callback) { this.callback(); }
@@ -190,7 +212,7 @@ ListFilter = Class.create({
   {
     if ($(this.formId))
     {
-      var values = $(this.formId).values;
+      var values = this.getCheckboxes();
       
       for (var i = 0, len = values.length; i < len; i++)
       {
@@ -215,11 +237,15 @@ ListFilter = Class.create({
       this.list[i]._selected = false;
     }
 
+    delete ListFilter.selections[this.id];
     try { localStorage.removeItem(this.id); } catch (e) {}
     this.close();
   }
   
 });
+
+// the selected entries of each filter, until the WebUI is loaded again
+ListFilter.selections = {};
 
 // id of the entry for objects without any room or function
 ListFilter.NONE_ID = "NONE";

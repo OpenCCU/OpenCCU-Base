@@ -14,7 +14,9 @@ is published.
   function)"), which shows the devices or channels not assigned to any, also
   together with rooms or functions. "Close" of such a filter menu no longer
   removes the check marks of the active filter, so that a later "Set" no
-  longer clears the filter.
+  longer clears the filter. A room or function selected in the device list no
+  longer filters the channel selection too and vice versa: each keeps its own
+  filter.
   ([#570](https://github.com/OpenCCU/OpenCCU-Base/pull/570),
   fixes [OpenCCU#688](https://github.com/OpenCCU/OpenCCU/issues/688), @jens-maus)
 * a new direct link: the filters for function and room of the channel list
