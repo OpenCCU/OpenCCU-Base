@@ -140,7 +140,7 @@ test('a new assignment is used without a reload of the device list', () => {
 test('a new assignment reads the devices if they could not be read before', () => {
   const { DeviceList, shown } = setup({ devices: undefined, serials: null });
   let list = null;
-  DeviceList.homematic(method => (method === 'Interface.listDevices' ? list : null));
+  DeviceList.homematic((method, params, callback) => { callback(method === 'Interface.listDevices' ? list : null); return true; });
   const partners = [partner('DEVICE0002', NONE, -20), partner(GATEWAY_A, -88, -90), partner(GATEWAY_B, -51, -50)];
   DeviceList.updateInterfaceDisplayName('DEVICE0001', 'Cellar', GATEWAY_A, false);
   assert.equal(DeviceList.allBidCosDevsList, undefined);
@@ -153,7 +153,7 @@ test('a new assignment reads the devices if they could not be read before', () =
 test('all devices are shown anew if only the devices could be read again', () => {
   const { DeviceList, Device } = setup({ devices: undefined, serials: null });
   let list = null;
-  DeviceList.homematic(method => (method === 'Interface.listDevices' ? list : null));
+  DeviceList.homematic((method, params, callback) => { callback(method === 'Interface.listDevices' ? list : null); return true; });
   const partners = [partner('DEVICE0002', NONE, -20), partner(GATEWAY_A, -88, -90), partner(GATEWAY_B, -51, -50)];
   const devices = ['DEVICE0001', 'DEVICE0003'].map((address, id) => {
     const device = Object.assign(Object.create(Device), {
@@ -166,11 +166,14 @@ test('all devices are shown anew if only the devices could be read again', () =>
   const values = () => devices.map(device => device.RSSI_PEER);
   assert.deepEqual(values(), [-20, -20], 'the linked device is not known as a device yet');
   DeviceList.BidCosGateways = [];
+  const returned = [];
+  DeviceList.refreshBidCosGateways(result => returned.push(result));
+  assert.deepEqual(returned, [], 'the callback is not called without the devices');
   list = DEVICES();
-  DeviceList.refreshBidCosGateways();
+  DeviceList.refreshBidCosGateways(result => returned.push(result));
   assert.deepEqual(values(), [-90, -50]);
-  assert.equal(DeviceList.getBidCosAssignment('DEVICE0002').interface, GATEWAY_B);
-  assert.equal(DeviceList.getBidCosAssignment('DEVICE0099'), undefined);
+  assert.equal(returned.length, 1);
+  assert.equal(returned[0], list);
 });
 
 test('the values are selected anew when the gateways or the assignment change after the status', () => {
@@ -229,10 +232,54 @@ test('the interfaces of an earlier load are ignored, also if the last one could 
   assert.equal(DeviceList.loadBidCosGateways(), false);
   interfacesLoaded[0]([{ address: GATEWAY_A }]);
   assert.deepEqual(shown('DEVICE0001', partners), [-51, -50]);
-  gateways = { interfaces: [] };
-  DeviceList.loadBidCosGateways();
-  interfacesLoaded[1]([{ address: GATEWAY_A }, { address: GATEWAY_B }]);
+  // the interfaces are read also without the gateways
+  interfacesLoaded[1]([{ address: GATEWAY_A }]);
+  assert.deepEqual(shown('DEVICE0001', partners), [-88, -90], 'rfd does not know the assigned gateway');
+  // the ones known before may lack the gateway of a new assignment
+  assert.equal(DeviceList.loadBidCosGateways(), false);
+  assert.deepEqual(shown('DEVICE0001', partners), [-51, -50]);
+  interfacesLoaded[2]([{ address: GATEWAY_A }, { address: GATEWAY_B }]);
   assert.equal(DeviceList.BidCosInterfaceSerials.length, 2, 'those of the last load are used');
+});
+
+test('a reload is asynchronous and keeps an assignment made meanwhile', () => {
+  const { DeviceList, shown } = setup({ devices: DEVICES() });
+  const pending = [];
+  const returned = [];
+  DeviceList.globals({ globalLGWTypes: { HMLGW2: 'HMLGW2' }, DeviceListPage: { INTERFACES: [] } });
+  DeviceList.homematic((method, params, callback) => {
+    assert.equal(typeof callback, 'function', `${method} is synchronous`);
+    pending.push({ method, callback });
+    return true;
+  });
+  const answer = (method, result) => {
+    const index = pending.findIndex(request => request.method === method);
+    assert.notEqual(index, -1, `${method} was not requested`);
+    pending.splice(index, 1)[0].callback(result);
+  };
+  const assigned = (gateway, roaming = false) => [{ address: 'DEVICE0001', interface: gateway, roaming }];
+  const partners = [partner(GATEWAY_A, -88, -90), partner(GATEWAY_B, -51, -50)];
+  DeviceList.refreshBidCosGateways(devices => returned.push(devices[0].interface));
+  DeviceList.updateInterfaceDisplayName('DEVICE0001', 'Attic', GATEWAY_B, false);
+  // read before the assignment
+  answer('Interface.listDevices', assigned(GATEWAY_A));
+  assert.deepEqual(returned, []);
+  assert.deepEqual(shown('DEVICE0001', partners), [-51, -50]);
+  // read again after it
+  answer('Interface.listDevices', assigned(GATEWAY_B));
+  assert.deepEqual(returned, [GATEWAY_B]);
+  answer('Interface.listBidcosInterfaces', [{ address: GATEWAY_A }, { address: GATEWAY_B }]);
+  answer('BidCoS_RF.getConfigurationRF', { interfaces: [] });
+  assert.equal(pending.length, 0);
+
+  // the answer to an earlier reload arrives last
+  DeviceList.refreshBidCosGateways(() => returned.push('first'));
+  DeviceList.refreshBidCosGateways(() => returned.push('second'));
+  const [first, second] = pending.splice(0);
+  second.callback(assigned(GATEWAY_A));
+  first.callback(assigned(GATEWAY_B));
+  assert.deepEqual(returned, [GATEWAY_B, 'second']);
+  assert.deepEqual(shown('DEVICE0001', partners), [-88, -90]);
 });
 
 test('the dialogs of an assignment pass on the gateway and whether it may change', () => {

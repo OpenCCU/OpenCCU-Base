@@ -847,15 +847,14 @@ BidcosRfPage =
   // Reads the assignments from rfd, e.g. after a request without an answer, and shows them
   reloadAssignments: function()
   {
-    DeviceList.refreshBidCosGateways();
-    for (var i = 0, len = this.m_devices.length; i < len; i++) {
-      var assignment = DeviceList.getBidCosAssignment(this.m_devices[i].getAddress());
-      if (assignment) {
-        this.m_devices[i].setGateway(assignment["interface"]);
-        this.m_devices[i].setRoaming(assignment.roaming);
+    var that = this;
+    DeviceList.refreshBidCosGateways(function(devices) {
+      // the rows of the page as it is now, it may have been opened again meanwhile
+      for (var i = 0, len = that.m_devices.length; i < len; i++) {
+        that.m_devices[i].setGatewayFromDeviceList(devices);
       }
-    }
-    this.updateUnresolvedHint();
+      that.updateUnresolvedHint();
+    });
   },
 
   // Devices whose gateway rfd does not know, grouped by that serial number
@@ -971,7 +970,7 @@ BidcosRfPage =
         if (that.m_correction !== correction) {
           // the page was left, the device may have got a newer assignment since: ask rfd for it. Also after
           // an error, rfd may have saved the assignment nevertheless
-          DeviceList.refreshBidCosGateways();
+          that.reloadAssignments();
           return;
         }
         if (result === true) {

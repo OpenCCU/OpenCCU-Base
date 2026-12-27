@@ -160,20 +160,49 @@ DeviceList = Singleton.create({
   // returns false and keeps the previously loaded gateways if a request fails
   loadBidCosGateways: function()
   {
-    // the interfaces of an earlier load may still arrive, also if this one fails
-    var generation = this.bidCosLoadGeneration = (this.bidCosLoadGeneration || 0) + 1;
+    var load = this.startBidCosLoad();
     var allBidCosDevsList = homematic("Interface.listDevices", {"interface": "BidCos-RF"});
     var rfGateways = homematic("BidCoS_RF.getConfigurationRF");
+    var loaded = !!(allBidCosDevsList && rfGateways && rfGateways.interfaces);
     // also without the gateways, which only an administrator may read, see getBidCosRssiData()
-    if (allBidCosDevsList) {
-      this.allBidCosDevsList = allBidCosDevsList;
-      this.refreshBidCosRssi();
-    }
-    if (!allBidCosDevsList || !rfGateways || !rfGateways.interfaces) {
+    if (allBidCosDevsList) { this.setBidCosDevices(allBidCosDevsList, load); }
+    if (loaded) {
+      this.setBidCosGateways(rfGateways);
+    } else {
       if (typeof this.BidCosGateways === 'undefined') { this.BidCosGateways = []; }
       if (typeof this.BidCosGatewayFilters === 'undefined') { this.BidCosGatewayFilters = []; }
-      return false;
     }
+    if (allBidCosDevsList) { this.loadBidCosInterfaces(load); }
+    return loaded;
+  },
+  // number of a new load, the answer to an earlier one must not replace what a later one read
+  startBidCosLoad: function()
+  {
+    this.bidCosLoads = (this.bidCosLoads || 0) + 1;
+    return this.bidCosLoads;
+  },
+  setBidCosDevices: function(devices, load)
+  {
+    this.bidCosLoadApplied = load;
+    this.allBidCosDevsList = devices;
+    // may lack a gateway of the new assignments, read again by loadBidCosInterfaces()
+    this.BidCosInterfaceSerials = null;
+    this.refreshBidCosRssi();
+  },
+  // the interfaces rfd uses show which device assignments refer to a gateway that no longer exists
+  loadBidCosInterfaces: function(load)
+  {
+    var that = this;
+    homematic("Interface.listBidcosInterfaces", {"interface": "BidCos-RF"}, function(interfaces) {
+      if (!Array.isArray(interfaces) || that.bidCosLoadApplied !== load) { return; }
+      that.BidCosInterfaceSerials = interfaces.map(function(entry) { return entry.address; });
+      that.updateBidCosInterfaceNames();
+      // a status that arrived earlier may show a gateway that no longer exists
+      that.refreshBidCosRssi();
+    });
+  },
+  setBidCosGateways: function(rfGateways)
+  {
     // remove the gateway entries of a previous load from the interface filter
     if (this.BidCosGatewayFilters) {
       for (var j = 0; j < this.BidCosGatewayFilters.length; j++) {
@@ -183,16 +212,6 @@ DeviceList = Singleton.create({
     }
     this.BidCosGatewayFilters = [];
     this.BidCosGateways = [];
-    // the interfaces rfd uses show which device assignments refer to a gateway that no longer exists
-    this.BidCosInterfaceSerials = null;
-    var that = this;
-    homematic("Interface.listBidcosInterfaces", {"interface": "BidCos-RF"}, function(interfaces) {
-      if (!Array.isArray(interfaces) || that.bidCosLoadGeneration !== generation) { return; }
-      that.BidCosInterfaceSerials = interfaces.map(function(entry) { return entry.address; });
-      that.updateBidCosInterfaceNames();
-      // a status that arrived earlier may show a gateway that no longer exists
-      that.refreshBidCosRssi();
-    });
     for (var i = 0, len = rfGateways.interfaces.length; i < len; i++) {
       var gateway = rfGateways.interfaces[i];
       if (gateway.type === globalLGWTypes.HMLGW2) {
@@ -217,7 +236,6 @@ DeviceList = Singleton.create({
       this.BidCosGatewayFilters.push(filterEntry);
       DeviceListPage.INTERFACES.push(filterEntry);
     }
-    return true;
   },
   
   loadIfDisplayName: function(data) 
@@ -264,17 +282,18 @@ DeviceList = Singleton.create({
     var NO_VALUE = 65536;
     var bidCosDevices = this.allBidCosDevsList || [];
     var serials = this.BidCosInterfaceSerials;
-    var findDevice = function(name) { return bidCosDevices.find(function(entry) { return entry.address === name; }); };
+    var byAddress = Object.create(null);
+    for (var j = 0; j < bidCosDevices.length; j++) { byAddress[bidCosDevices[j].address] = bidCosDevices[j]; }
     var reception = function(partner) {
       return (partner.rssiData[1] !== NO_VALUE) ? partner.rssiData[1] : partner.rssiData[0];
     };
-    var device = findDevice(address);
+    var device = byAddress[address];
     var best = null;
     for (var i = 0; i < partners.length; i++)
     {
       var partner = partners[i];
       // the list of the gateways is loaded later and not available to guests
-      var isGateway = serials ? (serials.indexOf(partner.name) !== -1) : !findDevice(partner.name);
+      var isGateway = serials ? (serials.indexOf(partner.name) !== -1) : !byAddress[partner.name];
       if (!isGateway || reception(partner) === NO_VALUE) { continue; }
       if (device && !device.roaming && partner.name === device["interface"]) { return partner.rssiData; }
       if (best === null || reception(partner) > reception(best)) { best = partner; }
@@ -288,11 +307,6 @@ DeviceList = Singleton.create({
       if (this.devices[id].rssiPartners) { this.devices[id].refreshBidCosRssi(); }
     }
   },
-  // the last known gateway ("interface") and roaming state of a device, undefined if there is none
-  getBidCosAssignment: function(address)
-  {
-    return (this.allBidCosDevsList || []).find(function(entry) { return entry.address === address; });
-  },
   // update the interface names of all devices from the loaded gateways and interfaces
   updateBidCosInterfaceNames: function()
   {
@@ -304,19 +318,36 @@ DeviceList = Singleton.create({
       }
     }
   },
-  // reload the gateways after their configuration was saved and update the gateway names of the devices
-  refreshBidCosGateways: function()
+  // Reads the assignments of the devices and the gateways again, e.g. after the configuration was saved or a
+  // request to assign a device failed, and updates the devices. The callback gets the devices rfd returned,
+  // it is not called if they could not be read.
+  refreshBidCosGateways: function(callback)
   {
-    if (typeof this.BidCosGateways === 'undefined') { return; }
-    if (!this.loadBidCosGateways()) { return; }
-    this.updateBidCosInterfaceNames();
+    var that = this;
+    var load = this.startBidCosLoad();
+    var changes = this.bidCosAssignmentChanges;
+    homematic("Interface.listDevices", {"interface": "BidCos-RF"}, function(devices) {
+      if (!Array.isArray(devices) || load < that.bidCosLoadApplied) { return; }
+      // a device was assigned meanwhile, the answer may still contain its previous gateway
+      if (changes !== that.bidCosAssignmentChanges) { that.refreshBidCosGateways(callback); return; }
+      that.setBidCosDevices(devices, load);
+      that.updateBidCosInterfaceNames();
+      that.loadBidCosInterfaces(load);
+      if (callback) { callback(devices); }
+      homematic("BidCoS_RF.getConfigurationRF", null, function(rfGateways) {
+        if (!rfGateways || !rfGateways.interfaces || that.bidCosLoadApplied !== load) { return; }
+        that.setBidCosGateways(rfGateways);
+        that.updateBidCosInterfaceNames();
+      });
+    });
   },
   // serial: the gateway the device was assigned to, keeps later updates of the device on it
   // roaming: whether the device may change the gateway, see getBidCosRssiData()
   updateInterfaceDisplayName:function(addr,gwName,serial,roaming) {
     var _this_ = this;
+    if (serial) { this.bidCosAssignmentChanges = (this.bidCosAssignmentChanges || 0) + 1; }
     // the devices could not be read before: rfd already returns the new assignment
-    if (serial && !this.allBidCosDevsList) { this.loadBidCosGateways(); }
+    if (serial && !this.allBidCosDevsList) { this.refreshBidCosGateways(); }
     if (serial && this.allBidCosDevsList) {
       var cached = false;
       for (var i = 0; i < this.allBidCosDevsList.length; i++) {
