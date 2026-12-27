@@ -181,6 +181,8 @@ jQuery.extend(true,langJSON, {
     "thIPAddress" : "IP-Adresse",
     "filterSet" : "Setzen",
     "filterClose" : "Schlie%DFen",
+    "filterNoRoom" : "(ohne Raum)",
+    "filterNoFunction" : "(ohne Gewerk)",
     "noFavoritesAvailable" : "Keine Favoriten vorhanden.<br/>W%E4hlen Sie <b>Neu</b>, um einen Favoriten anzulegen oder<br/>wenden Sie sich an Ihren Administrator.",
     "noFavoritesAvailableGuest" : "Keine Favoriten vorhanden",
     "noAlarmMessagePresent" : "Keine Alarmmeldungen vorhanden",
