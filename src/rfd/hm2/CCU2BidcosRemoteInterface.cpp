@@ -218,24 +218,25 @@ bool CCU2BidcosRemoteInterface::RemoveDevice(int address)
 	std::string addrStr = convertBidcosAddressToBigEndianString( address );
 	bool done = pCommController->sendBidcosRequest( BIDCOSCMD_REMOVE_LINK_PEER, addrStr, &response, &rejected);
 	LOG(Logger::LOG_ALL, "BidcosRemoteInterface::RemoveDevice(): Removed device remotely: %s.", toDebugHexStr(addrStr).c_str() );
-	if(done) {
-		done = BidcosInterface::RemoveDevice(address);//Remove address from map.
-	}
-	else if(DeferUntilRestored()) {
-		//Not connected: remove it from the list republishAllDevices() registers once the coprocessor is restored
-		LOG(Logger::LOG_INFO, "BidcosRemoteInterface::RemoveDevice(): Interface not connected, device %s is not registered again.", toDebugHexStr(addrStr).c_str() );
-		//It may still know the device, e.g. a LAN gateway that only lost its connection
-		pendingRemovals.insert(address);
-		done = BidcosInterface::RemoveDevice(address);
+	if(done || rejected) {
+		//The coprocessor would refuse it again
+		pendingRemovals.erase(address);
 	}
 	else {
-		LOG(Logger::LOG_ERROR, "BidcosRemoteInterface::RemoveDevice(): Can't remove device remotely: %s.", toDebugHexStr(addrStr).c_str() );
-		if(rejected) {
-			//The coprocessor would refuse it again: at least do not register the device again
-			BidcosInterface::RemoveDevice(address);
+		//It may still know the device, e.g. a LAN gateway that only lost its connection or did not answer in time
+		pendingRemovals.insert(address);
+	}
+	if(!done) {
+		if(!rejected && DeferUntilRestored()) {
+			LOG(Logger::LOG_INFO, "BidcosRemoteInterface::RemoveDevice(): Interface not connected, device %s is not registered again.", toDebugHexStr(addrStr).c_str() );
+			done = true;
+		}
+		else {
+			LOG(Logger::LOG_ERROR, "BidcosRemoteInterface::RemoveDevice(): Can't remove device remotely: %s.", toDebugHexStr(addrStr).c_str() );
 		}
 	}
-	return done;
+	//In any case republishAllDevices() must not register it again
+	return BidcosInterface::RemoveDevice(address) && done;
 }
   
 bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uint64 aes_channels) 
@@ -507,6 +508,17 @@ bool CCU2BidcosRemoteInterface::IsReady()
 	return pCommController->isActive() && IsRadioModuleConnected();
 }
 
+bool CCU2BidcosRemoteInterface::HasPendingRemovals()
+{
+	std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
+	return !pendingRemovals.empty();
+}
+
+bool CCU2BidcosRemoteInterface::RetryRemovals()
+{
+	return !IsReady() || removePendingDevices();
+}
+
 bool CCU2BidcosRemoteInterface::IsRadioModuleConnected() const
 {
 	if(connectionStateFile.empty()) {
@@ -586,7 +598,7 @@ bool CCU2BidcosRemoteInterface::SetInterfaceClock(const unsigned int utcSeconds,
 {
 	return pCommController->setInterfaceClock(utcSeconds, offsetMinutes);
 }
-void CCU2BidcosRemoteInterface::removePendingDevices()
+bool CCU2BidcosRemoteInterface::removePendingDevices()
 {
 	std::set<int> devices;
 	{
@@ -601,13 +613,13 @@ void CCU2BidcosRemoteInterface::removePendingDevices()
 		}
 		bool rejected = false;
 		if(!pCommController->sendBidcosRequest( BIDCOSCMD_REMOVE_LINK_PEER, convertBidcosAddressToBigEndianString( *it ), NULL, &rejected) && !rejected) {
-			//Not worth failing the restore of the other devices: tried again with the next one
 			LOG(Logger::LOG_WARNING, "CCU2BidcosRemoteInterface::removePendingDevices(): No answer to the removal of the device with address %d(dec).", *it);
-			break;
+			return false;
 		}
 		//A refusal means that the coprocessor does not know the device, e.g. after its restart
 		pendingRemovals.erase(*it);
 	}
+	return true;
 }
 
 bool CCU2BidcosRemoteInterface::republishAllDevices()
@@ -672,6 +684,7 @@ bool CCU2BidcosRemoteInterface::republishAllDevices()
 		}
 	}
 	if(retVal) {
+		//Not worth failing the restore of the other devices, see RetryRemovals()
 		removePendingDevices();
 	}
 	if(retVal && rfAddress != 0) {

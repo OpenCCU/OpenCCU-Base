@@ -122,6 +122,10 @@ public:
     virtual bool IsConnected()/*=0*/;
     //! Tells if the interface is connected and its coprocessor is restored, see republishAllDevices()
     virtual bool IsReady();
+    //! See BidcosInterface::HasPendingRemovals()
+    virtual bool HasPendingRemovals();
+    //! See BidcosInterface::RetryRemovals()
+    virtual bool RetryRemovals();
     //! Gibt die in der Produktion vergebene und die in der Installation gesetzte Adresse des Interfaces zur�ck
     /*!
      *  Wird beim ersten Start des Bidcos-Service aufgerufen, um eine eindeutige Bidcos-Adresse f�r den 
@@ -222,7 +226,8 @@ private:
 	* \details Otherwise republishAllDevices() could register a device again that was just removed, or overwrite a
 	* newer AES policy with the one it read before.*/
 	std::recursive_mutex mutexDeviceRequests;
-	/** \brief Devices removed while the coprocessor could not be asked to, see removePendingDevices(). Guarded by mutexDeviceRequests.*/
+	/** \brief Devices whose removal the coprocessor did not answer, see removePendingDevices(). Guarded by mutexDeviceRequests.
+	* \details It may still know them, whether they are in the local list or not.*/
 	std::set<int> pendingRemovals;
 	
 	/** \brief Helper method for Init() that initializes the CCU2SerialPortCommController*/
@@ -244,8 +249,9 @@ private:
 
 	/** \brief Removes the devices in pendingRemovals from the coprocessor.
 	* \details A LAN gateway that only lost its connection still knows them, and would go on answering them together
-	* with the interface they use now.*/
-	void removePendingDevices();
+	* with the interface they use now.
+	* \return false if the coprocessor did not answer, the remaining devices are left for RetryRemovals() then*/
+	bool removePendingDevices();
 
 	/** \brief Tells if republishAllDevices() will make up for a failed device request to the coprocessor.
 	* \details True while the interface is not connected (e.g. a LAN gateway that was not reachable when rfd

@@ -147,6 +147,13 @@ public:
     virtual bool IsConnected()=0;
     //! Tells if a device can be assigned to the interface now, i.e. it takes over the settings of the device at once
     virtual bool IsReady(){return IsConnected();};
+    //! Tells if devices are left which RemoveDevice() could not remove from the physical interface yet
+    virtual bool HasPendingRemovals(){return false;};
+    //! Tries to remove these devices again if the interface is ready
+    /*!
+     *  \return \c false if the interface did not answer, which ends the attempt
+     */
+    virtual bool RetryRemovals(){return true;};
     //! Gibt die in der Produktion vergebene und die in der Installation gesetzte Adresse des Interfaces zur�ck
     /*!
      *  Wird beim ersten Start des Bidcos-Service aufgerufen, um eine eindeutige Bidcos-Adresse f�r den 
