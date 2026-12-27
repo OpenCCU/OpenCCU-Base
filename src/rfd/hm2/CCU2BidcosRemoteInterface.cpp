@@ -607,7 +607,13 @@ bool CCU2BidcosRemoteInterface::republishAllDevices()
 			listChanged = true;
 			bool rejected = false;
 			bool done = AddDeviceRemote(devices.at(i), NULL, &rejected);
-			if(done) {
+			if(!HasDevice(devices.at(i))) {
+				//Removed meanwhile: its registration may have been sent after the removal
+				if(done && !pCommController->sendBidcosRequest( BIDCOSCMD_REMOVE_LINK_PEER, convertBidcosAddressToBigEndianString(devices.at(i)) )) {
+					retVal = false;
+				}
+			}
+			else if(done) {
 				LOG(Logger::LOG_DEBUG, "CCU2BidcosRemoteInterface::republishAllDevices(): Re-added device with address %d(dec)",devices.at(i));
 				//Restore the channel authentication policy, as it is set after adding a device on startup
 				int aes_key;

@@ -9,6 +9,7 @@
 #ifndef _BIDCOS_REMOTE_INTERFACE_H_
 #define _BIDCOS_REMOTE_INTERFACE_H_
 
+#include <atomic>
 #include <map>
 #include <string>
 #include <vector>
@@ -69,6 +70,7 @@ public:
     int GetAddress();
 
     bool IsConnected();
+    bool IsReady();
 
     bool DonateAddress(unsigned int* native_address, unsigned int* given_address);
 
@@ -230,6 +232,8 @@ private:
 
     //! Wenn gesetzt, wird aktuell eine Antwort auf eine Keepalive-Nachricht erwartet
     bool keepalive_response_expected;
+    //! Tells if the interface got the keys and devices again after the last Connect()
+    std::atomic<bool> restored;
 
 	//! Intervallzeit in Sekunden für die Abfrage von Debug-Dumps vom Interface
 	unsigned int debug_dump_interval;

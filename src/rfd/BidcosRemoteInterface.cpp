@@ -55,6 +55,7 @@ BidcosRemoteInterface::BidcosRemoteInterface()
     socket_response_message=NULL;
     socket_response_expected_command=0;
     keepalive_response_expected=false;
+    restored=false;
 	debug_dump_interval=0;
     remote_timer_offset = 0;
 }
@@ -539,7 +540,13 @@ bool BidcosRemoteInterface::RemoteAddAllDevices()
     ListDevices(&devices);
     for(t_device_list::iterator it=devices.begin();it!=devices.end();it++)
     {
-        if(!RemoteAddDevice(*it))return false;
+        const bool sent=RemoteAddDevice(*it);
+        if(!HasDevice(*it)){
+            // removed meanwhile, its registration may have been sent after the removal
+            if(!RemoteRemoveDevice(*it))return false;
+            continue;
+        }
+        if(!sent)return false;
     }
     return true;
 }
@@ -693,11 +700,17 @@ bool BidcosRemoteInterface::IsConnected()
     return GetConnection()->IsConnected();
 }
 
+bool BidcosRemoteInterface::IsReady()
+{
+    return restored && IsConnected();
+}
+
 bool BidcosRemoteInterface::Connect()
 {
     unsigned int given_address=given_bidcos_address;
     unsigned int native_address;
     uint32_t remote_timer;
+    restored=false;
     if(!GetConnection()->Connect( &given_address, &native_address, &remote_timer))return false;
 
     UpdateRemoteTimerOffset(remote_timer);
@@ -712,7 +725,11 @@ bool BidcosRemoteInterface::Connect()
         return false;
     }
     
-    RemoteAddAllDevices();
+    if(!RemoteAddAllDevices()){
+        GetConnection()->Disconnect();
+        return false;
+    }
+    restored=true;
 
     RemoteSetTime();
 

@@ -25,7 +25,9 @@ version and date with the next version bump (`version.sh` and
   longer lost. If a radio module or LAN gateway does not answer while rfd
   restores the channel authentication after a new connection, the restore is
   repeated. A USB interface is connected again if a message could not be
-  written to it. For a device without roaming a command now fails at once
+  written to it. A device that leaves an interface while that is restored is
+  no longer registered there again, and does not end the restore for the
+  other devices. For a device without roaming a command now fails at once
   instead of after 4 seconds
   ([#567](https://github.com/OpenCCU/OpenCCU-Base/pull/567), cf.
   [OpenCCU#4869](https://github.com/OpenCCU/OpenCCU/issues/4869),
