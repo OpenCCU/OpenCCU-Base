@@ -540,19 +540,15 @@ bool BidcosRemoteInterface::RemoteAddAllDevices()
     ListDevices(&devices);
     for(t_device_list::iterator it=devices.begin();it!=devices.end();it++)
     {
-        const bool sent=RemoteAddDevice(*it);
-        if(!HasDevice(*it)){
-            // removed meanwhile, its registration may have been sent after the removal
-            if(!RemoteRemoveDevice(*it))return false;
-            continue;
-        }
-        if(!sent)return false;
+        // go on with the others if the device was removed meanwhile
+        if(!RemoteAddDevice(*it) && HasDevice(*it))return false;
     }
     return true;
 }
 
 bool BidcosRemoteInterface::RemoteAddDevice(int address)
 {
+    std::lock_guard<std::mutex> lock(mutex_device_messages);
     int aes_key;
     uint64 aes_channels;
     if(!GetDeviceAesPolicy(address, &aes_key, &aes_channels))return false;
@@ -641,6 +637,7 @@ bool BidcosRemoteInterface::SendKeepalive()
 
 bool BidcosRemoteInterface::RemoteRemoveDevice(int address)
 {
+    std::lock_guard<std::mutex> lock(mutex_device_messages);
     BidcosInterfaceMessage msg;
     msg.SetCommand(BidcosInterfaceMessage::CMD_DELETE_DEVICE);
     msg.PutUIntParam(0, address);

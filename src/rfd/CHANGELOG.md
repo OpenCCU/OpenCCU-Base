@@ -27,7 +27,8 @@ version and date with the next version bump (`version.sh` and
   repeated. A USB interface is connected again if a message could not be
   written to it. A device that leaves an interface while that is restored is
   no longer registered there again, and does not end the restore for the
-  other devices. For a device without roaming a command now fails at once
+  other devices. AES settings changed during a restore are no longer
+  overwritten by the previous ones. For a device without roaming a command now fails at once
   instead of after 4 seconds
   ([#567](https://github.com/OpenCCU/OpenCCU-Base/pull/567), cf.
   [OpenCCU#4869](https://github.com/OpenCCU/OpenCCU/issues/4869),

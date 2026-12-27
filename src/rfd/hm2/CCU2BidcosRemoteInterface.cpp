@@ -7,6 +7,7 @@
 */
 
 #include "CCU2BidcosRemoteInterface.h"
+#include <unistd.h>
 #include <CCU2LGWCommController.h>
 #include <CCU2SerialPortCommController.h>
 #include <OSCompat.h>
@@ -145,6 +146,7 @@ bool CCU2BidcosRemoteInterface::SendFrameTripleBurst(BidcosFrame* frame)
 }
 
 bool CCU2BidcosRemoteInterface::AddDevice(int address) {
+	std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
 	LOG(Logger::LOG_ALL, "CCU2BidcosRemoteInterface::AddDevice()");
 	bool done = BidcosInterface::AddDevice(address); 
 	if(done) {
@@ -166,6 +168,7 @@ bool CCU2BidcosRemoteInterface::AddDevice(int address) {
 }
 
 bool CCU2BidcosRemoteInterface::AddDeviceRemote(int address, std::string* authChannels, bool* rejected) {
+	std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
 	if(rejected != NULL) {
 		*rejected = false;
 	}
@@ -208,6 +211,7 @@ bool CCU2BidcosRemoteInterface::AddDeviceRemote(int address, std::string* authCh
   
 bool CCU2BidcosRemoteInterface::RemoveDevice(int address) 
 {
+	std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
 	std::string response;
 	bool rejected = false;
 	std::string addrStr = convertBidcosAddressToBigEndianString( address );
@@ -238,6 +242,7 @@ bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uin
 
 bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uint64 aes_channels, bool* rejected)
 {
+	std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
 	//set aes channels internally (important to do this first, because AddDeviceRemote calls that)
 	bool done = BidcosInterface::SetDeviceAesPolicy(address, aes_key, aes_channels);
 	//Get current aes_channels values
@@ -605,15 +610,15 @@ bool CCU2BidcosRemoteInterface::republishAllDevices()
 				continue;
 			}
 			listChanged = true;
+			//Requests for other devices may wait for the lock, they must not wait until all devices were republished
+			usleep(1000);
+			std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
+			if(!HasDevice(devices.at(i))) {
+				continue;//removed meanwhile
+			}
 			bool rejected = false;
 			bool done = AddDeviceRemote(devices.at(i), NULL, &rejected);
-			if(!HasDevice(devices.at(i))) {
-				//Removed meanwhile: its registration may have been sent after the removal
-				if(done && !pCommController->sendBidcosRequest( BIDCOSCMD_REMOVE_LINK_PEER, convertBidcosAddressToBigEndianString(devices.at(i)) )) {
-					retVal = false;
-				}
-			}
-			else if(done) {
+			if(done) {
 				LOG(Logger::LOG_DEBUG, "CCU2BidcosRemoteInterface::republishAllDevices(): Re-added device with address %d(dec)",devices.at(i));
 				//Restore the channel authentication policy, as it is set after adding a device on startup
 				int aes_key;

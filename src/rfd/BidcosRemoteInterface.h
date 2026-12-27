@@ -11,6 +11,7 @@
 
 #include <atomic>
 #include <map>
+#include <mutex>
 #include <string>
 #include <vector>
 #include <set>
@@ -234,6 +235,8 @@ private:
     bool keepalive_response_expected;
     //! Tells if the interface got the keys and devices again after the last Connect()
     std::atomic<bool> restored;
+    //! Held while the data of a device is read and sent, so that older data cannot follow newer data or the removal
+    std::mutex mutex_device_messages;
 
 	//! Intervallzeit in Sekunden für die Abfrage von Debug-Dumps vom Interface
 	unsigned int debug_dump_interval;

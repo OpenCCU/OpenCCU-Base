@@ -13,6 +13,7 @@
 #include <TripleBurstInterface.h>
 #include <vector>
 #include <atomic>
+#include <mutex>
 
 namespace HM2 {
 
@@ -215,6 +216,11 @@ private:
 	};
 
 	AESKeyData aesKeys;
+
+	/** \brief Held while the data of a device is read, changed and sent to the coprocessor.
+	* \details Otherwise republishAllDevices() could register a device again that was just removed, or overwrite a
+	* newer AES policy with the one it read before.*/
+	std::recursive_mutex mutexDeviceRequests;
 	
 	/** \brief Helper method for Init() that initializes the CCU2SerialPortCommController*/
 	bool InitCCU2SerialPortCommController(std::map<std::string, std::string>& params, bool improvedCoproInit);
