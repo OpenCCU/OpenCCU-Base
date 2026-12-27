@@ -11,6 +11,7 @@
 
 #include "BidcosInterfaceConnection.h"
 
+#include <atomic>
 #include <map>
 #include <string>
 #include <queue>
@@ -80,7 +81,7 @@ private:
     unsigned int dev_index;
 
     //! Gibt an, ob ein Verbindungsfehler aufgetreten ist
-    bool connection_error;
+    std::atomic<bool> connection_error;
 };
 
 #endif
