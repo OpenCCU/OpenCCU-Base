@@ -17,6 +17,15 @@ is published.
   at once.
   ([#566](https://github.com/OpenCCU/OpenCCU-Base/pull/566),
   fixes [OpenCCU#2214](https://github.com/OpenCCU/OpenCCU/issues/2214), @jens-maus)
+* a weekly time module keeps its Sunday: since OpenCCU-Base 3.89.15, the time
+  module dialog saved the serial pattern "Wöchentlich" without the selected
+  Sunday, so that "So" was no longer checked when the dialog was opened again
+  and the program was not triggered on Sundays. With Sunday as the only
+  weekday, the time module was saved without weekday and was due each day.
+  The sunrise and sunset times of the preview of a time range had replaced
+  the value of the Sunday. Weekly time modules with Sunday that were saved
+  with such a version have to be opened and saved once more.
+  ([#574](https://github.com/OpenCCU/OpenCCU-Base/pull/574), @jens-maus)
 * the filters for rooms and functions of the device list and of the channel
   selection have an entry "(ohne Raum)" or "(ohne Gewerk)" ("(no room)", "(no
   function)"), which shows the devices or channels not assigned to any, also

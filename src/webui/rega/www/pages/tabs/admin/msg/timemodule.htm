@@ -299,7 +299,7 @@
   <%
     string sYear = system.Date("%Y");
     time tToday = (system.Date("%Y-%m-%d") # " 12:00:00").ToTime();
-    Write("TM_SUN = [");
+    Write("TM_SUN_TIMES = [");
     string sDay;
     foreach (sDay, "today\tlongest\tshortest") {
       time tDay = tToday;
@@ -615,7 +615,7 @@
     var h = "<div class='tmPreviewSum'>" + tmRangeSummary(r) + "</div><table>";
     var arDays = [["timeModulePreviewToday", 0], ["timeModulePreviewLongest", 1], ["timeModulePreviewShortest", 2]];
     for (var i = 0; i < arDays.length; i++) {
-      var d = TM_SUN[arDays[i][1]];
+      var d = TM_SUN_TIMES[arDays[i][1]];
       var t = tmRangeTimes(r, {rise: tmTimeSeconds(d.rise), set: tmTimeSeconds(d.set), rise2: tmTimeSeconds(d.rise2)});
       h += "<tr><td>" + tmText(arDays[i][0], d.date) + ":</td><td><b>";
       if (t.none) {
