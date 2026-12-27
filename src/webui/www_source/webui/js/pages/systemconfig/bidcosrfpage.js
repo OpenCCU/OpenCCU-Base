@@ -895,7 +895,8 @@ BidcosRfPage =
     var count = 0;
     var groups = this.getUnresolvedGroups();
     for (var i = 0; i < groups.length; i++) { count += groups[i].devices.length; }
-    if (count === 0) {
+    // while a correction is running a second one could assign the same device
+    if (count === 0 || this.m_isCorrecting) {
       this.m_unresolvedHint.style.display = "none";
       return;
     }
@@ -927,6 +928,7 @@ BidcosRfPage =
     var that = this;
     var next = function() {
       if (queue.length === 0) {
+        that.m_isCorrecting = false;
         that.updateUnresolvedHint();
         if (failed.length > 0) {
           MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosUnresolvedAssignmentsFailed") + " " + failed.join(", "));
@@ -955,6 +957,8 @@ BidcosRfPage =
         next();
       });
     };
+    this.m_isCorrecting = true;
+    this.updateUnresolvedHint();
     next();
   },
 

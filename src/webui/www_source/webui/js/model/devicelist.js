@@ -185,6 +185,10 @@ DeviceList = Singleton.create({
       if (!Array.isArray(interfaces) || that.BidCosGateways !== gateways) { return; }
       that.BidCosInterfaceSerials = interfaces.map(function(entry) { return entry.address; });
       that.updateBidCosInterfaceNames();
+      // a status that arrived earlier may show a gateway that no longer exists
+      for (var id in that.devices) {
+        if (that.devices[id].rssiPartners) { that.devices[id].refreshBidCosRssi(); }
+      }
     });
     for (var i = 0, len = rfGateways.interfaces.length; i < len; i++) {
       var gateway = rfGateways.interfaces[i];
@@ -315,6 +319,7 @@ DeviceList = Singleton.create({
           // the same names and filter entry as a reload of the gateways gives
           var names = this.loadIfNames({"interface": device.interfaceName, "address": device.address});
           device.updateInterfaceDisplayName(names.displayName, names.filterName);
+          if (device.rssiPartners) { device.refreshBidCosRssi(); }
         } else {
           device.updateInterfaceDisplayName(gwName);
         }

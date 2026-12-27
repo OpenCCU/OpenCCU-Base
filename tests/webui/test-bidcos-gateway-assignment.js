@@ -502,6 +502,38 @@ test('a correction does not replace an assignment saved while its request was ru
     { cached: [['DEVICE0001', 'BidCos-RF', 'LOCAL00001', false]], gateway: 'LOCAL00001', roaming: false });
   assert.deepEqual(correct(device => { device.setGateway('CCU2GWBUER'); device.setRoaming(true); }),
     { cached: [], gateway: 'CCU2GWBUER', roaming: true });
+  // only one of both changed
+  assert.deepEqual(correct(device => device.setGateway('CCU2GWBUER')),
+    { cached: [], gateway: 'CCU2GWBUER', roaming: false });
+  assert.deepEqual(correct(device => device.setRoaming(true)),
+    { cached: [], gateway: 'CCU2GWKELL', roaming: true });
+});
+
+test('no second correction can be started while one is running', () => {
+  const { page, sandbox, device } = setup();
+  const pending = [];
+  sandbox.homematic = (method, args, callback) => { pending.push(callback); };
+  sandbox.MessageBox = { show() {} };
+  page.m_unresolvedHint = { style: {} };
+  page.m_unresolvedHintText = {};
+  device.setGateway('CCU2GWKELL');
+  page.m_devices = [device];
+  page.updateUnresolvedHint();
+  assert.equal(page.m_unresolvedHint.style.display, '');
+  const correct = (result) => {
+    const [group] = page.getUnresolvedGroups();
+    page.correctAssignments([{ group, target: { address: 'LOCAL00001', displayName: 'BidCos-RF' } }]);
+    // the hint has the button to start a correction, also an update of the page does not show it
+    assert.equal(page.m_unresolvedHint.style.display, 'none');
+    page.refreshAssignments();
+    assert.equal(page.m_unresolvedHint.style.display, 'none');
+    pending.shift()(result);
+  };
+  correct(false);
+  assert.equal(page.m_unresolvedHint.style.display, '', 'a failed correction can be repeated');
+  correct(true);
+  assert.equal(page.m_unresolvedHint.style.display, 'none');
+  assert.equal(device.getGatewayAddress(), 'LOCAL00001');
 });
 
 test('the editor of a device keeps an interface rfd uses that is not in the gateway list', () => {

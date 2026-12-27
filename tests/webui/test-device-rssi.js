@@ -29,6 +29,7 @@ function setup({ devices, serials = [GATEWAY_A, GATEWAY_B] }) {
   const { Device, DeviceList } = vm.runInNewContext(
     `${model('devicelist.js')}\n${model('device.js')}\n({ Device, DeviceList });`, sandbox);
   DeviceList.homematic = handler => { sandbox.homematic = handler; };
+  DeviceList.globals = values => { Object.assign(sandbox, { translateKey: key => key }, values); };
   DeviceList.allBidCosDevsList = devices;
   DeviceList.BidCosInterfaceSerials = serials;
   DeviceList.devices = {};
@@ -40,7 +41,7 @@ function setup({ devices, serials = [GATEWAY_A, GATEWAY_B] }) {
     device.updateStatus(status, partners === null ? null : [{ name: 'OTHER00001', partner: [partner(GATEWAY_A, -1, -1)] }, { name: address, partner: partners }]);
     return [device.RSSI_DEVICE, device.RSSI_PEER];
   };
-  return { DeviceList, shown };
+  return { DeviceList, Device, shown };
 }
 
 const DEVICES = () => [
@@ -134,6 +135,44 @@ test('a new assignment is used without a reload of the device list', () => {
   // a device taught-in after the device list was read
   DeviceList.updateInterfaceDisplayName('DEVICE0009', 'Cellar', GATEWAY_A, false);
   assert.deepEqual(shown('DEVICE0009', partners), [-88, -90]);
+});
+
+test('the values are selected anew when the gateways or the assignment change after the status', () => {
+  const { DeviceList, Device } = setup({ devices: undefined, serials: null });
+  let interfacesLoaded;
+  let rendered = 0;
+  DeviceList.globals({ globalLGWTypes: { HMLGW2: 'HMLGW2' }, DeviceListPage: { INTERFACES: [] } });
+  DeviceList.homematic((method, params, callback) => {
+    if (method === 'Interface.listDevices') {
+      return [{ address: 'DEVICE0001', interface: 'GATEWAYOLD', roaming: false }, { address: 'DEVICE0002', interface: GATEWAY_A, roaming: false }];
+    }
+    if (method === 'Interface.listBidcosInterfaces') { interfacesLoaded = callback; return true; }
+    return { interfaces: [] };
+  });
+  const add = (id, address, interfaceName = 'BidCos-RF') => {
+    DeviceList.devices[id] = Object.assign(Object.create(Device), {
+      id, address, interfaceName, RSSI_DEVICE: null, RSSI_PEER: null, updateRssiColors() {}, renderStatus() { rendered++; }, updateInterfaceDisplayName() {},
+    });
+    return DeviceList.devices[id];
+  };
+  const device = add(1, 'DEVICE0001');
+  const other = add(2, '0001D3C99C0001', 'HmIP-RF');
+  const values = () => [device.RSSI_DEVICE, device.RSSI_PEER];
+  assert.equal(DeviceList.loadBidCosGateways(), true);
+  // rfd still has values of a removed gateway
+  device.updateStatus({}, [{ name: 'DEVICE0001', partner: [
+    partner('GATEWAYOLD', -40, -41), partner('DEVICE0002', NONE, -20), partner(GATEWAY_A, -88, -90), partner(GATEWAY_B, -60, -61),
+  ] }]);
+  other.updateStatus({ RSSI_DEVICE: -70, RSSI_PEER: -71 }, null);
+  assert.deepEqual(values(), [-40, -41]);
+  rendered = 0;
+  interfacesLoaded([{ address: GATEWAY_A }, { address: GATEWAY_B }]);
+  assert.deepEqual(values(), [-60, -61]);
+  assert.equal(rendered, 1, 'only the BidCos-RF device is shown anew');
+  DeviceList.updateInterfaceDisplayName('DEVICE0001', 'Cellar', GATEWAY_A, false);
+  assert.deepEqual(values(), [-88, -90]);
+  assert.equal(rendered, 2);
+  assert.deepEqual([other.RSSI_DEVICE, other.RSSI_PEER], [-70, -71]);
 });
 
 test('the dialogs of an assignment pass on the gateway and whether it may change', () => {
