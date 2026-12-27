@@ -278,8 +278,8 @@ if (PLATFORM == "Central") {
     this.InterfaceFilter   = new ListFilter("DeviceListPage.InterfaceFilter", this.INTERFACES, this.beginUpdateView);
     this.CategoryFilter    = new ListFilter("DeviceListPage.CategoryFilter", this.CATEGORIES, this.beginUpdateView);
     this.ModeFilter        = new ListFilter("DeviceListPage.ModeFilter", this.MODES, this.beginUpdateView);
-    this.RoomFilter        = new ListFilter("DeviceListPage.RoomFilter", rooms, this.beginUpdateView);
-    this.FuncFilter        = new ListFilter("DeviceListPage.FuncFilter", funcs, this.beginUpdateView);
+    this.RoomFilter        = new ListFilter("DeviceListPage.RoomFilter", ListFilter.withNone(rooms, "filterNoRoom"), this.beginUpdateView);
+    this.FuncFilter        = new ListFilter("DeviceListPage.FuncFilter", ListFilter.withNone(funcs, "filterNoFunction"), this.beginUpdateView);
 
     this.m_enterTimer = window.setTimeout(function() {self.beginUpdateView(self.UPDATE_DATA);},50);
   },

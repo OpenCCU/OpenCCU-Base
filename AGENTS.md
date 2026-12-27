@@ -45,6 +45,7 @@ node --test tests/webui/test-edit-script.js            # WebUI script editor: th
 node --test tests/webui/test-linkpeerlist.js           # WebUI list of direct links: merged sender/receiver cells, hidden internal keys (Tcl)
 node --test tests/webui/test-link-channel-filter.js     # WebUI channel list for a new direct link: filters for function and room are kept
 node --test tests/webui/test-devicelist-tree.js        # WebUI device list: tree state and its footer button
+node --test tests/webui/test-list-filter.js            # WebUI device list and channel selection: filter for devices and channels without a room or function
 node --test tests/webui/test-device-pending.js         # WebUI device list: hourglass of devices and channels without a status since the start
 node --test tests/webui/test-programlist.js            # WebUI program list: setting to show system internal programs, column of the last save
 node --test tests/webui/test-insert-value.js           # WebUI dialog for the value of a program activity: editor preset with the value

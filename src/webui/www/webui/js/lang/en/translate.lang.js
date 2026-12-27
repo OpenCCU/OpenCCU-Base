@@ -180,6 +180,8 @@ jQuery.extend(true,langJSON, {
     "thIPAddress" : "IP address",
     "filterSet" : "Set",
     "filterClose" : "Close",
+    "filterNoRoom" : "(no room)",
+    "filterNoFunction" : "(no function)",
     "noFavoritesAvailable" : "No favourites available.<br/>Please select <b>New</b> to create a new favourite or <br/>contact your administrator.",
     "noFavoritesAvailableGuest" : "No favourites available",
     "noAlarmMessagePresent" : "No alarm messages available",
