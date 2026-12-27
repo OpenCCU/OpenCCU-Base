@@ -185,9 +185,15 @@ DeviceList = Singleton.create({
   {
     this.bidCosLoadApplied = load;
     this.allBidCosDevsList = devices;
+    this.bidCosDevsByAddress = Object.create(null);
+    for (var i = 0; i < devices.length; i++) { this.bidCosDevsByAddress[devices[i].address] = devices[i]; }
     // may lack a gateway of the new assignments, read again by loadBidCosInterfaces()
     this.BidCosInterfaceSerials = null;
     this.refreshBidCosRssi();
+    // also those of earlier refreshes, whose own answer is ignored from now on
+    var refreshes = this.bidCosRefreshes || [];
+    this.bidCosRefreshes = refreshes.filter(function(refresh) { return refresh.load > load; });
+    refreshes.forEach(function(refresh) { if (refresh.load <= load) { refresh.callback(devices); } });
   },
   // the interfaces rfd uses show which device assignments refer to a gateway that no longer exists
   loadBidCosInterfaces: function(load)
@@ -280,10 +286,8 @@ DeviceList = Singleton.create({
   getBidCosRssiData: function(address, partners)
   {
     var NO_VALUE = 65536;
-    var bidCosDevices = this.allBidCosDevsList || [];
     var serials = this.BidCosInterfaceSerials;
-    var byAddress = Object.create(null);
-    for (var j = 0; j < bidCosDevices.length; j++) { byAddress[bidCosDevices[j].address] = bidCosDevices[j]; }
+    var byAddress = this.bidCosDevsByAddress || Object.create(null);
     var reception = function(partner) {
       return (partner.rssiData[1] !== NO_VALUE) ? partner.rssiData[1] : partner.rssiData[0];
     };
@@ -319,21 +323,24 @@ DeviceList = Singleton.create({
     }
   },
   // Reads the assignments of the devices and the gateways again, e.g. after the configuration was saved or a
-  // request to assign a device failed, and updates the devices. The callback gets the devices rfd returned,
-  // it is not called if they could not be read.
+  // request to assign a device failed, and updates the devices. The callback gets the devices rfd returned, those
+  // of a later load if they could not be read or that one was faster.
   refreshBidCosGateways: function(callback)
   {
     var that = this;
     var load = this.startBidCosLoad();
     var changes = this.bidCosAssignmentChanges;
+    if (callback) { this.bidCosRefreshes = (this.bidCosRefreshes || []).concat({load: load, callback: callback}); }
     homematic("Interface.listDevices", {"interface": "BidCos-RF"}, function(devices) {
       if (!Array.isArray(devices) || load < that.bidCosLoadApplied) { return; }
       // a device was assigned meanwhile, the answer may still contain its previous gateway
-      if (changes !== that.bidCosAssignmentChanges) { that.refreshBidCosGateways(callback); return; }
+      if (changes !== that.bidCosAssignmentChanges) {
+        if (load === that.bidCosLoads) { that.refreshBidCosGateways(); }
+        return;
+      }
       that.setBidCosDevices(devices, load);
       that.updateBidCosInterfaceNames();
       that.loadBidCosInterfaces(load);
-      if (callback) { callback(devices); }
       homematic("BidCoS_RF.getConfigurationRF", null, function(rfGateways) {
         if (!rfGateways || !rfGateways.interfaces || that.bidCosLoadApplied !== load) { return; }
         that.setBidCosGateways(rfGateways);
@@ -346,19 +353,22 @@ DeviceList = Singleton.create({
   updateInterfaceDisplayName:function(addr,gwName,serial,roaming) {
     var _this_ = this;
     if (serial) { this.bidCosAssignmentChanges = (this.bidCosAssignmentChanges || 0) + 1; }
-    // the devices could not be read before: rfd already returns the new assignment
-    if (serial && !this.allBidCosDevsList) { this.refreshBidCosGateways(); }
+    // the devices could not be read before, or the gateway was configured in another session after that:
+    // rfd already returns the new assignment
+    if (serial && (this.BidCosInterfaceSerials || []).indexOf(serial) === -1) {
+      this.BidCosInterfaceSerials = null;
+      this.refreshBidCosGateways();
+    }
     if (serial && this.allBidCosDevsList) {
-      var cached = false;
-      for (var i = 0; i < this.allBidCosDevsList.length; i++) {
-        if (this.allBidCosDevsList[i].address === addr) {
-          this.allBidCosDevsList[i]["interface"] = serial;
-          this.allBidCosDevsList[i].roaming = (roaming === true);
-          cached = true;
-        }
+      var entry = this.bidCosDevsByAddress[addr];
+      if (!entry) {
+        // a device added after the list was read
+        entry = {"address": addr};
+        this.bidCosDevsByAddress[addr] = entry;
+        this.allBidCosDevsList.push(entry);
       }
-      // a device added after the list was read
-      if (!cached) { this.allBidCosDevsList.push({"address": addr, "interface": serial, "roaming": (roaming === true)}); }
+      entry["interface"] = serial;
+      entry.roaming = (roaming === true);
     }
     for (var id in _this_.devices) {
       var device = _this_.devices[id];
