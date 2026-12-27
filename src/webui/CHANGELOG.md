@@ -9,6 +9,14 @@ is published.
 
 ## Unreleased
 
+* starting a program in "Status und Bedienung" and in the favorites,
+  sorting the own system variables in the user settings and the check of a
+  new name pass the parameters of an action of `/esp/system.htm` to ReGaHss
+  instead of a script, like the other functions of these pages: the actions
+  `ExecuteProgram` (only executes programs), `UserSortSysVarBuildTable` (the
+  own system variables, or as administrator) and `checkName`. Needed for the
+  ReGaHss versions following R1.00.0388.0289.
+  (@jens-maus)
 * the dialogs to select a system variable or a program, e.g. to add them to
   a favorites list, keep their column titles and filter row at the top while
   the list scrolls. A filter menu opened there stays below its button, also
