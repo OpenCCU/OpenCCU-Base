@@ -938,6 +938,8 @@ BidcosRfPage =
         that.m_correction = null;
         that.updateUnresolvedHint();
         if (failed.length > 0) {
+          // rfd may have saved an assignment although its answer was lost
+          DeviceList.refreshBidCosGateways();
           MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosUnresolvedAssignmentsFailed") + " " + failed.join(", "));
         }
         return;
@@ -953,15 +955,23 @@ BidcosRfPage =
         "roaming": roaming
       }, function(result) {
         if (that.m_correction !== correction) {
-          // the page was left, the device may have got a newer assignment since: ask rfd for it
-          if (result === true) { DeviceList.refreshBidCosGateways(); }
+          // the page was left, the device may have got a newer assignment since: ask rfd for it. Also after
+          // an error, rfd may have saved the assignment nevertheless
+          DeviceList.refreshBidCosGateways();
           return;
         }
         if (result === true) {
-          // unless its own editor saved a newer assignment while this request was running
           if (job.device.getGatewayAddress() === job.source && (job.device.getRoaming() === true) === roaming) {
             job.device.setGateway(job.target.address);
             DeviceList.updateInterfaceDisplayName(job.device.getAddress(), job.target.displayName, job.target.address, roaming);
+          } else {
+            // its own editor saved another assignment while this request was running: only rfd knows the last one
+            DeviceList.refreshBidCosGateways();
+            var assignment = DeviceList.getBidCosAssignment(job.device.getAddress());
+            if (assignment) {
+              job.device.setGateway(assignment["interface"]);
+              job.device.setRoaming(assignment.roaming);
+            }
           }
         } else {
           failed.push(String(job.device.getName()).escapeHTML());

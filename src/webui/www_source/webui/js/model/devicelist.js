@@ -163,7 +163,10 @@ DeviceList = Singleton.create({
     var allBidCosDevsList = homematic("Interface.listDevices", {"interface": "BidCos-RF"});
     var rfGateways = homematic("BidCoS_RF.getConfigurationRF");
     // also without the gateways, which only an administrator may read, see getBidCosRssiData()
-    if (allBidCosDevsList) { this.allBidCosDevsList = allBidCosDevsList; }
+    if (allBidCosDevsList) {
+      this.allBidCosDevsList = allBidCosDevsList;
+      this.refreshBidCosRssi();
+    }
     if (!allBidCosDevsList || !rfGateways || !rfGateways.interfaces) {
       if (typeof this.BidCosGateways === 'undefined') { this.BidCosGateways = []; }
       if (typeof this.BidCosGatewayFilters === 'undefined') { this.BidCosGatewayFilters = []; }
@@ -186,9 +189,7 @@ DeviceList = Singleton.create({
       that.BidCosInterfaceSerials = interfaces.map(function(entry) { return entry.address; });
       that.updateBidCosInterfaceNames();
       // a status that arrived earlier may show a gateway that no longer exists
-      for (var id in that.devices) {
-        if (that.devices[id].rssiPartners) { that.devices[id].refreshBidCosRssi(); }
-      }
+      that.refreshBidCosRssi();
     });
     for (var i = 0, len = rfGateways.interfaces.length; i < len; i++) {
       var gateway = rfGateways.interfaces[i];
@@ -277,6 +278,18 @@ DeviceList = Singleton.create({
       if (best === null || reception(partner) > reception(best)) { best = partner; }
     }
     return best ? best.rssiData : [NO_VALUE, NO_VALUE];
+  },
+  // select the RSSI values of all BidCos-RF devices anew, see getBidCosRssiData()
+  refreshBidCosRssi: function()
+  {
+    for (var id in this.devices) {
+      if (this.devices[id].rssiPartners) { this.devices[id].refreshBidCosRssi(); }
+    }
+  },
+  // the last known gateway ("interface") and roaming state of a device, undefined if there is none
+  getBidCosAssignment: function(address)
+  {
+    return (this.allBidCosDevsList || []).find(function(entry) { return entry.address === address; });
   },
   // update the interface names of all devices from the loaded gateways and interfaces
   updateBidCosInterfaceNames: function()

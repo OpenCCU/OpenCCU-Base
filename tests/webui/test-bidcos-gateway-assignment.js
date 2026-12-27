@@ -33,7 +33,7 @@ function setup() {
     })[key] || key,
     globalGWClasses: { RF: 'RF', Wired: 'Wired' },
     homematic: (method, args) => { calls.push([method, args]); return true; },
-    DeviceList: { updateInterfaceDisplayName() {} },
+    DeviceList: { updateInterfaceDisplayName() {}, refreshBidCosGateways() {}, getBidCosAssignment() {} },
   };
   const page = vm.runInNewContext(ESCAPE_HTML + source + '\nBidcosRfPage;', sandbox);
   const standard = gateway('LOCAL00001', '');
@@ -296,6 +296,7 @@ test('unresolved assignments are corrected one device after the other and keep t
   const pending = [];
   const names = [];
   const messages = [];
+  let reloads = 0;
   page.m_unresolvedHint = { style: { display: '' } };
   page.m_unresolvedHintText = {};
   const makeDevice = (address, name, gatewayAddress, roaming) => {
@@ -326,7 +327,7 @@ test('unresolved assignments are corrected one device after the other and keep t
 
   // the page resolves these globals in its context
   sandbox.homematic = (method, args, callback) => { pending.push({ method, args, callback }); };
-  sandbox.DeviceList = { updateInterfaceDisplayName: (address, name, serial) => names.push([address, name, serial]) };
+  sandbox.DeviceList = { updateInterfaceDisplayName: (address, name, serial) => names.push([address, name, serial]), refreshBidCosGateways: () => { reloads++; } };
   sandbox.MessageBox = { show: (title, message) => messages.push(message) };
 
   page.correctAssignments([
@@ -352,6 +353,7 @@ test('unresolved assignments are corrected one device after the other and keep t
   assert.equal(page.m_devices[2].m_gatewayLabel.textContent, '(Standard)');
   assert.deepEqual(names.shift(), ['DEVICE0003', 'BidCos-RF', 'LOCAL00001']);
   assert.equal(pending.length, 0);
+  assert.equal(reloads, 1, 'rfd may have saved the assignment without an answer');
   assert.deepEqual(messages, ['bidcosUnresolvedAssignmentsFailed Switch &lt;1&gt; &amp; 2'], 'the names are shown as text');
   assert.equal(page.m_unresolvedHintText.textContent, 'bidcosUnresolvedAssignmentsHint 1');
   assert.equal(page.m_unresolvedHint.style.display, '');
@@ -476,13 +478,18 @@ test('a queued correction skips a device that was assigned otherwise meanwhile',
   assert.equal(devices[1].getGatewayAddress(), 'CCU2GWBUER');
 });
 
-test('a correction does not replace an assignment saved while its request was running', () => {
-  const correct = (change) => {
+test('rfd decides if another assignment was saved while the request of a correction was running', () => {
+  const correct = (change, saved) => {
     const { page, sandbox } = setup();
     const pending = [];
     const cached = [];
     sandbox.homematic = (method, args, callback) => { pending.push({ args, callback }); };
-    sandbox.DeviceList = { updateInterfaceDisplayName: (...args) => cached.push(args) };
+    let list = 'old';
+    sandbox.DeviceList = {
+      updateInterfaceDisplayName: (...args) => cached.push(args),
+      refreshBidCosGateways: () => { list = saved; },
+      getBidCosAssignment: address => { assert.equal(address, 'DEVICE0001'); return list; },
+    };
     sandbox.MessageBox = { show() {} };
     page.m_unresolvedHint = { style: {} };
     page.m_unresolvedHintText = {};
@@ -500,12 +507,17 @@ test('a correction does not replace an assignment saved while its request was ru
   };
   assert.deepEqual(correct(() => {}),
     { cached: [['DEVICE0001', 'BidCos-RF', 'LOCAL00001', false]], gateway: 'LOCAL00001', roaming: false });
-  assert.deepEqual(correct(device => { device.setGateway('CCU2GWBUER'); device.setRoaming(true); }),
+  const edit = device => { device.setGateway('CCU2GWBUER'); device.setRoaming(true); };
+  assert.deepEqual(correct(edit, { interface: 'CCU2GWBUER', roaming: true }),
     { cached: [], gateway: 'CCU2GWBUER', roaming: true });
+  assert.deepEqual(correct(edit, { interface: 'LOCAL00001', roaming: false }),
+    { cached: [], gateway: 'LOCAL00001', roaming: false }, 'rfd saved the correction last');
+  assert.deepEqual(correct(edit, undefined),
+    { cached: [], gateway: 'CCU2GWBUER', roaming: true }, 'rfd did not answer');
   // only one of both changed
-  assert.deepEqual(correct(device => device.setGateway('CCU2GWBUER')),
+  assert.deepEqual(correct(device => device.setGateway('CCU2GWBUER'), { interface: 'CCU2GWBUER', roaming: false }),
     { cached: [], gateway: 'CCU2GWBUER', roaming: false });
-  assert.deepEqual(correct(device => device.setRoaming(true)),
+  assert.deepEqual(correct(device => device.setRoaming(true), { interface: 'CCU2GWKELL', roaming: true }),
     { cached: [], gateway: 'CCU2GWKELL', roaming: true });
 });
 
@@ -586,7 +598,7 @@ test('a correction ends when the page is left', () => {
     pending.shift().callback(result);
     assert.equal(pending.length, 1, 'the old correction does not go on');
     assert.deepEqual([cached.length, messages.length], [0, 0]);
-    assert.equal(reloads, result ? 1 : 0, 'rfd knows the last saved assignment');
+    assert.equal(reloads, 1, 'rfd knows the last saved assignment, also after an error');
     assert.equal(first.getGatewayAddress(), 'CCU2GWBUER');
     assert.equal(page.m_unresolvedHint.style.display, 'none', 'the new correction is still running');
     pending.shift().callback(true);

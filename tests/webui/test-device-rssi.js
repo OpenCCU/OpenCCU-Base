@@ -150,6 +150,29 @@ test('a new assignment reads the devices if they could not be read before', () =
   assert.deepEqual(shown('DEVICE0003', partners), [-51, -50], 'also the other devices');
 });
 
+test('all devices are shown anew if only the devices could be read again', () => {
+  const { DeviceList, Device } = setup({ devices: undefined, serials: null });
+  let list = null;
+  DeviceList.homematic(method => (method === 'Interface.listDevices' ? list : null));
+  const partners = [partner('DEVICE0002', NONE, -20), partner(GATEWAY_A, -88, -90), partner(GATEWAY_B, -51, -50)];
+  const devices = ['DEVICE0001', 'DEVICE0003'].map((address, id) => {
+    const device = Object.assign(Object.create(Device), {
+      id, address, interfaceName: 'BidCos-RF', RSSI_DEVICE: null, RSSI_PEER: null, updateRssiColors() {}, renderStatus() {}, updateInterfaceDisplayName() {},
+    });
+    device.updateStatus({}, [{ name: address, partner: partners }]);
+    DeviceList.devices[id] = device;
+    return device;
+  });
+  const values = () => devices.map(device => device.RSSI_PEER);
+  assert.deepEqual(values(), [-20, -20], 'the linked device is not known as a device yet');
+  DeviceList.BidCosGateways = [];
+  list = DEVICES();
+  DeviceList.refreshBidCosGateways();
+  assert.deepEqual(values(), [-90, -50]);
+  assert.equal(DeviceList.getBidCosAssignment('DEVICE0002').interface, GATEWAY_B);
+  assert.equal(DeviceList.getBidCosAssignment('DEVICE0099'), undefined);
+});
+
 test('the values are selected anew when the gateways or the assignment change after the status', () => {
   const { DeviceList, Device } = setup({ devices: undefined, serials: null });
   let interfacesLoaded;
