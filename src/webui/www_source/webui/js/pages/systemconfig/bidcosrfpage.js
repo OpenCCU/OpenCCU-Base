@@ -58,6 +58,8 @@ BidcosRfPage =
   // changes with every edit of the gateway list and when the page is left: a pending
   // Apply of an older state is dropped
   m_configGeneration: 0,
+  // the running correction of the assignments, see correctAssignments()
+  m_correction: null,
 
   m_devices: [],
 
@@ -287,6 +289,8 @@ BidcosRfPage =
     var i, len;
     
     this.m_configGeneration++;
+    // the devices of a running correction are no longer up to date
+    this.m_correction = null;
 
     /* Periodisches Update deaktivieren */
     this.m_periodicalUpdater.stop();
@@ -896,7 +900,7 @@ BidcosRfPage =
     var groups = this.getUnresolvedGroups();
     for (var i = 0; i < groups.length; i++) { count += groups[i].devices.length; }
     // while a correction is running a second one could assign the same device
-    if (count === 0 || this.m_isCorrecting) {
+    if (count === 0 || this.m_correction) {
       this.m_unresolvedHint.style.display = "none";
       return;
     }
@@ -906,6 +910,7 @@ BidcosRfPage =
 
   onCorrectAssignments: function()
   {
+    if (this.m_correction) { return; }
     var groups = this.getUnresolvedGroups();
     var targets = this.getAssignmentTargets();
     if (groups.length === 0 || targets.length === 0) { return; }
@@ -915,7 +920,8 @@ BidcosRfPage =
     });
   },
 
-  // Assigns the devices of each chosen group to its target, one request after the other
+  // Assigns the devices of each chosen group to its target, one request after the other.
+  // It ends when the page is left: the hint shows the remaining devices the next time.
   correctAssignments: function(choices)
   {
     var queue = [];
@@ -926,9 +932,10 @@ BidcosRfPage =
     }
     var failed = [];
     var that = this;
+    var correction = {};
     var next = function() {
       if (queue.length === 0) {
-        that.m_isCorrecting = false;
+        that.m_correction = null;
         that.updateUnresolvedHint();
         if (failed.length > 0) {
           MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosUnresolvedAssignmentsFailed") + " " + failed.join(", "));
@@ -945,6 +952,11 @@ BidcosRfPage =
         "interfaceId": job.target.address,
         "roaming": roaming
       }, function(result) {
+        if (that.m_correction !== correction) {
+          // the page was left, the device may have got a newer assignment since: ask rfd for it
+          if (result === true) { DeviceList.refreshBidCosGateways(); }
+          return;
+        }
         if (result === true) {
           // unless its own editor saved a newer assignment while this request was running
           if (job.device.getGatewayAddress() === job.source && (job.device.getRoaming() === true) === roaming) {
@@ -957,7 +969,7 @@ BidcosRfPage =
         next();
       });
     };
-    this.m_isCorrecting = true;
+    this.m_correction = correction;
     this.updateUnresolvedHint();
     next();
   },

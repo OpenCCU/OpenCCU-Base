@@ -509,7 +509,7 @@ test('a correction does not replace an assignment saved while its request was ru
     { cached: [], gateway: 'CCU2GWKELL', roaming: true });
 });
 
-test('no second correction can be started while one is running', () => {
+test('the hint is hidden and no second correction starts while one is running', () => {
   const { page, sandbox, device } = setup();
   const pending = [];
   sandbox.homematic = (method, args, callback) => { pending.push(callback); };
@@ -527,6 +527,9 @@ test('no second correction can be started while one is running', () => {
     assert.equal(page.m_unresolvedHint.style.display, 'none');
     page.refreshAssignments();
     assert.equal(page.m_unresolvedHint.style.display, 'none');
+    page.UnresolvedAssignmentDialog = function () { assert.fail('a second correction was offered'); };
+    page.onCorrectAssignments();
+    assert.equal(pending.length, 1);
     pending.shift()(result);
   };
   correct(false);
@@ -534,6 +537,62 @@ test('no second correction can be started while one is running', () => {
   correct(true);
   assert.equal(page.m_unresolvedHint.style.display, 'none');
   assert.equal(device.getGatewayAddress(), 'LOCAL00001');
+  // it can be started again afterwards
+  let offered = 0;
+  page.UnresolvedAssignmentDialog = function () { offered++; };
+  device.setGateway('CCU2GWKELL');
+  page.onCorrectAssignments();
+  assert.equal(offered, 1);
+});
+
+test('a correction ends when the page is left', () => {
+  for (const result of [true, null]) {
+    const { page, sandbox } = setup();
+    const pending = [];
+    const cached = [];
+    const messages = [];
+    let reloads = 0;
+    sandbox.homematic = (method, args, callback) => { pending.push({ args, callback }); };
+    sandbox.DeviceList = { updateInterfaceDisplayName: (...args) => cached.push(args), refreshBidCosGateways: () => { reloads++; } };
+    sandbox.MessageBox = { show: (title, message) => messages.push(message) };
+    sandbox.Event = { stopObserving() {} };
+    sandbox.$ = element => element;
+    page.m_periodicalUpdater = { stop() {} };
+    // the rows of the page, built anew each time it is opened
+    const open = () => {
+      page.m_unresolvedHint = { style: {} };
+      page.m_unresolvedHintText = {};
+      page.m_gateways = [];
+      page.m_devices = ['DEVICE0001', 'DEVICE0002'].map(address => {
+        const device = Object.assign(Object.create(page.Device.prototype), { m_gatewayLabel: {}, m_address: address, m_name: address, destroy() {} });
+        device.setRoaming(false);
+        device.setGateway('CCU2GWKELL');
+        return device;
+      });
+      page.updateUnresolvedHint();
+    };
+    const target = { address: 'LOCAL00001', displayName: 'BidCos-RF' };
+    open();
+    page.correctAssignments([{ group: page.getUnresolvedGroups()[0], target }]);
+    assert.equal(pending.length, 1);
+    page.destroy();
+    open();
+    assert.equal(page.m_unresolvedHint.style.display, '', 'the remaining devices can be corrected');
+    const [first, second] = page.m_devices;
+    first.setGateway('CCU2GWBUER');
+    // a new correction is not mixed up with the old one
+    page.correctAssignments([{ group: page.getUnresolvedGroups()[0], target }]);
+    assert.deepEqual(pending.map(request => request.args.deviceId), ['DEVICE0001', 'DEVICE0002']);
+    pending.shift().callback(result);
+    assert.equal(pending.length, 1, 'the old correction does not go on');
+    assert.deepEqual([cached.length, messages.length], [0, 0]);
+    assert.equal(reloads, result ? 1 : 0, 'rfd knows the last saved assignment');
+    assert.equal(first.getGatewayAddress(), 'CCU2GWBUER');
+    assert.equal(page.m_unresolvedHint.style.display, 'none', 'the new correction is still running');
+    pending.shift().callback(true);
+    assert.equal(second.getGatewayAddress(), 'LOCAL00001');
+    assert.deepEqual(cached, [['DEVICE0002', 'BidCos-RF', 'LOCAL00001', false]]);
+  }
 });
 
 test('the editor of a device keeps an interface rfd uses that is not in the gateway list', () => {

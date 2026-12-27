@@ -137,6 +137,19 @@ test('a new assignment is used without a reload of the device list', () => {
   assert.deepEqual(shown('DEVICE0009', partners), [-88, -90]);
 });
 
+test('a new assignment reads the devices if they could not be read before', () => {
+  const { DeviceList, shown } = setup({ devices: undefined, serials: null });
+  let list = null;
+  DeviceList.homematic(method => (method === 'Interface.listDevices' ? list : null));
+  const partners = [partner('DEVICE0002', NONE, -20), partner(GATEWAY_A, -88, -90), partner(GATEWAY_B, -51, -50)];
+  DeviceList.updateInterfaceDisplayName('DEVICE0001', 'Cellar', GATEWAY_A, false);
+  assert.equal(DeviceList.allBidCosDevsList, undefined);
+  list = DEVICES();
+  DeviceList.updateInterfaceDisplayName('DEVICE0001', 'Cellar', GATEWAY_A, false);
+  assert.deepEqual(shown('DEVICE0001', partners), [-88, -90]);
+  assert.deepEqual(shown('DEVICE0003', partners), [-51, -50], 'also the other devices');
+});
+
 test('the values are selected anew when the gateways or the assignment change after the status', () => {
   const { DeviceList, Device } = setup({ devices: undefined, serials: null });
   let interfacesLoaded;

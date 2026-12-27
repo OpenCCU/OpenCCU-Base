@@ -300,6 +300,8 @@ DeviceList = Singleton.create({
   // roaming: whether the device may change the gateway, see getBidCosRssiData()
   updateInterfaceDisplayName:function(addr,gwName,serial,roaming) {
     var _this_ = this;
+    // the devices could not be read before: rfd already returns the new assignment
+    if (serial && !this.allBidCosDevsList) { this.loadBidCosGateways(); }
     if (serial && this.allBidCosDevsList) {
       var cached = false;
       for (var i = 0; i < this.allBidCosDevsList.length; i++) {
