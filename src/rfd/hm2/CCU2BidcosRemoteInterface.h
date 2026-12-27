@@ -14,6 +14,7 @@
 #include <vector>
 #include <atomic>
 #include <mutex>
+#include <set>
 
 namespace HM2 {
 
@@ -221,6 +222,8 @@ private:
 	* \details Otherwise republishAllDevices() could register a device again that was just removed, or overwrite a
 	* newer AES policy with the one it read before.*/
 	std::recursive_mutex mutexDeviceRequests;
+	/** \brief Devices removed while the coprocessor could not be asked to, see removePendingDevices(). Guarded by mutexDeviceRequests.*/
+	std::set<int> pendingRemovals;
 	
 	/** \brief Helper method for Init() that initializes the CCU2SerialPortCommController*/
 	bool InitCCU2SerialPortCommController(std::map<std::string, std::string>& params, bool improvedCoproInit);
@@ -238,6 +241,11 @@ private:
 	/** \brief Implementation of SetDeviceAesPolicy() above.
 	* \param rejected Set to true if the coprocessor answered with an error, see CCU2CommController::sendBidcosRequest(). Can be NULL. [out]*/
 	bool SetDeviceAesPolicy(int address, int aes_key, uint64 aes_channels, bool* rejected);
+
+	/** \brief Removes the devices in pendingRemovals from the coprocessor.
+	* \details A LAN gateway that only lost its connection still knows them, and would go on answering them together
+	* with the interface they use now.*/
+	void removePendingDevices();
 
 	/** \brief Tells if republishAllDevices() will make up for a failed device request to the coprocessor.
 	* \details True while the interface is not connected (e.g. a LAN gateway that was not reachable when rfd

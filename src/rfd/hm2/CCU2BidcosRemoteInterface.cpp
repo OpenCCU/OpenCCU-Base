@@ -148,6 +148,7 @@ bool CCU2BidcosRemoteInterface::SendFrameTripleBurst(BidcosFrame* frame)
 bool CCU2BidcosRemoteInterface::AddDevice(int address) {
 	std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
 	LOG(Logger::LOG_ALL, "CCU2BidcosRemoteInterface::AddDevice()");
+	pendingRemovals.erase(address);
 	bool done = BidcosInterface::AddDevice(address); 
 	if(done) {
 		bool rejected = false;
@@ -223,6 +224,8 @@ bool CCU2BidcosRemoteInterface::RemoveDevice(int address)
 	else if(DeferUntilRestored()) {
 		//Not connected: remove it from the list republishAllDevices() registers once the coprocessor is restored
 		LOG(Logger::LOG_INFO, "BidcosRemoteInterface::RemoveDevice(): Interface not connected, device %s is not registered again.", toDebugHexStr(addrStr).c_str() );
+		//It may still know the device, e.g. a LAN gateway that only lost its connection
+		pendingRemovals.insert(address);
 		done = BidcosInterface::RemoveDevice(address);
 	}
 	else {
@@ -583,6 +586,30 @@ bool CCU2BidcosRemoteInterface::SetInterfaceClock(const unsigned int utcSeconds,
 {
 	return pCommController->setInterfaceClock(utcSeconds, offsetMinutes);
 }
+void CCU2BidcosRemoteInterface::removePendingDevices()
+{
+	std::set<int> devices;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
+		devices = pendingRemovals;
+	}
+	for(std::set<int>::const_iterator it = devices.begin(); it != devices.end(); ++it) {
+		usleep(1000);//see republishAllDevices()
+		std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
+		if(pendingRemovals.find(*it) == pendingRemovals.end()) {
+			continue;//added again meanwhile
+		}
+		bool rejected = false;
+		if(!pCommController->sendBidcosRequest( BIDCOSCMD_REMOVE_LINK_PEER, convertBidcosAddressToBigEndianString( *it ), NULL, &rejected) && !rejected) {
+			//Not worth failing the restore of the other devices: tried again with the next one
+			LOG(Logger::LOG_WARNING, "CCU2BidcosRemoteInterface::removePendingDevices(): No answer to the removal of the device with address %d(dec).", *it);
+			break;
+		}
+		//A refusal means that the coprocessor does not know the device, e.g. after its restart
+		pendingRemovals.erase(*it);
+	}
+}
+
 bool CCU2BidcosRemoteInterface::republishAllDevices()
 {
 	//BidCoS address StartInterface() could not set (a LAN gateway that was not connected); it stays pending until a
@@ -643,6 +670,9 @@ bool CCU2BidcosRemoteInterface::republishAllDevices()
 				retVal = false;
 			}
 		}
+	}
+	if(retVal) {
+		removePendingDevices();
 	}
 	if(retVal && rfAddress != 0) {
 		//unless StartInterface() stored another one meanwhile

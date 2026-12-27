@@ -228,17 +228,6 @@ private:
 		DeviceData();
         //! Destruktor
 		~DeviceData();
-        //! Liefert den Sendefolgez�her f�r das Ger�t zur�ck
-		int GetTxCounter();
-		//! Liefert den Sendefolgez�hler f�r das Ger�t zur�ck ohne ihn zu inkrementieren. ACHTUNG: Nnu
-		int GetTxCounterWithoutIncrement();
-		//! ACHTUNG: NUR F�R SONDERF�LLE: �berschreibt den Sendefolgez�hler f�r das Ger�t. 
-		void SetTxCounter(const int counter);
-        //! Aktualisiert den Sendefolgez�hler f�r das Ger�t
-        /*!
-         *  \param received_counter Empfangener Sendefolgez�hler
-         */
-		void UpdateTxCounter(int received_counter);
         //! Bidcos-Adresse des Ger�tes
 		int address;
         //! Seriennummer des zugeordneten Interfaces
@@ -251,8 +240,6 @@ private:
 		int aes_key;
         //! Empfangsfolgez�hler
 		int rx_counter;
-        //! Sendefolgez�hler
-		int tx_counter;
         //! Zeitstempel in ms f�r die G�ltigkeit des Flags \c FLAG_ROAM_INHIBIT
         unsigned int roam_inhibit_valid_until;
         //! Bitfeld der Kan�le des Ger�tes, f�r die AES aktiviert ist
@@ -306,7 +293,7 @@ private:
     //! Returns the connected interface with the best known RSSI for a device, NULL if there is none
     /*!
      *  \param dev_data The device
-     *  \param excluded Serial numbers of the interfaces not to take
+     *  \param excluded Serial numbers of the interfaces not to take, besides the current one of the device
      */
     BidcosInterface* FindConnectedInterface(const DeviceData& dev_data, const std::set<std::string>& excluded);
 
@@ -345,6 +332,28 @@ private:
 	typedef std::map<int, std::set<std::string> > t_pending_removals;
     //! Interfaces which could not remove a device that is assigned to another one or deleted
 	t_pending_removals pending_removals;
+
+    //! Adds the counter of the frames sent to a device, unless it exists already
+	void AddTxCounter(int address);
+    //! Removes the counter of the frames sent to a device
+	void RemoveTxCounter(int address);
+    //! Increments the counter of the frames sent to a device, returns false for an unknown device
+	bool GetNextTxCounter(int address, int* counter);
+    //! Returns the counter of the frames sent to a device without incrementing it, 0 for an unknown device
+	int GetTxCounterWithoutIncrement(int address);
+    //! Sets the counter of the frames sent to a device, does nothing for an unknown device
+	void SetTxCounter(int address, int counter);
+
+    //! Typedef for the map address -> counter of the frames sent to the device
+	typedef std::map<int, int> t_tx_counters;
+    //! Counters of the frames sent to the devices in map_devices
+	t_tx_counters tx_counters;
+    //! Mutex for tx_counters, may be locked while mutex_devices is held, but not the other way round
+    /*!
+     *  The thread of an interface which delivers the received frames also reads the answers to our requests. It must
+     *  not wait for mutex_devices, which is held during such requests, or the request ends without an answer.
+     */
+	pthread_mutex_t mutex_tx_counters;
 
     //! Bidcos-Adresse des Bidcos-Service
 	int bidcos_address;
