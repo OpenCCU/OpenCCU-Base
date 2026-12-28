@@ -600,12 +600,15 @@ bool CCU2BidcosRemoteInterface::SetInterfaceClock(const unsigned int utcSeconds,
 }
 bool CCU2BidcosRemoteInterface::removePendingDevices()
 {
-	std::set<int> devices;
+	std::vector<int> devices;
 	{
 		std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
-		devices = pendingRemovals;
+		//A device whose removal is never answered must not keep back the others
+		const std::set<int>::const_iterator first = pendingRemovals.upper_bound(lastUnansweredRemoval);
+		devices.assign(first, pendingRemovals.cend());
+		devices.insert(devices.end(), pendingRemovals.cbegin(), first);
 	}
-	for(std::set<int>::const_iterator it = devices.begin(); it != devices.end(); ++it) {
+	for(std::vector<int>::const_iterator it = devices.begin(); it != devices.end(); ++it) {
 		usleep(1000);//see republishAllDevices()
 		std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
 		if(pendingRemovals.find(*it) == pendingRemovals.end()) {
@@ -614,6 +617,7 @@ bool CCU2BidcosRemoteInterface::removePendingDevices()
 		bool rejected = false;
 		if(!pCommController->sendBidcosRequest( BIDCOSCMD_REMOVE_LINK_PEER, convertBidcosAddressToBigEndianString( *it ), NULL, &rejected) && !rejected) {
 			LOG(Logger::LOG_WARNING, "CCU2BidcosRemoteInterface::removePendingDevices(): No answer to the removal of the device with address %d(dec).", *it);
+			lastUnansweredRemoval = *it;
 			return false;
 		}
 		//A refusal means that the coprocessor does not know the device, e.g. after its restart

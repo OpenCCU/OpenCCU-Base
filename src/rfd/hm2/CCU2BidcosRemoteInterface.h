@@ -229,6 +229,9 @@ private:
 	/** \brief Devices whose removal the coprocessor did not answer, see removePendingDevices(). Guarded by mutexDeviceRequests.
 	* \details It may still know them, whether they are in the local list or not.*/
 	std::set<int> pendingRemovals;
+	/** \brief The device whose removal was not answered last, the next attempt starts with the one after it.
+	 */
+	int lastUnansweredRemoval = 0;
 	
 	/** \brief Helper method for Init() that initializes the CCU2SerialPortCommController*/
 	bool InitCCU2SerialPortCommController(std::map<std::string, std::string>& params, bool improvedCoproInit);
