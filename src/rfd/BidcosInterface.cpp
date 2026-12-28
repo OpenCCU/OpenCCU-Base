@@ -107,6 +107,14 @@ bool BidcosInterface::RemoveDevice(int address)
 	return success;
 }
 
+bool BidcosInterface::HasDevice(int address)
+{
+	pthread_mutex_lock(&mutex_devices);
+	const bool found=(map_devices.find(address)!=map_devices.end());
+	pthread_mutex_unlock(&mutex_devices);
+	return found;
+}
+
 void BidcosInterface::ListDevices(BidcosInterface::t_device_list* devices)
 {
 	pthread_mutex_lock(&mutex_devices);

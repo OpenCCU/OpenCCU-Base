@@ -9,6 +9,51 @@ Changes not yet released are collected under `Unreleased` and get the
 version and date with the next version bump (`version.sh` and
 `generated-rfd-version.h`).
 
+## Unreleased
+
+* use another interface for a device with roaming enabled while its own is not
+  connected: rfd only changed the interface of a device when another one
+  received it, so commands kept going to a radio module or LAN gateway that
+  was gone, and the device was reported as unreachable. rfd now takes the
+  connected interface with the best known RSSI, including the AES settings
+  of the device, and returns to the previous one when that is back, unless
+  another one has received the device in the meantime. A device is only
+  moved to an interface that accepts it, is not just being restored after a
+  new connection and supports its burst type, and not during a firmware
+  update; if the previous interface could not remove the device, rfd tries
+  it again. The first frame such a device sends to another interface is no
+  longer lost. If a radio module or LAN gateway does not answer while rfd
+  restores the channel authentication after a new connection, the restore is
+  repeated. A USB interface is connected again if a message could not be
+  written to it. A device that leaves an interface while that is restored is
+  no longer registered there again, and does not end the restore for the
+  other devices, and a gateway that was only unreachable is told to forget
+  it. AES settings changed during a restore are no longer overwritten by the
+  previous ones. A frame received while rfd waits for an answer of a radio
+  module or LAN gateway no longer holds up that answer. For a device without
+  roaming a command now fails at once instead of after 4 seconds
+  ([#567](https://github.com/OpenCCU/OpenCCU-Base/pull/567), cf.
+  [OpenCCU#4869](https://github.com/OpenCCU/OpenCCU/issues/4869),
+  @jens-maus)
+* add the optional setting `ConnectionStateFile` for an interface of the type
+  `CCU2` in `rfd.conf`: a file that contains `0` while the radio module is not
+  reachable, e.g. `/sys/class/hb-rf-eth/hb-rf-eth/is_connected` for a module
+  connected via HB-RF-ETH. multimacd keeps its device open in that case, so
+  `listBidcosInterfaces` reported the interface as connected
+  ([#567](https://github.com/OpenCCU/OpenCCU-Base/pull/567),
+  cf. [OpenCCU#4869](https://github.com/OpenCCU/OpenCCU/issues/4869), @jens-maus)
+* fix AES not being switched on for the channels of a device if a radio module or
+  LAN gateway did not tell which of them use it
+  ([#567](https://github.com/OpenCCU/OpenCCU-Base/pull/567), @jens-maus)
+* fix AES being switched off for channel 0 of a device in a radio module or LAN
+  gateway although another channel uses it, when the settings of the device
+  were set again, e.g. after a new connection, or AES was switched off for
+  one of several channels
+  ([#567](https://github.com/OpenCCU/OpenCCU-Base/pull/567), @jens-maus)
+* fix a device keeping roaming until the next start of rfd after it was
+  switched off with `setBidcosInterface`.
+  ([#567](https://github.com/OpenCCU/OpenCCU-Base/pull/567), @jens-maus)
+
 ## 2.7.2 (2026-12-21)
 
 * apply approved BidCos-RF gateway serial replacements when starting,

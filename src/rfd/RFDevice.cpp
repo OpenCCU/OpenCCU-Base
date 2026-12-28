@@ -1513,8 +1513,30 @@ bool RFDevice::set100kDataRate(void)
     }
     return false;
 }
+namespace
+{
+	//! Keeps a device on its interface during a firmware update, which checks the interface and changes its data rate
+	class InterfaceKeeper
+	{
+	public:
+		explicit InterfaceKeeper(int address):address(address)
+		{
+			RFManager::GetSingleton()->GetInterfaceConcentrator()->KeepInterface(address, true);
+		}
+		~InterfaceKeeper()
+		{
+			RFManager::GetSingleton()->GetInterfaceConcentrator()->KeepInterface(address, false);
+		}
+	private:
+		InterfaceKeeper(const InterfaceKeeper&);
+		InterfaceKeeper& operator=(const InterfaceKeeper&);
+		int address;
+	};
+}
+
 bool RFDevice::UpdateFirmware()
 {
+	InterfaceKeeper interfaceKeeper(this->address);
 	//TODO: vorerst wird der reine Ablauf eines Updates implamentiert. Im anschluss m�ssen noch weiter sachen Implementiert werden:
 	//			- eventuell muss persistiert werden das ein Update begonnen wurde
 	//			- Wenn immomment kein Update durchgef�hrt werden kann, soll dann sp�ter das update automatisch durchgef�hrt werden?
