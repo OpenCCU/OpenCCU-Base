@@ -251,7 +251,11 @@ bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uin
 	bool done = BidcosInterface::SetDeviceAesPolicy(address, aes_key, aes_channels);
 	//Get current aes_channels values
 	std::string devChannels;
-	const bool added = AddDeviceRemote(address, &devChannels, rejected);
+	bool addRejected = false;
+	const bool added = AddDeviceRemote(address, &devChannels, &addRejected);
+	if(rejected != NULL) {
+		*rejected = addRejected;
+	}
 	if(!added && done && !pCommController->isDeviceOpen()) {
 		//Not connected: republishAllDevices() applies the policy stored above once the coprocessor is restored.
 		//While connected, e.g. during that restore, go on as before.
@@ -297,6 +301,14 @@ bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uin
 			}
 		}
 	}
+	if(!added) {
+		//Only that request contains the key index
+		LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::SetDeviceAesPolicy(): Error setting the key index.");
+		if(rejected != NULL) {
+			*rejected = addRejected;
+		}
+		return false;
+	}
 	return done;
 }
 
@@ -324,8 +336,8 @@ void CCU2BidcosRemoteInterface::setupAuthChannelNrDistribution(const uint64& bid
 			}
 		}
 	}
-	//if aes is active for any channel, it must be active for channel 0 too
-	if(!activeChannels.empty()) {
+	//if aes is active for any channel, it must be active for channel 0 too, also if that channel needs no update
+	if(~bidcosAuthChannels != 0) {
 		activeChannels.insert(activeChannels.begin(), 0);
 	}
 	else {
