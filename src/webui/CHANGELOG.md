@@ -9,6 +9,20 @@ is published.
 
 ## Unreleased
 
+* the counters of newly taught-in devices count again: with OpenCCU-Base
+  3.89.15 and 3.89.16, the internal programs which the WebUI and
+  `hm_autoconf` create for the energy, gas, water flow, rain and sunshine
+  counters of a device, and for the number of service and alarm messages on
+  a display, had a condition which was never met ("in the range of 0 and
+  less than 0, trigger on change" instead of "greater than or equal to 0,
+  trigger on update"), so that their system variables stayed unchanged.
+  Programs already created this way are repaired at the next start by
+  `hm_startup`, which writes their names to the log. For authors of scripts
+  that create programs: ReGaHss resets the comparison and the trigger of a
+  condition if its left value changes (since R1.00.0388.0270), so
+  `ConditionType()` and `ConditionType2()` have to be set after
+  `LeftValType()`, `LeftVal()` and `ConditionChannel()`.
+  (fixes [OpenCCU#4989](https://github.com/OpenCCU/OpenCCU/issues/4989), @jens-maus)
 * the device list shows the RSSI values of a BidCos-RF device for the gateway
   the device is assigned to. With several gateways or a direct link it could
   show those of any other gateway or of the linked device. If the device may
