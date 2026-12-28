@@ -244,9 +244,10 @@ proc fix_alarmDPs {} {
 # sunshine) and of the displays created with OpenCCU-Base 3.89.15 or 3.89.16:
 # their condition "greater than or equal to 0, trigger on update" was saved as
 # "in the range from 0 to less than 0, trigger on change", which is never met.
-# Only programs with exactly the name and the kind of data point given by
-# newdevices.htm and hm_autoconf are changed, and not if the user has corrected
-# them. (see https://github.com/OpenCCU/OpenCCU/issues/4989)
+# Only programs with exactly the name given by newdevices.htm and hm_autoconf
+# are changed, if they check a data point of the counter's channel or the one of
+# the messages, and not if the user has corrected them.
+# (see https://github.com/OpenCCU/OpenCCU/issues/4989)
 ################################################################################
 proc fix_counter_programs {} {
   array set result [rega_script {
@@ -276,7 +277,7 @@ proc fix_counter_programs {} {
                 if(chn) {
                   if(sName == "Regentagesmenge aktualisieren") { bCreated = (dp.HssType() == "RAIN_COUNTER"); }
                   foreach(sPrefix, sPrefixes) {
-                    if(sName == (sPrefix # chn.ID() # "_" # chn.Address())) { bCreated = true; }
+                    if(sName == (sPrefix # chn.ID() # "_" # chn.Address())) { bCreated = (dp.Channel() == chn.ID()); }
                   }
                 }
               }

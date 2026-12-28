@@ -132,20 +132,33 @@ test('hm_autoconf creates conditions which can be met', () => {
 // the channel of the counters and the IDs of the system variables of the messages
 const CHANNEL = { ID: () => 1234, Address: () => 'ABC1234567:1' };
 const IDS = { ID_GW_SYSALARM: 40, ID_GW_SYSSERVICE: 41, ID_PROGRAMS: 100 };
-const DPS = { 40: '', 41: '', 2000: 'ENERGY_COUNTER', 2001: 'RAIN_COUNTER' };
+const NO_CHANNEL = 65535;
+
+// a data point as an object of ReGaHss
+function dataPoint(id, type, channel = CHANNEL.ID()) {
+  return { ID: () => id, HssType: () => type, Channel: () => channel };
+}
+
+const ENERGY_COUNTER = dataPoint(2000, 'ENERGY_COUNTER');
+const RAIN_COUNTER = dataPoint(2001, 'RAIN_COUNTER');
+const OTHER_CHANNEL = dataPoint(2002, 'ENERGY_COUNTER', 1235);
+const SERVICE_MESSAGES = dataPoint(IDS.ID_GW_SYSSERVICE, '', NO_CHANNEL);
+const ALARM_MESSAGES = dataPoint(IDS.ID_GW_SYSALARM, '', NO_CHANNEL);
 
 // a program with a condition as ReGaHss saved it (unless changed by values)
 function program(name, values = {}) {
-  return { name, internal: true, types: [6, 4], right: [0, 0], left: 2000, channel: 1234, ...values };
+  return { name, internal: true, types: [6, 4], right: [0, 0], left: ENERGY_COUNTER, channel: CHANNEL.ID(), ...values };
 }
 
 // the names of the programs all creators give them, with their data point
 function createdPrograms() {
   const programs = CREATORS.map(scriptOf).filter((script) => script.includes('ConditionType(9)'))
-    .map((script) => program(script.match(/program\.Name\('([^']+)'\)/)[1]));
-  programs.push(program('Regentagesmenge aktualisieren', { left: 2001 }));
+    .map((script, index) => program(script.match(/program\.Name\('([^']+)'\)/)[1], {
+      left: dataPoint(3000 + index, script.match(/var paramId = channel\.DPByControl\('\w+\.(\w+)'\)/)[1]),
+    }));
+  programs.push(program('Regentagesmenge aktualisieren', { left: RAIN_COUNTER }));
   for (const [, id, name] of AUTOCONF.matchAll(/create_sysvar_to_value_prg \$ch_id \w+ (\w+) "([^"]+)"/g)) {
-    programs.push(program(name, { left: IDS[id], channel: 65535 }));
+    programs.push(program(name, { left: dataPoint(IDS[id], '', NO_CHANNEL), channel: NO_CHANNEL }));
   }
   return programs;
 }
@@ -170,13 +183,13 @@ function repair(programs) {
       ConditionType2: accessor(entry, 'types', 1),
       RightVal1: accessor(entry, 'right', 0),
       RightVal2: accessor(entry, 'right', 1),
-      LeftVal: () => entry.left,
+      LeftVal: () => entry.left?.ID() ?? NO_CHANNEL,
       ConditionChannel: () => entry.channel,
     }) }) }),
   }]));
   objects[IDS.ID_PROGRAMS] = { EnumIDs: () => programs.map((entry, index) => String(500 + index)).join('\t') };
   objects[CHANNEL.ID()] = CHANNEL;
-  for (const [id, type] of Object.entries(DPS)) { objects[id] = { ID: () => Number(id), HssType: () => type }; }
+  for (const { left } of programs) { if (left) { objects[left.ID()] = left; } }
   const context = { ...IDS, dom: { GetObject: (id) => objects[id] ?? null }, list: (text) => text.split('\t') };
   vm.createContext(context);
   vm.runInContext(`String.prototype.ToInteger = function () { return parseInt(this, 10) || 0; };
@@ -189,8 +202,8 @@ test('hm_startup repairs the programs of all counters and displays', () => {
   const programs = createdPrograms();
   assert.equal(programs.length, 14);
   // of a second display and rain sensor: ReGaHss adds a number to a used name
-  programs.push(program('Servicemeldungen anzeigen 1', { left: IDS.ID_GW_SYSSERVICE, channel: 65535 }));
-  programs.push(program('Regentagesmenge aktualisieren 2', { left: 2001 }));
+  programs.push(program('Servicemeldungen anzeigen 1', { left: SERVICE_MESSAGES, channel: NO_CHANNEL }));
+  programs.push(program('Regentagesmenge aktualisieren 2', { left: RAIN_COUNTER }));
   assert.deepEqual(repair(programs), programs.map(({ name }) => name));
   for (const { name, types } of programs) { assert.deepEqual(types, [9, 13], name); }
   assert.deepEqual(repair(programs), [], 'nothing is left to repair at the next start');
@@ -206,18 +219,20 @@ test('hm_startup keeps all other programs', () => {
     program(name, { right: [5, 0] }),
     program(name, { internal: false }),
     program(name, { empty: true }),
-    program(name, { channel: 65535 }),
-    program(name, { left: 9999 }),
+    program(name, { channel: NO_CHANNEL }),
+    program(name, { left: null }),
+    program(name, { left: OTHER_CHANNEL }),
+    program(name, { left: ALARM_MESSAGES }),
     program(`${name} copy`),
     program('prgEnergyCounter_of_the_user'),
     program('prgEnergyCounter_99_ABC1234567:1'),
     program('Servicemeldungen anzeigen'),
-    program('Alarmmeldungen anzeigen', { left: IDS.ID_GW_SYSSERVICE }),
-    program('Servicemeldungen anzeigen und mehr', { left: IDS.ID_GW_SYSSERVICE }),
+    program('Alarmmeldungen anzeigen', { left: SERVICE_MESSAGES }),
+    program('Servicemeldungen anzeigen und mehr', { left: SERVICE_MESSAGES }),
     program('Regentagesmenge aktualisieren'),
     program('program of an add-on'),
   ];
-  const before = structuredClone(programs);
+  const before = programs.map((entry) => ({ ...entry, types: [...entry.types], right: [...entry.right] }));
   assert.deepEqual(repair(programs), []);
   assert.deepEqual(programs, before);
 });
