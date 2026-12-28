@@ -16,7 +16,8 @@ is published.
   links themselves worked. Links with conditions which these profiles do not
   offer, e.g. to toggle the switch each time the contact opens, are still
   shown as "Expert".
-  (fixes [OpenCCU#4991](https://github.com/OpenCCU/OpenCCU/issues/4991), @jens-maus)
+  ([#581](https://github.com/OpenCCU/OpenCCU-Base/pull/581),
+  fixes [OpenCCU#4991](https://github.com/OpenCCU/OpenCCU/issues/4991), @jens-maus)
 * the counters of newly taught-in devices count again: with OpenCCU-Base
   3.89.15 and 3.89.16, the internal programs which the WebUI and
   `hm_autoconf` create for the energy, gas, water flow, rain and sunshine
