@@ -31,6 +31,7 @@ node --test tests/webui/test-translate.js               # WebUI translateString(
 node --test tests/webui/test-programs-else-rule.js     # WebUI program editor ELSE rule tests
 node --test tests/webui/test-program-sort.js           # WebUI program editor drag and drop sorting tests
 node --test tests/webui/test-counter-programs.js       # WebUI/hm_autoconf: conditions of the internal programs of counters and displays, their repair in hm_startup
+node --test tests/webui/test-easymode-profiles.js       # WebUI direct links: detection of the profile of a saved link (SWITCH/SHUTTER_CONTACT)
 node --test tests/webui/test-program-edit-lock.js      # WebUI program editor lock: one editor per CCU (tabs/browsers)
 node --test tests/webui/test-extended-description.js   # WebUI getExtendedDescription() tests
 node --test tests/webui/test-lgw-serial.js             # WebUI LAN gateway serial number check tests
