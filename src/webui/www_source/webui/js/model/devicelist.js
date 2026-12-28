@@ -489,8 +489,11 @@ DeviceList = Singleton.create({
   {
     var _this_ = this;
 
-    // the devices could not be read before: no gateway is known, see getBidCosRssiData()
-    if (typeof this.BidCosGateways !== 'undefined' && !this.allBidCosDevsList) { this.refreshBidCosGateways(); }
+    // the devices or the gateways could not be read before, see getBidCosRssiData()
+    if (typeof this.BidCosGateways !== 'undefined') {
+      if (!this.allBidCosDevsList || (this.bidCosRefreshes || []).length > 0) { this.refreshBidCosGateways(); }
+      else if (!this.BidCosInterfaceSerials) { this.loadBidCosInterfaces(this.bidCosLoadApplied); }
+    }
 
     // channels and devices without a status since the start of the CCU: one request for all
     new Ajax.Request("/esp/system.htm?sid=" + SessionId, {

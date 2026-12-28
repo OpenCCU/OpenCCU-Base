@@ -130,6 +130,38 @@ test('the status update reads the devices again if they could not be read before
   assert.equal(reads(), 1, 'as long as they are missing');
   assert.equal(DeviceList.allBidCosDevsList, list);
   assert.equal(reads(), 0);
+  // an assignment could not be read back
+  list = null;
+  const returned = [];
+  DeviceList.refreshBidCosGateways(devices => returned.push(devices));
+  assert.equal(reads(), 1);
+  list = DEVICES();
+  assert.equal(reads(), 1);
+  assert.deepEqual(returned, [list]);
+  assert.equal(reads(), 0);
+});
+
+test('the status update reads the gateways again if they could not be read before', () => {
+  const { DeviceList, shown } = setup({ devices: undefined, serials: null });
+  let reads = 0;
+  let interfaces = null;
+  DeviceList.globals({ Ajax: { Request: function() {} }, ReGa: { encode: text => text }, SessionId: '' });
+  DeviceList.homematic((method, params, callback) => {
+    if (method === 'Interface.listDevices') { callback([{ address: 'DEVICE0003', interface: GATEWAY_A, roaming: true }]); }
+    if (method === 'Interface.listBidcosInterfaces') { reads++; callback(interfaces); }
+    return true;
+  });
+  DeviceList.BidCosGateways = [];
+  const partners = [partner(GATEWAY_A, -88, -90), partner(GATEWAY_B, -51, -50)];
+  DeviceList.updateDeviceStatus();
+  assert.equal(reads, 1);
+  assert.deepEqual(shown('DEVICE0003', partners), [-88, -90]);
+  interfaces = [{ address: GATEWAY_A }, { address: GATEWAY_B }];
+  DeviceList.updateDeviceStatus();
+  assert.equal(reads, 2);
+  assert.deepEqual(shown('DEVICE0003', partners), [-51, -50]);
+  DeviceList.updateDeviceStatus();
+  assert.equal(reads, 2, 'not once they are known');
 });
 
 test('the devices are known even if the gateways may not be read', () => {
