@@ -54,6 +54,7 @@ node --test tests/webui/test-statusdisplay-defaults.js  # WebUI status display p
 node --test tests/webui/test-program-visibility.js      # WebUI program list and favorites: programs set visible/operable
 node --test tests/webui/test-room-function-channels.js  # WebUI status pages of rooms and functions: which channels are listed (assigned alarm variable)
 node --test tests/webui/test-control-no-paramset.js      # WebUI channel lists: controls whose device configuration cannot be read
+node --test tests/webui/test-action-parameters.js       # WebUI: starting a program, sorting the own system variables and the name check pass parameters of actions
 node --test tests/webui/test-hmip-display-text.js       # WebUI HmIP display tile texts (MAIN_TEXT/SUB_TEXT): UTF-8, 16 characters, "?" beyond Latin-1
 node --test tests/webui/test-hmip-weekly-program.js     # HmIP weekly editor astro selection and entry limits
 node --test tests/webui/test-rega-encode.js            # WebUI ReGa.encode(): characters beyond ISO-8859-1 as "?"

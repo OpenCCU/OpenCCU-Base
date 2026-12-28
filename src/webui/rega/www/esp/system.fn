@@ -1426,12 +1426,24 @@ function ::deleteUser()
   }
 }
 
+! [dpid], [thenOnly]
+! Executes a program (thenOnly: only its first branch, without checking its conditions).
 function ::ExecuteProgram()
 {
   object obj = dom.GetObject( system.GetVar("dpid") );
   if (obj)
   {
-    obj.ProgramExecute();
+    if (obj.IsTypeOf(OT_PROGRAM))
+    {
+      if (system.GetVar("thenOnly") == true)
+      {
+        obj.ProgramExecute();
+      }
+      else
+      {
+        obj.State(1);
+      }
+    }
   }  
 }
 
@@ -1840,6 +1852,27 @@ function ::UserDeleteSysVarBuildTable() {
       if (user) 
       {
         user.UserSharedObjects().Remove(system.GetVar("svId"));
+        Call("system.fn::BuildUserSvTable()");
+      }
+    }
+  }
+  return;
+}
+
+! [userId]
+! Sorts the system variables of a user by name: the own ones, or as administrator.
+function ::UserSortSysVarBuildTable() {
+  integer uid = system.GetSessionVar("sessionUserID");
+  object oUser = dom.GetObject( uid );
+  if( (oUser.UserLevel() != iulGuest) && (oUser.UserLevel() != iulNone) )
+  {
+    integer targetUID = system.GetVar("userId");
+    if( (targetUID == uid) || (oUser.UserLevel() == iulAdmin) )
+    {
+      object user = dom.GetObject(targetUID);
+      if (user)
+      {
+        user.UserSharedObjects().SortByName();
         Call("system.fn::BuildUserSvTable()");
       }
     }
