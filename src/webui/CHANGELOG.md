@@ -22,7 +22,8 @@ is published.
   condition if its left value changes (since R1.00.0388.0270), so
   `ConditionType()` and `ConditionType2()` have to be set after
   `LeftValType()`, `LeftVal()` and `ConditionChannel()`.
-  (fixes [OpenCCU#4989](https://github.com/OpenCCU/OpenCCU/issues/4989), @jens-maus)
+  ([#579](https://github.com/OpenCCU/OpenCCU-Base/pull/579),
+  fixes [OpenCCU#4989](https://github.com/OpenCCU/OpenCCU/issues/4989), @jens-maus)
 * the device list shows the RSSI values of a BidCos-RF device for the gateway
   the device is assigned to. With several gateways or a direct link it could
   show those of any other gateway or of the linked device. If the device may
