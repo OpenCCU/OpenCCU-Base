@@ -1159,8 +1159,8 @@ void BidcosInterfaceConcentrator::CheckInterfaceConnection(DeviceData& dev_data)
     if( GetFailedInterface(dev_data.address, &failed) && CanUseInterface(dev_data, failed.interface_id) ){
         std::string receiving_interface_id=GetReceivingInterface(dev_data);
         if(failed.interface_id==dev_data.cur_interface_id){
-            // it was not moved, or it returned: only another interface may have received it since then
-            if( !failed.returned || receiving_interface_id.empty() || ChangeInterfaceAssociation(dev_data, receiving_interface_id) )ClearFailedInterface(dev_data.address);
+            // it was not moved, or it returned: only another interface may have received it since then, tried again if that is not ready
+            if( !failed.returned || failed.received_by.empty() || (!receiving_interface_id.empty() && ChangeInterfaceAssociation(dev_data, receiving_interface_id)) )ClearFailedInterface(dev_data.address);
         }else if(!receiving_interface_id.empty()){
             // another interface receives it, from now on roaming decides
             ClearFailedInterface(dev_data.address);
