@@ -369,7 +369,10 @@ private:
      */
 	void SetInterfaceReturned(int address);
     //! The device does not return to the interface it was moved away from any more
-	void ClearFailedInterface(int address);
+    /*!
+     *  \param keep_receptions does nothing if another interface received the device since it was moved
+     */
+	void ClearFailedInterface(int address, bool keep_receptions=false);
     //! Notes which interface received a device, does nothing if the device was not moved away from an interface
 	void AddReception(const BidcosFrame& frame);
     //! Returns an interface which received a device after it was moved away and can be used, empty if there is none

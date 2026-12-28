@@ -151,10 +151,11 @@ void BidcosInterfaceConcentrator::SetInterfaceReturned(int address)
 	pthread_mutex_unlock(&mutex_failed_interfaces);
 }
 
-void BidcosInterfaceConcentrator::ClearFailedInterface(int address)
+void BidcosInterfaceConcentrator::ClearFailedInterface(int address, bool keep_receptions)
 {
 	pthread_mutex_lock(&mutex_failed_interfaces);
-	failed_interfaces.erase(address);
+	t_failed_interfaces::iterator it=failed_interfaces.find(address);
+	if( (it!=failed_interfaces.end()) && (!keep_receptions || it->second.received_by.empty()) )failed_interfaces.erase(it);
 	pthread_mutex_unlock(&mutex_failed_interfaces);
 }
 
@@ -1160,7 +1161,8 @@ void BidcosInterfaceConcentrator::CheckInterfaceConnection(DeviceData& dev_data)
         std::string receiving_interface_id=GetReceivingInterface(dev_data);
         if(failed.interface_id==dev_data.cur_interface_id){
             // it was not moved, or it returned: only another interface may have received it since then, tried again if that is not ready
-            if( !failed.returned || failed.received_by.empty() || (!receiving_interface_id.empty() && ChangeInterfaceAssociation(dev_data, receiving_interface_id)) )ClearFailedInterface(dev_data.address);
+            const bool moved=failed.returned && !receiving_interface_id.empty() && ChangeInterfaceAssociation(dev_data, receiving_interface_id);
+            ClearFailedInterface(dev_data.address, failed.returned && !moved);
         }else if(!receiving_interface_id.empty()){
             // another interface receives it, from now on roaming decides
             ClearFailedInterface(dev_data.address);
