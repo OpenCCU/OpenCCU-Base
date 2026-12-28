@@ -13,6 +13,8 @@
 #include <TripleBurstInterface.h>
 #include <vector>
 #include <atomic>
+#include <mutex>
+#include <set>
 
 namespace HM2 {
 
@@ -118,6 +120,12 @@ public:
     virtual bool Init(std::map<std::string, std::string>& params);
     //! Gibt an, ob aktuell eine Verbindung zum physikalischen Interface besteht
     virtual bool IsConnected()/*=0*/;
+    //! Tells if the interface is connected and its coprocessor is restored, see republishAllDevices()
+    virtual bool IsReady();
+    //! See BidcosInterface::HasPendingRemovals()
+    virtual bool HasPendingRemovals();
+    //! See BidcosInterface::RetryRemovals()
+    virtual bool RetryRemovals();
     //! Gibt die in der Produktion vergebene und die in der Installation gesetzte Adresse des Interfaces zur�ck
     /*!
      *  Wird beim ersten Start des Bidcos-Service aufgerufen, um eine eindeutige Bidcos-Adresse f�r den 
@@ -185,6 +193,11 @@ public:
 	bool SetInterfaceClockBySystemTime();
 
 private:
+	/** \brief Optional file (parameter ConnectionStateFile) that contains "0" while the connection to the radio module is lost.
+	* \details With multimacd in between, the serial device stays open and even answers most requests while a radio
+	* module connected via network (HB-RF-ETH) is not reachable. Its kernel driver reports the state in sysfs.*/
+	std::string connectionStateFile;
+
 
 	//! Constants for AES keys (Copied from BidcosRemoteInterface.h)
 	enum AesKeyType{
@@ -208,6 +221,17 @@ private:
 	};
 
 	AESKeyData aesKeys;
+
+	/** \brief Held while the data of a device is read, changed and sent to the coprocessor.
+	* \details Otherwise republishAllDevices() could register a device again that was just removed, or overwrite a
+	* newer AES policy with the one it read before.*/
+	std::recursive_mutex mutexDeviceRequests;
+	/** \brief Devices whose removal the coprocessor did not answer, see removePendingDevices(). Guarded by mutexDeviceRequests.
+	* \details It may still know them, whether they are in the local list or not.*/
+	std::set<int> pendingRemovals;
+	/** \brief The device whose removal was not answered last, the next attempt starts with the one after it.
+	 */
+	int lastUnansweredRemoval = 0;
 	
 	/** \brief Helper method for Init() that initializes the CCU2SerialPortCommController*/
 	bool InitCCU2SerialPortCommController(std::map<std::string, std::string>& params, bool improvedCoproInit);
@@ -222,6 +246,15 @@ private:
 	/** \brief Registers a device of the local list with the coprocessor.
 	* \param rejected Set to true if the coprocessor answered with an error, see CCU2CommController::sendBidcosRequest(). [out]*/
 	bool AddDeviceRemote(int address, std::string* authChannels = NULL, bool* rejected = NULL);
+	/** \brief Implementation of SetDeviceAesPolicy() above.
+	* \param rejected Set to true if the coprocessor answered with an error, see CCU2CommController::sendBidcosRequest(). Can be NULL. [out]*/
+	bool SetDeviceAesPolicy(int address, int aes_key, uint64 aes_channels, bool* rejected);
+
+	/** \brief Removes the devices in pendingRemovals from the coprocessor.
+	* \details A LAN gateway that only lost its connection still knows them, and would go on answering them together
+	* with the interface they use now.
+	* \return false if the coprocessor did not answer, the remaining devices are left for RetryRemovals() then*/
+	bool removePendingDevices();
 
 	/** \brief Tells if republishAllDevices() will make up for a failed device request to the coprocessor.
 	* \details True while the interface is not connected (e.g. a LAN gateway that was not reachable when rfd
@@ -231,6 +264,8 @@ private:
 	/** \brief Like IsRestorePending(), for the decision to leave a failed request to the restore, see
 	* CCU2CommController::deferUntilRestored().*/
 	bool DeferUntilRestored();
+	/** \brief Tells if the radio module behind the serial device is reachable, see connectionStateFile.*/
+	bool IsRadioModuleConnected() const;
 
 	void setupAuthChannelNrDistribution(const uint64& bidcosAuthChannels, const uint64& deviceAuthChannels, std::vector<int>& activeChannels, std::vector<int>& inactiveChannels);
 	

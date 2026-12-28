@@ -3,7 +3,7 @@
 // check of a new name pass the parameters of an action of /esp/system.htm to
 // ReGaHss instead of a script, i.e. data only: declarations of variables with
 // constant values (and system.SetSessionVar() with constant arguments). The
-// ReGaHss versions following R1.00.0388.0289 need this for the requests of
+// ReGaHss versions following R1.00.0388.0291 need this for the requests of
 // users who are no administrators.
 // Run with: node --test tests/webui/test-action-parameters.js
 'use strict';

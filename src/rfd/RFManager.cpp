@@ -1335,6 +1335,13 @@ void RFManager::UpdateRssiInfo(int sender_address,
 		UpdateRssiInfo(sender_serial, receiver_serial, rssi);
 }
 
+int RFManager::GetRssiInfo(int sender_address,
+		const std::string& receiver_serial) {
+	t_map_rssi::const_iterator it = map_rssi.find(
+			BuildStringAddress(sender_address) + "/" + receiver_serial);
+	return (it != map_rssi.end()) ? it->second : BidcosFrame::INVALID_RSSI_VALUE;
+}
+
 bool RFManager::SetInterfaceClock(const unsigned int utcSeconds,
 		const int offsetMinutes) {
 	std::vector<BidcosInterface*> vec_interfaces;

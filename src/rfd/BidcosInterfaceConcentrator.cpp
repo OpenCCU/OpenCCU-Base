@@ -16,6 +16,7 @@
 #include <PropertyMap.h>
 #include <TripleBurstInterface.h>
 #include <BidcosFrameWaitTime.h>
+#include <algorithm>
 #include <stdio.h>
 #ifdef WIN32
 #include "win_pipe.h"
@@ -28,7 +29,11 @@ BidcosInterfaceConcentrator::BidcosInterfaceConcentrator(void)
 {
 	bidcos_address=0;
 	default_interface=NULL;
+	removal_retry_delay=REMOVAL_RETRY_DELAY;
+	removal_retry_requested=false;
 	pthread_mutex_init(&mutex_devices, NULL);
+	pthread_mutex_init(&mutex_failed_interfaces, NULL);
+	pthread_mutex_init(&mutex_tx_counters, NULL);
 	pthread_mutex_init(&mutex_rx_frame_queue, NULL);
 	pthread_mutex_init(&mutex_cur_tx_frame, NULL);
     pthread_cond_init(&cond_cur_tx_frame, NULL);
@@ -49,6 +54,8 @@ BidcosInterfaceConcentrator::~BidcosInterfaceConcentrator(void)
 	::close(pipe_fds[0]);
 	::close(pipe_fds[1]);
 	pthread_mutex_destroy(&mutex_devices);
+	pthread_mutex_destroy(&mutex_failed_interfaces);
+	pthread_mutex_destroy(&mutex_tx_counters);
 	pthread_mutex_destroy(&mutex_rx_frame_queue);
 	pthread_mutex_destroy(&mutex_cur_tx_frame);
 	pthread_cond_destroy(&cond_cur_tx_frame);
@@ -60,7 +67,6 @@ BidcosInterfaceConcentrator::DeviceData::DeviceData()
 	aes_channels=0;
 	flags=0;
 	address=0;
-	tx_counter=0;
 	rx_counter=0;
 	roam_inhibit_valid_until = 0;
 }
@@ -69,25 +75,130 @@ BidcosInterfaceConcentrator::DeviceData::~DeviceData()
 {
 }
 
-int BidcosInterfaceConcentrator::DeviceData::GetTxCounter()
+void BidcosInterfaceConcentrator::AddTxCounter(int address)
 {
-	tx_counter=(tx_counter+1)&0x7f;
-	return tx_counter;
+	pthread_mutex_lock(&mutex_tx_counters);
+	tx_counters.insert(std::make_pair(address, 0));
+	pthread_mutex_unlock(&mutex_tx_counters);
 }
 
-int BidcosInterfaceConcentrator::DeviceData::GetTxCounterWithoutIncrement() 
+void BidcosInterfaceConcentrator::RemoveTxCounter(int address)
 {
-	return tx_counter;
+	pthread_mutex_lock(&mutex_tx_counters);
+	tx_counters.erase(address);
+	pthread_mutex_unlock(&mutex_tx_counters);
 }
 
-void BidcosInterfaceConcentrator::DeviceData::SetTxCounter(const int counter)
+bool BidcosInterfaceConcentrator::GetNextTxCounter(int address, int* counter)
 {
-	tx_counter= counter & 0x7f;
+	pthread_mutex_lock(&mutex_tx_counters);
+	t_tx_counters::iterator it=tx_counters.find(address);
+	const bool found=(it!=tx_counters.end());
+	if(found){
+		it->second=(it->second+1)&0x7f;
+		*counter=it->second;
+	}
+	pthread_mutex_unlock(&mutex_tx_counters);
+	return found;
 }
 
-void BidcosInterfaceConcentrator::DeviceData::UpdateTxCounter(int received_counter)
+int BidcosInterfaceConcentrator::GetTxCounterWithoutIncrement(int address)
 {
-	tx_counter=(received_counter+8)&0xff;
+	pthread_mutex_lock(&mutex_tx_counters);
+	t_tx_counters::iterator it=tx_counters.find(address);
+	const int counter=(it!=tx_counters.end()) ? it->second : 0;
+	pthread_mutex_unlock(&mutex_tx_counters);
+	return counter;
+}
+
+void BidcosInterfaceConcentrator::SetTxCounter(int address, int counter)
+{
+	pthread_mutex_lock(&mutex_tx_counters);
+	t_tx_counters::iterator it=tx_counters.find(address);
+	if(it!=tx_counters.end())it->second=counter;
+	pthread_mutex_unlock(&mutex_tx_counters);
+}
+
+bool BidcosInterfaceConcentrator::GetFailedInterface(int address, FailedInterface* failed)
+{
+	pthread_mutex_lock(&mutex_failed_interfaces);
+	t_failed_interfaces::iterator it=failed_interfaces.find(address);
+	const bool found=(it!=failed_interfaces.end());
+	if(found)*failed=it->second;
+	pthread_mutex_unlock(&mutex_failed_interfaces);
+	return found;
+}
+
+void BidcosInterfaceConcentrator::SetFailedInterface(const DeviceData& dev_data)
+{
+	pthread_mutex_lock(&mutex_failed_interfaces);
+	FailedInterface& failed=failed_interfaces[dev_data.address];
+	// it is the current one if no other interface accepted the device before
+	if( failed.interface_id.empty() || (failed.interface_id==dev_data.cur_interface_id) || failed.received_by.count(dev_data.cur_interface_id) ){
+		failed.interface_id=dev_data.cur_interface_id;
+		failed.received_by.clear();
+		failed.last_frame=dev_data.last_processed_frame;
+		failed.returned=false;
+	}
+	pthread_mutex_unlock(&mutex_failed_interfaces);
+}
+
+void BidcosInterfaceConcentrator::SetInterfaceReturned(int address)
+{
+	pthread_mutex_lock(&mutex_failed_interfaces);
+	t_failed_interfaces::iterator it=failed_interfaces.find(address);
+	if(it!=failed_interfaces.end())it->second.returned=true;
+	pthread_mutex_unlock(&mutex_failed_interfaces);
+}
+
+void BidcosInterfaceConcentrator::ClearFailedInterface(int address, bool keep_receptions)
+{
+	pthread_mutex_lock(&mutex_failed_interfaces);
+	t_failed_interfaces::iterator it=failed_interfaces.find(address);
+	if( (it!=failed_interfaces.end()) && (!keep_receptions || it->second.received_by.empty()) )failed_interfaces.erase(it);
+	pthread_mutex_unlock(&mutex_failed_interfaces);
+}
+
+void BidcosInterfaceConcentrator::AddReception(const BidcosFrame& frame)
+{
+	pthread_mutex_lock(&mutex_failed_interfaces);
+	t_failed_interfaces::iterator it=failed_interfaces.find(frame.GetSenderAddress());
+	if(it!=failed_interfaces.end()){
+		if(it->second.interface_id==frame.GetInterfaceId()){
+			// it reaches the device again
+			if(it->second.returned)failed_interfaces.erase(it);
+		// the previous interface received the device as well if this is a copy
+		}else if(!IsCopy(it->second.last_frame, frame)){
+			it->second.received_by.insert(frame.GetInterfaceId());
+		}
+	}
+	pthread_mutex_unlock(&mutex_failed_interfaces);
+}
+
+std::set<std::string> BidcosInterfaceConcentrator::GetReceivingInterfaces(const DeviceData& dev_data)
+{
+	std::set<std::string> usable;
+	FailedInterface failed;
+	if(!GetFailedInterface(dev_data.address, &failed))return usable;
+	for(std::set<std::string>::iterator it=failed.received_by.begin();it!=failed.received_by.end();it++){
+		if(CanUseInterface(dev_data, *it))usable.insert(*it);
+	}
+	return usable;
+}
+
+bool BidcosInterfaceConcentrator::MoveToReceivingInterface(DeviceData& dev_data)
+{
+	const std::set<std::string> interfaces=GetReceivingInterfaces(dev_data);
+	for(std::set<std::string>::const_iterator it=interfaces.begin();it!=interfaces.end();it++){
+		if(ChangeInterfaceAssociation(dev_data, *it))return true;
+	}
+	return false;
+}
+
+bool BidcosInterfaceConcentrator::IsCopy(const BidcosFrame& earlier, const BidcosFrame& frame)
+{
+	return (earlier == frame) && (earlier.GetInterfaceId() != frame.GetInterfaceId()) &&
+		(time_difference(earlier.GetTimestamp(), frame.GetTimestamp()) < DUPLICATE_FRAME_TIME);
 }
 
 
@@ -197,8 +308,37 @@ bool BidcosInterfaceConcentrator::RemoveDeviceFromInterface(DeviceData& dev_data
 {
     BidcosInterface* cur_interface=GetInterface(dev_data.cur_interface_id);
     if(!cur_interface)return false;
-	if(!cur_interface->RemoveDevice(dev_data.address))return false;
-    return true;
+	const bool success=cur_interface->RemoveDevice(dev_data.address);
+    if(cur_interface->HasPendingRemovals())RequestRemovalRetry();
+    return success;
+}
+
+void BidcosInterfaceConcentrator::RequestRemovalRetry()
+{
+    if(removal_retry_requested)return;
+    removal_retry_requested=true;
+    RequestTimer( removal_retry_delay, TIMER_ID_RETRY_REMOVAL );
+}
+
+void BidcosInterfaceConcentrator::RetryRemovals()
+{
+    bool answered=true;
+    bool pending=false;
+	t_map_interfaces::iterator it;
+	pthread_mutex_lock(&mutex_devices);
+    removal_retry_requested=false;
+	pthread_mutex_unlock(&mutex_devices);
+    // without mutex_devices, an interface that does not answer would hold up the frames to send
+	for(it=map_interfaces.begin();it!=map_interfaces.end();it++){
+        if(!it->second->HasPendingRemovals())continue;
+        if(!it->second->RetryRemovals())answered=false;
+        if(it->second->HasPendingRemovals())pending=true;
+	}
+	pthread_mutex_lock(&mutex_devices);
+    // it holds up everything else in this thread as well: ask it less and less often
+    removal_retry_delay=answered ? (int)REMOVAL_RETRY_DELAY : std::min<int>(removal_retry_delay*2, MAX_REMOVAL_RETRY_DELAY);
+    if(pending)RequestRemovalRetry();
+	pthread_mutex_unlock(&mutex_devices);
 }
 
 bool BidcosInterfaceConcentrator::AddDeviceToInterface(DeviceData& dev_data)
@@ -208,21 +348,21 @@ bool BidcosInterfaceConcentrator::AddDeviceToInterface(DeviceData& dev_data)
         return false;
     if (!cur_interface->AddDevice(dev_data.address))
         return false;
-    cur_interface->SetDeviceAesPolicy(dev_data.address, dev_data.aes_key, dev_data.aes_channels);
+    bool success = cur_interface->SetDeviceAesPolicy(dev_data.address, dev_data.aes_key, dev_data.aes_channels);
     if (dev_data.flags & DeviceData::FLAG_WAKEUP)
     {
         if(dev_data.flags & DeviceData::FLAG_LAZY_CONFIG)
         {
-            cur_interface->AddDeviceWakeupRequest(dev_data.address,true);
+            success = cur_interface->AddDeviceWakeupRequest(dev_data.address,true) && success;
         }
         else
         {
-            cur_interface->AddDeviceWakeupRequest(dev_data.address);
+            success = cur_interface->AddDeviceWakeupRequest(dev_data.address) && success;
         }
     }
     else
         cur_interface->RemoveDeviceWakeupRequest(dev_data.address);
-    return true;
+    return success;
 }
 
 bool BidcosInterfaceConcentrator::RemoveInterface(const std::string& serial)
@@ -243,15 +383,12 @@ bool BidcosInterfaceConcentrator::ProcessReceivedFrame(const BidcosFrame& frame)
     if( frame.MatchType(BidcosFrame::FT_ACK_W_AES_CHALLENGE) || frame.MatchType(BidcosFrame::FT_AES_SOLUTION) ) {
         if(!promiscuous_mode)return true;
     }
+	// before the sender gets the response, it may send the next frame at once
+	if(!frame.IsPreliminary())AddReception(frame);
 	if( frame.GetReceiverAddress() == bidcos_address )
 	{
-		int sender = frame.GetSenderAddress();
-		pthread_mutex_lock(&mutex_devices);
-		t_map_devices::iterator it=map_devices.find(sender);
-		if(it != map_devices.end()){
-			it->second.UpdateTxCounter(frame.GetTelegramCounter());
-		}
-		pthread_mutex_unlock(&mutex_devices);
+		// must not wait for mutex_devices, see mutex_tx_counters
+		SetTxCounter(frame.GetSenderAddress(), (frame.GetTelegramCounter()+8)&0xff);
 	}
 
     pthread_mutex_lock(&mutex_cur_tx_frame);
@@ -317,19 +454,18 @@ bool BidcosInterfaceConcentrator::SendFrame(BidcosFrame* frame)
 		frame->SetSenderAddress(GetBidcosAddress());
 	}
 
-	pthread_mutex_lock(&mutex_devices);
-	t_map_devices::iterator it=map_devices.find(receiver);
-	if(it != map_devices.end()){
-		frame->SetTelegramCounter(it->second.GetTxCounter());
+	int tx_counter;
+	if(GetNextTxCounter(receiver, &tx_counter)){
+		frame->SetTelegramCounter(tx_counter);
 	}
-	pthread_mutex_unlock(&mutex_devices);
 
 	//find out which interface to use
 	BidcosInterface* iface=NULL;
 	pthread_mutex_lock(&mutex_devices);
-	it=map_devices.find(receiver);
+	t_map_devices::iterator it=map_devices.find(receiver);
 	if(it!=map_devices.end()){
         CheckAndUpdateInterfaceAssociation(it->second);
+        CheckInterfaceConnection(it->second);
         iface=GetInterface(it->second.cur_interface_id);
 	}
 	pthread_mutex_unlock(&mutex_devices);
@@ -342,7 +478,11 @@ bool BidcosInterfaceConcentrator::SendFrame(BidcosFrame* frame)
 	frame->ResetAuthKey();
     frame->SetTimestamp(time_millis());
     frame->SetInterfaceId(iface->GetSerialNumber());
-
+	if(!iface->IsConnected()){
+		// do not wait for an answer that cannot come
+		LOG(Logger::LOG_WARNING, "BidcosInterfaceConcentrator::SendFrame(): interface %s is not connected, frame for device 0x%06X not sent", iface->GetSerialNumber().c_str(), receiver);
+		return false;
+	}
 
     LOG(Logger::LOG_DEBUG, "TX: %s", BidcosFrameDecoder::ToString(frame).c_str());
     uint64_t waitTime = WAIT_TIME_DEFAULT;
@@ -441,9 +581,9 @@ bool BidcosInterfaceConcentrator::PerformMulticastSend(std::set<RFDevice*>& peer
 	//find highest telegram counter
 	int highestCounter = 0;
 	for(std::set<RFDevice*>::iterator it=peer_devices.begin();it!=peer_devices.end();it++) {
-		std::map<int, DeviceData>::iterator mdIt=map_devices.find((*it)->GetAddress());
-		if(mdIt->second.GetTxCounterWithoutIncrement() > highestCounter) {
-			highestCounter = mdIt->second.GetTxCounterWithoutIncrement();
+		const int counter = GetTxCounterWithoutIncrement((*it)->GetAddress());
+		if(counter > highestCounter) {
+			highestCounter = counter;
 		}
 	}
 	//Send messages to peers
@@ -453,10 +593,7 @@ bool BidcosInterfaceConcentrator::PerformMulticastSend(std::set<RFDevice*>& peer
 		BidcosFrame f=*frame;
 		//f.SetSenderAddress(GetBidcosAddress()); is already set!! this method is also used for simulated telegrams. If we set the central address, it would not work
 		//Manipulate telegram counter to increase avoid collision.
-		std::map<int, DeviceData>::iterator mdIt=map_devices.find(dev->GetAddress());
-		if(mdIt != map_devices.end()) {
-			mdIt->second.SetTxCounter(highestCounter);
-		}
+		SetTxCounter(dev->GetAddress(), highestCounter & 0x7f);
 		if(firstPeer) {
 			firstPeer = false;
 			//LOG(Logger::LOG_ALL, "RFChannel::SendToPeers() Sending broadcast to first device" );
@@ -490,7 +627,7 @@ bool BidcosInterfaceConcentrator::SendUpdataFrame(const std::string &uFrame, int
 	if(it!=map_devices.end()){
         CheckAndUpdateInterfaceAssociation(it->second);
         iface=GetInterface(it->second.cur_interface_id);
-		frameCounter = it->second.GetTxCounter();
+		GetNextTxCounter(deviceAddress, &frameCounter);
 		
 	}
 	else
@@ -581,12 +718,7 @@ bool BidcosInterfaceConcentrator::SendUpdataFrame(const std::string &uFrame, int
 		pthread_mutex_lock(&mutex_cur_tx_frame);
 		cur_tx_frame=NULL;
 		pthread_mutex_unlock(&mutex_cur_tx_frame);
-		pthread_mutex_lock(&mutex_devices);
-		t_map_devices::iterator it=map_devices.find(deviceAddress);
-		if(it!=map_devices.end()){
-			 it->second.tx_counter = (frameCounter-1)&0x7f;
-		}
-		pthread_mutex_unlock(&mutex_devices);
+		SetTxCounter(deviceAddress, (frameCounter-1)&0x7f);
 		return false;
 	}
 	
@@ -691,15 +823,24 @@ bool BidcosInterfaceConcentrator::AddDevice(RFDevice* device, int address, const
 
 	pthread_mutex_lock(&mutex_devices);
 	DeviceData& dev_data=map_devices[address];
+	AddTxCounter(address);
     dev_data.address=address;
     dev_data.flags &= ~DeviceData::FLAG_TEMPORARY;
     RemoveDeviceFromInterface(dev_data);
-    if(!GetInterface(current_interface) && default_interface){
-        dev_data.cur_interface_id=default_interface->GetSerialNumber();
-    } else {
-        dev_data.cur_interface_id=current_interface;
+    // registered again without a new assignment, e.g. at the end of a firmware update: it must not change its interface
+    const bool keep_interface=(dev_data.flags & DeviceData::FLAG_KEEP_INTERFACE) &&
+        (dev_data.assigned_interface_id==current_interface) && GetInterface(dev_data.cur_interface_id);
+    dev_data.assigned_interface_id=current_interface;
+    if(!keep_interface){
+        if(!GetInterface(current_interface) && default_interface){
+            dev_data.cur_interface_id=default_interface->GetSerialNumber();
+        } else {
+            dev_data.cur_interface_id=current_interface;
+        }
+        ClearFailedInterface(address);
     }
 	if(roaming_allowed)dev_data.flags |= DeviceData::FLAG_ROAMING;
+	else dev_data.flags &= ~DeviceData::FLAG_ROAMING;
 
 	//Triple burst feature
 	RFDeviceDescription::BurstMode burstMode = device->GetDeviceDescription()->GetBurstMode();
@@ -735,6 +876,8 @@ bool BidcosInterfaceConcentrator::RemoveDevice(int address)
 	RemoveDeviceFromInterface(it->second);
 
 	map_devices.erase(address);
+	RemoveTxCounter(address);
+	ClearFailedInterface(address);
 	pthread_mutex_unlock(&mutex_devices);
 	return true;
 }
@@ -864,13 +1007,23 @@ unsigned BidcosInterfaceConcentrator::handleEvent(unsigned eventType)
     	pthread_mutex_lock(&mutex_devices);
 		t_map_devices::iterator it=map_devices.find(sender);
         bool frame_already_seen=true;
+        bool drop_frame=false;
 		if(it!=map_devices.end()){
+            // the interface may have changed after the frame was processed
+            const bool already_processed=IsCopy(it->second.last_processed_frame, frame);
             // first check if our associated interface is still the first choice
             // there is no point in doing this check with authenticated frames, because
             // we only get them from exactly one interface
             // on the other hand, we will accept authenticated frames even if the default interface has
             // changed in the meantime
             if(!frame.WasAuthenticated()){
+                // the current interface cannot receive the frame: take it, and the device, over right away
+                if( (it->second.cur_interface_id != frame.GetInterfaceId()) && !frame.IsPreliminary() &&
+                    CanUseInterface(it->second, frame.GetInterfaceId()) && IsRoamingDeviceOnFailedInterface(it->second) ){
+                    if(already_processed)SetFailedInterface(it->second);
+                    // the new interface receives the device, from now on roaming decides
+                    if(LeaveFailedInterface(it->second, frame.GetInterfaceId()) && !already_processed)ClearFailedInterface(sender);
+                }
                 if( it->second.flags & ( DeviceData::FLAG_ROAMING | DeviceData::FLAG_TEMPORARY ) ){
                     if(it->second.last_received_frame!=frame){
                         KillTimer( TIMER_ID_CHECK_ROAMING | sender );
@@ -886,17 +1039,27 @@ unsigned BidcosInterfaceConcentrator::handleEvent(unsigned eventType)
                 }
 
                 BidcosInterface* cur_interface=GetInterface(it->second.cur_interface_id);
-                if( (cur_interface && ( frame.GetInterfaceId() != it->second.cur_interface_id )) ||
-                    ( (!cur_interface) && frame_already_seen ) ){
-               	        pthread_mutex_unlock(&mutex_devices);
-                        //LOG(Logger::LOG_DEBUG, "Duplicate frame or not from default interface");
-                        continue;
+                if(!cur_interface){
+                    drop_frame=frame_already_seen;
+                }else if(frame.GetInterfaceId() != it->second.cur_interface_id){
+                    // use the frame nevertheless if the device could not be taken over from a failed interface
+                    drop_frame=frame_already_seen || !IsRoamingDeviceOnFailedInterface(it->second);
                 }
+                if(already_processed)drop_frame=true;
+            }
+            // responses do not count, the last telegram of the device may still follow from another interface
+            if(!drop_frame && !frame.IsPreliminary() && !frame.MatchType(BidcosFrame::FT_ACK_OR_NACK)){
+                it->second.last_processed_frame=frame;
             }
            	pthread_mutex_unlock(&mutex_devices);
+            if(drop_frame){
+                //LOG(Logger::LOG_DEBUG, "Duplicate frame or not from default interface");
+                continue;
+            }
         }else{
             if(frame.MatchType(BidcosFrame::FT_SYSINFO) && !promiscuous_mode){
             	DeviceData& dev_data=map_devices[sender];
+                AddTxCounter(sender);
                 dev_data.address=sender;
                 dev_data.flags=DeviceData::FLAG_TEMPORARY;
                 dev_data.last_received_frame=frame;
@@ -935,6 +1098,7 @@ BidcosInterface* BidcosInterfaceConcentrator::GetInterface(const std::string& in
 bool BidcosInterfaceConcentrator::CheckAndUpdateInterfaceAssociation(DeviceData& dev_data)
 {
     if(!(dev_data.flags & DeviceData::FLAG_ROAMING))return false;
+    if(dev_data.flags & DeviceData::FLAG_KEEP_INTERFACE)return false;
     if(dev_data.flags & DeviceData::FLAG_ROAM_INHIBIT){
         if( int(dev_data.roam_inhibit_valid_until - time_millis()) > 0 )return false;
         else dev_data.flags &= ~DeviceData::FLAG_ROAM_INHIBIT;
@@ -942,17 +1106,133 @@ bool BidcosInterfaceConcentrator::CheckAndUpdateInterfaceAssociation(DeviceData&
     if(!dev_data.last_received_frame.IsValid())return false;
     if(dev_data.last_received_frame.GetInterfaceId().empty())return false;
     if(dev_data.cur_interface_id == dev_data.last_received_frame.GetInterfaceId())return false;
+    if(!CanUseInterface(dev_data, dev_data.last_received_frame.GetInterfaceId()))return false;
+    const std::string reason=BidcosFrameDecoder::ToString(&dev_data.last_received_frame);
+    if(!ChangeInterfaceAssociation(dev_data, std::string(dev_data.last_received_frame.GetInterfaceId()))){
+        // do not try again before the next frame
+        dev_data.last_received_frame.SetInterfaceId("");
+        return false;
+    }
+    ClearFailedInterface(dev_data.address);
+    LOG(Logger::LOG_DEBUG, "Device 0x%06X is now associated with interface %s because of %s", dev_data.address, dev_data.cur_interface_id.c_str(), reason.c_str());
+    return true;
+}
+
+bool BidcosInterfaceConcentrator::ChangeInterfaceAssociation(DeviceData& dev_data, const std::string& interface_id)
+{
+    // the removal from the previous interface below would remove the device from its own one
+    if(interface_id==dev_data.cur_interface_id)return true;
+    const std::string previous_interface_id=dev_data.cur_interface_id;
+    // the device stays with its interface until the new one accepted it
+    dev_data.cur_interface_id=interface_id;
+    // check again: the interface may have lost its connection meanwhile
+    if(!AddDeviceToInterface(dev_data) || !CanUseInterface(dev_data, interface_id)){
+        RemoveDeviceFromInterface(dev_data);
+        dev_data.cur_interface_id=previous_interface_id;
+        LOG(Logger::LOG_WARNING, "Interface %s did not accept device 0x%06X, it stays associated with interface %s", interface_id.c_str(), dev_data.address, previous_interface_id.c_str());
+        return false;
+    }
+    dev_data.cur_interface_id=previous_interface_id;
     RemoveDeviceFromInterface(dev_data);
-    dev_data.cur_interface_id=dev_data.last_received_frame.GetInterfaceId();
-    AddDeviceToInterface(dev_data);
-    LOG(Logger::LOG_DEBUG, "Device 0x%06X is now associated with interface %s because of %s", dev_data.address, dev_data.cur_interface_id.c_str(), BidcosFrameDecoder::ToString(&dev_data.last_received_frame).c_str());
+    dev_data.cur_interface_id=interface_id;
     dev_data.last_received_frame=BidcosFrame();
     return true;
 }
 
+bool BidcosInterfaceConcentrator::CanUseInterface(const DeviceData& dev_data, const std::string& interface_id)
+{
+    BidcosInterface* iface=GetInterface(interface_id);
+    if(!iface)return false;
+    if((dev_data.flags & DeviceData::FLAG_TRIPLE_BURST) && !iface->SupportsTripleBurst())return false;
+    // while an interface is being restored it only stores the device, and may still reject it or its settings later
+    return iface->IsReady();
+}
+
+bool BidcosInterfaceConcentrator::LeaveFailedInterface(DeviceData& dev_data, const std::string& interface_id)
+{
+    const std::string previous_interface_id=dev_data.cur_interface_id;
+    if(!ChangeInterfaceAssociation(dev_data, interface_id))return false;
+    LOG(Logger::LOG_INFO, "Interface %s is not connected, device 0x%06X is now associated with interface %s", previous_interface_id.c_str(), dev_data.address, interface_id.c_str());
+    return true;
+}
+
+bool BidcosInterfaceConcentrator::IsRoamingDeviceOnFailedInterface(DeviceData& dev_data)
+{
+    if(!(dev_data.flags & DeviceData::FLAG_ROAMING))return false;
+    if(dev_data.flags & DeviceData::FLAG_KEEP_INTERFACE)return false;
+    BidcosInterface* cur_interface=GetInterface(dev_data.cur_interface_id);
+    return cur_interface && !cur_interface->IsConnected();
+}
+
+void BidcosInterfaceConcentrator::CheckInterfaceConnection(DeviceData& dev_data)
+{
+    if(dev_data.flags & DeviceData::FLAG_KEEP_INTERFACE)return;
+    FailedInterface failed;
+    if( GetFailedInterface(dev_data.address, &failed) && CanUseInterface(dev_data, failed.interface_id) ){
+        if(failed.interface_id==dev_data.cur_interface_id){
+            // it was not moved, or it returned: only another interface may have received it since then, tried again if that is not ready
+            const bool moved=failed.returned && MoveToReceivingInterface(dev_data);
+            ClearFailedInterface(dev_data.address, failed.returned && !moved);
+        }else if(!GetReceivingInterfaces(dev_data).empty()){
+            // another interface receives it, from now on roaming decides
+            ClearFailedInterface(dev_data.address);
+        // tried again with the next frame to send if the interface is not ready yet
+        }else if(ChangeInterfaceAssociation(dev_data, failed.interface_id)){
+            LOG(Logger::LOG_INFO, "Interface %s is connected again, device 0x%06X returns to it", dev_data.cur_interface_id.c_str(), dev_data.address);
+            SetInterfaceReturned(dev_data.address);
+            // another interface may have received the device during the change, checked again with the next frame to send
+            if(MoveToReceivingInterface(dev_data))ClearFailedInterface(dev_data.address);
+            return;
+        }
+    }
+    if(!IsRoamingDeviceOnFailedInterface(dev_data))return;
+    SetFailedInterface(dev_data);
+    std::set<std::string> rejected_by;
+    while(BidcosInterface* new_interface=FindConnectedInterface(dev_data, rejected_by)){
+        if(LeaveFailedInterface(dev_data, new_interface->GetSerialNumber()))return;
+        rejected_by.insert(new_interface->GetSerialNumber());
+    }
+}
+
+void BidcosInterfaceConcentrator::KeepInterface(int address, bool keep)
+{
+	pthread_mutex_lock(&mutex_devices);
+	t_map_devices::iterator it=map_devices.find(address);
+	if(it!=map_devices.end()){
+        if(keep){
+            CheckAndUpdateInterfaceAssociation(it->second);
+            CheckInterfaceConnection(it->second);
+            it->second.flags |= DeviceData::FLAG_KEEP_INTERFACE;
+        }else{
+            it->second.flags &= ~DeviceData::FLAG_KEEP_INTERFACE;
+        }
+	}
+	pthread_mutex_unlock(&mutex_devices);
+}
+
+BidcosInterface* BidcosInterfaceConcentrator::FindConnectedInterface(const DeviceData& dev_data, const std::set<std::string>& excluded)
+{
+    BidcosInterface* best_interface=NULL;
+    int best_rssi=BidcosFrame::INVALID_RSSI_VALUE;
+	t_map_interfaces::iterator it;
+	for(it=map_interfaces.begin();it!=map_interfaces.end();it++){
+        // its own interface may be connected again meanwhile, the device is still registered there
+        if(it->first==dev_data.cur_interface_id)continue;
+        if(excluded.count(it->first) || !CanUseInterface(dev_data, it->first))continue;
+        const int rssi=RFManager::GetSingleton()->GetRssiInfo(dev_data.address, it->first);
+        if(!best_interface || (rssi > best_rssi)){
+            best_interface=it->second;
+            best_rssi=rssi;
+        }
+	}
+    return best_interface;
+}
+
 void BidcosInterfaceConcentrator::OnTimer(uint32_t cookie)
 {
-    if( (cookie & 0xff000000)==TIMER_ID_CHECK_ROAMING ){
+    if( (cookie & 0xff000000)==TIMER_ID_RETRY_REMOVAL ){
+        RetryRemovals();
+    }else if( (cookie & 0xff000000)==TIMER_ID_CHECK_ROAMING ){
         int address=cookie&0xffffff;
         BidcosFrame last_frame;
     	pthread_mutex_lock(&mutex_devices);
@@ -963,6 +1243,7 @@ void BidcosInterfaceConcentrator::OnTimer(uint32_t cookie)
                 CheckAndUpdateInterfaceAssociation(it->second);
             }else{
                 map_devices.erase(address);
+                RemoveTxCounter(address);
             }
         }
         pthread_mutex_unlock(&mutex_devices);
