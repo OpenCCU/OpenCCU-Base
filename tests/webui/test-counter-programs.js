@@ -6,12 +6,14 @@
 // ConditionType2() have to be set after LeftValType(), LeftVal() and
 // ConditionChannel(), otherwise the program is never executed
 // (OpenCCU/OpenCCU#4989). The scripts are the ones the functions of the page
-// send, run in a model of a single condition with this behaviour. hm_startup
-// has to know the names of all counter programs to repair existing ones.
+// send, run in a model of a single condition with this behaviour. The ReGa
+// script of hm_startup which repairs existing programs is run as JavaScript with
+// a model of the programs, its Tcl part with tclsh.
 // Run with: node --test tests/webui/test-counter-programs.js
 'use strict';
 
 const assert = require('node:assert/strict');
+const childProcess = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -28,8 +30,8 @@ const CONSTANTS = { DP_VALUE_CHECK_UPDATE: 13 };
 // [functions of the page creating a program, parameters after the channel]
 const CREATORS = [
   ['CreateSysVarEnergyCounterScript'],
+  ['CreateSysVarEnergyCounterScriptIGL', 'POWERMETER_IGL', 'CURRENT'],
   ['CreateSysVarEnergyCounterScriptIGL', 'POWERMETER_IGL', 'GAS'],
-  ['CreateSysVarEnergyCounterScriptIGL', 'POWERMETER_IGL', 'IR'],
   ['CreateSysVarFlowCounterScript'],
   ['CreateSysVarEnergyCounterScriptPSM'],
   ['CreateSysVarEnergyCounterScriptPSMFeedIn'],
@@ -127,18 +129,131 @@ test('hm_autoconf creates conditions which can be met', () => {
   conditions.forEach((calls, index) => checkOrder(calls, `condition ${index + 1}`));
 });
 
+// the channel of the counters and the IDs of the system variables of the messages
+const CHANNEL = { ID: () => 1234, Address: () => 'ABC1234567:1' };
+const IDS = { ID_GW_SYSALARM: 40, ID_GW_SYSSERVICE: 41, ID_PROGRAMS: 100 };
+const DPS = { 40: '', 41: '', 2000: 'ENERGY_COUNTER', 2001: 'RAIN_COUNTER' };
+
+// a program with a condition as ReGaHss saved it (unless changed by values)
+function program(name, values = {}) {
+  return { name, internal: true, types: [6, 4], right: [0, 0], left: 2000, channel: 1234, ...values };
+}
+
+// the names of the programs all creators give them, with their data point
+function createdPrograms() {
+  const programs = CREATORS.map(scriptOf).filter((script) => script.includes('ConditionType(9)'))
+    .map((script) => program(script.match(/program\.Name\('([^']+)'\)/)[1]));
+  programs.push(program('Regentagesmenge aktualisieren', { left: 2001 }));
+  for (const [, id, name] of AUTOCONF.matchAll(/create_sysvar_to_value_prg \$ch_id \w+ (\w+) "([^"]+)"/g)) {
+    programs.push(program(name, { left: IDS[id], channel: 65535 }));
+  }
+  return programs;
+}
+
+// runs the ReGa script of fix_counter_programs, returns the names it reports
+function repair(programs) {
+  const start = STARTUP.indexOf('proc fix_counter_programs');
+  const body = STARTUP.slice(STARTUP.indexOf('rega_script {', start) + 13, STARTUP.indexOf('\n  }]', start));
+  const code = body.replace(/^\s*!.*$/gm, '')
+    .replace(/foreach\((\w+), (.+)\) \{$/gm, 'for ($1 of list($2)) {')
+    .replace(/\b(?:string|object|boolean) (\w+)/g, 'var $1')
+    .replace(/ # /g, ' + ');
+  const accessor = (target, key, index) => (value) => {
+    if (value !== undefined) { target[key][index] = value; }
+    return target[key][index];
+  };
+  const objects = Object.fromEntries(programs.map((entry, index) => [500 + index, {
+    Internal: () => entry.internal,
+    Name: () => entry.name,
+    Rule: () => ({ RuleCondition: () => (entry.empty ? null : { CndSingleCondition: () => ({
+      ConditionType: accessor(entry, 'types', 0),
+      ConditionType2: accessor(entry, 'types', 1),
+      RightVal1: accessor(entry, 'right', 0),
+      RightVal2: accessor(entry, 'right', 1),
+      LeftVal: () => entry.left,
+      ConditionChannel: () => entry.channel,
+    }) }) }),
+  }]));
+  objects[IDS.ID_PROGRAMS] = { EnumIDs: () => programs.map((entry, index) => String(500 + index)).join('\t') };
+  objects[CHANNEL.ID()] = CHANNEL;
+  for (const [id, type] of Object.entries(DPS)) { objects[id] = { ID: () => Number(id), HssType: () => type }; }
+  const context = { ...IDS, dom: { GetObject: (id) => objects[id] ?? null }, list: (text) => text.split('\t') };
+  vm.createContext(context);
+  vm.runInContext(`String.prototype.ToInteger = function () { return parseInt(this, 10) || 0; };
+    String.prototype.StrValueByIndex = function (separator, index) { return this.split(separator)[index] || ''; };
+    ${code}`, context);
+  return context.repaired.split('\t').filter(Boolean);
+}
+
 test('hm_startup repairs the programs of all counters and displays', () => {
-  const prefixes = STARTUP.match(/string sPrefixes = "([^"]+)"/)[1].split('\\t');
-  const names = CREATORS.map(scriptOf).filter((script) => script.includes('ConditionType(9)'))
-    .map((script) => script.match(/program\.Name\('([^']+)'\)/)[1]);
-  names.push('Regentagesmenge aktualisieren');
-  names.push(...[...AUTOCONF.matchAll(/create_sysvar_to_value_prg \$ch_id \w+ \w+ "([^"]+)"/g)].map((match) => match[1]));
-  assert.equal(names.length, 14);
-  for (const name of names) {
-    assert.ok(prefixes.some((prefix) => name.startsWith(prefix)), `${name} is repaired`);
+  const programs = createdPrograms();
+  assert.equal(programs.length, 14);
+  // of a second display and rain sensor: ReGaHss adds a number to a used name
+  programs.push(program('Servicemeldungen anzeigen 1', { left: IDS.ID_GW_SYSSERVICE, channel: 65535 }));
+  programs.push(program('Regentagesmenge aktualisieren 2', { left: 2001 }));
+  assert.deepEqual(repair(programs), programs.map(({ name }) => name));
+  for (const { name, types } of programs) { assert.deepEqual(types, [9, 13], name); }
+  assert.deepEqual(repair(programs), [], 'nothing is left to repair at the next start');
+});
+
+test('hm_startup keeps all other programs', () => {
+  const name = 'prgEnergyCounter_1234_ABC1234567:1';
+  const programs = [
+    program(name, { types: [9, 13] }),
+    program(name, { types: [9, 4] }),
+    program(name, { types: [6, 13] }),
+    program(name, { right: [0, 5] }),
+    program(name, { right: [5, 0] }),
+    program(name, { internal: false }),
+    program(name, { empty: true }),
+    program(name, { channel: 65535 }),
+    program(name, { left: 9999 }),
+    program(`${name} copy`),
+    program('prgEnergyCounter_of_the_user'),
+    program('prgEnergyCounter_99_ABC1234567:1'),
+    program('Servicemeldungen anzeigen'),
+    program('Alarmmeldungen anzeigen', { left: IDS.ID_GW_SYSSERVICE }),
+    program('Servicemeldungen anzeigen und mehr', { left: IDS.ID_GW_SYSSERVICE }),
+    program('Regentagesmenge aktualisieren'),
+    program('program of an add-on'),
+  ];
+  const before = structuredClone(programs);
+  assert.deepEqual(repair(programs), []);
+  assert.deepEqual(programs, before);
+});
+
+// runs fix_counter_programs and the steps after it with a rega_script stand-in
+function runTcl(regaScript) {
+  const proc = STARTUP.match(/^proc fix_counter_programs[^]*?^\}$/m)[0];
+  const steps = STARTUP.slice(STARTUP.indexOf('\nfix_alarmDPs\n') + 14);
+  const result = childProcess.spawnSync('tclsh', [], {
+    encoding: 'latin1',
+    input: `proc rega_script {script} { ${regaScript} }
+proc exec {args} { puts [join $args { }] }
+proc fixFalmotActive {} { puts "next step" }
+${proc}
+${steps}
+exit 0
+`,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout.trim().split('\n');
+}
+
+const NO_TCLSH = childProcess.spawnSync('tclsh', [], { input: 'exit 0\n' }).error ? 'tclsh is not installed' : false;
+
+test('hm_startup logs the repaired programs', { skip: NO_TCLSH }, () => {
+  const log = "logger -t hm_startup -p user.notice repaired the condition of the internal program";
+  assert.deepEqual(runTcl('return [list repaired "prgA_1\\tServicemeldungen anzeigen\\t"]'),
+    [`${log} 'prgA_1'`, `${log} 'Servicemeldungen anzeigen'`, 'next step']);
+  assert.deepEqual(runTcl('return [list repaired ""]'), ['next step']);
+});
+
+test('hm_startup continues if the repair fails', { skip: NO_TCLSH }, () => {
+  for (const failure of ['error "no answer"', 'return [list STDOUT ""]']) {
+    const output = runTcl(failure);
+    assert.equal(output.length, 2);
+    assert.match(output[0], /^logger -t hm_startup -p user\.err repair of the internal programs failed: ./);
+    assert.equal(output[1], 'next step');
   }
-  for (const prefix of prefixes) {
-    assert.ok(names.some((name) => name.startsWith(prefix)), `${prefix} is the name of a program`);
-  }
-  assert.match(STARTUP, /^fix_counter_programs$/m);
 });

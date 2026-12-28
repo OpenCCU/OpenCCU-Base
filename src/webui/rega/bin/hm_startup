@@ -244,8 +244,9 @@ proc fix_alarmDPs {} {
 # sunshine) and of the displays created with OpenCCU-Base 3.89.15 or 3.89.16:
 # their condition "greater than or equal to 0, trigger on update" was saved as
 # "in the range from 0 to less than 0, trigger on change", which is never met.
-# Other programs are not changed, also not if the user has corrected them.
-# (see https://github.com/OpenCCU/OpenCCU/issues/4989)
+# Only programs with exactly the name and the kind of data point given by
+# newdevices.htm and hm_autoconf are changed, and not if the user has corrected
+# them. (see https://github.com/OpenCCU/OpenCCU/issues/4989)
 ################################################################################
 proc fix_counter_programs {} {
   array set result [rega_script {
@@ -253,24 +254,36 @@ proc fix_counter_programs {} {
     string sPrg;
     string sName;
     string sPrefix;
-    string sPrefixes = "prgEnergyCounter\tprgFlowCounter_\tprgGasCounter_\tprgRainCounter_\tprgSunshineCounter_\tRegentagesmenge aktualisieren\tServicemeldungen anzeigen\tAlarmmeldungen anzeigen";
+    string sPrefixes = "prgEnergyCounter_\tprgEnergyCounterGAS_\tprgEnergyCounterFeedIn_\tprgEnergyCounterIEC_\tprgFlowCounter_\tprgGasCounter_\tprgRainCounter_\tprgSunshineCounter_";
     foreach(sPrg, dom.GetObject(ID_PROGRAMS).EnumIDs()) {
       object prg = dom.GetObject(sPrg.ToInteger());
       if((prg) && (prg.Internal())) {
         sName = prg.Name();
-        boolean bCounter = false;
-        foreach(sPrefix, sPrefixes) {
-          if(sName.Find(sPrefix) == 0) { bCounter = true; }
-        }
-        if(bCounter) {
-          object cond = prg.Rule().RuleCondition(0);
-          if(cond) {
-            object sc = cond.CndSingleCondition(0);
-            if(sc) {
-              if((sc.ConditionType() == 6) && (sc.ConditionType2() == 4) && (sc.RightVal1() == 0) && (sc.RightVal2() == 0)) {
+        object cond = prg.Rule().RuleCondition(0);
+        if(cond) {
+          object sc = cond.CndSingleCondition(0);
+          if(sc) {
+            if((sc.ConditionType() == 6) && (sc.ConditionType2() == 4) && (sc.RightVal1() == 0) && (sc.RightVal2() == 0)) {
+              boolean bCreated = false;
+              object dp = dom.GetObject(sc.LeftVal());
+              if(dp) {
+                ! the programs of a second display or rain sensor have a number: "<name> 1"
+                string sBase = sName.StrValueByIndex(" ", 0) # " " # sName.StrValueByIndex(" ", 1);
+                if(sName == (sBase # " " # sName.StrValueByIndex(" ", 2).ToInteger())) { sName = sBase; }
+                if(sName == "Servicemeldungen anzeigen") { bCreated = (dp.ID() == ID_GW_SYSSERVICE); }
+                if(sName == "Alarmmeldungen anzeigen") { bCreated = (dp.ID() == ID_GW_SYSALARM); }
+                object chn = dom.GetObject(sc.ConditionChannel());
+                if(chn) {
+                  if(sName == "Regentagesmenge aktualisieren") { bCreated = (dp.HssType() == "RAIN_COUNTER"); }
+                  foreach(sPrefix, sPrefixes) {
+                    if(sName == (sPrefix # chn.ID() # "_" # chn.Address())) { bCreated = true; }
+                  }
+                }
+              }
+              if(bCreated) {
                 sc.ConditionType(9);
                 sc.ConditionType2(13);
-                repaired = repaired # sName # "\t";
+                repaired = repaired # prg.Name() # "\t";
               }
             }
           }
@@ -292,5 +305,8 @@ checkDevices
 create_default_objects
 convert_byte2int_HSSDPs
 fix_alarmDPs
-fix_counter_programs
+# an error of the repair must not keep the next step from running
+if { [catch { fix_counter_programs } errMsg] } {
+  catch { exec logger -t hm_startup -p user.err "repair of the internal programs failed: $errMsg" }
+}
 fixFalmotActive
