@@ -345,6 +345,9 @@ private:
 		std::set<std::string> received_by;
         //! DeviceData::last_processed_frame when the device was moved, to recognize a copy of it
 		BidcosFrame last_frame;
+        //! The device returned to the interface, but that one has not received it yet
+		bool returned;
+		FailedInterface():returned(false){}
 	};
     //! Typedef for the map address -> interface the device was moved away from
 	typedef std::map<int, FailedInterface> t_failed_interfaces;
@@ -360,6 +363,11 @@ private:
      *  A device that was moved before returns to the last interface that received it.
      */
 	void SetFailedInterface(const DeviceData& dev_data);
+    //! The device returned to the interface it was moved away from
+    /*!
+     *  The receptions are kept until the interface received the device itself or the next frame is sent to it.
+     */
+	void SetInterfaceReturned(int address);
     //! The device does not return to the interface it was moved away from any more
 	void ClearFailedInterface(int address);
     //! Notes which interface received a device, does nothing if the device was not moved away from an interface

@@ -257,7 +257,8 @@ bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uin
 		//While connected, e.g. during that restore, go on as before.
 		return true;
 	}
-	uint64 devAuthChannels = toUInt64(devChannels);
+	//If the values are not known set all channels, those which are already set stay as they are
+	const uint64 devAuthChannels = devChannels.empty() ? aes_channels : toUInt64(devChannels);
 	LOG(Logger::LOG_ALL, "CCU2BidcosRemoteInterface::SetDeviceAesPolicy(): dev aes_channels: %ld", devAuthChannels);
 	//Invert bidcos aes_channels value (bidcos 0 is off; device: 1 is off)
 	const uint64 bidcosAuthChannels = ~ aes_channels ;

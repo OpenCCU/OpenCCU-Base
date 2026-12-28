@@ -138,7 +138,16 @@ void BidcosInterfaceConcentrator::SetFailedInterface(const DeviceData& dev_data)
 		failed.interface_id=dev_data.cur_interface_id;
 		failed.received_by.clear();
 		failed.last_frame=dev_data.last_processed_frame;
+		failed.returned=false;
 	}
+	pthread_mutex_unlock(&mutex_failed_interfaces);
+}
+
+void BidcosInterfaceConcentrator::SetInterfaceReturned(int address)
+{
+	pthread_mutex_lock(&mutex_failed_interfaces);
+	t_failed_interfaces::iterator it=failed_interfaces.find(address);
+	if(it!=failed_interfaces.end())it->second.returned=true;
 	pthread_mutex_unlock(&mutex_failed_interfaces);
 }
 
@@ -153,9 +162,14 @@ void BidcosInterfaceConcentrator::AddReception(const BidcosFrame& frame)
 {
 	pthread_mutex_lock(&mutex_failed_interfaces);
 	t_failed_interfaces::iterator it=failed_interfaces.find(frame.GetSenderAddress());
-	// the previous interface received the device as well if this is a copy
-	if( (it!=failed_interfaces.end()) && (it->second.interface_id!=frame.GetInterfaceId()) && !IsCopy(it->second.last_frame, frame) ){
-		it->second.received_by.insert(frame.GetInterfaceId());
+	if(it!=failed_interfaces.end()){
+		if(it->second.interface_id==frame.GetInterfaceId()){
+			// it reaches the device again
+			if(it->second.returned)failed_interfaces.erase(it);
+		// the previous interface received the device as well if this is a copy
+		}else if(!IsCopy(it->second.last_frame, frame)){
+			it->second.received_by.insert(frame.GetInterfaceId());
+		}
 	}
 	pthread_mutex_unlock(&mutex_failed_interfaces);
 }
@@ -1143,16 +1157,20 @@ void BidcosInterfaceConcentrator::CheckInterfaceConnection(DeviceData& dev_data)
     if(dev_data.flags & DeviceData::FLAG_KEEP_INTERFACE)return;
     FailedInterface failed;
     if( GetFailedInterface(dev_data.address, &failed) && CanUseInterface(dev_data, failed.interface_id) ){
-        if( (failed.interface_id==dev_data.cur_interface_id) || !GetReceivingInterface(dev_data).empty() ){
-            // it was not moved, or another interface receives it and from now on roaming decides
+        std::string receiving_interface_id=GetReceivingInterface(dev_data);
+        if(failed.interface_id==dev_data.cur_interface_id){
+            // it was not moved, or it returned: only another interface may have received it since then
+            if( !failed.returned || receiving_interface_id.empty() || ChangeInterfaceAssociation(dev_data, receiving_interface_id) )ClearFailedInterface(dev_data.address);
+        }else if(!receiving_interface_id.empty()){
+            // another interface receives it, from now on roaming decides
             ClearFailedInterface(dev_data.address);
         // tried again with the next frame to send if the interface is not ready yet
         }else if(ChangeInterfaceAssociation(dev_data, failed.interface_id)){
             LOG(Logger::LOG_INFO, "Interface %s is connected again, device 0x%06X returns to it", dev_data.cur_interface_id.c_str(), dev_data.address);
-            // another interface may have received the device during the change
-            const std::string receiving_interface_id=GetReceivingInterface(dev_data);
-            if(!receiving_interface_id.empty())ChangeInterfaceAssociation(dev_data, receiving_interface_id);
-            ClearFailedInterface(dev_data.address);
+            SetInterfaceReturned(dev_data.address);
+            // another interface may have received the device during the change, checked again with the next frame to send
+            receiving_interface_id=GetReceivingInterface(dev_data);
+            if( !receiving_interface_id.empty() && ChangeInterfaceAssociation(dev_data, receiving_interface_id) )ClearFailedInterface(dev_data.address);
             return;
         }
     }

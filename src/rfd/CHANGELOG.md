@@ -42,6 +42,9 @@ version and date with the next version bump (`version.sh` and
   `listBidcosInterfaces` reported the interface as connected
   ([#567](https://github.com/OpenCCU/OpenCCU-Base/pull/567),
   cf. [OpenCCU#4869](https://github.com/OpenCCU/OpenCCU/issues/4869), @jens-maus)
+* fix AES not being switched on for the channels of a device if a radio module or
+  LAN gateway did not tell which of them use it
+  ([#567](https://github.com/OpenCCU/OpenCCU-Base/pull/567), @jens-maus)
 * fix a device keeping roaming until the next start of rfd after it was
   switched off with `setBidcosInterface`.
   ([#567](https://github.com/OpenCCU/OpenCCU-Base/pull/567), @jens-maus)
