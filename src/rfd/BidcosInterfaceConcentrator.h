@@ -375,8 +375,10 @@ private:
 	void ClearFailedInterface(int address, bool keep_receptions=false);
     //! Notes which interface received a device, does nothing if the device was not moved away from an interface
 	void AddReception(const BidcosFrame& frame);
-    //! Returns an interface which received a device after it was moved away and can be used, empty if there is none
-	std::string GetReceivingInterface(const DeviceData& dev_data);
+    //! Returns the interfaces which received a device after it was moved away and can be used
+	std::set<std::string> GetReceivingInterfaces(const DeviceData& dev_data);
+    //! Moves a device to the first of these interfaces that accepts it, returns false if there is none
+	bool MoveToReceivingInterface(DeviceData& dev_data);
     //! Returns true if both are the same telegram, received by different interfaces
     /*!
      *  The same telegram can only be a new one much later, e.g. after the device started again.
