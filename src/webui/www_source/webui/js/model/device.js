@@ -179,7 +179,8 @@ Device = Class.create({
 
     // catch RSSI_DEVICE and RSSI_PEER
     // in case of a BidCos-RF device we take the RSSI
-    // values fron the supplied rssiListHmRF
+    // values from the supplied rssiListHmRF: it has one
+    // entry per radio partner of the device
     if (this.interfaceName === 'BidCos-RF')
     {
       if (rssiListHmRF !== null)
@@ -190,13 +191,8 @@ Device = Class.create({
         if (rssiInfo !== null && typeof(rssiInfo) !== 'undefined' &&
             rssiInfo.partner !== null && typeof(rssiInfo.partner) !== 'undefined')
         {
-          var rssiData = rssiInfo.partner[0].rssiData;
-          this.RSSI_DEVICE = rssiData[0];
-          this.RSSI_PEER = rssiData[1];
-          if(this.RSSI_DEVICE === 65536)
-            this.RSSI_DEVICE = -65535;
-          if(this.RSSI_PEER === 65536)
-            this.RSSI_PEER = -65535;
+          this.rssiPartners = rssiInfo.partner;
+          this.selectBidCosRssi();
         }
       }
     }
@@ -214,6 +210,22 @@ Device = Class.create({
     if (this.RSSI_DEVICE !== null || this.RSSI_PEER !== null)
       this.updateRssiColors();
 
+    this.renderStatus();
+  },
+
+  // Takes the RSSI values to show from the radio partners of the last status, see updateStatus()
+  selectBidCosRssi:function()
+  {
+    var rssiData = DeviceList.getBidCosRssiData(this.address, this.rssiPartners);
+    this.RSSI_DEVICE = (rssiData[0] === 65536) ? -65535 : rssiData[0];
+    this.RSSI_PEER = (rssiData[1] === 65536) ? -65535 : rssiData[1];
+  },
+
+  // Shows the RSSI values anew after the gateways or the assignment of the device changed
+  refreshBidCosRssi:function()
+  {
+    this.selectBidCosRssi();
+    this.updateRssiColors();
     this.renderStatus();
   },
 

@@ -9,6 +9,14 @@ is published.
 
 ## Unreleased
 
+* the device list shows the RSSI values of a BidCos-RF device for the gateway
+  the device is assigned to. With several gateways or a direct link it could
+  show those of any other gateway or of the linked device. If the device may
+  change the gateway or its gateway has no value yet, the gateway with the
+  best reception is used, for a guest among those with an assigned device. A
+  gateway assigned in the device settings is used at once.
+  ([#566](https://github.com/OpenCCU/OpenCCU-Base/pull/566),
+  fixes [OpenCCU#2214](https://github.com/OpenCCU/OpenCCU/issues/2214), @jens-maus)
 * a weekly time module keeps its Sunday: since OpenCCU-Base 3.89.15, the time
   module dialog saved the serial pattern "Wöchentlich" without the selected
   Sunday, so that "So" was no longer checked when the dialog was opened again

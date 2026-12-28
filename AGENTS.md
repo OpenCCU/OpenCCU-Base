@@ -35,6 +35,7 @@ node --test tests/webui/test-extended-description.js   # WebUI getExtendedDescri
 node --test tests/webui/test-lgw-serial.js             # WebUI LAN gateway serial number check tests
 node --test tests/webui/test-bidcos-gateway-assignment.js    # WebUI BidCos-RF interface assignment: unknown and pending gateways, correction, device list
 node --test tests/webui/test-bidcos-gateway-configuration.js # WebUI BidCos-RF gateway configuration (Tcl): approved serial replacements, rfd.conf header
+node --test tests/webui/test-device-rssi.js               # WebUI RSSI values of BidCos-RF devices in the device list: used gateway, roaming, linked devices
 node --test tests/webui/test-syslog-server.js          # WebUI syslog server address check tests (JS and Tcl)
 node --test tests/webui/test-firmware-refresh.js       # WebUI device firmware: read again after adding/deleting one (JS and Tcl)
 node --test tests/webui/test-file-button.js            # WebUI file upload button markup tests (Tcl)
