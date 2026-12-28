@@ -232,6 +232,8 @@ private:
 		int address;
         //! Seriennummer des zugeordneten Interfaces
         std::string cur_interface_id;
+        //! The interface passed to AddDevice(), the current one may differ from it
+        std::string assigned_interface_id;
         //! Bitfeld f�r Flags
 		int flags;
         //! Index des vom Ger�t verwendeten AES-Schl�ssels
@@ -277,10 +279,9 @@ private:
     /*!
      *  \param dev_data The device
      *  \param interface_id Serial number of the new interface
-     *  \param received True if the new interface receives the device: it does not return, from now on roaming decides
      *  \return false if the new interface did not accept the device
      */
-    bool LeaveFailedInterface(DeviceData& dev_data, const std::string& interface_id, bool received);
+    bool LeaveFailedInterface(DeviceData& dev_data, const std::string& interface_id);
     //! Returns true if roaming is enabled for the device and its current interface is not connected
     bool IsRoamingDeviceOnFailedInterface(DeviceData& dev_data);
     //! Before sending: uses another interface while the one of a roaming device is not connected
@@ -330,6 +331,10 @@ private:
 
     //! Time in ms until the next RetryRemovals(), see REMOVAL_RETRY_DELAY. Guarded by mutex_devices.
 	int removal_retry_delay;
+    //! True if the timer for RetryRemovals() is running. Guarded by mutex_devices.
+	bool removal_retry_requested;
+    //! Starts the timer for RetryRemovals() unless it is running, a later removal must not put it off
+	void RequestRemovalRetry();
 
     //! The interface a device was moved away from because it is not connected
 	struct FailedInterface
@@ -349,12 +354,18 @@ private:
 	pthread_mutex_t mutex_failed_interfaces;
     //! Gets the interface a device was moved away from, returns false if there is none
 	bool GetFailedInterface(int address, FailedInterface* failed);
-    //! Sets the interface a device was moved away from
-	void SetFailedInterface(const DeviceData& dev_data, const std::string& interface_id);
+    //! Remembers the current interface of a device as the one to return to
+    /*!
+     *  To be called before the device is moved: this takes a while, and the new interface may receive the device meanwhile.
+     *  A device that was moved before returns to the last interface that received it.
+     */
+	void SetFailedInterface(const DeviceData& dev_data);
     //! The device does not return to the interface it was moved away from any more
 	void ClearFailedInterface(int address);
     //! Notes which interface received a device, does nothing if the device was not moved away from an interface
 	void AddReception(const BidcosFrame& frame);
+    //! Returns an interface which received a device after it was moved away and can be used, empty if there is none
+	std::string GetReceivingInterface(const DeviceData& dev_data);
     //! Returns true if both are the same telegram, received by different interfaces
     /*!
      *  The same telegram can only be a new one much later, e.g. after the device started again.

@@ -428,7 +428,9 @@ bool CCU2BidcosRemoteInterface::InitCCU2SerialPortCommController(std::map<std::s
 		LOG(Logger::LOG_ERROR, "Init failed. Parameter 'ComPortFile' not set in bidcos configuration file.");
 		return false;
 	}
-	connectionStateFile = OSCompat::FixPath(params["ConnectionStateFile"]);
+	//FixPath() would turn an empty path into the program directory
+	const std::string stateFile = params["ConnectionStateFile"];
+	connectionStateFile = stateFile.empty() ? stateFile : OSCompat::FixPath(stateFile);
 	std::string access = params["AccessFile"];
 	if(!improvedCoproInit && access.empty()) {
 		LOG(Logger::LOG_ERROR, "Init failed. Parameter 'AccessFile' not set in bidcos configuration file.");
