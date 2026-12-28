@@ -186,7 +186,11 @@ DeviceList = Singleton.create({
     this.bidCosLoadApplied = load;
     this.allBidCosDevsList = devices;
     this.bidCosDevsByAddress = Object.create(null);
-    for (var i = 0; i < devices.length; i++) { this.bidCosDevsByAddress[devices[i].address] = devices[i]; }
+    this.bidCosAssignedGateways = Object.create(null);
+    for (var i = 0; i < devices.length; i++) {
+      this.bidCosDevsByAddress[devices[i].address] = devices[i];
+      if (devices[i]["interface"]) { this.bidCosAssignedGateways[devices[i]["interface"]] = true; }
+    }
     // may lack a gateway of the new assignments, read again by loadBidCosInterfaces()
     this.BidCosInterfaceSerials = null;
     this.refreshBidCosRssi();
@@ -287,17 +291,18 @@ DeviceList = Singleton.create({
   {
     var NO_VALUE = 65536;
     var serials = this.BidCosInterfaceSerials;
-    var byAddress = this.bidCosDevsByAddress || Object.create(null);
+    var assigned = this.bidCosAssignedGateways || Object.create(null);
     var reception = function(partner) {
       return (partner.rssiData[1] !== NO_VALUE) ? partner.rssiData[1] : partner.rssiData[0];
     };
-    var device = byAddress[address];
+    var device = (this.bidCosDevsByAddress || Object.create(null))[address];
     var best = null;
     for (var i = 0; i < partners.length; i++)
     {
       var partner = partners[i];
-      // the list of the gateways is loaded later and not available to guests
-      var isGateway = serials ? (serials.indexOf(partner.name) !== -1) : !byAddress[partner.name];
+      // the list of the gateways is loaded later and not available to guests: only those with a device then,
+      // a partner that is not in the list of the devices may be one taught-in after that was read
+      var isGateway = serials ? (serials.indexOf(partner.name) !== -1) : (assigned[partner.name] === true);
       if (!isGateway || reception(partner) === NO_VALUE) { continue; }
       if (device && !device.roaming && partner.name === device["interface"]) { return partner.rssiData; }
       if (best === null || reception(partner) > reception(best)) { best = partner; }
@@ -362,6 +367,8 @@ DeviceList = Singleton.create({
     }
     if (serial) {
       if (!this.bidCosDevsByAddress) { this.bidCosDevsByAddress = Object.create(null); }
+      if (!this.bidCosAssignedGateways) { this.bidCosAssignedGateways = Object.create(null); }
+      this.bidCosAssignedGateways[serial] = true;
       var entry = this.bidCosDevsByAddress[addr];
       if (!entry) {
         // a device added after the list was read, or the list could not be read yet
@@ -481,6 +488,9 @@ DeviceList = Singleton.create({
   updateDeviceStatus:function()
   {
     var _this_ = this;
+
+    // the devices could not be read before: no gateway is known, see getBidCosRssiData()
+    if (typeof this.BidCosGateways !== 'undefined' && !this.allBidCosDevsList) { this.refreshBidCosGateways(); }
 
     // channels and devices without a status since the start of the CCU: one request for all
     new Ajax.Request("/esp/system.htm?sid=" + SessionId, {

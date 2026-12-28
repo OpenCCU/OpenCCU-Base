@@ -99,13 +99,37 @@ test('the value of a linked device is never shown', () => {
   assert.deepEqual(shown('DEVICE0001', [partner('DEVICE0002', NONE, -33)]), [UNKNOWN, UNKNOWN]);
 });
 
-test('without the list of the gateways the known devices are left out', () => {
+test('without the list of the gateways only those with a device are used', () => {
   const { shown } = setup({ devices: DEVICES(), serials: null });
   assert.deepEqual(shown('DEVICE0001', [partner('DEVICE0002', NONE, -33), partner(GATEWAY_B, NONE, -50), partner(GATEWAY_A, -88, -90)]), [-88, -90]);
   assert.deepEqual(shown('DEVICE0003', [partner('DEVICE0002', NONE, -33), partner(GATEWAY_B, NONE, -50), partner(GATEWAY_A, -88, -90)]), [UNKNOWN, -50]);
-  // neither the gateways nor the devices could be read
+  // a linked device taught-in after the device list was read
+  assert.deepEqual(shown('DEVICE0003', [partner('DEVICE0009', NONE, -20), partner(GATEWAY_A, -88, -90)]), [-88, -90]);
+  assert.deepEqual(shown('DEVICE0001', [partner('DEVICE0009', NONE, -20)]), [UNKNOWN, UNKNOWN]);
+  // neither the gateways nor the devices could be read: any partner may be a linked device
   const none = setup({ devices: undefined, serials: null });
-  assert.deepEqual(none.shown('DEVICE0001', [partner(GATEWAY_A, -88, -90)]), [-88, -90]);
+  assert.deepEqual(none.shown('DEVICE0001', [partner('DEVICE0002', NONE, -33), partner(GATEWAY_A, -88, -90)]), [UNKNOWN, UNKNOWN]);
+});
+
+test('the status update reads the devices again if they could not be read before', () => {
+  const { DeviceList } = setup({ devices: undefined, serials: null });
+  const requests = [];
+  let list = null;
+  DeviceList.globals({ Ajax: { Request: function() {} }, ReGa: { encode: text => text }, SessionId: '' });
+  DeviceList.homematic((method, params, callback) => {
+    requests.push(method);
+    assert.equal(typeof callback, 'function', `${method} is synchronous`);
+    if (method === 'Interface.listDevices') { callback(list); }
+    return true;
+  });
+  const reads = () => { requests.length = 0; DeviceList.updateDeviceStatus(); return requests.filter(method => method === 'Interface.listDevices').length; };
+  assert.equal(reads(), 0, 'not before the device list was loaded');
+  DeviceList.BidCosGateways = [];
+  assert.equal(reads(), 1);
+  list = DEVICES();
+  assert.equal(reads(), 1, 'as long as they are missing');
+  assert.equal(DeviceList.allBidCosDevsList, list);
+  assert.equal(reads(), 0);
 });
 
 test('the devices are known even if the gateways may not be read', () => {
@@ -144,9 +168,9 @@ test('a new assignment reads the devices if they could not be read before', () =
   const partners = [partner('DEVICE0002', NONE, -20), partner(GATEWAY_A, -88, -90), partner(GATEWAY_B, -51, -50)];
   DeviceList.updateInterfaceDisplayName('DEVICE0001', 'Cellar', GATEWAY_A, false);
   assert.equal(DeviceList.allBidCosDevsList, undefined);
-  // the assignment is known nevertheless, but not that the partner which received best is a linked device
+  // the assignment is known nevertheless, and with it one gateway
   assert.deepEqual(shown('DEVICE0001', partners), [-88, -90]);
-  assert.equal(shown('DEVICE0003', partners)[1], -20);
+  assert.deepEqual(shown('DEVICE0003', partners), [-88, -90]);
   list = DEVICES();
   DeviceList.updateInterfaceDisplayName('DEVICE0001', 'Cellar', GATEWAY_A, false);
   assert.deepEqual(shown('DEVICE0001', partners), [-88, -90]);
@@ -167,7 +191,7 @@ test('all devices are shown anew if only the devices could be read again', () =>
     return device;
   });
   const values = () => devices.map(device => device.RSSI_PEER);
-  assert.deepEqual(values(), [-20, -20], 'the linked device is not known as a device yet');
+  assert.deepEqual(values(), [UNKNOWN, UNKNOWN], 'no gateway is known yet');
   DeviceList.BidCosGateways = [];
   const returned = [];
   DeviceList.refreshBidCosGateways(result => returned.push(result));
