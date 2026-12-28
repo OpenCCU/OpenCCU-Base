@@ -9,6 +9,11 @@ is published.
 
 ## Unreleased
 
+* the entries of the filters for functions, rooms, transmission mode etc. in
+  the device list, in the channel selection and in the channel list for a new
+  direct link are shown in black instead of white on light gray, as in the
+  other lists.
+  (@MichaelN0815)
 * the device list shows the RSSI values of a BidCos-RF device for the gateway
   the device is assigned to. With several gateways or a direct link it could
   show those of any other gateway or of the linked device. If the device may

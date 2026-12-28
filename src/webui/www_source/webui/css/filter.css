@@ -61,7 +61,7 @@
   height:15px;
   border:0 none;
   background-color:$_(inactiveBackground);
-  color: $_(textColorA); /* white */
+  color: $_(textColorB); /* black */
   font-weight:normal;
 }
 
