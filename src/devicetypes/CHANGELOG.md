@@ -11,7 +11,8 @@ OpenCCU-Base release they are part of when it is published.
 * correct the unit of `GAS_POWER` on the HM-ES-TX-WM to m³/h, matching
   the gas flow shown in the WebUI. The meter reading (`GAS_ENERGY_COUNTER`)
   remains in m³.
-  ([OpenCCU#4993](https://github.com/OpenCCU/OpenCCU/issues/4993), @remnate)
+  ([#577](https://github.com/OpenCCU/OpenCCU-Base/pull/577), fixes
+  [OpenCCU#4993](https://github.com/OpenCCU/OpenCCU/issues/4993), @remnate)
 
 ## 3.89.15 (2026-12-21)
 
