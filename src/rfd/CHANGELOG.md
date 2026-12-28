@@ -48,8 +48,10 @@ version and date with the next version bump (`version.sh` and
 * fix AES being switched off for channel 0 of a device in a radio module or LAN
   gateway although another channel uses it, when the settings of the device
   were set again, e.g. after a new connection, or AES was switched off for
-  one of several channels
-  ([#567](https://github.com/OpenCCU/OpenCCU-Base/pull/567), @jens-maus)
+  one of several channels. It is now also switched on there if only the other
+  channel already uses it
+  ([#567](https://github.com/OpenCCU/OpenCCU-Base/pull/567),
+  [#576](https://github.com/OpenCCU/OpenCCU-Base/pull/576), @jens-maus)
 * fix a device keeping roaming until the next start of rfd after it was
   switched off with `setBidcosInterface`.
   ([#567](https://github.com/OpenCCU/OpenCCU-Base/pull/567), @jens-maus)
