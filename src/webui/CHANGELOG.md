@@ -24,6 +24,14 @@ is published.
   `LeftValType()`, `LeftVal()` and `ConditionChannel()`.
   ([#579](https://github.com/OpenCCU/OpenCCU-Base/pull/579),
   fixes [OpenCCU#4989](https://github.com/OpenCCU/OpenCCU/issues/4989), @jens-maus)
+* starting a program in "Status und Bedienung" and in the favorites,
+  sorting the own system variables in the user settings and the check of a
+  new name pass the parameters of an action of `/esp/system.htm` to ReGaHss
+  instead of a script, like the other functions of these pages: the actions
+  `ExecuteProgram` (only executes programs), `UserSortSysVarBuildTable` (the
+  own system variables, or as administrator) and `checkName`. Needed for the
+  ReGaHss versions following R1.00.0388.0291.
+  ([#580](https://github.com/OpenCCU/OpenCCU-Base/pull/580), @jens-maus)
 * the device list shows the RSSI values of a BidCos-RF device for the gateway
   the device is assigned to. With several gateways or a direct link it could
   show those of any other gateway or of the linked device. If the device may

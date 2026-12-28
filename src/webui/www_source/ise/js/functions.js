@@ -2292,13 +2292,11 @@ convertDomTime = function(s) {
 
 ExecuteProgram = function(dpid, thenOnly)
 {
-  var url = "/esp/exec.htm?sid=" + SessionId;
-  var pb = "";
-  pb += "object o = dom.GetObject( "+dpid+" );";
-  pb += "if( o )";
-  pb += "{";
-  pb += (thenOnly === true) ? "  o.ProgramExecute();" : "  o.State(1);";
-  pb += "}";
+  // (the parameters of an action of /esp/system.htm instead of a script)
+  var url = "/esp/system.htm?sid=" + SessionId;
+  var pb = "string action = 'ExecuteProgram';";
+  pb += "integer dpid = "+dpid+";";
+  pb += "boolean thenOnly = "+(thenOnly === true)+";";
   var opts = {postBody: ReGa.encode(pb)};
   if(dbg)alert(pb);
   new Ajax.Request(url, opts);
