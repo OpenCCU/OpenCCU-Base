@@ -172,7 +172,7 @@ DeviceList = Singleton.create({
       if (typeof this.BidCosGateways === 'undefined') { this.BidCosGateways = []; }
       if (typeof this.BidCosGatewayFilters === 'undefined') { this.BidCosGatewayFilters = []; }
     }
-    if (allBidCosDevsList) { this.loadBidCosInterfaces(load); }
+    if (allBidCosDevsList) { this.loadBidCosInterfaces(); }
     return loaded;
   },
   // number of a new load, the answer to an earlier one must not replace what a later one read
@@ -186,13 +186,10 @@ DeviceList = Singleton.create({
     this.bidCosLoadApplied = load;
     this.allBidCosDevsList = devices;
     this.bidCosDevsByAddress = Object.create(null);
-    this.bidCosAssignedGateways = Object.create(null);
-    for (var i = 0; i < devices.length; i++) {
-      this.bidCosDevsByAddress[devices[i].address] = devices[i];
-      if (devices[i]["interface"]) { this.bidCosAssignedGateways[devices[i]["interface"]] = true; }
-    }
-    // may lack a gateway of the new assignments, read again by loadBidCosInterfaces()
-    this.BidCosInterfaceSerials = null;
+    this.bidCosAssignedGateways = null;
+    for (var i = 0; i < devices.length; i++) { this.bidCosDevsByAddress[devices[i].address] = devices[i]; }
+    // read again by loadBidCosInterfaces()
+    this.clearBidCosInterfaces();
     this.refreshBidCosRssi();
     // also those of earlier refreshes, whose own answer is ignored from now on
     var refreshes = this.bidCosRefreshes || [];
@@ -200,16 +197,36 @@ DeviceList = Singleton.create({
     refreshes.forEach(function(refresh) { if (refresh.load <= load) { refresh.callback(devices); } });
   },
   // the interfaces rfd uses show which device assignments refer to a gateway that no longer exists
-  loadBidCosInterfaces: function(load)
+  loadBidCosInterfaces: function()
   {
     var that = this;
+    this.clearBidCosInterfaces();
+    var read = this.bidCosInterfacesRead;
     homematic("Interface.listBidcosInterfaces", {"interface": "BidCos-RF"}, function(interfaces) {
-      if (!Array.isArray(interfaces) || that.bidCosLoadApplied !== load) { return; }
+      if (!Array.isArray(interfaces) || that.bidCosInterfacesRead !== read) { return; }
       that.BidCosInterfaceSerials = interfaces.map(function(entry) { return entry.address; });
       that.updateBidCosInterfaceNames();
       // a status that arrived earlier may show a gateway that no longer exists
       that.refreshBidCosRssi();
     });
+  },
+  // the interfaces may lack a gateway of a new assignment, also those of a request not answered yet
+  clearBidCosInterfaces: function()
+  {
+    this.BidCosInterfaceSerials = null;
+    this.bidCosInterfacesRead = (this.bidCosInterfacesRead || 0) + 1;
+  },
+  // the gateways at least one device is assigned to
+  getBidCosAssignedGateways: function()
+  {
+    if (!this.bidCosAssignedGateways) {
+      this.bidCosAssignedGateways = Object.create(null);
+      for (var address in this.bidCosDevsByAddress) {
+        var serial = this.bidCosDevsByAddress[address]["interface"];
+        if (serial) { this.bidCosAssignedGateways[serial] = true; }
+      }
+    }
+    return this.bidCosAssignedGateways;
   },
   setBidCosGateways: function(rfGateways)
   {
@@ -291,7 +308,7 @@ DeviceList = Singleton.create({
   {
     var NO_VALUE = 65536;
     var serials = this.BidCosInterfaceSerials;
-    var assigned = this.bidCosAssignedGateways || Object.create(null);
+    var assigned = this.getBidCosAssignedGateways();
     var reception = function(partner) {
       return (partner.rssiData[1] !== NO_VALUE) ? partner.rssiData[1] : partner.rssiData[0];
     };
@@ -345,13 +362,18 @@ DeviceList = Singleton.create({
       }
       that.setBidCosDevices(devices, load);
       that.updateBidCosInterfaceNames();
-      that.loadBidCosInterfaces(load);
+      that.loadBidCosInterfaces();
       homematic("BidCoS_RF.getConfigurationRF", null, function(rfGateways) {
         if (!rfGateways || !rfGateways.interfaces || that.bidCosLoadApplied !== load) { return; }
         that.setBidCosGateways(rfGateways);
         that.updateBidCosInterfaceNames();
       });
     });
+  },
+  // read the assignments again if a refresh is not answered yet, e.g. as they could not be read
+  retryBidCosRefreshes: function()
+  {
+    if ((this.bidCosRefreshes || []).length > 0) { this.refreshBidCosGateways(); }
   },
   // serial: the gateway the device was assigned to, keeps later updates of the device on it
   // roaming: whether the device may change the gateway, see getBidCosRssiData()
@@ -362,13 +384,11 @@ DeviceList = Singleton.create({
     // rfd already returns the new assignment
     var unknownGateway = !!serial && (this.BidCosInterfaceSerials || []).indexOf(serial) === -1;
     if (unknownGateway) {
-      this.BidCosInterfaceSerials = null;
+      this.clearBidCosInterfaces();
       this.refreshBidCosGateways();
     }
     if (serial) {
       if (!this.bidCosDevsByAddress) { this.bidCosDevsByAddress = Object.create(null); }
-      if (!this.bidCosAssignedGateways) { this.bidCosAssignedGateways = Object.create(null); }
-      this.bidCosAssignedGateways[serial] = true;
       var entry = this.bidCosDevsByAddress[addr];
       if (!entry) {
         // a device added after the list was read, or the list could not be read yet
@@ -378,6 +398,7 @@ DeviceList = Singleton.create({
       }
       entry["interface"] = serial;
       entry.roaming = (roaming === true);
+      this.bidCosAssignedGateways = null;
     }
     for (var id in _this_.devices) {
       var device = _this_.devices[id];
@@ -491,8 +512,11 @@ DeviceList = Singleton.create({
 
     // the devices or the gateways could not be read before, see getBidCosRssiData()
     if (typeof this.BidCosGateways !== 'undefined') {
-      if (!this.allBidCosDevsList || (this.bidCosRefreshes || []).length > 0) { this.refreshBidCosGateways(); }
-      else if (!this.BidCosInterfaceSerials) { this.loadBidCosInterfaces(this.bidCosLoadApplied); }
+      if (!this.allBidCosDevsList) { this.refreshBidCosGateways(); }
+      else {
+        if (!this.BidCosInterfaceSerials) { this.loadBidCosInterfaces(); }
+        this.retryBidCosRefreshes();
+      }
     }
 
     // channels and devices without a status since the start of the CCU: one request for all

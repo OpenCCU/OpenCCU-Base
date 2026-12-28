@@ -397,6 +397,38 @@ test('an assignment to an unknown gateway shows all devices anew, also if the ga
   assert.deepEqual([assigned.RSSI_PEER, roaming.RSSI_PEER], [-50, -50]);
 });
 
+test('interfaces read before an assignment to an unknown gateway are ignored', () => {
+  const { DeviceList, shown } = setup({ devices: DEVICES(), serials: [GATEWAY_A] });
+  const interfacesRead = [];
+  DeviceList.globals({ Ajax: { Request: function() {} }, ReGa: { encode: text => text }, SessionId: '' });
+  DeviceList.homematic((method, params, callback) => {
+    if (method === 'Interface.listBidcosInterfaces') { interfacesRead.push(callback); }
+    if (method === 'Interface.listDevices') { callback(null); }
+    return true;
+  });
+  DeviceList.BidCosGateways = [];
+  const partners = [partner(GATEWAY_A, -88, -90), partner(GATEWAY_B, -51, -50)];
+  DeviceList.loadBidCosInterfaces();
+  DeviceList.updateInterfaceDisplayName('DEVICE0001', 'Attic', GATEWAY_B, false);
+  interfacesRead[0]([{ address: GATEWAY_A }]);
+  assert.equal(DeviceList.BidCosInterfaceSerials, null);
+  assert.deepEqual(shown('DEVICE0001', partners), [-51, -50]);
+  // read again with the next status
+  DeviceList.updateDeviceStatus();
+  interfacesRead[1]([{ address: GATEWAY_A }, { address: GATEWAY_B }]);
+  assert.equal(DeviceList.BidCosInterfaceSerials.length, 2);
+});
+
+test('a gateway no device is assigned to any more is not used while the gateways are unknown', () => {
+  const { DeviceList, shown } = setup({ devices: DEVICES(), serials: null });
+  DeviceList.homematic((method, params, callback) => { callback(null); return true; });
+  const partners = [partner(GATEWAY_A, -40, -41), partner(GATEWAY_B, -70, -71)];
+  DeviceList.updateInterfaceDisplayName('DEVICE0001', 'Attic', GATEWAY_B, true);
+  assert.deepEqual(shown('DEVICE0001', partners), [-40, -41], 'another device still uses it');
+  DeviceList.updateInterfaceDisplayName('DEVICE0003', 'Attic', GATEWAY_B, true);
+  assert.deepEqual(shown('DEVICE0001', partners), [-70, -71]);
+});
+
 test('the device parameters show the assignment rfd has saved if its answer was lost', () => {
   const source = fs.readFileSync(path.join(__dirname, '../../src/webui/www/config/ic_deviceparameters.cgi'), 'latin1');
   // the JavaScript the page writes from "first" up to "last"

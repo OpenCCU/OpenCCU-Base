@@ -572,6 +572,8 @@ BidcosRfPage =
     homematic("Interface.listBidcosInterfaces", {"interface": "BidCos-RF"}, function(gatewayStatus) {
       if (gatewayStatus)
       {
+        // rfd answers: the assignments may not have been read before, see reloadAssignments()
+        DeviceList.retryBidCosRefreshes();
         for (var i = 0, len = rfGateways.length; i < len; i++)
         {
    	      if(globalLGWTypes.HMLGW2 == rfGateways[i].getType()) {//NEW RF Gateway

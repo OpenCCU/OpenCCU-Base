@@ -658,6 +658,26 @@ test('the page reads the assignments with the device list, which ignores outdate
   pending.splice(0).forEach(callback => callback(answer('CCU2GWBUER', true)));
   last(answer('LOCAL00001', false));
   assert.equal(page.m_devices[0].getGatewayAddress(), 'LOCAL00001');
+  // the assignments cannot be read: the page reads them again with its next update
+  const update = connected => {
+    sandbox.homematic = (method, args, callback) => {
+      if (method === 'Interface.listDevices') { pending.push(callback); }
+      if (method === 'Interface.listBidcosInterfaces') { callback(connected ? [{ address: 'LOCAL00001' }] : null); }
+    };
+    page.m_gateways = [];
+    page.onUpdate();
+  };
+  pending.length = 0;
+  page.reloadAssignments();
+  pending.pop()(null);
+  update(false);
+  assert.equal(pending.length, 0, 'rfd does not answer');
+  update(true);
+  assert.equal(pending.length, 1);
+  pending.pop()(answer('CCU2GWBUER', false));
+  assert.equal(page.m_devices[0].getGatewayAddress(), 'CCU2GWBUER');
+  update(true);
+  assert.equal(pending.length, 0, 'nothing is left to read');
 });
 
 test('the editor of a device keeps an interface rfd uses that is not in the gateway list', () => {
