@@ -104,6 +104,20 @@ proc put_page {} {
         puts "  }"
         puts "}"
         
+        # shows the assignment in the given cell of the page
+        puts "this.showAssignment = function(cell, name, roaming) {"
+        puts "  if (cell) { cell.innerHTML = name.escapeHTML() + (roaming ? '<br/>(ROAMING)' : ''); }"
+        puts "};"
+        # reads the assignment of a device from rfd and shows it
+        puts "this.reloadAssignment = function(cell, addr, gateways) {"
+        puts "  DeviceList.refreshBidCosGateways(function(devices) {"
+        puts "    var device = devices.find(function(entry) { return entry.address === addr; });"
+        puts "    if (!device) { return; }"
+        puts "    var gateway = gateways.find(function(entry) { return entry.value.serialNumber === device\['interface'\]; });"
+        puts "    showAssignment(cell, gateway ? gateway.name : '$HMRFIdentifier', device.roaming);"
+        puts "  });"
+        puts "};"
+
         puts "this.ok = function() { "
         puts "  var selectedItem = this.gatewaysListbox.getSelectedItem();"
         puts "  if (!selectedItem) { this.close(); return; }"
@@ -116,11 +130,8 @@ proc put_page {} {
         puts "   'roaming': this.roamingCheckbox.isChecked()"
         puts "  });"
         # rfd may have saved the assignment although its answer was lost
-        puts "  if (result !== true) { DeviceList.refreshBidCosGateways(); return; }"
-        puts "  if (InterfaceCellContent) {"
-        puts "    InterfaceCellContent.innerHTML = selectedGatewayName.escapeHTML();"
-        puts "     if (this.roamingCheckbox.isChecked()) InterfaceCellContent.innerHTML= InterfaceCellContent.innerHTML+'<br/>(ROAMING)';"
-        puts "  }"
+        puts "  if (result !== true) { reloadAssignment(InterfaceCellContent, this.addr, gateways); return; }"
+        puts "  showAssignment(InterfaceCellContent, selectedGatewayName, this.roamingCheckbox.isChecked());"
         puts "  DeviceList.updateInterfaceDisplayName(this.addr, selectedGatewayName, selectedGateway.serialNumber, this.roamingCheckbox.isChecked());"
         puts "  close();"      
         puts "}"    

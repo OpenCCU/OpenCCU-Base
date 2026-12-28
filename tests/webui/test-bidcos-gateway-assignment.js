@@ -620,6 +620,46 @@ test('a correction ends when the page is left', () => {
   }
 });
 
+test('the page reads the assignments with the device list, which ignores outdated answers', () => {
+  const { page, sandbox } = setup();
+  const model = fs.readFileSync(path.join(__dirname, '../../src/webui/www_source/webui/js/model/devicelist.js'), 'latin1');
+  const pending = [];
+  Object.assign(sandbox, {
+    Singleton: { create: methods => methods },
+    eQ3: { Event: function () {} },
+    homematic: (method, args, callback) => { if (method === 'Interface.listDevices') { pending.push(callback); } },
+  });
+  const DeviceList = vm.runInNewContext(`${model}\nDeviceList;`, sandbox);
+  DeviceList.devices = {};
+  sandbox.DeviceList = DeviceList;
+  DeviceList.listDevices = () => Object.assign([{ interfaceName: 'BidCos-RF', name: 'Leselampe', address: 'DEVICE0001', getThumbnailHTML: () => '' }],
+    { ex_sortBy() { return this; } });
+  page.Device = function () {
+    return Object.assign(Object.create(this), { m_gatewayLabel: {}, setName() { return this; }, setImageHtml() { return this; },
+      setAddress(address) { this.m_address = address; return this; }, getElement() {} });
+  };
+  Object.assign(page.Device.prototype, setup().page.Device.prototype);
+  page.m_allocationTableBody = { appendChild() {} };
+  page.m_unresolvedHint = { style: {} };
+  page.m_unresolvedHintText = {};
+  const answer = (serial, roaming) => [{ address: 'DEVICE0001', interface: serial, roaming }];
+  // opened while a correction of an earlier visit is still running, whose recovery is answered first
+  page.loadDevices();
+  page.reloadAssignments();
+  const [opened, recovery] = pending.splice(0);
+  recovery(answer('CCU2GWBUER', true));
+  opened(answer('CCU2GWKELL', false));
+  const [row] = page.m_devices;
+  assert.deepEqual([row.getGatewayAddress(), row.getRoaming()], ['CCU2GWBUER', true]);
+  // an assignment saved before the answer arrives: it is read again
+  page.loadDevices();
+  DeviceList.updateInterfaceDisplayName('DEVICE0001', 'BidCos-RF', 'LOCAL00001', false);
+  const last = pending.pop();
+  pending.splice(0).forEach(callback => callback(answer('CCU2GWBUER', true)));
+  last(answer('LOCAL00001', false));
+  assert.equal(page.m_devices[0].getGatewayAddress(), 'LOCAL00001');
+});
+
 test('the editor of a device keeps an interface rfd uses that is not in the gateway list', () => {
   const { page, device, dialog } = setup();
   page.m_knownInterfaces = ['LOCAL00001', 'CCU2GWBUER', 'USBIF00001'];

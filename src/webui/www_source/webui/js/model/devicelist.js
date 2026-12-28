@@ -355,17 +355,19 @@ DeviceList = Singleton.create({
     if (serial) { this.bidCosAssignmentChanges = (this.bidCosAssignmentChanges || 0) + 1; }
     // the devices could not be read before, or the gateway was configured in another session after that:
     // rfd already returns the new assignment
-    if (serial && (this.BidCosInterfaceSerials || []).indexOf(serial) === -1) {
+    var unknownGateway = !!serial && (this.BidCosInterfaceSerials || []).indexOf(serial) === -1;
+    if (unknownGateway) {
       this.BidCosInterfaceSerials = null;
       this.refreshBidCosGateways();
     }
-    if (serial && this.allBidCosDevsList) {
+    if (serial) {
+      if (!this.bidCosDevsByAddress) { this.bidCosDevsByAddress = Object.create(null); }
       var entry = this.bidCosDevsByAddress[addr];
       if (!entry) {
-        // a device added after the list was read
+        // a device added after the list was read, or the list could not be read yet
         entry = {"address": addr};
         this.bidCosDevsByAddress[addr] = entry;
-        this.allBidCosDevsList.push(entry);
+        if (this.allBidCosDevsList) { this.allBidCosDevsList.push(entry); }
       }
       entry["interface"] = serial;
       entry.roaming = (roaming === true);
@@ -377,12 +379,14 @@ DeviceList = Singleton.create({
           // the same names and filter entry as a reload of the gateways gives
           var names = this.loadIfNames({"interface": device.interfaceName, "address": device.address});
           device.updateInterfaceDisplayName(names.displayName, names.filterName);
-          if (device.rssiPartners) { device.refreshBidCosRssi(); }
         } else {
           device.updateInterfaceDisplayName(gwName);
         }
+        if (serial && device.rssiPartners) { device.refreshBidCosRssi(); }
       }
     }
+    // the other devices may use the new gateway as well, also if the gateways cannot be read now
+    if (unknownGateway) { this.refreshBidCosRssi(); }
   },
   /**
    * Lädt die Geräteliste erneut

@@ -760,18 +760,7 @@ BidcosRfPage =
       this.m_allocationTableBody.appendChild(device.getElement());
     }
     
-    var that = this;
-    homematic("Interface.listDevices", {"interface": "BidCos-RF"}, function(deviceList) {
-      if (deviceList)
-      {
-        for (var i = 0, len = that.m_devices.length; i < len; i++)
-        {
-          var device = that.m_devices[i];
-          device.setGatewayFromDeviceList(deviceList);
-        }
-        that.updateUnresolvedHint();
-      }    
-    });
+    this.reloadAssignments();
   },
   
   // Takes the interfaces rfd reports and updates the gateway column if they changed
@@ -844,7 +833,8 @@ BidcosRfPage =
     return { state: "missing", label: BidcosRfPage.missingGatewayLabel(address) };
   },
 
-  // Reads the assignments from rfd, e.g. after a request without an answer, and shows them
+  // Reads the assignments from rfd, when the page is opened and e.g. after a request without an answer, and
+  // shows them. Always with the device list, which ignores an answer that is older than one already shown.
   reloadAssignments: function()
   {
     var that = this;

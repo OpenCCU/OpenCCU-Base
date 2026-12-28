@@ -144,6 +144,9 @@ test('a new assignment reads the devices if they could not be read before', () =
   const partners = [partner('DEVICE0002', NONE, -20), partner(GATEWAY_A, -88, -90), partner(GATEWAY_B, -51, -50)];
   DeviceList.updateInterfaceDisplayName('DEVICE0001', 'Cellar', GATEWAY_A, false);
   assert.equal(DeviceList.allBidCosDevsList, undefined);
+  // the assignment is known nevertheless, but not that the partner which received best is a linked device
+  assert.deepEqual(shown('DEVICE0001', partners), [-88, -90]);
+  assert.equal(shown('DEVICE0003', partners)[1], -20);
   list = DEVICES();
   DeviceList.updateInterfaceDisplayName('DEVICE0001', 'Cellar', GATEWAY_A, false);
   assert.deepEqual(shown('DEVICE0001', partners), [-88, -90]);
@@ -320,6 +323,60 @@ test('an assignment to a gateway configured in another session reads the gateway
   assert.equal(DeviceList.BidCosInterfaceSerials.length, 2);
 });
 
+test('an assignment to an unknown gateway shows all devices anew, also if the gateways cannot be read', () => {
+  const { DeviceList, Device } = setup({ devices: DEVICES(), serials: [GATEWAY_A] });
+  DeviceList.globals({ DeviceListPage: { INTERFACES: [] } });
+  DeviceList.homematic((method, params, callback) => { callback(null); return true; });
+  DeviceList.BidCosGateways = [];
+  const [assigned, roaming] = ['DEVICE0001', 'DEVICE0003'].map((address, id) => {
+    const device = Object.assign(Object.create(Device), {
+      id, address, interfaceName: 'BidCos-RF', RSSI_DEVICE: null, RSSI_PEER: null, updateRssiColors() {}, renderStatus() {}, updateInterfaceDisplayName() {},
+    });
+    device.updateStatus({}, [{ name: address, partner: [partner(GATEWAY_A, -88, -90), partner(GATEWAY_B, -51, -50)] }]);
+    DeviceList.devices[id] = device;
+    return device;
+  });
+  assert.deepEqual([assigned.RSSI_PEER, roaming.RSSI_PEER], [-90, -90]);
+  DeviceList.updateInterfaceDisplayName('DEVICE0001', 'Attic', GATEWAY_B, false);
+  assert.deepEqual([assigned.RSSI_PEER, roaming.RSSI_PEER], [-50, -50]);
+});
+
+test('the device parameters show the assignment rfd has saved if its answer was lost', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../../src/webui/www/config/ic_deviceparameters.cgi'), 'latin1');
+  // the JavaScript the page writes from "first" up to "last"
+  const script = (first, last) => source.slice(source.indexOf(`puts "${first}`), source.indexOf(`puts "${last}`)).split('\n')
+    .map(line => /^\s*puts "(.*)"\s*$/.exec(line)).filter(Boolean)
+    .map(match => match[1].replace('$HMRFIdentifier', 'BidCos-RF').replace(/\\([[\]])/g, '$1')).join('\n');
+  const cell = { innerHTML: 'before' };
+  let answer;
+  let saved = null;
+  const sandbox = {
+    InterfaceCellContent: cell,
+    addr: 'DEVICE0001',
+    gateways: [{ name: 'Attic <1>', value: { userName: 'Attic <1>', serialNumber: GATEWAY_B } }],
+    roamingCheckbox: { isChecked: () => true },
+    homematic: () => saved,
+    DeviceList: { refreshBidCosGateways: callback => { answer = callback; }, updateInterfaceDisplayName() {} },
+    close() {},
+  };
+  sandbox.gatewaysListbox = { getSelectedItem: () => sandbox.gateways[0] };
+  vm.runInNewContext(`String.prototype.escapeHTML = function() { return this.replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+    ${script('this.showAssignment = ', 'this.close = ')}`, sandbox);
+  sandbox.ok();
+  assert.equal(cell.innerHTML, 'before');
+  // another device was opened meanwhile
+  sandbox.InterfaceCellContent = { innerHTML: 'other' };
+  sandbox.addr = 'DEVICE0002';
+  answer([{ address: 'DEVICE0002', interface: GATEWAY_A, roaming: false }, { address: 'DEVICE0001', interface: GATEWAY_B, roaming: true }]);
+  assert.equal(cell.innerHTML, 'Attic &lt;1&gt;<br/>(ROAMING)');
+  answer([{ address: 'DEVICE0001', interface: GATEWAY_A, roaming: false }]);
+  assert.equal(cell.innerHTML, 'BidCos-RF');
+  assert.equal(sandbox.InterfaceCellContent.innerHTML, 'other');
+  saved = true;
+  sandbox.ok();
+  assert.equal(sandbox.InterfaceCellContent.innerHTML, 'Attic &lt;1&gt;<br/>(ROAMING)');
+});
+
 test('the dialogs of an assignment pass on the gateway and whether it may change', () => {
   const read = name => fs.readFileSync(path.join(__dirname, '../../src/webui', name), 'latin1');
   const page = read('www_source/webui/js/pages/systemconfig/bidcosrfpage.js');
@@ -327,7 +384,6 @@ test('the dialogs of an assignment pass on the gateway and whether it may change
   assert.match(page, /updateInterfaceDisplayName\(job\.device\.getAddress\(\), job\.target\.displayName, job\.target\.address, roaming\);/);
   const parameters = read('www/config/ic_deviceparameters.cgi');
   assert.match(parameters, /updateInterfaceDisplayName\(this\.addr, selectedGatewayName, selectedGateway\.serialNumber, this\.roamingCheckbox\.isChecked\(\)\);/);
-  assert.match(parameters, /if \(result !== true\) \{ DeviceList\.refreshBidCosGateways\(\); return; \}/);
 });
 
 test('other devices keep the values of their own status', () => {
