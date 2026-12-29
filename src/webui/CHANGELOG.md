@@ -14,10 +14,12 @@ is published.
   now always stays in the window. It can still be moved partly aside, and a
   dialog higher than the window up to its lower edge, to reach the buttons
   there
-  (fixes [OpenCCU#4998](https://github.com/OpenCCU/OpenCCU/issues/4998), @jens-maus)
-* "Zeit- und Positionseinstellungen" is moved as a whole when it is dragged.
+  ([#591](https://github.com/OpenCCU/OpenCCU-Base/pull/591),
+  fixes [OpenCCU#4998](https://github.com/OpenCCU/OpenCCU/issues/4998), @jens-maus)
+* "Zeit- und Positionseinstellung" is moved as a whole when it is dragged.
   Only its content was moved within the dialog and was cut off
-  (fixes [OpenCCU#4998](https://github.com/OpenCCU/OpenCCU/issues/4998), @jens-maus)
+  ([#591](https://github.com/OpenCCU/OpenCCU-Base/pull/591),
+  fixes [OpenCCU#4998](https://github.com/OpenCCU/OpenCCU/issues/4998), @jens-maus)
 * the column "Letzte Änderung" in "Status und Bedienung" - "Geräte",
   "Räume" and "Gewerke" no longer shows the time of the first value a device
   reports after a start of the CCU as the time of a change. This happened if
