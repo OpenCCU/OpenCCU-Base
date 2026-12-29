@@ -18,7 +18,7 @@ is published.
   `ReGa.runScriptWithVariables` of the JSON API returns them with the output
   of the script. A variable named `STDOUT` no longer replaces the output in
   the script editors
-  (@MichaelN0815)
+  ([#587](https://github.com/OpenCCU/OpenCCU-Base/pull/587), @MichaelN0815)
 * "Skript testen" opens in a browser window of its own instead of a dialog,
   so the WebUI can be used beside it. There is one window for a tab of the
   WebUI: a further click brings it to the front and keeps the script. It
