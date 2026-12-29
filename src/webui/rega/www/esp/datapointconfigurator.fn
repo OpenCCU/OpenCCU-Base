@@ -1562,7 +1562,9 @@ function ::dcCreate()
     if( cObj.IsTypeOf( OT_PROGRAM ) ) {
       WriteLine("updateChannelControl(" # chnId # ", '" # sLastTime # cObj.Active() # "');");
     } else {
-      WriteLine("updateChannelControl(" # chnId # ", '" # sLastTime # "');");
+      string sUpdateTime = "";
+      Call("/esp/system.fn::getUpdateTime()");
+      WriteLine("updateChannelControl(" # chnId # ", '" # sUpdateTime # "');");
     }    WriteLine("</script>");
   }  
 

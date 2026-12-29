@@ -9,6 +9,18 @@ is published.
 
 ## Unreleased
 
+* the column "Letzte Änderung" in "Status und Bedienung" - "Geräte",
+  "Räume" and "Gewerke" no longer shows the time of the first value a device
+  reports after a start of the CCU as the time of a change. This happened if
+  the WebUI, a program or a script had read the value before (also in vain)
+  and got another one, usually the default 0 (`LastDPActionTime()` of the
+  channel counts this as a change). The column now shows the latest
+  `ValueChangeTimestamp()` of the visible datapoints of the channel, as for
+  system variables, and "unverändert seit Start" until a value changes. For
+  keys each press still counts, including the first one after the start. An
+  open page still loads the control of a channel again with the first value
+  reported
+  (fixes [OpenCCU#4994](https://github.com/OpenCCU/OpenCCU/issues/4994), @jens-maus)
 * direct links of a BidCos-RF contact with a switch actuator show the profile
   they were saved with: "Switch - on/off" with the direction "Open - off /
   Closed - on" or with a delay, and "Change signal" with any setting, were

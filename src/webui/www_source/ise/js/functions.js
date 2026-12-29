@@ -2671,8 +2671,9 @@ recreateControl = function(chnId,sTimeStamp)
       };
       new Ajax.Updater("tmc"+chnId, url, opts);
     }
-    else
+    else if( sTimeStamp !== "" )
     {
+      // (without a time the hint "no change since start" of the cell stays, see writeChnNoChangeText())
       $("tmc"+chnId).innerHTML = sTimeStamp;
     }
   }
