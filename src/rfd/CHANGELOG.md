@@ -61,8 +61,8 @@ version and date with the next version bump (`version.sh` and
   messages were dropped. rfd now restores the radio module, or connects the
   LAN gateway again, in the background until it answers. This also applies to a
   radio module that does not answer after its own restart
-  ([#PR](https://github.com/OpenCCU/OpenCCU-Base/pull/PR),
-  fixes [#ISSUE](https://github.com/OpenCCU/OpenCCU-Base/issues/ISSUE),
+  ([#584](https://github.com/OpenCCU/OpenCCU-Base/pull/584),
+  fixes [#583](https://github.com/OpenCCU/OpenCCU-Base/issues/583),
   @hobbyquaker)
 
 ## 2.7.2 (2026-12-21)
