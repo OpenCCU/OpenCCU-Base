@@ -1557,9 +1557,9 @@ function ::dcCreate()
   {
     cId = chnId;
     WriteLine("<script type='text/javascript'>");
-    string sLastTime = "";
-    Call("/esp/system.fn::getLastTime()");
     if( cObj.IsTypeOf( OT_PROGRAM ) ) {
+      string sLastTime = "";
+      Call("/esp/system.fn::getLastTime()");
       WriteLine("updateChannelControl(" # chnId # ", '" # sLastTime # cObj.Active() # "');");
     } else {
       string sUpdateTime = "";
