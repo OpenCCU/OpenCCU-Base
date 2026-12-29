@@ -247,7 +247,7 @@ iseScriptObjects = {
         return {
           name: object.name,
           detail: iseScriptObjects.getDetail(object) + (isAmbiguous ? ", ID " + object.id : ""),
-          type: iseScriptObjects.TYPE_OF_KIND[object.kind],
+          type: iseScriptObjects.LANGUAGE_TYPES[object.kind],
           insert: isAmbiguous ? object.id : null
         };
       }));
@@ -265,7 +265,7 @@ iseScriptObjects = {
       });
       _this_.loadAllDatapoints(function(datapoints) {
         callback(datapoints && datapoints.map(function(datapoint) {
-          return {name: datapoint.name, detail: channels["$" + datapoint.address] || "", type: "property", insert: null};
+          return {name: datapoint.name, detail: channels["$" + datapoint.address] || "", type: _this_.DATAPOINT_LANGUAGE_TYPE, insert: null};
         }));
       });
     });
@@ -282,7 +282,7 @@ iseScriptObjects = {
       if (!found) { callback(null); return; }
       iseScriptObjects.loadChannel(found.id, function(datapoints) {
         callback(datapoints && datapoints.map(function(datapoint) {
-          return {name: datapoint.name, detail: "", type: "property", insert: null};
+          return {name: datapoint.name, detail: "", type: iseScriptObjects.DATAPOINT_LANGUAGE_TYPE, insert: null};
         }));
       });
     });
@@ -301,9 +301,6 @@ iseScriptObjects = {
       callback(found.length === 1 ? iseScriptObjects.LANGUAGE_TYPES[found[0]] : null);
     });
   },
-
-  /* icon of a suggestion */
-  TYPE_OF_KIND: {V: "variable", C: "property", D: "class", P: "function", R: "namespace", F: "namespace"},
 
   /* the key of a preset name, e.g. of the room "${roomKitchen}" */
   NAME_KEY_PATTERN: /^\$\{(\w+)\}$/,

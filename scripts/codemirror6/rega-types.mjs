@@ -130,6 +130,12 @@ export function findUnknownMethods(text, language) {
   return [...new Set(names.map((token) => token.value))];
 }
 
+// The names of the variables a script declares.
+export function findReGaVariables(text, language) {
+  const reader = new TypeReader(tokenize(text), language);
+  return reader.readDeclarations();
+}
+
 // The type method returns for type, ANY if it is not known.
 function returnType(type, method, language) {
   const known = typeof type === "string" ? type : OBJECT;
@@ -301,6 +307,19 @@ class TypeReader {
     this.variables.set(name, {declared, type: type === ANY ? declared : type});
   }
 
+  // Is there the declaration of a variable, whose name is the next token?
+  isDeclaration(index) {
+    return this.isName(index) && !this.is(index - 1, ".") &&
+      this.language.types.includes(this.tokens[index].value) && this.isName(index + 1);
+  }
+
+  // The names of the declared variables, each once.
+  readDeclarations() {
+    const names = this.tokens.filter((token, index) => index > 0 && this.isDeclaration(index - 1))
+      .map((token) => token.value);
+    return [...new Set(names)];
+  }
+
   // Reads the declarations and assignments of the script, without one that is
   // still typed.
   readVariables() {
@@ -309,7 +328,7 @@ class TypeReader {
         continue;
       }
       const name = this.tokens[i].value;
-      if (this.language.types.includes(name) && this.isName(i + 1)) {
+      if (this.isDeclaration(i)) {
         const declared = name === "var" ? ANY : name;
         this.variables.set(this.tokens[i + 1].value, {declared, type: declared});
       } else if (name === "foreach" && this.is(i + 1, "(") && this.isName(i + 2) && this.is(i + 3, ",")) {

@@ -19,7 +19,7 @@ import {StreamLanguage} from "@codemirror/language";
 import {clike} from "@codemirror/legacy-modes/mode/clike";
 import {tags} from "@lezer/highlight";
 import REGA from "./rega-language.json";
-import {filterNames, findReGaMethods, findReGaPlace, findReGaWords, findUnknownMethods, matchName} from "./rega-types.mjs";
+import {filterNames, findReGaMethods, findReGaPlace, findReGaWords, findReGaVariables, findUnknownMethods, matchName} from "./rega-types.mjs";
 
 function wordSet(value) {
   const words = Array.isArray(value) ? value.join(" ") : value;
@@ -528,32 +528,41 @@ function stringEnd(state, from, pos, delimiter) {
 
 // The words of the language that are suggested in code (see rega-language.json).
 const REGA_WORDS = findReGaWords(REGA);
-const REGA_WORD_LABELS = new Set(REGA_WORDS.map((option) => option.label));
+
+// What stands before a suggested object of the CCU, by its type in
+// rega-language.json, instead of an icon.
+const OBJECT_BADGES = {variable: "SV", channel: "Chn", device: "Dev", datapoint: "DP",
+                       program: "Prg", room: "Rm", function: "Fct"};
+const OBJECT_BADGE_THEME = EditorView.theme(Object.fromEntries([
+  [".cm-completionIcon-object", {width: "2.2em", textAlign: "left", opacity: "0.75"}],
+  ...Object.entries(OBJECT_BADGES).map(([type, badge]) =>
+    [`.cm-completionIcon-object-${type}:after`, {content: `'${badge}'`}])
+]));
 
 // Suggests the methods of the object or value before a ".", elsewhere the words
-// of the language, each together with further ones of the script. In strings,
-// comments and numbers there are only the words of the script.
+// of the language and the variables of the script. In strings, comments and
+// numbers there is nothing to suggest.
 function completeReGaCode(context, names) {
   const text = context.state.doc.toString();
   const place = findReGaPlace(text, context.pos, REGA);
   if (!place) {
-    return completeAnyWord(context);
+    return null;
   }
   const {from, type} = place;
   const validFor = /^\w*$/;
+  // the script without the word at the cursor
+  const others = text.slice(0, from) + " " + text.slice(context.pos);
   if (type === null) {
     if (from === context.pos && !context.explicit) {
       return null;
     }
-    const words = completeAnyWord(context);
-    const own = words ? words.options.filter((option) => !REGA_WORD_LABELS.has(option.label)) : [];
-    return {from, options: REGA_WORDS.concat(own), validFor};
+    const variables = findReGaVariables(others, REGA).map((label) => ({label, type: "variable"}));
+    return {from, options: REGA_WORDS.concat(variables), validFor};
   }
-  // without the word at the cursor
-  const others = findUnknownMethods(text.slice(0, from) + " " + text.slice(context.pos), REGA);
+  const unknown = findUnknownMethods(others, REGA);
   const methods = (kind) => ({
     from,
-    options: findReGaMethods(kind, REGA).concat(others).map((label) => ({label, type: "method"})),
+    options: findReGaMethods(kind, REGA).concat(unknown).map((label) => ({label, type: "method"})),
     validFor
   });
   // the kind of an object with a fixed name only the CCU knows
@@ -562,12 +571,13 @@ function completeReGaCode(context, names) {
 }
 
 // Suggests the names of the objects of the CCU where a script names one (see
-// findReGaObjectString), elsewhere the words of the language and of the script
-// (see completeReGaCode). names delivers them by callback, as a list of
+// findReGaObjectString), elsewhere the words of the language and the variables
+// of the script (see completeReGaCode). names delivers them by callback, as a list of
 // {name, detail, type, insert} or null:
 //   loadNames(list, callback)          for dom.GetObject(), or Get() of list
 //   loadDatapoints(channel, callback)  parameters of channel {list, name}
 //   loadKind(name, callback)           type of an object in rega-language.json
+// type is the one of the object in rega-language.json (see OBJECT_BADGES).
 // insert is written instead of name, if given.
 function objectCompletion(names) {
   return (context) => {
@@ -588,7 +598,7 @@ function objectCompletion(names) {
           // in the string, or what is inserted if the name cannot be written there
           const label = toReGaString(name, delimiter) || text;
           const displayLabel = label === name ? undefined : name;
-          options.push({label, displayLabel, detail, type, apply(view, completion, start, pos) {
+          options.push({label, displayLabel, detail, type: `object object-${type}`, apply(view, completion, start, pos) {
             const end = stringEnd(view.state, start, pos, delimiter);
             const isClosed = view.state.sliceDoc(end, end + 1) === delimiter;
             view.dispatch({
@@ -646,6 +656,7 @@ function fromTextArea(textarea, options = {}) {
     bracketMatching(),
     closeBrackets(),
     autocompletion({override: [options.objectNames ? objectCompletion(options.objectNames) : completeAnyWord]}),
+    OBJECT_BADGE_THEME,
     // the first one has precedence
     syntaxHighlighting(REGA_HIGHLIGHT_STYLE),
     syntaxHighlighting(defaultHighlightStyle),

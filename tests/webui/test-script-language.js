@@ -145,6 +145,14 @@ test('further methods a script calls', () => {
   assert.deepEqual(types.findUnknownMethods('o.ValueMin(); o.State(); "x.Text()"; ! x.Comment()\n o.ValueMin();', LANGUAGE), ['ValueMin']);
 });
 
+test('the variables a script declares, and no other words of it', () => {
+  const variables = (text) => types.findReGaVariables(text, LANGUAGE);
+  assert.deepEqual(variables('string sName = "real text"; ! integer iNo\nobject oDev = dom.GetObject("x");\n' +
+    'foreach(sName, oDev.Channels()) { real rTemp = 1.5; undeclared = rTemp; }\nstring sName;'), ['sName', 'oDev', 'rTemp']);
+  assert.deepEqual(variables('string'), []);
+  assert.deepEqual(variables(''), []);
+});
+
 test('the suggested words of the language, each once', () => {
   const words = types.findReGaWords(LANGUAGE);
   // each is a word of the highlighting
