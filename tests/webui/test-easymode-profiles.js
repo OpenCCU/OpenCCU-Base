@@ -30,7 +30,8 @@ proc load_script {script} {
   $i eval [list set env(DOCUMENT_ROOT) $::www/]
   $i eval {
     rename source tcl_source
-    proc source {file} { if {$file != "once.tcl"} { uplevel 1 [list tcl_source $file] } }
+    # (the scripts are Latin-1, which Tcl 9 does not read by default)
+    proc source {file} { if {$file != "once.tcl"} { uplevel 1 [list tcl_source -encoding iso8859-1 $file] } }
     foreach name {loadOnce sourceOnce html cgi_eval read_assignment_file read_links cmd_link_paramset2} { proc $name args {} }
     proc cgi_quote_html {text} { return $text }
   }
