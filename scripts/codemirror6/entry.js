@@ -132,12 +132,16 @@ const REGA_LANGUAGE = StreamLanguage.define({
 const REGA_SPECIAL_CHARS = /\u00a0/;
 
 const FULLSCREEN_CLASS = "cm6-fullscreen";
+// Colors that stand out from the black text; other tokens keep the ones of
+// defaultHighlightStyle.
 const REGA_HIGHLIGHT_STYLE = HighlightStyle.define([
-  {tag: tags.keyword, color: "#708"},
-  {tag: tags.atom, color: "#219"},
-  {tag: tags.typeName, color: "#085"},
-  {tag: tags.string, color: "#a11"},
-  {tag: tags.comment, color: "#a50"}
+  {tag: tags.keyword, color: "#af00db"},
+  {tag: tags.atom, color: "#0070c1"},
+  {tag: tags.typeName, color: "#0000ff"},
+  {tag: tags.special(tags.variableName), color: "#a05a00"}, // methods
+  {tag: tags.number, color: "#098658"},
+  {tag: tags.string, color: "#c41a16"},
+  {tag: tags.comment, color: "#007a00"}
 ]);
 
 // Pairs of multi-line braces of a ReGa script, outside of comments and
@@ -642,8 +646,9 @@ function fromTextArea(textarea, options = {}) {
     bracketMatching(),
     closeBrackets(),
     autocompletion({override: [options.objectNames ? objectCompletion(options.objectNames) : completeAnyWord]}),
-    syntaxHighlighting(defaultHighlightStyle),
+    // the first one has precedence
     syntaxHighlighting(REGA_HIGHLIGHT_STYLE),
+    syntaxHighlighting(defaultHighlightStyle),
     EditorView.lineWrapping,
     indentUnit.of(" ".repeat(options.indentUnit || 2)),
     EditorState.tabSize.of(options.tabSize || 2),

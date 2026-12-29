@@ -9,6 +9,8 @@ is published.
 
 ## Unreleased
 
+* the colors of the syntax highlighting in the script editors stand out better
+  from the black text (@MichaelN0815)
 * the script editors suggest the most used commands, types and constants of the
   script language and, behind a ".", the most important methods of the object or
   value before it. For a variable, the last assignment before the cursor
