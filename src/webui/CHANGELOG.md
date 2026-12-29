@@ -20,7 +20,8 @@ is published.
   keys each press still counts, including the first one after the start. An
   open page still loads the control of a channel again with the first value
   reported
-  (fixes [OpenCCU#4994](https://github.com/OpenCCU/OpenCCU/issues/4994), @jens-maus)
+  ([#582](https://github.com/OpenCCU/OpenCCU-Base/pull/582),
+  fixes [OpenCCU#4994](https://github.com/OpenCCU/OpenCCU/issues/4994), @jens-maus)
 * direct links of a BidCos-RF contact with a switch actuator show the profile
   they were saved with: "Switch - on/off" with the direction "Open - off /
   Closed - on" or with a delay, and "Change signal" with any setting, were
