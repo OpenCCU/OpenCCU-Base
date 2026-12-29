@@ -41,7 +41,7 @@ const NON_LATIN1 = /[^\u0000-\u00FF]+/g;
 
 // Characters that do not change where a statement can begin (see prev of
 // isCommentStart), the line break included.
-function isBlank(ch) {
+export function isBlank(ch) {
   return ch === " " || ch === "\t" || ch === "\r" || ch === "\n";
 }
 
@@ -163,7 +163,8 @@ export function findBracePairs(text) {
 }
 
 // The lists of objects whose Get("name") findReGaObjects() knows.
-const OBJECT_LISTS = ["ID_SYSTEM_VARIABLES", "ID_DATAPOINTS", "ID_CHANNELS", "ID_DEVICES"];
+const OBJECT_LISTS = ["ID_SYSTEM_VARIABLES", "ID_DATAPOINTS", "ID_CHANNELS", "ID_DEVICES",
+  "ID_PROGRAMS", "ID_ROOMS", "ID_FUNCTIONS"];
 // The names ReGaHss has for some of these lists: datapoints.Get("name").
 const LIST_NAMES = new Map([["datapoints", "ID_DATAPOINTS"], ["channels", "ID_CHANNELS"], ["devices", "ID_DEVICES"]]);
 
@@ -188,7 +189,7 @@ function stringValue(text, from, to, delimiter) {
 
 // The code of a script as a list of tokens {type, value}: "name", "number",
 // "string" and "sign" (a single character).
-function tokenize(text) {
+export function tokenize(text) {
   const tokens = [];
   scanCode(text, (pos) => {
     if (isBlank(text[pos])) {

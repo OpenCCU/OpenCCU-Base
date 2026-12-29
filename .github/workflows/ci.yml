@@ -273,6 +273,7 @@ jobs:
           tests/webui/test-extern-libs.js
           tests/webui/test-script-check.js
           tests/webui/test-script-file.js
+          tests/webui/test-script-language.js
           tests/webui/test-script-lint.js
           tests/webui/test-script-live-log.js
           tests/webui/test-script-objects.js

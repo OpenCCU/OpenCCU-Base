@@ -757,7 +757,7 @@ iseScriptLiveLog = Class.create({
       var lowerText = text.toLowerCase();
       if (text.length < iseScriptLiveLog.SEARCH_MIN_LENGTH) { return; }
       var options = objects.filter(function(object) {
-        return (object.kind !== iseScriptObjects.DEVICE) &&
+        return ((object.kind === iseScriptObjects.VARIABLE) || (object.kind === iseScriptObjects.CHANNEL)) &&
           ((object.name + "\n" + object.address).toLowerCase().indexOf(lowerText) >= 0);
       }).map(function(object) {
         if (object.kind === iseScriptObjects.VARIABLE) {

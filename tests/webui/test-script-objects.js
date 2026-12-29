@@ -120,8 +120,54 @@ test('an ambiguous name is written as ID, but only for dom.GetObject()', () => {
     [['doppelt', '2'], ['doppelt', '4'], ['Ger\xe4t', null], ['Licht', null], ['T\xfcr', null]]);
   objects.loadNames('ID_CHANNELS', (list) => { names = list; });
   assert.deepEqual([...names].map((n) => [n.name, n.insert]), [['doppelt', null], ['Licht', null]]);
-  objects.loadNames('ID_PROGRAMS', (list) => { names = list; });
+  objects.loadNames('ID_SERVICES', (list) => { names = list; });
   assert.equal(names, null);
+});
+
+const REPLY_MORE = ['P\t6\tNachts', 'R\t7\t%24%7BroomKitchen%7D', 'F\t8\tdoppelt'].join('\r\n');
+
+test('programs, rooms and functions, preset names with their translation as hint', () => {
+  const { objects, requests } = setUp();
+  const found = {};
+  for (const list of ['ID_PROGRAMS', 'ID_ROOMS', 'ID_FUNCTIONS']) {
+    objects.loadNames(list, (names) => { found[list] = [...names].map((n) => [n.name, n.detail]); });
+  }
+  requests[0].callback(REPLY + '\r\n' + REPLY_MORE, null);
+  assert.deepEqual(found, {
+    ID_PROGRAMS: [['Nachts', 'lblProgram']],
+    ID_ROOMS: [['${roomKitchen}', 'thRoom roomKitchen']],
+    ID_FUNCTIONS: [['doppelt', 'thFunc']],
+  });
+  assert.equal(requests.length, 1);
+});
+
+test('programs, rooms and functions come after the other objects for dom.GetObject()', () => {
+  const { objects, requests } = setUp();
+  let names;
+  objects.loadNames('', (list) => { names = [...list].map((n) => n.name); });
+  requests[0].callback(REPLY + '\r\n' + REPLY_MORE, null);
+  assert.deepEqual(names.slice(-3), ['${roomKitchen}', 'doppelt', 'Nachts']);
+  assert.ok(names.indexOf('Licht') < names.length - 3);
+});
+
+test('the kind of an object by its name or ID, null if it is not certain', () => {
+  const { objects, requests } = setUp();
+  const found = [];
+  const add = (kind) => found.push(kind);
+  objects.loadKind('HmIP-RF.ABC:1.STATE', add);
+  assert.equal(requests.length, 0);
+  objects.loadKind('Licht', add);
+  requests[0].callback(REPLY + '\r\n' + REPLY_MORE, null);
+  for (const name of ['5', 'T\xfcr', 'Nachts', 'doppelt', 'unknown']) { objects.loadKind(name, add); }
+  assert.deepEqual(found, ['datapoint', 'channel', 'device', 'variable', 'program', null, null]);
+  // the types are the ones of the description of the language
+  const language = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'codemirror6', 'rega-language.json'), 'utf8'));
+  for (const type of [...Object.values(objects.LANGUAGE_TYPES), objects.DATAPOINT_LANGUAGE_TYPE]) {
+    assert.ok(type in language.methods, type);
+  }
+  for (const [list, kind] of Object.entries(objects.KIND_OF_LIST)) {
+    assert.equal(language.lists[list], objects.LANGUAGE_TYPES[kind]);
+  }
 });
 
 test('all data points by their full name, with the name of their channel, requested once', () => {

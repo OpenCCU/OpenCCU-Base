@@ -1,0 +1,264 @@
+{
+  "keywords": [
+    "if", "while", "foreach", "return", "quit", "else", "elseif", "break", "continue", "Call",
+    "Write", "WriteLine", "WriteURL", "WriteXML", "WriteHTML", "Debug", "Dump"
+  ],
+  "blockKeywords": ["if", "while", "foreach", "else", "elseif"],
+  "types": ["var", "boolean", "integer", "real", "string", "time", "object", "idarray", "xml"],
+  "globals": [
+    "system", "dom", "root", "devices", "channels", "datapoints", "structure", "scheduler",
+    "xmlrpc", "interfaces", "tcap", "web"
+  ],
+  "constants": {
+    "values": [
+      "null", "true", "false", "currenttime", "localtime", "on", "off", "up", "down", "higher",
+      "lower"
+    ],
+    "M": [
+      "M_E", "M_LOG2E", "M_LOG10E", "M_LN2", "M_LN10", "M_PI", "M_PI_2", "M_PI_4", "M_1_PI",
+      "M_2_PI", "M_2_SQRTPI", "M_SQRT2", "M_SQRT1_2"
+    ],
+    "OT": [
+      "OT_NONE", "OT_OBJECT", "OT_ENUM", "OT_ROOT", "OT_DOM", "OT_DEVICE", "OT_DEVICES",
+      "OT_MESSAGE", "OT_CHANNEL", "OT_CHANNELS", "OT_DP", "OT_DPS", "OT_TIMERDP", "OT_CALENDARDP",
+      "OT_CALENDARDPS", "OT_MAPDP", "OT_VARDP", "OT_COMMDP", "OT_ALARMDP", "OT_IPDP", "OT_UPNPDP",
+      "OT_KNXDP", "OT_OCEANDP", "OT_RFDP", "OT_IRDP", "OT_HSSDP", "OT_HISTORYDP", "OT_USER",
+      "OT_USERS", "OT_SCHEDULER", "OT_USERPAGE", "OT_INTERFACE", "OT_INTERFACES", "OT_PROGRAM",
+      "OT_SMTPSRV", "OT_POPCLIENT", "OT_RULE", "OT_RULES", "OT_CONDITION", "OT_SINGLECONDITION",
+      "OT_DESTINATION", "OT_SINGLEDESTINATION", "OT_UIDATA", "OT_FAVORITE", "OT_XMLNODE",
+      "OT_XMLNODES", "OT_ALL"
+    ],
+    "et": [
+      "etUnknown", "etRooms", "etRoom", "etFunctions", "etFunction", "etFavorites", "etFavorite",
+      "etStructure", "etLinks", "etScenes", "etCircuits", "etContacts", "etAlarms", "etAlarmMaps",
+      "etUserPages", "etHistoryDPs", "etUPnP", "etEnocean", "etRF", "etIR", "etUsers",
+      "etPrograms", "etPresenceSimulation", "etViewObjects", "etMessages", "etInterfaces",
+      "etUIData", "etSystemVars", "etServices", "etRules", "etCalendarDPs", "etXmlNodes"
+    ],
+    "ID": [
+      "ID_DOM", "ID_ROOT", "ID_DEVICES", "ID_CHANNELS", "ID_DATAPOINTS", "ID_STRUCTURE",
+      "ID_USERS", "ID_USERPAGES", "ID_INTERFACES", "ID_VALUE_EVENTING", "ID_EVENTING",
+      "ID_GW_DEVICE", "ID_GW_CHANNEL", "ID_GW_DATAPOINT", "ID_PROGRAMS", "ID_HISTORYDPS",
+      "ID_SMTPSERVER", "ID_POPCLIENT", "ID_PRESENCE_SIMULATION", "ID_GATEWAYCONFIG",
+      "ID_RUNTIMECONFIG", "ID_WEBCONFIG", "ID_CHANNEL_STATE_VARIABLES", "ID_CHANNEL_COMMUNICATION",
+      "ID_CHN_COM_DP_SMS", "ID_CHN_COM_DP_EMAIL", "ID_SYSTEM_VARIABLES", "ID_SERVICES",
+      "ID_VIEW_OBJECTS", "ID_MESSAGES", "ID_UI_DATAS", "ID_RULES", "ID_CALENDARDPS",
+      "ID_CONDITIONS", "ID_SCONDITIONS", "ID_DESTINATIONS", "ID_SDESTINATIONS", "ID_IP_DP_GW",
+      "ID_GW_SYSALARM", "ID_GW_SYSSERVICE", "ID_INTERNALCHANNEL", "ID_ROOMS", "ID_FUNCTIONS",
+      "ID_FAVORITES", "ID_LINKS", "ID_SCENES", "ID_CIRCUITS", "ID_CONTACTS", "ID_ALARM_MAPS",
+      "ID_ALARMS", "ID_UPNP", "ID_UPNP_BEGIN", "ID_UPNP_DISCOVER", "ID_ENOCEAN", "ID_RF",
+      "ID_SERVER_DP", "ID_PRESENT", "ID_ERROR"
+    ],
+    "ppp": ["pppNone", "pppServer", "pppClient"],
+    "ict": [
+      "ictUnknown", "ictBinaryTrigger", "ictBinarySensor", "ictBinaryActuator", "ictDimmingSensor",
+      "ictDimmingActuator", "ictShutterSensor", "ictShutterActuator", "ictBitMask", "ictHeating",
+      "ictTimeServer", "ictTimeClient", "ictMessage", "ictScalingSensor", "ictScalingActuator",
+      "ictFloatSensor", "ictFloatActuator", "ictHSS", "ictDoorWindowContact", "ictSmokeDetector",
+      "ictWaterDetector", "ictMotionDetector", "ictWeatherStation", "ictStateVariables",
+      "ictCommunication", "ictBlindActuator", "ictHSSBinaryActuator", "ictHSSDimmingActuator",
+      "ictInput", "ictMaintenance", "ictCentralMaintenance", "ictVirtualKey", "ictKey",
+      "ictHSSListener", "ictHSSKeyMatic", "ictHSSWinMatic", "ictHSSBlind",
+      "ictHSSDoorWindowContact", "ictHSSWindowRotarySensor"
+    ],
+    "ivt": [
+      "ivtEmpty", "ivtNull", "ivtBinary", "ivtToggle", "ivtFloat", "ivtRelScaling", "ivtScaling",
+      "ivtByte", "ivtWord", "ivtDWord", "ivtBitMask", "ivtDate", "ivtTime", "ivtDateTime",
+      "ivtString", "ivtSceneNumber", "ivtInteger", "ivtObjectId", "ivtSystemId", "ivtCurrentValue",
+      "ivtCurrentDateTime", "ivtCurrentDate", "ivtCurrentTime", "ivtSunrise", "ivtSunset",
+      "ivtDelay", "ivtCalMonthly", "ivtCalYearly", "ivtCalOnce", "ivtCalDaily", "ivtCalWeekly",
+      "ivtDeviceId", "ivtSpecialValue"
+    ],
+    "ist": [
+      "istGeneric", "istSwitch", "istBool", "istEnable", "istStep", "istUpDown", "istAlarm",
+      "istOpenClose", "istStopStart", "istState", "istPresent", "istByteCounter", "istCharAscii",
+      "istChar8859", "istWordCounter", "istDWordCounter", "istTemperature", "istVelocity",
+      "istLux", "istDegree", "istValueS", "istValueU", "istSMS", "istEMail", "istByteUCounter",
+      "istIntUCounter", "istPercent", "istHumidity", "istAction", "istEnum"
+    ],
+    "OPERATION": [
+      "OPERATION_NONE", "OPERATION_READ", "OPERATION_WRITE", "OPERATION_EVENT", "OPERATION_ALL"
+    ],
+    "tt": [
+      "ttOnce", "ttDaily", "ttWeekdays", "ttPeriodic", "ttCalWeekly", "ttCalMonthly",
+      "ttCalYearly", "ttCalOnce", "ttCalDaily"
+    ],
+    "sot": [
+      "sotNone", "sotSunrise", "sotBeforeSunrise", "sotAfterSunrise", "sotSunset",
+      "sotBeforeSunset", "sotAfterSunset"
+    ],
+    "mt": ["mtNone", "mtLink", "mtScene", "mtCircuit"],
+    "ct": [
+      "ctNone", "ctSMTP", "ctSMTPvisaSOAP", "ctSMSviaSOAP", "ctMMSviaSOAP", "ctMSGviaSOAP"
+    ],
+    "at": ["atGeneric", "atEmergency", "atFire", "atBurglary", "atSystem", "atService"],
+    "as": ["asNone", "asOncoming", "asReceipted"],
+    "iul": ["iulNone", "iulGuest", "iulUser", "iulMainuser", "iulAdmin", "iulOtherThanAdmin"],
+    "dwc": ["dwcAuto", "dwcPDA", "dwcHandy", "dwcPC"],
+    "iar": [
+      "iarNone", "iarRead", "iarWrite", "iarCreate", "iarChange", "iarExecute", "iarFullAccess"
+    ],
+    "OPERATOR": ["OPERATOR_NONE", "OPERATOR_AND", "OPERATOR_OR", "OPERATOR_XOR"],
+    "iuf": [
+      "iufNone", "iufVisible", "iufInternal", "iufReadyState", "iufOperated", "iufVirtualChn",
+      "iufReadable", "iufWriteable", "iufEventable", "iufAll"
+    ],
+    "so": ["soAsc", "soDesc"],
+    "st": ["stAlpha", "stNatural"]
+  },
+  "suggestions": [
+    "if", "else", "elseif", "while", "foreach", "break", "continue", "return", "quit", "Write",
+    "WriteLine", "var", "boolean", "integer", "real", "string", "time", "object", "idarray",
+    "xml", "dom", "system", "web", "xmlrpc", "devices", "channels", "datapoints", "true",
+    "false", "null", "currenttime", "localtime", "ID_SYSTEM_VARIABLES", "ID_PROGRAMS",
+    "ID_DEVICES", "ID_CHANNELS", "ID_DATAPOINTS", "ID_ROOMS", "ID_FUNCTIONS", "ID_SERVICES",
+    "ID_ERROR", "OT_VARDP", "OT_ALARMDP", "OT_HSSDP", "OT_DP", "OT_CHANNEL", "OT_CHANNELS",
+    "OT_DEVICE", "OT_DEVICES", "OT_PROGRAM", "OT_ENUM", "ivtBinary", "ivtInteger", "ivtFloat",
+    "ivtString", "istBool", "istEnum", "istGeneric", "istChar8859", "istAlarm",
+    "OPERATION_READ", "OPERATION_WRITE", "OPERATION_EVENT", "asOncoming", "M_PI"
+  ],
+  "lists": {
+    "ID_SYSTEM_VARIABLES": "variable",
+    "ID_DATAPOINTS": "datapoint",
+    "ID_CHANNELS": "channel",
+    "ID_DEVICES": "device",
+    "ID_PROGRAMS": "program",
+    "ID_ROOMS": "room",
+    "ID_FUNCTIONS": "function"
+  },
+  "objectTypes": {
+    "OT_VARDP": "variable",
+    "OT_HSSDP": "datapoint",
+    "OT_CHANNEL": "channel",
+    "OT_DEVICE": "device",
+    "OT_PROGRAM": "program",
+    "OT_ENUM": "list"
+  },
+  "globalTypes": {
+    "dom": "dom",
+    "system": "system",
+    "web": "web",
+    "devices": "list:device",
+    "channels": "list:channel",
+    "datapoints": "list:datapoint",
+    "currenttime": "time",
+    "localtime": "time"
+  },
+  "elements": {
+    "room": "channel",
+    "function": "channel"
+  },
+  "methodGroups": {
+    "object": {
+      "ID": "id:self",
+      "Name": "string",
+      "Type": "integer",
+      "TypeName": "string",
+      "IsTypeOf": "boolean",
+      "State": "any"
+    },
+    "value": {
+      "Value": "any",
+      "LastValue": "any",
+      "Timestamp": "time",
+      "LastTimestamp": "time",
+      "ValueType": "integer",
+      "ValueSubType": "integer",
+      "ValueTypeStr": "string",
+      "ValueUnit": "string",
+      "ValueList": "string",
+      "ValueName": "string"
+    },
+    "datapoint": {"Channel": "id:channel", "HssType": "string"},
+    "channel": {
+      "DPs": "idarray:datapoint",
+      "DPByHssDP": "datapoint",
+      "Device": "id:device",
+      "Address": "string",
+      "HssType": "string",
+      "Interface": "integer",
+      "ChnRoom": "ids:room",
+      "ChnFunction": "ids:function"
+    },
+    "device": {
+      "Channels": "idarray:channel",
+      "Address": "string",
+      "HssType": "string",
+      "Interface": "integer"
+    },
+    "program": {"Active": "boolean", "ProgramExecute": "any", "ProgramLastExecuteTime": "time"},
+    "list": {
+      "Get": "element",
+      "GetAt": "element",
+      "Count": "integer",
+      "EnumIDs": "ids:element",
+      "EnumUsedIDs": "ids:element",
+      "EnumNames": "string",
+      "Add": "any",
+      "Remove": "boolean"
+    },
+    "string": {
+      "Length": "integer",
+      "Substr": "string",
+      "Find": "integer",
+      "Contains": "boolean",
+      "StartsWith": "boolean",
+      "EndsWith": "boolean",
+      "Replace": "string",
+      "Split": "string",
+      "StrValueByIndex": "string",
+      "Trim": "string",
+      "LTrim": "string",
+      "RTrim": "string",
+      "ToUpper": "string",
+      "ToLower": "string",
+      "ToLatin": "string",
+      "ToUTF8": "string",
+      "UriEncode": "string",
+      "UriDecode": "string"
+    },
+    "number": {"Round": "real", "Abs": "real"},
+    "time": {
+      "Format": "string",
+      "Year": "integer",
+      "Month": "integer",
+      "Day": "integer",
+      "Hour": "integer",
+      "Minute": "integer",
+      "Weekday": "integer"
+    },
+    "conversion": {"ToString": "string", "ToInteger": "integer", "ToFloat": "real", "ToTime": "time"},
+    "dom": {"GetObject": "object", "CreateObject": "object", "DeleteObject": "any"},
+    "system": {
+      "Date": "string",
+      "Exec": "integer",
+      "GetVar": "any",
+      "SunAltitude": "real",
+      "SunAzimuth": "real",
+      "SunriseTime": "string",
+      "SunsetTime": "string"
+    },
+    "web": {"webGetValueFromList": "string", "webGetValueListCount": "integer"}
+  },
+  "methods": {
+    "variable": ["object", "value"],
+    "datapoint": ["object", "value", "datapoint"],
+    "channel": ["object", "channel"],
+    "device": ["object", "device"],
+    "program": ["object", "program"],
+    "room": ["object", "list"],
+    "function": ["object", "list"],
+    "list": ["object", "list"],
+    "idarray": ["list"],
+    "string": ["string", "conversion"],
+    "id": ["string", "conversion"],
+    "ids": ["string", "conversion"],
+    "integer": ["number", "conversion"],
+    "real": ["number", "conversion"],
+    "time": ["time", "conversion"],
+    "boolean": ["conversion"],
+    "dom": ["dom"],
+    "system": ["system"],
+    "web": ["web"]
+  }
+}

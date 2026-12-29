@@ -1,9 +1,10 @@
 /**
  * iseScriptObjects.js
- * Names of the system variables, devices, channels and data points of the
- * CCU for the script dialogs: suggestions of the script editor while typing
- * (option objectNames of CCUCodeMirror6.fromTextArea) and the search of the
- * live log (iseScriptLiveLog). All names are read by one request, when they
+ * Names of the system variables, devices, channels, data points, programs,
+ * rooms and functions of the CCU for the script dialogs: suggestions of the
+ * script editor while typing (option objectNames of
+ * CCUCodeMirror6.fromTextArea) and the search of the live log
+ * (iseScriptLiveLog). All names are read by one request, when they
  * are needed first, and kept until forget() or for MAX_AGE; the data points
  * of a channel and the full names of all data points by one more each.
  **/
@@ -25,6 +26,9 @@ iseScriptObjects = {
   VARIABLE: "V",
   CHANNEL:  "C",
   DEVICE:   "D",
+  PROGRAM:  "P",
+  ROOM:     "R",
+  FUNCTION: "F",
 
   /**
    * Writes a line per object: its kind, ID and name, and the address of a
@@ -44,6 +48,19 @@ iseScriptObjects = {
     'foreach (id, dom.GetObject(ID_DEVICES).EnumIDs()) {\n' +
     '  object o = dom.GetObject(id);\n' +
     '  if (o) { WriteLine("D\\t" # id # "\\t" # o.Name().UriEncode() # "\\t" # o.Address().UriEncode()); }\n' +
+    '}\n' +
+    // (without the system internal ones, like the program list)
+    'foreach (id, dom.GetObject(ID_PROGRAMS).EnumEnabledIDs()) {\n' +
+    '  object o = dom.GetObject(id);\n' +
+    '  if (o) { WriteLine("P\\t" # id # "\\t" # o.Name().UriEncode()); }\n' +
+    '}\n' +
+    'foreach (id, dom.GetObject(ID_ROOMS).EnumIDs()) {\n' +
+    '  object o = dom.GetObject(id);\n' +
+    '  if (o) { WriteLine("R\\t" # id # "\\t" # o.Name().UriEncode()); }\n' +
+    '}\n' +
+    'foreach (id, dom.GetObject(ID_FUNCTIONS).EnumIDs()) {\n' +
+    '  object o = dom.GetObject(id);\n' +
+    '  if (o) { WriteLine("F\\t" # id # "\\t" # o.Name().UriEncode()); }\n' +
     '}\n',
 
   /* writes the names of all data points in one line, e.g. "BidCos-RF.ABC1234567:1.STATE", separated by tabs */
@@ -53,7 +70,15 @@ iseScriptObjects = {
   DATAPOINT_PATTERN: /^[^.]+\.(.+:\d+)\.[^.]+$/,
 
   /* kind of the objects of a list that has names to suggest */
-  KIND_OF_LIST: {ID_SYSTEM_VARIABLES: "V", ID_CHANNELS: "C", ID_DEVICES: "D"},
+  KIND_OF_LIST: {ID_SYSTEM_VARIABLES: "V", ID_CHANNELS: "C", ID_DEVICES: "D",
+                 ID_PROGRAMS: "P", ID_ROOMS: "R", ID_FUNCTIONS: "F"},
+
+  /* kinds after all others for dom.GetObject("name"): the preset names of rooms and functions start with "$" and would fill the visible part of the list */
+  LAST_KINDS: ["P", "R", "F"],
+
+  /* types of the objects in scripts/codemirror6/rega-language.json */
+  LANGUAGE_TYPES: {V: "variable", C: "channel", D: "device", P: "program", R: "room", F: "function"},
+  DATAPOINT_LANGUAGE_TYPE: "datapoint",
 
   // false: nothing is requested, e.g. while the window of the editor is locked
   isEnabled: true,
@@ -78,8 +103,8 @@ iseScriptObjects = {
 
   /**
    * Calls callback with all objects sorted by name, [{kind, id, name,
-   * address}], address is "" for a system variable, or with null if they
-   * could not be read.
+   * address}], address is "" for all but channels and devices, or with null
+   * if they could not be read.
    **/
   load: function(callback)
   {
@@ -100,8 +125,9 @@ iseScriptObjects = {
         return {kind: fields[0], id: fields[1], name: unescape(fields[2]), address: unescape(fields[3] || "")};
       });
       if (objects) {
-        var key = function(object) { return object.name.toLowerCase(); };
-        objects.sort(function(a, b) { return key(a) < key(b) ? -1 : (key(a) > key(b) ? 1 : 0); });
+        // "Kanal:2" before "Kanal:10", without regard to case
+        var collator = new Intl.Collator(undefined, {numeric: true, sensitivity: "base"});
+        objects.sort(function(a, b) { return collator.compare(a.name, b.name); });
       }
       if (generation === _this_.m_generation) {
         _this_.m_objects = objects;
@@ -202,6 +228,7 @@ iseScriptObjects = {
    * Calls callback with the names for dom.GetObject("name"), or for
    * dom.GetObject(list).Get("name"). A name that several objects have gives
    * only one of them, so dom.GetObject() gets the ID of the chosen one.
+   * Without list, those of LAST_KINDS come last.
    **/
   loadNames: function(list, callback)
   {
@@ -212,7 +239,10 @@ iseScriptObjects = {
       if (!objects) { callback(null); return; }
       var counts = {};
       objects.forEach(function(object) { counts["$" + object.name] = (counts["$" + object.name] || 0) + 1; });
-      callback(objects.filter(function(object) { return object.name && (!list || (object.kind === kind)); }).map(function(object) {
+      var isLast = function(object) { return iseScriptObjects.LAST_KINDS.indexOf(object.kind) >= 0; };
+      var named = objects.filter(function(object) { return object.name && (!list || (object.kind === kind)); });
+      var sorted = named.filter(function(object) { return !isLast(object); }).concat(named.filter(isLast));
+      callback(sorted.map(function(object) {
         var isAmbiguous = !list && (counts["$" + object.name] > 1);
         return {
           name: object.name,
@@ -258,14 +288,34 @@ iseScriptObjects = {
     });
   },
 
-  /* icon of a suggestion */
-  TYPE_OF_KIND: {V: "variable", C: "property", D: "class"},
+  /* calls callback with the language type of the object with a name or ID, or with null if it is not known or ambiguous */
+  loadKind: function(name, callback)
+  {
+    if (this.DATAPOINT_PATTERN.test(name)) { callback(this.DATAPOINT_LANGUAGE_TYPE); return; }
+    this.load(function(objects) {
+      var kinds = {};
+      (objects || []).forEach(function(object) {
+        if ((object.name === name) || (object.id === name)) { kinds[object.kind] = true; }
+      });
+      var found = Object.keys(kinds);
+      callback(found.length === 1 ? iseScriptObjects.LANGUAGE_TYPES[found[0]] : null);
+    });
+  },
 
-  /* e.g. "Kanal ABC1234567:1" */
+  /* icon of a suggestion */
+  TYPE_OF_KIND: {V: "variable", C: "property", D: "class", P: "function", R: "namespace", F: "namespace"},
+
+  /* the key of a preset name, e.g. of the room "${roomKitchen}" */
+  NAME_KEY_PATTERN: /^\$\{(\w+)\}$/,
+
+  /* e.g. "Kanal ABC1234567:1", or "Raum K\u00FCche" for the preset name "${roomKitchen}" */
   getDetail: function(object)
   {
-    var key = {V: "lblSystemVariable", C: "thChannel", D: "dialogScriptDevice"}[object.kind];
-    return translateKey(key) + (object.address ? " " + object.address : "");
+    var key = {V: "lblSystemVariable", C: "thChannel", D: "dialogScriptDevice",
+               P: "lblProgram", R: "thRoom", F: "thFunc"}[object.kind];
+    var presetName = this.NAME_KEY_PATTERN.exec(object.name);
+    var hint = presetName ? translateKey(presetName[1]) : object.address;
+    return translateKey(key) + (hint ? " " + hint : "");
   }
 
 };

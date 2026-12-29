@@ -18,6 +18,8 @@ import {lineNumbers, highlightActiveLineGutter} from "@codemirror/view";
 import {StreamLanguage} from "@codemirror/language";
 import {clike} from "@codemirror/legacy-modes/mode/clike";
 import {tags} from "@lezer/highlight";
+import REGA from "./rega-language.json";
+import {filterNames, findReGaMethods, findReGaPlace, findReGaWords, findUnknownMethods, matchName} from "./rega-types.mjs";
 
 function wordSet(value) {
   const words = Array.isArray(value) ? value.join(" ") : value;
@@ -54,75 +56,11 @@ const CARET_STRING = regaString("^", false);
 
 const REGA_MODE = clike({
   name: "clike",
-  keywords: wordSet("if while foreach return quit else elseif break continue Call Write WriteLine WriteURL WriteXML WriteHTML Debug Dump"),
-  types: wordSet("var boolean integer real string time object idarray xml"),
-  blockKeywords: wordSet("if while foreach else elseif"),
-  defKeywords: wordSet("system dom root devices channels datapoints structure scheduler xmlrpc interfaces tcap web"),
-  atoms: wordSet([
-    "null true false currenttime localtime on off up down higher lower",
-    "M_E M_LOG2E M_LOG10E M_LN2 M_LN10 M_PI M_PI_2 M_PI_4 M_1_PI M_2_PI",
-    "M_2_SQRTPI M_SQRT2 M_SQRT1_2",
-    "OT_NONE OT_OBJECT OT_ENUM OT_ROOT OT_DOM OT_DEVICE OT_DEVICES OT_MESSAGE OT_CHANNEL",
-    "OT_CHANNELS OT_DP OT_DPS OT_TIMERDP OT_CALENDARDP OT_CALENDARDPS OT_MAPDP",
-    "OT_VARDP OT_COMMDP OT_ALARMDP OT_IPDP OT_UPNPDP OT_KNXDP OT_OCEANDP OT_RFDP",
-    "OT_IRDP OT_HSSDP OT_HISTORYDP OT_USER OT_USERS OT_SCHEDULER OT_USERPAGE",
-    "OT_INTERFACE OT_INTERFACES OT_PROGRAM OT_SMTPSRV OT_POPCLIENT OT_RULE",
-    "OT_RULES OT_CONDITION OT_SINGLECONDITION OT_DESTINATION OT_SINGLEDESTINATION",
-    "OT_UIDATA OT_FAVORITE OT_XMLNODE OT_XMLNODES OT_ALL",
-    "etUnknown etRooms etRoom etFunctions etFunction etFavorites etFavorite",
-    "etStructure etLinks etScenes etCircuits etContacts etAlarms etAlarmMaps",
-    "etUserPages etHistoryDPs etUPnP etEnocean etRF etIR etUsers etPrograms",
-    "etPresenceSimulation etViewObjects etMessages etInterfaces etUIData",
-    "etSystemVars etServices etRules etCalendarDPs etXmlNodes",
-    "ID_DOM ID_ROOT ID_DEVICES ID_CHANNELS ID_DATAPOINTS ID_STRUCTURE ID_USERS",
-    "ID_USERPAGES ID_INTERFACES ID_VALUE_EVENTING ID_EVENTING ID_GW_DEVICE",
-    "ID_GW_CHANNEL ID_GW_DATAPOINT ID_PROGRAMS ID_HISTORYDPS ID_SMTPSERVER",
-    "ID_POPCLIENT ID_PRESENCE_SIMULATION ID_GATEWAYCONFIG ID_RUNTIMECONFIG",
-    "ID_WEBCONFIG ID_CHANNEL_STATE_VARIABLES ID_CHANNEL_COMMUNICATION",
-    "ID_CHN_COM_DP_SMS ID_CHN_COM_DP_EMAIL ID_SYSTEM_VARIABLES ID_SERVICES",
-    "ID_VIEW_OBJECTS ID_MESSAGES ID_UI_DATAS ID_RULES ID_CALENDARDPS",
-    "ID_CONDITIONS ID_SCONDITIONS ID_DESTINATIONS ID_SDESTINATIONS",
-    "ID_IP_DP_GW ID_GW_SYSALARM ID_GW_SYSSERVICE ID_INTERNALCHANNEL",
-    "ID_ROOMS ID_FUNCTIONS ID_FAVORITES ID_LINKS ID_SCENES ID_CIRCUITS",
-    "ID_CONTACTS ID_ALARM_MAPS ID_ALARMS ID_UPNP ID_UPNP_BEGIN ID_UPNP_DISCOVER",
-    "ID_ENOCEAN ID_RF ID_SERVER_DP ID_PRESENT ID_ERROR",
-    "pppNone pppServer pppClient",
-    "ictUnknown ictBinaryTrigger ictBinarySensor ictBinaryActuator ictDimmingSensor",
-    "ictDimmingActuator ictShutterSensor ictShutterActuator ictBitMask ictHeating",
-    "ictTimeServer ictTimeClient ictMessage ictScalingSensor ictScalingActuator",
-    "ictFloatSensor ictFloatActuator ictHSS ictDoorWindowContact ictSmokeDetector",
-    "ictWaterDetector ictMotionDetector ictWeatherStation ictStateVariables",
-    "ictCommunication ictBlindActuator ictHSSBinaryActuator ictHSSDimmingActuator",
-    "ictInput ictMaintenance ictCentralMaintenance ictVirtualKey ictKey",
-    "ictHSSListener ictHSSKeyMatic ictHSSWinMatic ictHSSBlind ictHSSDoorWindowContact",
-    "ictHSSWindowRotarySensor",
-    "ivtEmpty ivtNull ivtBinary ivtToggle ivtFloat ivtRelScaling ivtScaling",
-    "ivtByte ivtWord ivtDWord ivtBitMask ivtDate ivtTime ivtDateTime ivtString",
-    "ivtSceneNumber ivtInteger ivtObjectId ivtSystemId ivtCurrentValue ivtCurrentDateTime",
-    "ivtCurrentDate ivtCurrentTime ivtSunrise ivtSunset ivtDelay ivtCalMonthly",
-    "ivtCalYearly ivtCalOnce ivtCalDaily ivtCalWeekly ivtDeviceId ivtSpecialValue",
-    "istGeneric istSwitch istBool istEnable istStep istUpDown istAlarm istOpenClose",
-    "istStopStart istState istPresent istByteCounter istCharAscii istChar8859",
-    "istWordCounter istDWordCounter istTemperature istVelocity istLux",
-    "istDegree istValueS istValueU istSMS istEMail istStopStart istByteUCounter",
-    "istIntUCounter istPercent istHumidity istAction istEnum",
-    "OPERATION_NONE OPERATION_READ OPERATION_WRITE OPERATION_EVENT OPERATION_ALL",
-    "ttOnce ttDaily ttWeekdays ttPeriodic ttCalWeekly ttCalMonthly ttCalYearly",
-    "ttCalOnce ttCalDaily",
-    "sotNone sotSunrise sotBeforeSunrise sotAfterSunrise sotSunset sotBeforeSunset",
-    "sotAfterSunset",
-    "mtNone mtLink mtScene mtCircuit",
-    "ctNone ctSMTP ctSMTPvisaSOAP ctSMSviaSOAP ctMMSviaSOAP ctMSGviaSOAP",
-    "atGeneric atEmergency atFire atBurglary atSystem atService",
-    "asNone asOncoming asReceipted",
-    "iulNone iulGuest iulUser iulMainuser iulAdmin iulOtherThanAdmin",
-    "dwcAuto dwcPDA dwcHandy dwcPC",
-    "iarNone iarRead iarWrite iarCreate iarChange iarExecute iarFullAccess",
-    "OPERATOR_NONE OPERATOR_AND OPERATOR_OR OPERATOR_XOR",
-    "iufNone iufVisible iufInternal iufReadyState iufOperated iufVirtualChn",
-    "iufReadable iufWriteable iufEventable iufAll",
-    "soAsc soDesc stAlpha stNatural"
-  ]),
+  keywords: wordSet(REGA.keywords),
+  types: wordSet(REGA.types),
+  blockKeywords: wordSet(REGA.blockKeywords),
+  defKeywords: wordSet(REGA.globals),
+  atoms: wordSet(Object.values(REGA.constants).flat()),
   multiLineStrings: true,
   indentStatements: false,
   indentSwitch: false,
@@ -584,17 +522,54 @@ function stringEnd(state, from, pos, delimiter) {
   return pos;
 }
 
+// The words of the language that are suggested in code (see rega-language.json).
+const REGA_WORDS = findReGaWords(REGA);
+const REGA_WORD_LABELS = new Set(REGA_WORDS.map((option) => option.label));
+
+// Suggests the methods of the object or value before a ".", elsewhere the words
+// of the language, each together with further ones of the script. In strings,
+// comments and numbers there are only the words of the script.
+function completeReGaCode(context, names) {
+  const text = context.state.doc.toString();
+  const place = findReGaPlace(text, context.pos, REGA);
+  if (!place) {
+    return completeAnyWord(context);
+  }
+  const {from, type} = place;
+  const validFor = /^\w*$/;
+  if (type === null) {
+    if (from === context.pos && !context.explicit) {
+      return null;
+    }
+    const words = completeAnyWord(context);
+    const own = words ? words.options.filter((option) => !REGA_WORD_LABELS.has(option.label)) : [];
+    return {from, options: REGA_WORDS.concat(own), validFor};
+  }
+  // without the word at the cursor
+  const others = findUnknownMethods(text.slice(0, from) + " " + text.slice(context.pos), REGA);
+  const methods = (kind) => ({
+    from,
+    options: findReGaMethods(kind, REGA).concat(others).map((label) => ({label, type: "method"})),
+    validFor
+  });
+  // the kind of an object with a fixed name only the CCU knows
+  return typeof type === "string" ? methods(type) :
+    new Promise((resolve) => names.loadKind(type.name, (kind) => resolve(methods(kind || "object"))));
+}
+
 // Suggests the names of the objects of the CCU where a script names one (see
-// findReGaObjectString), elsewhere the words of the script. names delivers
-// them by callback, as a list of {name, detail, type, insert} or null:
+// findReGaObjectString), elsewhere the words of the language and of the script
+// (see completeReGaCode). names delivers them by callback, as a list of
+// {name, detail, type, insert} or null:
 //   loadNames(list, callback)          for dom.GetObject(), or Get() of list
 //   loadDatapoints(channel, callback)  parameters of channel {list, name}
+//   loadKind(name, callback)           type of an object in rega-language.json
 // insert is written instead of name, if given.
 function objectCompletion(names) {
   return (context) => {
     const string = findReGaObjectString(context.state.doc.toString(), context.pos);
     if (!string) {
-      return completeAnyWord(context);
+      return completeReGaCode(context, names);
     }
     const {from, delimiter, list, channel} = string;
     return new Promise((resolve) => {
@@ -620,8 +595,19 @@ function objectCompletion(names) {
             });
           }});
         }
-        resolve(options.length > 0 ?
-          {from, options, validFor: (typed) => typed.indexOf(delimiter) < 0 && typed.indexOf("\n") < 0} : null);
+        // CodeMirror would put "Badsensor" before "Sonnensensor" for "so",
+        // because it prefers the same case to the start of the name
+        const getResult = (typed) => {
+          const found = typed.indexOf(delimiter) < 0 && typed.indexOf("\n") < 0 ? filterNames(options, typed) : [];
+          return found.length === 0 ? null : {
+            from,
+            options: found,
+            filter: false,
+            getMatch: (option) => option.displayLabel ? [] : matchName(option.label, typed).ranges,
+            update: (current, start, end, {state}) => getResult(state.sliceDoc(start, end))
+          };
+        };
+        resolve(getResult(context.state.sliceDoc(from, context.pos)));
       };
       if (channel) {
         names.loadDatapoints(channel, done);
