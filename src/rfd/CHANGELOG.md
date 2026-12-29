@@ -55,6 +55,13 @@ version and date with the next version bump (`version.sh` and
 * fix a device keeping roaming until the next start of rfd after it was
   switched off with `setBidcosInterface`.
   ([#567](https://github.com/OpenCCU/OpenCCU-Base/pull/567), @jens-maus)
+* fix a LAN gateway missing until the next start of rfd, if it was connected but
+  did not answer one of the first commands when rfd started. rfd now keeps it
+  and connects it again in the background until it answers, as it does for a
+  gateway that is not there yet
+  ([#589](https://github.com/OpenCCU/OpenCCU-Base/pull/589),
+  fixes [#588](https://github.com/OpenCCU/OpenCCU-Base/issues/588),
+  @hobbyquaker)
 
 ## 2.7.2 (2026-12-21)
 

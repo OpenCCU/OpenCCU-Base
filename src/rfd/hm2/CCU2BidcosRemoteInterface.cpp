@@ -417,12 +417,9 @@ bool CCU2BidcosRemoteInterface::Init(std::map<std::string, std::string>& params)
 		LOG(Logger::LOG_FATAL_ERROR, "CCU2BidcosRemoteInterface::Init(): Could not get interface type.");
 		return false;
 	}
-	if(retVal) {
-		//Set interface clock. A LAN gateway that is not connected yet (CCU2LGWCommController::init() retries in the
-		//background) gets it when its coprocessor is restored.
-		if((type.compare("HMLGW2") != 0) || IsConnected()) {
-			retVal = SetInterfaceClockBySystemTime();
-		}
+	if(retVal && (type.compare("HMLGW2") != 0)) {
+		//Set interface clock. CCU2LGWCommController::init() does it for a LAN gateway.
+		retVal = SetInterfaceClockBySystemTime();
 	}
 	return retVal;
 }

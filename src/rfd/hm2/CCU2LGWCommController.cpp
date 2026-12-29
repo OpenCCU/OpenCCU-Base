@@ -107,11 +107,15 @@ bool CCU2LGWCommController::init(const std::string host, const int port, const s
 		pLGWPortWrapper->asyncReconnect();
 		return true;
 	}
-	done = CCU2CommController::init(csmacaEnabled, improvedCoproInit);
+	done = CCU2CommController::init(csmacaEnabled, improvedCoproInit) && pBidcosRemoteInterfcace->SetInterfaceClockBySystemTime();
 	if(!done) {
-		((LGWPortWrapper*)pPortWrapper)->Disconnect();
+		//Connected, but the coprocessor did not answer: keep the interface as well. The reconnect initializes the
+		//coprocessor, the receiver is running already.
+		LOG(Logger::LOG_ERROR, "CCU2LGWCommController::init(): Cannot initialize the coprocessor of HomeMatic Lan Gateway with serial number %s. Retrying in the background.", desiredSerial.c_str());
+		coprocessorInitPending = true;
+		pLGWPortWrapper->asyncReconnect();
 	}
-	return done;
+	return true;
 }
 
 
