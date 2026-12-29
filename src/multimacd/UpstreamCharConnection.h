@@ -9,6 +9,7 @@
 #pragma once
 #include "IUpstreamSerialFrameSink.h"
 #include "tinythread.h"
+#include <atomic>
 
 class Subsystem;
 
@@ -29,18 +30,23 @@ private:
 	};
 	int SetupDevices( const char* masterdev, const char* slavedev );
 	void ThreadFunction();
+	void ThreadFunctionUnix();
+	void DisconnectUnixClient();
 	static void sThreadFunction(void* arg)
 	{
 		reinterpret_cast<UpstreamCharConnection*>(arg)->ThreadFunction();
 	}
 	tthread::thread _thread;
-	bool _exit;
+	std::atomic<bool> _exit;
 	tthread::mutex _mutex;
 	typedef tthread::lock_guard<tthread::mutex> LockGuard;
 	tthread::condition_variable _condition;
 
 	unsigned char _txBuf[1024];
 	int _fd;
+	int _clientFd;
+	bool _unixMode;
+	std::string _socketPath;
 	std::string _slaveDevice;
 	Subsystem& _subsystem;
 };
