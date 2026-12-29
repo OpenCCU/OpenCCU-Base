@@ -23,9 +23,13 @@ Drag = function(element, event, callback)
     
     if (m_element !== null)
     {
+      // (the dialog stays reachable, see functions.js)
+      var position = limitDialogPosition(m_element,
+        {left: m_x - m_left, top: m_y - m_top},
+        {left: m_element.offsetLeft, top: m_element.offsetTop});
       Element.setStyle(m_element, {
-        top : (m_y - m_top ) + "px",
-        left: (m_x - m_left) + "px"
+        top : position.top  + "px",
+        left: position.left + "px"
       });
     }
   };

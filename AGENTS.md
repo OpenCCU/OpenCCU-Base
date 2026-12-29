@@ -33,6 +33,7 @@ node --test tests/webui/test-program-sort.js           # WebUI program editor dr
 node --test tests/webui/test-counter-programs.js       # WebUI/hm_autoconf: conditions of the internal programs of counters and displays, their repair in hm_startup
 node --test tests/webui/test-easymode-profiles.js       # WebUI direct links: detection of the profile of a saved link (SWITCH/SHUTTER_CONTACT)
 node --test tests/webui/test-channel-last-change.js     # WebUI "Status und Bedienung": refresh of a channel and the time of its last change
+node --test tests/webui/test-dialog-drag.js             # WebUI dialogs stay reachable while they are dragged
 node --test tests/webui/test-program-edit-lock.js      # WebUI program editor lock: one editor per CCU (tabs/browsers)
 node --test tests/webui/test-extended-description.js   # WebUI getExtendedDescription() tests
 node --test tests/webui/test-lgw-serial.js             # WebUI LAN gateway serial number check tests
