@@ -177,6 +177,9 @@ protected:
 	/** \brief Number of device requests deferred to a restore (deferUntilRestored()), guarded by mutexBidcosTelegramRequest.*/
 	unsigned int deferredRequests;
 
+	/** \brief Number of restarts of the coprocessor (startCoprocessorApp()), guarded by mutexBidcosTelegramRequest.*/
+	unsigned int coprocessorRestarts;
+
 	/** \brief Receive thread. Responsible for reading and handling incoming messages.*/
 	pthread_t receiveThread;
 	/** \brief PThread attributes for 'receive thread'. */

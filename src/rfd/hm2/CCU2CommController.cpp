@@ -47,6 +47,7 @@ CCU2CommController::CCU2CommController(CCU2BidcosRemoteInterface* bidcosRemoteIn
 , pBidcosRemoteInterfcace(bidcosRemoteInterface)
 , interfaceState(IFSTATE_INACTIVE)
 , deferredRequests(0)
+, coprocessorRestarts(0)
 , receiveThread(0)
 , startCoprocessorAppThread(0)
 , restoreThread(0)
@@ -664,6 +665,7 @@ void CCU2CommController::initCoprocessor()
 bool CCU2CommController::startCoprocessorApp()
 {
 	pthread_mutex_lock(&mutexBidcosTelegramRequest);
+	coprocessorRestarts++;//a restore that is running must not switch to active any more
 	if(interfaceState == IFSTATE_ACTIVE) {
 		interfaceState = IFSTATE_REINIT;
 	}
@@ -742,6 +744,9 @@ void* CCU2CommController::startCoprocessorAppThreadFunction(void* params)
 bool CCU2CommController::restoreConfigToCoprocessor()
 {
 	bool done = true;
+	pthread_mutex_lock(&mutexBidcosTelegramRequest);
+	const unsigned int restartsBefore = coprocessorRestarts;
+	pthread_mutex_unlock(&mutexBidcosTelegramRequest);
 	done = done && setCSMACAEnabled(false);//FIXME We disable that in any case. If we enable it one day, this should disabled here...
 	done = done && setDutyCycleCheck(false); // Disable DutyCycle check !!!! TODO: Remove this line for production.
 	//A device request deferred to the restore while it runs (deferUntilRestored()) may concern a device the republish
@@ -759,6 +764,13 @@ bool CCU2CommController::restoreConfigToCoprocessor()
 			break;
 		}
 		pthread_mutex_lock(&mutexBidcosTelegramRequest);
+		if(coprocessorRestarts != restartsBefore) {
+			pthread_mutex_unlock(&mutexBidcosTelegramRequest);
+			//What was sent before the restart is lost. The interface stays in REINIT, so the complete restore is repeated.
+			LOG(Logger::LOG_INFO, "(%s) CCU2CommController::restoreConfigToCoprocessor(): Coprocessor restarted meanwhile.", interfaceSerial.c_str());
+			done = false;
+			break;
+		}
 		if(deferredRequests != deferredBefore) {
 			pthread_mutex_unlock(&mutexBidcosTelegramRequest);
 			if(pass + 1 < maxPasses) {
