@@ -445,3 +445,20 @@ test('the client is released with the last entry and a new one is used for the n
   assert.deepEqual(ccu.methods(), []);
   assert.equal(ccu.log.m_isOn, true);
 });
+
+test('the variables of the last execution are shown without a request, also while the live log is off', () => {
+  const ccu = setUp('');
+  const { log } = ccu;
+  assert.equal(log.m_variablesStatus.textContent, 'dialogScriptVariablesNotExecuted');
+  log.showVariables([{ name: 'text', value: '<b>${lblError}</b>' }, { name: 'empty', value: '' }]);
+  assert.match(log.m_variablesTime.textContent, /^\d\d:\d\d:\d\d$/);
+  assert.equal(log.m_variablesStatus.textContent, '');
+  const lines = () => log.m_variablesList.childNodes.map((line) => line.childNodes.map((node) => node.textContent));
+  assert.deepEqual(lines(), [['text =', '<b>${lblError}</b>'], ['empty =', '']]);
+  assert.equal(log.m_variablesList.childNodes[0].title, 'text\n<b>${lblError}</b>');
+  log.showVariables([]);
+  assert.deepEqual(lines(), []);
+  assert.equal(log.m_variablesList.style.display, 'none');
+  assert.equal(log.m_variablesStatus.textContent, 'dialogScriptVariablesNone');
+  assert.deepEqual(ccu.requests, []);
+});

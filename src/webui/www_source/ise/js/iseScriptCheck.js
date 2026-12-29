@@ -53,8 +53,11 @@ iseScriptCheck = {
    * output:   adapter of the read-only output
    * vars:     values of $val$, $this$ and $src$ for the check ({val, ths, src})
    * run:      execute the script after a passed check
-   * withVars: execute it with vars, which ReGa.runScript replaces in the
-   *           script like a program does (the script editor of a program)
+   * withVars: execute it with vars, which ReGa.runScriptWithVariables replaces
+   *           in the script like a program does (the script editor of a program)
+   * After an execution, the variables of the script ({name, value}, in the
+   * order of their declaration) are passed to the function
+   * editor.onScriptVariables(variables), if it has one.
    **/
   check: function(editor, output, vars, run, withVars)
   {
@@ -110,14 +113,15 @@ iseScriptCheck = {
             {
               params = {script: code, val: vars.val, "this": vars.ths, src: vars.src};
             }
-            homematic("ReGa.runScript", params, function(response, error)
+            homematic("ReGa.runScriptWithVariables", params, function(result, error)
             {
               // a later check of the editor has started meanwhile
               if( editor.m_scriptCheckRequest !== request ) { return; }
               done();
               if (error === null)
               {
-                output.setValue(response);
+                output.setValue(result.output);
+                if( editor.onScriptVariables ) { editor.onScriptVariables(result.variables); }
               }
               else
               {

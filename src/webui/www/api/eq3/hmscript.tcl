@@ -36,6 +36,45 @@ proc hmscript_run { p_script } {
   return ""
 }
 
+##
+# Runs a HomeMatic script like hmscript_run, but returns a list of its output
+# and of a list with the name and the last value of each of its variables, in
+# the order of their declaration. ReGaHss adds them to the reply of each script.
+##
+proc hmscript_runWithVariables { p_script } {
+  upvar $p_script script
+
+  if { [catch {set result [rega_script $script]}] } then { return [list "" {}] }
+
+  # The first pair is the output. No array: a variable can have the same name.
+  set output [lindex $result 1]
+  set result [lrange $result 2 end]
+  # ReGaHss writes these two in front of the variables
+  foreach name {sessionId httpUserAgent} {
+    if { [lindex $result 0] == $name } then { set result [lrange $result 2 end] }
+  }
+  return [list $output $result]
+}
+
+##
+# Returns script with the placeholders of the script of a program replaced like
+# ReGaHss does when a program executes its script (IseDestination): each
+# occurrence of $val$, $this$ and $src$, one after the other in this order. Like
+# system.SyntaxCheck(), only the given values (val, this and src of the array
+# p_args) which are not empty, e.g. the test values of the script editor of a
+# program (OpenCCU/OpenCCU#764).
+##
+proc hmscript_replacePlaceholders { script p_args } {
+  upvar $p_args args
+
+  foreach {name placeholder} {val {$val$} this {$this$} src {$src$}} {
+    if { [info exists args($name)] && $args($name) != "" } then {
+      set script [string map [list $placeholder $args($name)] $script]
+    }
+  }
+  return $script
+}
+
 proc hmscript_runInline { script } {
   if { ![catch {array set result [rega_script $script]}] } then {
     return $result(STDOUT)

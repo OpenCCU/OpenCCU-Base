@@ -72,7 +72,7 @@ function load(deferred) {
     homematic: (method, params, callback) => {
       calls.method = method;
       calls.params = { ...params };
-      callback('output', null);
+      callback({ output: 'output', variables: [{ name: 'i', value: '1' }] }, null);
     },
   };
   vm.runInNewContext(fs.readFileSync(REGA, 'latin1') + '\n' + fs.readFileSync(SCRIPTCHECK, 'latin1') +
@@ -102,7 +102,18 @@ test('a passed check shows lblNoError or runs the script', () => {
   assert.equal(output.code, 'output');
 });
 
-test('withVars passes the values of the placeholders to ReGa.runScript', () => {
+test('the variables of an executed script are passed to the dialog', () => {
+  const { context } = load();
+  const editor = makeEditor('integer i = 1;');
+  const received = [];
+  editor.onScriptVariables = (variables) => received.push(variables);
+  context.iseScriptCheck.check(editor, makeEditor(''), VARS, false);
+  assert.deepEqual(received, []);
+  context.iseScriptCheck.check(editor, makeEditor(''), VARS, true);
+  assert.deepEqual(received, [[{ name: 'i', value: '1' }]]);
+});
+
+test('withVars passes the values of the placeholders to ReGa.runScriptWithVariables', () => {
   const { context, calls } = load();
   context.iseScriptCheck.check(makeEditor('WriteLine("$src$");'), makeEditor(''), { val: '1', ths: '2', src: '3' }, true, true);
   assert.deepEqual(calls.params, { script: 'WriteLine("$src$");', val: '1', this: '2', src: '3' });
@@ -127,7 +138,7 @@ test('a cancelled check does not execute its script', () => {
   context.iseScriptCheck.cancelCheck(editor);
   check();
   calls.pending[1].onComplete(context.reply);
-  assert.equal(calls.method, 'ReGa.runScript');
+  assert.equal(calls.method, 'ReGa.runScriptWithVariables');
   // the import of a file is no check, it goes on
   context.iseScriptCheck.setBusy(editor, true);
   context.iseScriptCheck.cancelCheck(editor);

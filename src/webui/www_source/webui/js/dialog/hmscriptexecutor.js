@@ -119,6 +119,7 @@ HMScriptExecutor = Class.create({
       onLayout: this.m_layout.bind(this),
       getVars: this.m_getVars.bind(this)
     });
+    this.m_input.onScriptVariables = this.m_liveLog.showVariables.bind(this.m_liveLog);
     this.m_liveLogHost.append(this.m_liveLog.getElement());
     this.m_element.children(".popupTitle").append(this.m_liveLog.getToggleButton());
     this.m_editors = new iseScriptLayout(this.m_input, this.m_output, iseScriptLayout.EXECUTOR_STORAGE_KEY);

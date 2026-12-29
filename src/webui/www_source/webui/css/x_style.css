@@ -254,9 +254,32 @@
 }
 
 .scriptLiveLogList {
-	flex: 1 1 0;
+	flex: 0 1 auto;
 	min-height: 0;
 	overflow-y: auto;
+}
+
+/* variables of the script, below the entries, which leave them up to a half */
+.scriptLiveLogVariables {
+	flex: none;
+	box-sizing: border-box;
+	max-height: 50%;
+	margin: 0 -5px;
+	padding: 4px 5px;
+	border-top: 1px solid $_(black);
+	overflow-y: auto;
+}
+
+.scriptLiveLogVariablesTitle {
+	display: flex;
+	justify-content: space-between;
+	font-weight: bold;
+}
+
+.scriptLiveLogVariablesTime,
+.scriptLiveLogVariablesStatus {
+	font-weight: normal;
+	color: $_(gray);
 }
 
 .scriptLiveLogEntry {
@@ -282,6 +305,12 @@
 	border: 1px solid $_(gray);
 	padding: 1px 3px;
 	font-family: monospace;
+}
+
+/* the variables of the script have no frame, only the values of each entry */
+.scriptLiveLogVariables > .scriptLiveLogValues {
+	border: 0 none;
+	padding: 0;
 }
 
 /* one line per value, the whole value is its tooltip */

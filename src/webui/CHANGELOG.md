@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* the live log of the script editors ("Skript testen" and the script of a
+  program) shows the variables of the script with their values at the end of
+  the last execution, also when the script ended early by `quit` or a runtime
+  error. They need no further request and are shown while the values of the
+  data points are not logged, too. The check box for these is called
+  "DP & SV loggen" instead of "Werte mitschreiben". The new method
+  `ReGa.runScriptWithVariables` of the JSON API returns them with the output
+  of the script. A variable named `STDOUT` no longer replaces the output in
+  the script editors
+  (@MichaelN0815)
 * "Skript testen" opens in a browser window of its own instead of a dialog,
   so the WebUI can be used beside it. There is one window for a tab of the
   WebUI: a further click brings it to the front and keeps the script. It

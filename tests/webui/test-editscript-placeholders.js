@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Tests for the test values of the placeholders $val$, $this$ and $src$ of the
 // script editor of a program (src/webui/rega/www/pages/msg/editScript.htm):
-// "Execute" passes them to the JSON-RPC method ReGa.runScript
-// (src/webui/www/api/methods/rega/runscript.tcl), which replaces them in the
-// script like ReGaHss does when a program executes its script (each
+// "Execute" passes them to the JSON-RPC method ReGa.runScriptWithVariables
+// (src/webui/www/api/methods/rega/runscriptwithvariables.tcl), which replaces
+// them in the script like ReGa.runScript and ReGaHss do when a program executes its script (each
 // occurrence, $val$, $this$ and $src$ one after the other) and, like
 // system.SyntaxCheck(), only for the values which are not empty
 // (OpenCCU/OpenCCU#764). The Tcl script is run with tclsh; these tests are
@@ -21,6 +21,7 @@ const vm = require('node:vm');
 
 const ROOT = path.join(__dirname, '..', '..', 'src', 'webui');
 const RUNSCRIPT = path.join(ROOT, 'www', 'api', 'methods', 'rega', 'runscript.tcl');
+const HMSCRIPT = path.join(ROOT, 'www', 'api', 'eq3', 'hmscript.tcl');
 const EDITSCRIPT = path.join(ROOT, 'rega', 'www', 'pages', 'msg', 'editScript.htm');
 const REGA = path.join(ROOT, 'www_source', 'ise', 'js', 'rega.js');
 const SCRIPTCHECK = path.join(ROOT, 'www_source', 'ise', 'js', 'iseScriptCheck.js');
@@ -40,6 +41,8 @@ const TCLSH = findTclsh();
 function runScript(args) {
   const quote = (value) => '"' + value.replace(/([\\$[\]"{}])/g, '\\$1') + '"';
   const script = [
+    'package provide HomeMatic 1.0',
+    fs.readFileSync(HMSCRIPT, 'latin1').replace(/\r\n/g, '\n'),
     // (the script is returned instead of executed)
     'proc hmscript_run {p_script} { upvar $p_script s; return $s }',
     'proc json_toString {s} { return $s }',
@@ -103,7 +106,7 @@ function decodeBody(body) {
 
 // Runs RunScript() of the editor (which checks and executes by iseScriptCheck)
 // with the given field values and returns the decoded body of the syntax check
-// and the parameters of ReGa.runScript.
+// and the parameters of ReGa.runScriptWithVariables.
 function execute(fields) {
   const source = fs.readFileSync(EDITSCRIPT, 'latin1').replace(/\r\n/g, '\n');
   const calls = { body: null, method: null, params: null };
@@ -131,9 +134,9 @@ function execute(fields) {
   return calls;
 }
 
-test('Execute passes the test values to ReGa.runScript', () => {
+test('Execute passes the test values to ReGa.runScriptWithVariables', () => {
   const calls = execute({ Text1: '21.5', Text2: '1234', Text3: '5678' });
-  assert.equal(calls.method, 'ReGa.runScript');
+  assert.equal(calls.method, 'ReGa.runScriptWithVariables');
   assert.deepEqual({ ...calls.params }, { script: 'WriteLine("$src$");', val: '21.5', this: '1234', src: '5678' });
 });
 

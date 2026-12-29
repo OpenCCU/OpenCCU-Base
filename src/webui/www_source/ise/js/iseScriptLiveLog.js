@@ -7,6 +7,8 @@
  * on the CCU until a value is written and returns all values written since
  * the last one, also the same value again and those a script overwrites at
  * once. Nothing is requested unless the user switches the live log on.
+ * Below them, it shows the variables of the script with their values at the end
+ * of its last execution, which come with its output (see showVariables()).
  **/
 
 iseScriptLiveLog = Class.create({
@@ -147,6 +149,25 @@ iseScriptLiveLog = Class.create({
     this.m_readScript();
   },
 
+  /**
+   * Shows the variables of the script ({name, value}) after an execution, also
+   * while the live log is switched off: they need no request.
+   **/
+  showVariables: function(variables)
+  {
+    var _this_ = this;
+    this.m_variablesTime.textContent = iseScriptLiveLog.formatClock(new Date());
+    this.m_variablesStatus.textContent = variables.length > 0 ? "" : translateKey("dialogScriptVariablesNone");
+    this.m_variablesList.textContent = "";
+    this.m_variablesList.style.display = variables.length > 0 ? "" : "none";
+    variables.forEach(function(variable) {
+      var line = _this_.m_create(_this_.m_variablesList, "div", "scriptLiveLogValue");
+      _this_.m_create(line, "span", "scriptLiveLogTime", variable.name + " =");
+      _this_.m_create(line, "span", "", variable.value);
+      line.title = variable.name + "\n" + variable.value;
+    });
+  },
+
   /* ends the live log, when the dialog is closed (see also m_disposeIfClosed) */
   dispose: function()
   {
@@ -193,6 +214,7 @@ iseScriptLiveLog = Class.create({
     this.m_checkbox.checked = false;
     this.m_checkbox.onchange = function() { _this_.m_applyState(); };
     label.appendChild(document.createTextNode(translateKey("dialogScriptLiveLogSwitch")));
+    label.title = translateKey("dialogScriptLiveLogSwitchHint");
 
     this.m_search = this.m_create(this.m_element, "input", "scriptLiveLogSearch");
     this.m_search.type = "text";
@@ -207,7 +229,16 @@ iseScriptLiveLog = Class.create({
     this.m_suggestions.style.display = "none";
     this.m_status = this.m_create(this.m_element, "div", "scriptLiveLogStatus");
     this.m_list = this.m_create(this.m_element, "div", "scriptLiveLogList");
-    this.m_setStatus("dialogScriptLiveLogOff");
+
+    var variables = this.m_create(this.m_element, "div", "scriptLiveLogVariables");
+    var title = this.m_create(variables, "div", "scriptLiveLogVariablesTitle");
+    title.title = translateKey("dialogScriptVariablesHint");
+    this.m_create(title, "span", "", translateKey("dialogScriptVariables"));
+    this.m_variablesTime = this.m_create(title, "span", "scriptLiveLogVariablesTime");
+    this.m_variablesStatus = this.m_create(variables, "div", "scriptLiveLogVariablesStatus", translateKey("dialogScriptVariablesNotExecuted"));
+    this.m_variablesList = this.m_create(variables, "div", "scriptLiveLogValues");
+    this.m_variablesList.style.display = "none";
+    this.m_setStatus("");
   },
 
   /* shows the text of a translation key, "" for none */
@@ -292,7 +323,7 @@ iseScriptLiveLog = Class.create({
       this.m_releaseClient();
       this.m_search.value = "";
       this.m_hideSuggestions();
-      this.m_setStatus("dialogScriptLiveLogOff");
+      this.m_setStatus("");
     }
   },
 
@@ -1003,6 +1034,14 @@ iseScriptLiveLog.getValuesScript = function(client, ids, removedIds)
       '}\n';
   }
   return script;
+};
+
+/* time of a date as HH:MM:SS */
+iseScriptLiveLog.formatClock = function(date)
+{
+  return [date.getHours(), date.getMinutes(), date.getSeconds()].map(function(number) {
+    return (number < 10 ? "0" : "") + number;
+  }).join(":");
 };
 
 /* a unit can have character references, e.g. "&deg;C" */

@@ -145,6 +145,7 @@
     onLayout: function() { layoutScriptEditors(scriptDialogHeight); },
     getVars: function() { return {val: $F('Text1'), ths: $F('Text2'), src: $F('Text3')}; }
   });
+  editor_code.onScriptVariables = function(variables) { liveLog.showVariables(variables); };
   liveLogHost.append(liveLog.getElement());
   jQuery("#messagebox .popupTitle").append(liveLog.getToggleButton());
 
