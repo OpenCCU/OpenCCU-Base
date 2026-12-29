@@ -49,6 +49,9 @@ CCU2CommController::CCU2CommController(CCU2BidcosRemoteInterface* bidcosRemoteIn
 , deferredRequests(0)
 , receiveThread(0)
 , startCoprocessorAppThread(0)
+, restoreThread(0)
+, restoreThreadRunning(false)
+, shutdownRequested(false)
 , predicateWaitConditionSystemCommandRequest(false)
 , predicateWaitConditionBidcosRequest(false)
 , predicateWaitConditionBidcosTelegramRequest(false)
@@ -79,6 +82,14 @@ CCU2CommController::CCU2CommController(CCU2BidcosRemoteInterface* bidcosRemoteIn
 
 CCU2CommController::~CCU2CommController(void)
 {
+	//End the restore first and without cancelling it: it could hold the lock of a request that the other threads wait for
+	pthread_mutex_lock(&mutexBidcosTelegramRequest);
+	shutdownRequested = true;
+	pthread_mutex_unlock(&mutexBidcosTelegramRequest);
+	if(restoreThread != 0) {
+		pthread_join( restoreThread, NULL );
+		restoreThread = 0;
+	}
 	interfaceState = IFSTATE_INACTIVE;
 	void* foo;
 	if(receiveThread != 0) {
@@ -772,7 +783,50 @@ bool CCU2CommController::restoreConfigToCoprocessor()
 
 void CCU2CommController::handleCoprocessorRecoveryFailure()
 {
-	LOG(Logger::LOG_ERROR, "(%s) CCU2CommController::handleCoprocessorRecoveryFailure(): Recovery failed and no transport-specific reconnect is available.", interfaceSerial.c_str());
+	pthread_mutex_lock(&mutexBidcosTelegramRequest);
+	if(!shutdownRequested && !restoreThreadRunning && (interfaceState == IFSTATE_INIT || interfaceState == IFSTATE_REINIT)) {
+		LOG(Logger::LOG_ERROR, "(%s) CCU2CommController::handleCoprocessorRecoveryFailure(): Restoring the coprocessor in the background.", interfaceSerial.c_str());
+		if(restoreThread != 0) {
+			pthread_join( restoreThread, NULL );//has ended, see restoreThreadRunning
+			restoreThread = 0;
+		}
+		interfaceState = IFSTATE_REINIT;
+		const int result = pthread_create( &restoreThread, &startCoprocessorAppThreadAttributes, restoreThreadFunction, (void*)this);
+		if(result == 0) {
+			restoreThreadRunning = true;
+		}
+		else {
+			restoreThread = 0;
+			LOG(Logger::LOG_ERROR, "(%s) CCU2CommController::handleCoprocessorRecoveryFailure(): Cannot start thread: %d", interfaceSerial.c_str(), result);
+		}
+	}
+	pthread_mutex_unlock(&mutexBidcosTelegramRequest);
+}
+
+void* CCU2CommController::restoreThreadFunction(void* params)
+{
+	CCU2CommController* pThis = (CCU2CommController*) params;
+	const unsigned int baseWait = 5;//seconds
+	const unsigned int maxWait = 60;//seconds, for a coprocessor that does not answer at all
+	unsigned int wait = baseWait;
+	bool running = true;
+	while(running) {
+		if(pThis->restoreConfigToCoprocessor()) {
+			LOG(Logger::LOG_INFO, "(%s) CCU2CommController::restoreThreadFunction(): Coprocessor restored.", pThis->interfaceSerial.c_str());
+		}
+		//The state changes when the coprocessor was restored, here or after its own restart (startCoprocessorAppThreadFunction())
+		for(unsigned int i = 0; i < wait * 4 && !pThis->shutdownRequested && pThis->interfaceState == IFSTATE_REINIT; i++) {
+			usleep(250 * 1000);
+		}
+		if(wait < maxWait) {
+			wait += baseWait;
+		}
+		pthread_mutex_lock(&pThis->mutexBidcosTelegramRequest);
+		running = !pThis->shutdownRequested && pThis->interfaceState == IFSTATE_REINIT;
+		pThis->restoreThreadRunning = running;
+		pthread_mutex_unlock(&pThis->mutexBidcosTelegramRequest);
+	}
+	return NULL;
 }
 
 void CCU2CommController::assembleBidcosFrame(const CCU2CoprocessorCommand& bidcosCmd, BidcosFrame& frame)
@@ -1021,6 +1075,13 @@ bool CCU2CommController::sendBidcosRequest(const BidcosCommand bidcosCommand, co
 	bool done = false;
 	//one request at a time, see sendSystemCommand()
 	pthread_mutex_lock(&mutexBidcosRequestExchange);
+	if(shutdownRequested) {
+		pthread_mutex_unlock(&mutexBidcosRequestExchange);
+		if(pRejected != NULL) {
+			*pRejected = false;
+		}
+		return false;
+	}
 	pthread_mutex_lock(&mutexBidcosRequest);
 
 	CCU2CoprocessorCommand reqCommand(bidcosCommand, param);
