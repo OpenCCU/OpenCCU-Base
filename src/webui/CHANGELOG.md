@@ -10,17 +10,19 @@ is published.
 ## Unreleased
 
 * the colors of the syntax highlighting in the script editors stand out better
-  from the black text (@MichaelN0815)
+  from the black text ([#585](https://github.com/OpenCCU/OpenCCU-Base/pull/585),
+  @MichaelN0815)
 * the script editors suggest the most used commands, types and constants of the
   script language and, behind a ".", the most important methods of the object or
   value before it. For a variable, the last assignment before the cursor
   tells what it is. The highlighting and the suggestions use one description
   of the language, `scripts/codemirror6/rega-language.json`
-  (cf. [OpenCCU/OpenCCU#4829](https://github.com/OpenCCU/OpenCCU/issues/4829),
+  ([#585](https://github.com/OpenCCU/OpenCCU-Base/pull/585), cf.
+  [OpenCCU/OpenCCU#4829](https://github.com/OpenCCU/OpenCCU/issues/4829),
   @MichaelN0815)
 * the script editors also suggest the names of programs, rooms and functions
   in `dom.GetObject("...")` and in `Get("...")` of their lists
-  (@MichaelN0815)
+  ([#585](https://github.com/OpenCCU/OpenCCU-Base/pull/585), @MichaelN0815)
 * "Skript testen" opens in a browser window of its own instead of a dialog,
   so the WebUI can be used beside it. There is one window for a tab of the
   WebUI: a further click brings it to the front and keeps the script. It
