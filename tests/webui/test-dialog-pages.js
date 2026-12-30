@@ -53,7 +53,7 @@ test('every page of a dialog exists', () => {
 });
 
 // written by the build (create_webui_js.tcl)
-const GENERATED = ['devdescr.js', 'st_values.js'];
+const GENERATED = ['devdescr.js', 'resource.js', 'st_values.js'];
 
 test('every file of jsfiles.txt exists', () => {
   const files = read(SOURCE_DIR, 'jsfiles.txt').split(/\r?\n/).map((line) => line.trim())
