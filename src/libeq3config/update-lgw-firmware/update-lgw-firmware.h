@@ -73,7 +73,7 @@ private:
 	void trim(std::string& str);
 	int performFirmwareUpdate(const FWMapInfo& fwmapInfo, const GWInfo& gwInfo, const bool manualMode);
 	//int compareFirmwareVersion(const std::string& a, const std::string&b);
-	void waitForApp(LDU::LanDeviceUtils& ldUtils, LDU::LanDevice& ld, const std::string& serial);
+	bool waitForApp(LDU::LanDeviceUtils& ldUtils, LDU::LanDevice& ld, const std::string& serial);
 };
 
 #endif /* _LGWFIRMWAREUPDATE_H_ */

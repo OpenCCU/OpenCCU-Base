@@ -119,6 +119,11 @@ int LGWFirmwareUpdate::execute()
 			LOG(Logger::LOG_ERROR, "Problem parsing fwmap file at %s\n", fwMapFilePath.c_str());
 			return 2;
 		}
+		const string::size_type separator = fwMapFilePath.find_last_of("/");
+		const string firmwareDirectory = separator == string::npos ? "" : fwMapFilePath.substr(0, separator + 1);
+		for(unsigned int i = 0; i < fwis.size(); ++i) {
+			fwis[i].filename = firmwareDirectory + fwis[i].filename;
+		}
 		done = readConfigFile(confFilePath, gwInfos);
 		if(!done || gwInfos.size() == 0) {
 			LOG(Logger::LOG_INFO, "No gateway found in config file %s\n", confFilePath.c_str());
@@ -145,20 +150,24 @@ int LGWFirmwareUpdate::execute()
 	}
 	
 	//Perform update(s)
+	int result = 0;
 	for(unsigned int i = 0; i < gwInfos.size(); i++) {
-		GWInfo gwInfo = gwInfos.at(i);
-		FWMapInfo fwi;
-		//-> Find corresponding fwmapinfo
-		for(unsigned int k = 0 ; k < fwis.size(); k++) {
-			fwi = fwis.at(k);
-			if(fwi.lgwtype.compare(gwInfo.lgwtype) == 0) {
-				performFirmwareUpdate(fwi, gwInfo, manualMode);
+		const GWInfo& gwInfo = gwInfos.at(i);
+		bool found = false;
+		for(unsigned int k = 0; k < fwis.size(); k++) {
+			if(fwis[k].lgwtype == gwInfo.lgwtype) {
+				found = true;
+				int current = performFirmwareUpdate(fwis[k], gwInfo, manualMode);
+				if(current != 0) result = current;
 				break;
-			}				
+			}
+		}
+		if(!found) {
+			LOG(Logger::LOG_ERROR, "No firmware found for gateway type %s\n", gwInfo.lgwtype.c_str());
+			result = 2;
 		}
 	}
-	
-	return 0;
+	return result;
 }
 
 string LGWFirmwareUpdate::help()
@@ -224,9 +233,14 @@ int LGWFirmwareUpdate::determineIPAddress(LanDeviceUtils& ldUtils, LanDevice& lg
 			return 3;
 		}
 	}
+	if(lgw.getSerialNumber() != serial) {
+		LOG(Logger::LOG_ERROR, "Gateway serial number does not match the configured target.\n");
+		return 3;
+	}
 	bool done = ldUtils.readRuntimeNetworkConfiguration(lgw);
 	if(!done) {
 		LOG(Logger::LOG_ERROR, "Could not determine IP Address of Lan Gateway with serial number %s\n", serial.c_str());
+		return 3;
 	}
 	if(ipAddress.empty()) {
 		ipAddress = lgw.getRuntimeIPConfiguration().getIPAddress();
@@ -243,9 +257,6 @@ int LGWFirmwareUpdate::performFirmwareUpdate(const FWMapInfo& fwmapInfo, const G
 	int keyLength = 0;
 	string ipAddress = gwInfo.ip;
 	string updateFilePath = fwmapInfo.filename;	
-	if(!manualMode) {
-		updateFilePath.insert(0, "/firmware/");
-	}
 	
 	string keyStr = gwInfo.key;
 	if(!keyStr.empty()) {
@@ -331,7 +342,12 @@ int LGWFirmwareUpdate::performFirmwareUpdate(const FWMapInfo& fwmapInfo, const G
 	}
 	else {
 		LOG(Logger::LOG_INFO, "Update performed. Waiting for gateway to get ready.");
-		waitForApp(ldUtils, lgw, gwInfo.serial);
+		if(!waitForApp(ldUtils, lgw, gwInfo.serial) ||
+		   (!manualMode && lgw.getFirmwareVersion() != fwmapInfo.version)) {
+			LOG(Logger::LOG_ERROR, "The gateway did not confirm the requested firmware version.\n");
+			if(key != NULL) { delete[] key; }
+			return 11;
+		}
 	}
 	if(key != NULL) { delete[] key; }
 	return 0;
@@ -536,26 +552,18 @@ void LGWFirmwareUpdate::trim(string& str)
 	}
 }
 
-void LGWFirmwareUpdate::waitForApp(LDU::LanDeviceUtils& ldUtils, LDU::LanDevice& ld, const std::string& serial)
+bool LGWFirmwareUpdate::waitForApp(LDU::LanDeviceUtils& ldUtils, LDU::LanDevice& ld, const std::string& serial)
 {
-	bool ready = false;
-	const std::string lh("127.0.0.1");
-	for(unsigned int i = 0; i < 2; i++) {
-		bool done = ldUtils.searchDeviceBySerial(serial, ld);
-		if(done) {
-			done = ldUtils.readRuntimeNetworkConfiguration(ld);
-			if(done) {
-				if(lh.compare(ld.getRuntimeIPConfiguration().getIPAddress()) != 0) {
-					ready = true;
-					break;// interrupt waiting
-				}
-			}
+	for(unsigned int i = 0; i < 30; i++) {
+		if(ldUtils.searchDeviceBySerial(serial, ld) && ld.getSerialNumber() == serial &&
+		   ld.getType().find("App") != std::string::npos && ldUtils.readRuntimeNetworkConfiguration(ld) &&
+		   ld.getRuntimeIPConfiguration().getIPAddress() != "127.0.0.1") {
+			return true;
 		}
-		usleep(1000);//wait a sec
+		usleep(1000000);
 	}
-	if(!ready) {
-		LOG(Logger::LOG_ERROR, "Gateway not ready after firmware update.");		
-	}
+	LOG(Logger::LOG_ERROR, "Gateway not ready after firmware update.");
+	return false;
 }
 
 /*
