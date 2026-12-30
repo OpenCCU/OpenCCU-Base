@@ -378,7 +378,6 @@ function loadMessageBox(box) {
     $: () => box,
     jQuery: Object.assign(() => jq, { extend: Object.assign }),
     iseRefr() {},
-    ID_CHANNEL_LIST: 1,
     disableDialogResize: () => {
       if (box.resizeOptions) { (box.disabledWith = box.disabledWith || []).push(box.innerHTML); }
       const options = box.resizeOptions;

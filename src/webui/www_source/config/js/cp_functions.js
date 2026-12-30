@@ -22,11 +22,6 @@ showSecurityCP = function()
   CreateCPPopup("/config/cp_security.cgi");
 };
 
-showNetworkSecurityCP = function()
- {
-  CreateCPPopup("/config/cp_cert.cgi");
-};
-
 showNetworkCP = function()
  {
   CreateCPPopup("/config/cp_network.cgi");

@@ -9,6 +9,19 @@ is published.
 
 ## Unreleased
 
+* unused code was removed: dialogs that nothing opened any more (e.g. the
+  old user account dialog, the channel overview, "Skript erstellen" and
+  "Systemvariable löschen") with their pages, styles and texts, the class
+  `DialogBox`, two leftovers of the network settings and the unreachable
+  selection of end devices (PC, PDA, CCU) of a favorites list. End devices
+  already assigned are kept. Add-ons can no longer open these dialogs with
+  `CreatePopup()`
+  ([#595](https://github.com/OpenCCU/OpenCCU-Base/pull/595),
+  fixes [OpenCCU#4798](https://github.com/OpenCCU/OpenCCU/issues/4798), @jens-maus)
+* the old interface for PDAs under `/pda` was removed. It was no longer
+  linked and could not be used, because the Tcl files it needs were missing
+  ([#595](https://github.com/OpenCCU/OpenCCU-Base/pull/595),
+  fixes [OpenCCU#4798](https://github.com/OpenCCU/OpenCCU/issues/4798), @jens-maus)
 * the list of direct links can be filtered by the name and serial number of
   the sender and receiver and by the name and description of the link, with
   the same filters as in the device list. They are kept when a link is edited

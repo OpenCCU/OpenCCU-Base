@@ -48,7 +48,6 @@ webui/js/model/devicelist.js
 
 # Popups
 webui/js/layer.js
-webui/js/dialog/dialogbox.js
 webui/js/dialog/messagebox.js
 webui/js/dialog/yesnodialog.js
 webui/js/dialog/euladialog.js
