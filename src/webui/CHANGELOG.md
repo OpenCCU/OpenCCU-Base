@@ -9,6 +9,11 @@ is published.
 
 ## Unreleased
 
+* the print button of the print view no longer crashes Safari on macOS. The
+  button called print() within the click, Safari then crashed in its print
+  preview; print() now runs only after the click has been handled
+  ([#553](https://github.com/OpenCCU/OpenCCU-Base/pull/553),
+  fixes [OpenCCU#4963](https://github.com/OpenCCU/OpenCCU/issues/4963), @MichaelN0815)
 * the program editor no longer offers the script editor for a new activity
   without a selected type. A script entered there was stored, but never
   executed, and it was lost when "Skript" was selected afterwards. The link
