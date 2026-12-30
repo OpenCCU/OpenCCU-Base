@@ -58,6 +58,8 @@ BidcosRfPage =
   // changes with every edit of the gateway list and when the page is left: a pending
   // Apply of an older state is dropped
   m_configGeneration: 0,
+  // the running correction of the assignments, see correctAssignments()
+  m_correction: null,
 
   m_devices: [],
 
@@ -287,6 +289,8 @@ BidcosRfPage =
     var i, len;
     
     this.m_configGeneration++;
+    // the devices of a running correction are no longer up to date
+    this.m_correction = null;
 
     /* Periodisches Update deaktivieren */
     this.m_periodicalUpdater.stop();
@@ -568,6 +572,8 @@ BidcosRfPage =
     homematic("Interface.listBidcosInterfaces", {"interface": "BidCos-RF"}, function(gatewayStatus) {
       if (gatewayStatus)
       {
+        // rfd answers: the assignments may not have been read before, see reloadAssignments()
+        DeviceList.retryBidCosRefreshes();
         for (var i = 0, len = rfGateways.length; i < len; i++)
         {
    	      if(globalLGWTypes.HMLGW2 == rfGateways[i].getType()) {//NEW RF Gateway
@@ -756,18 +762,7 @@ BidcosRfPage =
       this.m_allocationTableBody.appendChild(device.getElement());
     }
     
-    var that = this;
-    homematic("Interface.listDevices", {"interface": "BidCos-RF"}, function(deviceList) {
-      if (deviceList)
-      {
-        for (var i = 0, len = that.m_devices.length; i < len; i++)
-        {
-          var device = that.m_devices[i];
-          device.setGatewayFromDeviceList(deviceList);
-        }
-        that.updateUnresolvedHint();
-      }    
-    });
+    this.reloadAssignments();
   },
   
   // Takes the interfaces rfd reports and updates the gateway column if they changed
@@ -840,6 +835,20 @@ BidcosRfPage =
     return { state: "missing", label: BidcosRfPage.missingGatewayLabel(address) };
   },
 
+  // Reads the assignments from rfd, when the page is opened and e.g. after a request without an answer, and
+  // shows them. Always with the device list, which ignores an answer that is older than one already shown.
+  reloadAssignments: function()
+  {
+    var that = this;
+    DeviceList.refreshBidCosGateways(function(devices) {
+      // the rows of the page as it is now, it may have been opened again meanwhile
+      for (var i = 0, len = that.m_devices.length; i < len; i++) {
+        that.m_devices[i].setGatewayFromDeviceList(devices);
+      }
+      that.updateUnresolvedHint();
+    });
+  },
+
   // Devices whose gateway rfd does not know, grouped by that serial number
   getUnresolvedGroups: function()
   {
@@ -895,7 +904,8 @@ BidcosRfPage =
     var count = 0;
     var groups = this.getUnresolvedGroups();
     for (var i = 0; i < groups.length; i++) { count += groups[i].devices.length; }
-    if (count === 0) {
+    // while a correction is running a second one could assign the same device
+    if (count === 0 || this.m_correction) {
       this.m_unresolvedHint.style.display = "none";
       return;
     }
@@ -905,6 +915,7 @@ BidcosRfPage =
 
   onCorrectAssignments: function()
   {
+    if (this.m_correction) { return; }
     var groups = this.getUnresolvedGroups();
     var targets = this.getAssignmentTargets();
     if (groups.length === 0 || targets.length === 0) { return; }
@@ -914,7 +925,8 @@ BidcosRfPage =
     });
   },
 
-  // Assigns the devices of each chosen group to its target, one request after the other
+  // Assigns the devices of each chosen group to its target, one request after the other.
+  // It ends when the page is left: the hint shows the remaining devices the next time.
   correctAssignments: function(choices)
   {
     var queue = [];
@@ -925,10 +937,14 @@ BidcosRfPage =
     }
     var failed = [];
     var that = this;
+    var correction = {};
     var next = function() {
       if (queue.length === 0) {
+        that.m_correction = null;
         that.updateUnresolvedHint();
         if (failed.length > 0) {
+          // rfd may have saved an assignment although its answer was lost
+          that.reloadAssignments();
           MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosUnresolvedAssignmentsFailed") + " " + failed.join(", "));
         }
         return;
@@ -936,21 +952,35 @@ BidcosRfPage =
       var job = queue.shift();
       // the device was assigned otherwise meanwhile, e.g. with its own editor
       if (job.device.getGatewayAddress() !== job.source) { next(); return; }
+      var roaming = (job.device.getRoaming() === true);
       homematic("Interface.setBidcosInterface", {
         "interface": "BidCos-RF",
         "deviceId": job.device.getAddress(),
         "interfaceId": job.target.address,
-        "roaming": job.device.getRoaming() === true
+        "roaming": roaming
       }, function(result) {
+        if (that.m_correction !== correction) {
+          // the page was left, the device may have got a newer assignment since: ask rfd for it. Also after
+          // an error, rfd may have saved the assignment nevertheless
+          that.reloadAssignments();
+          return;
+        }
         if (result === true) {
-          job.device.setGateway(job.target.address);
-          DeviceList.updateInterfaceDisplayName(job.device.getAddress(), job.target.displayName, job.target.address);
+          if (job.device.getGatewayAddress() === job.source && (job.device.getRoaming() === true) === roaming) {
+            job.device.setGateway(job.target.address);
+            DeviceList.updateInterfaceDisplayName(job.device.getAddress(), job.target.displayName, job.target.address, roaming);
+          } else {
+            // its own editor saved another assignment while this request was running: only rfd knows the last one
+            that.reloadAssignments();
+          }
         } else {
           failed.push(String(job.device.getName()).escapeHTML());
         }
         next();
       });
     };
+    this.m_correction = correction;
+    this.updateUnresolvedHint();
     next();
   },
 
@@ -1520,7 +1550,8 @@ BidcosRfPage.Device.prototype =
         "roaming": roaming
       });
       if (result !== true) {
-        // e.g. rfd could not write the device file; the device keeps its previous gateway
+        // e.g. rfd could not write the device file, or its answer was lost after it saved the assignment
+        BidcosRfPage.reloadAssignments();
         MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosAssignmentSaveError"));
         return false;
       }
@@ -1531,7 +1562,7 @@ BidcosRfPage.Device.prototype =
       if (gatewayName.length === 0) {
         gatewayName = (gateway === BidcosRfPage.getDefaultGateway()) ? 'BidCos-RF' : gateway.getAddress();
       }
-      DeviceList.updateInterfaceDisplayName(this.m_address, gatewayName, gateway.getAddress());
+      DeviceList.updateInterfaceDisplayName(this.m_address, gatewayName, gateway.getAddress(), roaming);
       BidcosRfPage.updateUnresolvedHint();
     }
   }

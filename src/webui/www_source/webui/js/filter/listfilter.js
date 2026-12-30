@@ -13,9 +13,21 @@ ListFilter = Class.create({
   initialize: function(name, list, callback)
   {
     this.name     = name;
-    this.list     = list.clone();
     this.callback = callback;
     this.id       = name.replace(/\./g, "_");
+    // Entries of its own: the rooms and functions are the same objects for all
+    // filters, but each filter has its own selection. It is still there when
+    // the page or dialog is opened again.
+    var selection = ListFilter.selections[this.id] || [];
+    this.list = [];
+    for (var i = 0, len = list.length; i < len; i++)
+    {
+      this.list.push({
+        id       : list[i].id,
+        name     : list[i].name,
+        _selected: (selection.indexOf(String(list[i].id)) !== -1)
+      });
+    }
     this.formId   = this.id + "Form";
     var self = this;
     function fltrHandler() {
@@ -25,6 +37,15 @@ ListFilter = Class.create({
     eQ3.HomeMatic.Event.subscribe('DeviceListPageLoaded', fltrHandler);
   },
 
+  /**
+   * Returns the check boxes of the form as a list. form.values is the element
+   * itself if there is only one, e.g. "(no room)" without any rooms.
+   **/
+  getCheckboxes: function()
+  {
+    return $(this.formId).querySelectorAll('input[name="values"]');
+  },
+
   restoreFilters: function() {
     var filterValues = null;
     try { filterValues = localStorage.getItem(this.id); } catch (e) {}
@@ -32,7 +53,7 @@ ListFilter = Class.create({
       try {
         filterValues = JSON.parse(filterValues);
         if (!$(this.formId)) { return; }
-        var values = $(this.formId).values;
+        var values = this.getCheckboxes();
         for (var i = 0, len = values.length; i < len; i++) {
          if(filterValues.indexOf(values[i].value) !== -1) {
             values[i].checked = true;
@@ -77,7 +98,7 @@ ListFilter = Class.create({
   {
     for (var i = 0, len = this.list.length; i < len; i++)
     {
-      if (id == this.list[i].id) { return this.list._selected; }
+      if (id == this.list[i].id) { return (true === this.list[i]._selected); }
     }
     return false;
   },
@@ -147,6 +168,7 @@ ListFilter = Class.create({
       if (true === this.list[i]._selected) 
       {
         var id = this.list[i].id;
+        if ((id === ListFilter.NONE_ID) && (list.length === 0)) { return true; }
         for (var j = 0; j < list.length; j++)
         {
           if (list[j].id == id) { return true; }
@@ -163,7 +185,7 @@ ListFilter = Class.create({
   {
     if ($(this.formId))
     {
-      var values = $(this.formId).values;
+      var values = this.getCheckboxes();
       var filterValues = [];
 
       for (var i = 0, len = values.length; i < len; i++)
@@ -176,6 +198,7 @@ ListFilter = Class.create({
         $(this.id).hide();
         try {jQuery("#"+ this.id).draggable("destroy");} catch (e) {}
       }
+      ListFilter.selections[this.id] = filterValues;
       // JSON.stringify encodes an array twice???
       try { localStorage.setItem(this.id, JSON.parse(JSON.stringify(filterValues))); } catch (e) {}
       if (this.callback) { this.callback(); }
@@ -189,7 +212,7 @@ ListFilter = Class.create({
   {
     if ($(this.formId))
     {
-      var values = $(this.formId).values;
+      var values = this.getCheckboxes();
       
       for (var i = 0, len = values.length; i < len; i++)
       {
@@ -214,11 +237,28 @@ ListFilter = Class.create({
       this.list[i]._selected = false;
     }
 
+    delete ListFilter.selections[this.id];
     try { localStorage.removeItem(this.id); } catch (e) {}
     this.close();
   }
   
 });
+
+// the selected entries of each filter, until the WebUI is loaded again
+ListFilter.selections = {};
+
+// id of the entry for objects without any room or function
+ListFilter.NONE_ID = "NONE";
+
+/**
+ * Returns the list for a filter of matchArray() with a first entry for the
+ * objects that have none of its items, e.g. the channels without a room.
+ * nameKey is the translation key of this entry.
+ **/
+ListFilter.withNone = function(list, nameKey)
+{
+  return [{id: ListFilter.NONE_ID, name: translateKey(nameKey)}].concat(list);
+};
 
 ListFilter.TEMPLATE = TrimPath.parseTemplate(LISTFILTER_JST);
 

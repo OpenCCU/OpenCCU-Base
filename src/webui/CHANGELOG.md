@@ -14,6 +14,124 @@ is published.
   preview; print() now runs only after the click has been handled
   ([#553](https://github.com/OpenCCU/OpenCCU-Base/pull/553),
   [OpenCCU#4963](https://github.com/OpenCCU/OpenCCU/issues/4963), @MichaelN0815)
+* the program editor no longer offers the script editor for a new activity
+  without a selected type. A script entered there was stored, but never
+  executed, and it was lost when "Skript" was selected afterwards. The link
+  stays for activities that already have such a script, so that it can still
+  be copied. An activity of the type "Skript" without a script now shows the
+  button "Skript erstellen" instead of the link "...".
+  ([#554](https://github.com/OpenCCU/OpenCCU-Base/pull/554),
+  fixes [OpenCCU#4962](https://github.com/OpenCCU/OpenCCU/issues/4962), @MichaelN0815)
+* dialogs can no longer be dragged completely out of the browser window,
+  where they could neither be used nor dragged back. A part of the dialog
+  now always stays in the window. It can still be moved partly aside, and a
+  dialog higher than the window up to its lower edge, to reach the buttons
+  there
+  ([#591](https://github.com/OpenCCU/OpenCCU-Base/pull/591),
+  fixes [OpenCCU#4998](https://github.com/OpenCCU/OpenCCU/issues/4998), @jens-maus)
+* "Zeit- und Positionseinstellung" is moved as a whole when it is dragged.
+  Only its content was moved within the dialog and was cut off
+  ([#591](https://github.com/OpenCCU/OpenCCU-Base/pull/591),
+  fixes [OpenCCU#4998](https://github.com/OpenCCU/OpenCCU/issues/4998), @jens-maus)
+* the column "Letzte Änderung" in "Status und Bedienung" - "Geräte",
+  "Räume" and "Gewerke" no longer shows the time of the first value a device
+  reports after a start of the CCU as the time of a change. This happened if
+  the WebUI, a program or a script had read the value before (also in vain)
+  and got another one, usually the default 0 (`LastDPActionTime()` of the
+  channel counts this as a change). The column now shows the latest
+  `ValueChangeTimestamp()` of the visible datapoints of the channel, as for
+  system variables, and "unverändert seit Start" until a value changes. For
+  keys each press still counts, including the first one after the start. An
+  open page still loads the control of a channel again with the first value
+  reported
+  ([#582](https://github.com/OpenCCU/OpenCCU-Base/pull/582),
+  fixes [OpenCCU#4994](https://github.com/OpenCCU/OpenCCU/issues/4994), @jens-maus)
+* direct links of a BidCos-RF contact with a switch actuator show the profile
+  they were saved with: "Switch - on/off" with the direction "Open - off /
+  Closed - on" or with a delay, and "Change signal" with any setting, were
+  shown as "Unknown profile" or "Expert" when the link was opened again. The
+  links themselves worked. Links with conditions which these profiles do not
+  offer, e.g. to toggle the switch each time the contact opens, are still
+  shown as "Expert".
+  ([#581](https://github.com/OpenCCU/OpenCCU-Base/pull/581),
+  fixes [OpenCCU#4991](https://github.com/OpenCCU/OpenCCU/issues/4991), @jens-maus)
+* the counters of newly taught-in devices count again: with OpenCCU-Base
+  3.89.15 and 3.89.16, the internal programs which the WebUI and
+  `hm_autoconf` create for the energy, gas, water flow, rain and sunshine
+  counters of a device, and for the number of service and alarm messages on
+  a display, had a condition which was never met ("in the range of 0 and
+  less than 0, trigger on change" instead of "greater than or equal to 0,
+  trigger on update"), so that their system variables stayed unchanged.
+  Programs already created this way are repaired at the next start by
+  `hm_startup`, which writes their names to the log. For authors of scripts
+  that create programs: ReGaHss resets the comparison and the trigger of a
+  condition if its left value changes (since R1.00.0388.0270), so
+  `ConditionType()` and `ConditionType2()` have to be set after
+  `LeftValType()`, `LeftVal()` and `ConditionChannel()`.
+  ([#579](https://github.com/OpenCCU/OpenCCU-Base/pull/579),
+  fixes [OpenCCU#4989](https://github.com/OpenCCU/OpenCCU/issues/4989), @jens-maus)
+* starting a program in "Status und Bedienung" and in the favorites,
+  sorting the own system variables in the user settings and the check of a
+  new name pass the parameters of an action of `/esp/system.htm` to ReGaHss
+  instead of a script, like the other functions of these pages: the actions
+  `ExecuteProgram` (only executes programs), `UserSortSysVarBuildTable` (the
+  own system variables, or as administrator) and `checkName`. Needed for the
+  ReGaHss versions following R1.00.0388.0291.
+  ([#580](https://github.com/OpenCCU/OpenCCU-Base/pull/580), @jens-maus)
+* the device list shows the RSSI values of a BidCos-RF device for the gateway
+  the device is assigned to. With several gateways or a direct link it could
+  show those of any other gateway or of the linked device. If the device may
+  change the gateway or its gateway has no value yet, the gateway with the
+  best reception is used, for a guest among those with an assigned device. A
+  gateway assigned in the device settings is used at once.
+  ([#566](https://github.com/OpenCCU/OpenCCU-Base/pull/566),
+  fixes [OpenCCU#2214](https://github.com/OpenCCU/OpenCCU/issues/2214), @jens-maus)
+* a weekly time module keeps its Sunday: since OpenCCU-Base 3.89.15, the time
+  module dialog saved the serial pattern "Wöchentlich" without the selected
+  Sunday, so that "So" was no longer checked when the dialog was opened again
+  and the program was not triggered on Sundays. With Sunday as the only
+  weekday, the time module was saved without weekday and was due each day.
+  The sunrise and sunset times of the preview of a time range had replaced
+  the value of the Sunday. Weekly time modules with Sunday that were saved
+  with such a version have to be opened and saved once more.
+  ([#574](https://github.com/OpenCCU/OpenCCU-Base/pull/574), @jens-maus)
+* the filters for rooms and functions of the device list and of the channel
+  selection have an entry "(ohne Raum)" or "(ohne Gewerk)" ("(no room)", "(no
+  function)"), which shows the devices or channels not assigned to any, also
+  together with rooms or functions. "Close" of such a filter menu no longer
+  removes the check marks of the active filter, so that a later "Set" no
+  longer clears the filter. A room or function selected in the device list no
+  longer filters the channel selection too and vice versa: each keeps its own
+  filter.
+  ([#570](https://github.com/OpenCCU/OpenCCU-Base/pull/570),
+  fixes [OpenCCU#688](https://github.com/OpenCCU/OpenCCU/issues/688), @jens-maus)
+* a new direct link: the filters for function and room of the channel list
+  are kept for the selection of the link partner and the next new link, until
+  they are reset or the WebUI is loaded again. Before, all filters were lost
+  with each step. The other filters, e.g. for the name or sender/receiver,
+  are still not kept, as the link partner is another device. A filter for a
+  room, function or name with `&`, `<` or `>` shows its channels instead of
+  an empty list.
+  ([#569](https://github.com/OpenCCU/OpenCCU-Base/pull/569),
+  fixes [OpenCCU#940](https://github.com/OpenCCU/OpenCCU/issues/940), @jens-maus)
+* the list of direct links no longer shows the internal keys of BidCos-RF
+  actuators as links of an unknown device ("Unbekanntes Gerät", marked as
+  broken, with a button to delete it), e.g. the second key of an
+  HM-LC-Sw1PBU-FM or HM-LC-Bl1PBU-FM, as it did since 3.89.15. Deleting
+  such an entry removed the key as link partner from the actuator. Links to
+  a device that was deleted are still shown and can be deleted.
+  ([#563](https://github.com/OpenCCU/OpenCCU-Base/pull/563),
+  fixes [OpenCCU#4972](https://github.com/OpenCCU/OpenCCU/issues/4972), @jens-maus, @MichaelN0815)
+* after a device firmware was added or deleted, the page of the device
+  firmware shows a message if `rfd` or the HmIP server did not read the
+  firmware on the CCU again, e.g. as it was not reachable: a new firmware
+  may then not be transferred to the devices until the CCU is restarted.
+  `Interface.refreshDeployedDeviceFirmwareList` of the JSON API returned
+  `true` also in this case and reports an error now. The page is reloaded
+  after both have answered instead of before they were asked, and the
+  requests no longer block the browser.
+  ([#544](https://github.com/OpenCCU/OpenCCU-Base/pull/544),
+  cf. [OpenCCU#4942](https://github.com/OpenCCU/OpenCCU/issues/4942), @jens-maus)
 * the dialogs to select a system variable or a program, e.g. to add them to
   a favorites list, keep their column titles and filter row at the top while
   the list scrolls. A filter menu opened there stays below its button, also
@@ -21,12 +139,89 @@ is published.
   opened far away from the button in a scrolled list.
   ([#542](https://github.com/OpenCCU/OpenCCU-Base/pull/542),
   fixes [OpenCCU#4954](https://github.com/OpenCCU/OpenCCU/issues/4954), @jens-maus)
+* the lists keep their scroll position: programs, system variables, rooms,
+  functions, the device list, the inbox and the pages of "Status and control"
+  are shown at the same row again after Back, OK or Cancel of a page opened
+  from them, and when they are loaded again, e.g. after a row was saved or
+  deleted. Before, they always started at the top. A list opened from the main
+  menu or an overview page still starts at the top, as does the list of the
+  system variables when it is sorted.
+  The channels of a room, function or device that arrive late no longer
+  replace those of the one selected after it, and the channels of another
+  one start at the top.
+  ([#546](https://github.com/OpenCCU/OpenCCU-Base/pull/546),
+  fixes [OpenCCU#4854](https://github.com/OpenCCU/OpenCCU/issues/4854), @jens-maus)
 * the program editor and the print view show a space again between the name of
   the channel or system variable and the selection of its value, if the
   condition is "any value": the space came with the selection "when" /
   "not when", which this condition does not have.
   ([#543](https://github.com/OpenCCU/OpenCCU-Base/pull/543),
   fixes [OpenCCU#4955](https://github.com/OpenCCU/OpenCCU/issues/4955), @jens-maus)
+* a device in "Settings" - "Devices" shows the hourglass only as long as none
+  of its channels has reported a status since the start of the CCU. Before, a
+  single channel without a status was enough, so that it never went away for
+  devices with channels that do not report one while they are not used, e.g.
+  the decision value channels of an HM-ES-PMSw1-Pl. The channels show it as
+  before.
+  ([#565](https://github.com/OpenCCU/OpenCCU-Base/pull/565),
+  fixes [OpenCCU#4973](https://github.com/OpenCCU/OpenCCU/issues/4973), @jens-maus)
+* the picture of blinds and shutters under "Status and control" and in the
+  favorites is covered according to their position again: since OpenCCU-Base
+  3.89.15 the panel had no color, so that a closed shutter looked open.
+  ([#560](https://github.com/OpenCCU/OpenCCU-Base/pull/560),
+  fixes [OpenCCU#4967](https://github.com/OpenCCU/OpenCCU/issues/4967), @jens-maus)
+* the buttons of the dialogs to correct the gateway assignments and to keep
+  the assignments after a changed gateway serial number are filled over their
+  whole width, with the text in the middle, and react to clicks
+  everywhere: only the left 150 pixels of them were a button, the rest was
+  grey background.
+  ([#548](https://github.com/OpenCCU/OpenCCU-Base/pull/548), reported in
+  [homematic-forum.de](https://homematic-forum.de/forum/viewtopic.php?f=65&t=89036&start=20#p870920),
+  @jens-maus)
+* time modules can be due on the last day of the month: the serial pattern
+  "Monatlich" of the time module dialog has the new line "Am letzten Tag
+  jedes [1]. Monats". Monthly and yearly time modules can also be due on the
+  last of a weekday, e.g. "Am letzten Freitag jedes 1. Monats". The print
+  view shows both. The last weekday and every n-th month need a ReGaHss
+  newer than R1.00.0388.0289. "Monatlich" is now preselected as the first
+  day of each month. Before, nothing was selected, and a time module saved
+  like this was due on the last day of each month; such time modules now
+  show the new line.
+  ([#556](https://github.com/OpenCCU/OpenCCU-Base/pull/556),
+  cf. [OpenCCU#4883](https://github.com/OpenCCU/OpenCCU/issues/4883), @jens-maus)
+* the entries "any value" ("bei jedem Wert") in the selection of the value in
+  the conditions of programs can be told apart for devices whose values are
+  shown without the name of the data point, e.g. window contacts: they are
+  named after these values, like "offen / geschlossen: bei jedem Wert" and
+  "Batterie leer / Batterie OK: bei jedem Wert". Before, the same entry
+  "bei jedem Wert" was listed once per data point.
+  ([#547](https://github.com/OpenCCU/OpenCCU-Base/pull/547),
+  cf. [#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442),
+  [OpenCCU#1157](https://github.com/OpenCCU/OpenCCU/issues/1157), @jens-maus)
+* the program list, the head of the program editor and the print view name the
+  data point of a condition "any value" ("bei jedem Wert") of a device, like
+  the selection of the value in the program editor, e.g. "Fenster Bad
+  offen / geschlossen: bei jedem Wert" or "Temperatur: bei jedem Wert". Before,
+  they showed the name of the channel only, so a condition for the state could
+  not be told apart from one for the battery. The print view leaves out the
+  name, as the selection does, if the selection contains only one data point
+  and its values are shown without a name.
+  ([#555](https://github.com/OpenCCU/OpenCCU-Base/pull/555),
+  cf. [#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442), @jens-maus)
+* "Status und Bedienung" > "Räume" and "Gewerke" list a channel without a
+  writable data point, e.g. of a window contact, also when an alarm variable
+  is assigned to it. Such a channel was missing there, even after the
+  assignment had been removed, while "Geräte" showed it.
+  ([#545](https://github.com/OpenCCU/OpenCCU-Base/pull/545),
+  see [OpenCCU#4756](https://github.com/OpenCCU/OpenCCU/issues/4756), @jens-maus)
+* the channel lists of "Status und Bedienung" are translated and can be
+  filtered again if the interface of a power meter or of an HmIP light with
+  effects does not answer, e.g. after a backup was restored on a system
+  without radio module. One such channel was enough to show `${thName}`
+  instead of the column titles. The channel is named in the console of the
+  browser.
+  ([#564](https://github.com/OpenCCU/OpenCCU-Base/pull/564),
+  fixes [OpenCCU#4964](https://github.com/OpenCCU/OpenCCU/issues/4964), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 

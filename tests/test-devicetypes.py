@@ -48,6 +48,15 @@ class DeviceTypesTest(unittest.TestCase):
             with self.subTest(file=path.name):
                 self.assertNotIn(b"\xa0", path.read_bytes())
 
+    def test_hm_es_tx_wm_gas_units(self):
+        """The meter counts gas in cubic metres and reports flow in cubic metres per hour."""
+        for name in ("rf_es_tx_wm.xml", "rf_es_tx_wm_le_v1_0.xml"):
+            with self.subTest(file=name):
+                root = ET.fromstring((DEVICETYPES / "rftypes" / name).read_bytes())
+                values = root.find(".//channel[@index='1']/paramset[@type='VALUES']")
+                self.assertEqual(values.find("parameter[@id='GAS_ENERGY_COUNTER']/logical").get("unit"), "m3")
+                self.assertEqual(values.find("parameter[@id='GAS_POWER']/logical").get("unit"), "m3/h")
+
     def test_devdescr_images_exist(self):
         """Every image of a device database entry exists in the WebUI."""
         for path in sorted(DEVDESCR.glob("*.tcl")):

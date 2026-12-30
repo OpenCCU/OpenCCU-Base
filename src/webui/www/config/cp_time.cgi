@@ -1293,7 +1293,7 @@ proc action_put_page {} {
       dlgPopup.readaptSize();
     }
   }
-  puts "</div><script type=\"text/javascript\">new Draggable(\"dragTime\");</script>" 
+  puts "</div>"
 }
 
 proc js_to_iso_8859_1 {s} {

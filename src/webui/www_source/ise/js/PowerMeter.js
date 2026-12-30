@@ -109,6 +109,14 @@ isePowerMeter.prototype = {
     // Determine the type of measurement (gas or electicity)
     var paramSet = homematic("Interface.getParamset", {"interface": this.opts.iface, "address" : this.opts.chAddress, "paramsetKey" :"MASTER"});
 
+    // null if the interface did not answer: an exception here would also stop
+    // the other scripts of the channel list. These channel types only measure
+    // electricity, the sensor of the others is unknown then.
+    if (!paramSet) {
+      console.error("PowerMeter: cannot read the MASTER paramset of " + this.opts.chAddress + " (" + this.opts.iface + ")");
+      return ((this.opts.chType == this.energyMeterTransmitter) || (this.opts.chType == this.powerMeter)) ? this.sensorTypeID.eletricity : this.sensorTypeID.unknown;
+    }
+
     /* No meter type available
        this.energyMeterTransmitter = e. g. a PSM or a Hm-ES-TX-WM Fw. >= 2.0.0
     */

@@ -608,7 +608,9 @@ function ::UpdateUI()
             Write( 'recreateControl('#cId#',"'#sLastTime#'");' );
           }
         } else {
-          if ( (sLastTime != "") && ( sTM != sLastTime ) ) {
+          string sUpdateTime = "";
+          Call("/esp/system.fn::getUpdateTime()");
+          if ( (sUpdateTime != "") && ( sTM != sUpdateTime ) ) {
             Write( 'recreateControl('#cId#',"'#sLastTime#'");' );
           }
         }
@@ -1426,12 +1428,24 @@ function ::deleteUser()
   }
 }
 
+! [dpid], [thenOnly]
+! Executes a program (thenOnly: only its first branch, without checking its conditions).
 function ::ExecuteProgram()
 {
   object obj = dom.GetObject( system.GetVar("dpid") );
   if (obj)
   {
-    obj.ProgramExecute();
+    if (obj.IsTypeOf(OT_PROGRAM))
+    {
+      if (system.GetVar("thenOnly") == true)
+      {
+        obj.ProgramExecute();
+      }
+      else
+      {
+        obj.State(1);
+      }
+    }
   }  
 }
 
@@ -1442,6 +1456,49 @@ function ::setDpState()
   if (obj)
   {
     Write( obj.State( system.GetVar("iState") ) );
+  }
+}
+
+! [cId] : channelID
+! --> sChnLast, iChnLast: time of the last change of a visible value of the
+!     channel, iChnLast = 0 as long as none has changed since the start of
+!     ReGaHss. LastDPActionTime() of the channel is not used, as it can also be
+!     the time of the first value reported after the start: a value read before
+!     (also in vain, e.g. by a page) may be only a default value.
+function ::getChnLastChange()
+{
+  string sChnLast = "";
+  integer iChnLast = 0;
+  object oLastChn = dom.GetObject( system.GetVar("cId") );
+  if( oLastChn )
+  {
+    if( oLastChn.IsTypeOf( OT_CHANNEL ) )
+    {
+      string sLastDP;
+      foreach( sLastDP, oLastChn.DPs().EnumUsedIDs() )
+      {
+        object oLastDP = dom.GetObject( sLastDP );
+        if( oLastDP )
+        {
+          if( oLastDP.Visible() )
+          {
+            string sLastDPTime = oLastDP.ValueChangeTimestamp();
+            integer iLastDPTime = oLastDP.ValueChangeTimestampSeconds();
+            if( oLastDP.ValueSubType() == istAction )
+            {
+              ! an action (e.g. PRESS_SHORT) has no value, each event counts
+              sLastDPTime = oLastDP.EventTimestamp();
+              iLastDPTime = oLastDP.EventTimestampSeconds();
+            }
+            if( iLastDPTime > iChnLast )
+            {
+              sChnLast = sLastDPTime;
+              iChnLast = iLastDPTime;
+            }
+          }
+        }
+      }
+    }
   }
 }
 
@@ -1457,8 +1514,11 @@ function ::getLastTime()
   {
     if( obj.IsTypeOf( OT_CHANNEL ) )
     {
-      sLastTime = obj.LastDPActionTime();
-      iSeconds = obj.LastDPActionTimeSeconds();
+      string sChnLast = "";
+      integer iChnLast = 0;
+      Call("/esp/system.fn::getChnLastChange()");
+      sLastTime = sChnLast;
+      iSeconds = iChnLast;
     }
     if( obj.IsTypeOf( OT_DP ) )
     {
@@ -1491,16 +1551,47 @@ function ::getLastTime()
 }
 
 ! [cId] : channelID
+! --> sUpdateTime: an open page loads the control of the channel again when this
+!     time changes. For a channel this is LastDPActionTime(), not the time of
+!     the last change it shows: the first value reported after the start is no
+!     change, but it can differ from the value the page has read before.
+function ::getUpdateTime()
+{
+  string sUpdateTime = "";
+  object oUpdObj = dom.GetObject( system.GetVar("cId") );
+  if( oUpdObj )
+  {
+    if( oUpdObj.IsTypeOf( OT_CHANNEL ) )
+    {
+      if( oUpdObj.LastDPActionTimeSeconds() != 0 )
+      {
+        sUpdateTime = oUpdObj.LastDPActionTime().Format("%d.%m.%Y %H:%M:%S");
+      }
+    }
+    else
+    {
+      string sLastTime = "";
+      Call("/esp/system.fn::getLastTime()");
+      sUpdateTime = sLastTime;
+    }
+  }
+}
+
+! [cId] : channelID
 ! --> bChnPending: true while no device has reported a status of the channel
 !     since the start of ReGaHss, i.e. the values shown may be default values
 !     the interface returned when they were read
 ! --> bChnNoChange: true when the device has reported a status of the channel
 !     since the start of ReGaHss, but no value of the channel has changed yet
-!     (LastDPActionTime() of the channel is still 0)
+!     (see getChnLastChange())
+! --> bChnReports: true when the channel has a status the device reports, i.e.
+!     when it can be pending at all (e.g. not the maintenance channel or a
+!     channel with keys only)
 function ::getChnPending()
 {
   boolean bChnPending = false;
   boolean bChnNoChange = false;
+  boolean bChnReports = false;
   object oPendChn = dom.GetObject( system.GetVar("cId") );
   if( oPendChn )
   {
@@ -1534,8 +1625,15 @@ function ::getChnPending()
                 }
               }
             }
+            bChnReports = bPendState;
             bChnPending = ( bPendState && ( !bPendEvent ) );
-            bChnNoChange = ( bPendEvent && ( oPendChn.LastDPActionTimeSeconds() == 0 ) );
+            if( bPendEvent )
+            {
+              string sChnLast = "";
+              integer iChnLast = 0;
+              Call("/esp/system.fn::getChnLastChange()");
+              bChnNoChange = ( iChnLast == 0 );
+            }
           }
         }
       }
@@ -1589,7 +1687,10 @@ function ::writeChnNoChangeText()
 
 ! --> writes the IDs of all channels whose device has not reported a status
 !     since the start (see getChnPending()), separated by spaces, for the
-!     list of devices (Settings > Devices)
+!     list of devices (Settings > Devices). The ID of a device is part of the
+!     list if this applies to all of its channels which have a status: some
+!     channels never report one, e.g. the decision value channels of an
+!     HM-ES-PMSw1-Pl which are not used.
 function ::getPendingChannels()
 {
   string sPendList = "";
@@ -1605,14 +1706,23 @@ function ::getPendingChannels()
         string sPendListIface = oPendListIface.Name();
         if( ( sPendListIface == "BidCos-RF" ) || ( sPendListIface == "BidCos-Wired" ) || ( sPendListIface == "HmIP-RF" ) )
         {
+          boolean bPendListReports = false;
+          boolean bPendListEvent = false;
           string sPendListChnId;
           foreach( sPendListChnId, oPendListDev.Channels().EnumUsedIDs() )
           {
             integer cId = sPendListChnId;
             boolean bChnPending = false;
+            boolean bChnReports = false;
             Call("/esp/system.fn::getChnPending()");
             if( bChnPending ) { sPendList = sPendList # sPendListChnId # " "; }
+            if( bChnReports )
+            {
+              bPendListReports = true;
+              if( !bChnPending ) { bPendListEvent = true; }
+            }
           }
+          if( bPendListReports && ( !bPendListEvent ) ) { sPendList = sPendList # sPendListDevId # " "; }
         }
       }
     }
@@ -1823,6 +1933,27 @@ function ::UserDeleteSysVarBuildTable() {
       if (user) 
       {
         user.UserSharedObjects().Remove(system.GetVar("svId"));
+        Call("system.fn::BuildUserSvTable()");
+      }
+    }
+  }
+  return;
+}
+
+! [userId]
+! Sorts the system variables of a user by name: the own ones, or as administrator.
+function ::UserSortSysVarBuildTable() {
+  integer uid = system.GetSessionVar("sessionUserID");
+  object oUser = dom.GetObject( uid );
+  if( (oUser.UserLevel() != iulGuest) && (oUser.UserLevel() != iulNone) )
+  {
+    integer targetUID = system.GetVar("userId");
+    if( (targetUID == uid) || (oUser.UserLevel() == iulAdmin) )
+    {
+      object user = dom.GetObject(targetUID);
+      if (user)
+      {
+        user.UserSharedObjects().SortByName();
         Call("system.fn::BuildUserSvTable()");
       }
     }

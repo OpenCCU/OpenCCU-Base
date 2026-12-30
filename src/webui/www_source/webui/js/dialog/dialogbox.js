@@ -222,7 +222,7 @@ DialogBox = function(callback, width, height)
   m_dialog.appendChild(m_title);
   m_dialog.appendChild(m_content);
   m_dialog.appendChild(m_footer);
-  new Draggable(m_dialog);
+  new Draggable(m_dialog, {snap: snapDialogPosition}); // (stays reachable)
   
   // Dialog-Rahmen
   m_wrapper = document.createElement("div");

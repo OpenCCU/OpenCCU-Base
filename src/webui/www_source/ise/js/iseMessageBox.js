@@ -294,7 +294,7 @@ iseMessageBox.prototype =
     }
 
     if (this.draggable) {
-      jQuery("#messagebox").draggable({
+      makeDialogDraggable("#messagebox", {
         cancel: "input,textarea,button,select,option,.FooterButton,.StdButton,.CodeMirror,.CodeMirror-line,.cm-editor,.cm-line",
         // an open filter menu of a list with a sticky head moves along
         drag: function() { setTimeout(iseSubMenuControl.placeOpenMenus, 0); }
