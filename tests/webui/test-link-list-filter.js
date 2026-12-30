@@ -17,6 +17,9 @@ const vm = require('node:vm');
 const WEBUI = path.join(__dirname, '..', '..', 'src', 'webui');
 const read = (...parts) => fs.readFileSync(path.join(WEBUI, ...parts), 'latin1').replace(/\r\n/g, '\n');
 const FILTER_DIR = ['www_source', 'webui', 'js', 'filter'];
+const LIST_PAGE = ['www_source', 'webui', 'js', 'pages', 'linksandprograms', 'linklistpage.js'];
+
+const unescapeHTML = (text) => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 
 // The parts of the DOM that the filter uses.
 class Node {
@@ -84,6 +87,7 @@ const COLUMNS = ['SenderNameFilter', 'SenderAddressFilter', 'LinkNameFilter', 'L
 // storage: the localStorage of the browser, kept when the WebUI is loaded again
 function load(storage = new Map()) {
   let table = null;
+  const requests = []; // the pages loaded: [URL, arguments]
   let fields = {}; // text fields and popups of the filter row by ID
   const context = vm.createContext({
     document: {
@@ -102,19 +106,26 @@ function load(storage = new Map()) {
       parseTemplate: () => ({
         process: (data) => {
           fields[data.id] = {show() {}, hide() {}};
-          fields[data.textId] = {value: data.value, focus() {}};
+          fields[data.textId] = {value: unescapeHTML(data.value), focus() {}};
           return `<th class="${data.isSet ? 'Filter_Active' : 'Filter'}" data-value="${data.value}" data-name="${data.name}"></th>`;
         },
       }),
     },
     STRINGFILTER_JST: '',
+    Object: Object.assign(Object, {extend: Object.assign}), // (prototype.js)
+    MainMenu: {select() {}},
+    updateContent: (url, args) => { requests.push([url, args]); },
+    WebUI: {enter: (listPage, options) => { assert.equal(listPage, context.LinkListPage); listPage.enter(options); }},
     translateJSTemplate: (selector) => assert.equal(selector, '#ic_linkpeerlist .LinkListFilterRow'),
   });
   for (const file of ['stringfilter.js', 'linklistfilter.js']) { vm.runInContext(read(...FILTER_DIR, file), context); }
+  vm.runInContext(read(...LIST_PAGE), context);
   const filter = context.LinkListFilter;
 
   const page = {
     filter,
+    listPage: context.LinkListPage,
+    requests,
     // opens the list as LinkListPage does
     open(sortby, options) {
       fields = {};
@@ -124,7 +135,7 @@ function load(storage = new Map()) {
         set(html) {
           filterRow.childNodes = Array.from(html.matchAll(/<th class="(\w+)"(?: data-value="([^"]*)" data-name="([^"]*)")?>/g), (match) => {
             const th = new Node('TH', {class: match[1], name: match[3]});
-            th.querySelector = (selector) => { assert.equal(selector, '.FilterText'); return {value: match[2]}; };
+            th.querySelector = (selector) => { assert.equal(selector, '.FilterText'); return {value: unescapeHTML(match[2])}; };
             return th;
           });
         },
@@ -281,6 +292,74 @@ test('the links of a channel have filters of their own', () => {
   assert.equal(page.shown().length, 4);
 });
 
+test('a filter set in another tab does not hide the links of a channel', () => {
+  const storage = new Map();
+  const tabs = [load(storage), load(storage)];
+  const channel = {iface: 'BidCos-RF', channel: 'KEY1:1'};
+  tabs[0].open('LINK', channel);
+  tabs[1].open('LINK', {iface: 'BidCos-RF', channel: 'KEY2:1'});
+  tabs[1].type(5, 'lamp');
+  tabs[0].open('LINK', channel);
+  assert.equal(tabs[0].shown().length, 4);
+  assert.deepEqual(tabs[0].values(), ['', '', '', '', '', '', '']);
+});
+
+test('a text filled in later is filtered, an open filter stays open', () => {
+  const page = load();
+  page.open('LINK');
+  page.type(0, 'kontakt');
+  assert.deepEqual(page.shown(), []);
+  const head = page.filterRow.cells;
+  const name = page.body.rows[1].cells[0];
+  name.insertBefore({nodeType: 3, nodeValue: 'Kontakt'}, null);
+  page.filter.refresh();
+  assert.deepEqual(page.shown(), ['Lamp on']);
+  assert.equal(page.filterRow.cells, head);
+  // (the mode of a multi mode input is read asynchronously)
+  assert.match(read('www', 'config', 'ic_linkpeerlist.cgi'),
+    /chType_MULTI_MODE_INPUT_TRANSMITTER_[^\n]*\n\s*puts "LinkListFilter\.refresh\(\);"\n\s*puts "\}\);"/);
+});
+
+test('special characters of HTML in a filter are kept', () => {
+  const page = load();
+  page.open('LINK');
+  for (const text of ['"lamp"', '"><img src=x onerror=alert(1)>', "a&quot;b 'c'"]) {
+    page.type(2, text);
+    assert.equal(page.values()[2], text);
+    page.open('LINK');
+    assert.equal(page.values()[2], text);
+  }
+  // (the value is in double quotes)
+  assert.match(read('www_source', 'webui', 'resource', 'stringfilter.jst'), / value="\$\{value\}"/);
+});
+
+test('sorting, editing and deleting keep the links of a channel', () => {
+  const {listPage, requests} = load();
+  const last = () => requests[requests.length - 1][1];
+  listPage.enter({iface: 'HmIP-RF', channel: 'KEY1:1', keypair: 1, LINKLISTSORTBY: 'LINK'});
+  listPage.sort('RECEIVER');
+  assert.equal(last(), '&LINKLISTSORTBY=RECEIVER&iface=HmIP-RF&channel=KEY1:1&keypair=1');
+  listPage.reopen();
+  assert.equal(last(), '&iface=HmIP-RF&channel=KEY1:1&keypair=1');
+  // a new link may belong to another channel
+  listPage.forgetChannel();
+  listPage.reopen();
+  assert.equal(last(), '');
+  // the list of all links
+  listPage.enter({iface: 'HmIP-RF', channel: 'KEY1:1'});
+  listPage.enter();
+  listPage.sort('SENDER');
+  assert.equal(last(), '&LINKLISTSORTBY=SENDER');
+  listPage.reopen();
+  assert.equal(last(), '');
+
+  const cgi = read('www', 'config', 'ic_linkpeerlist.cgi');
+  for (const column of ['SENDER', 'LINK', 'RECEIVER']) { assert.ok(cgi.includes(`onclick=\\"LinkListPage.sort('${column}');\\"`)); }
+  assert.match(read('www_source', 'config', 'js', 'ic_configpendingmsg.js'), /case "IC_LINKPEERLIST":\s*LinkListPage\.reopen\(\);/);
+  assert.match(read('www_source', 'config', 'js', 'ic_selchannel.js'), /'IC_LINKPEERLIST'\);\s*LinkListPage\.forgetChannel\(\);/);
+  assert.match(read('www', 'config', 'ic_setprofiles.cgi'), /RevertProfileSettings\(\); LinkListPage\.reopen\(\);/);
+});
+
 test('filters set are marked, no filter for the buttons', () => {
   const page = load();
   page.open('LINK');
@@ -302,11 +381,8 @@ test('the page has the filter row, its button and the call that sets the filters
   assert.match(cgi, /onclick='LinkListFilter\.reset\(\);'/);
   // (after translatePage(), which would translate the texts entered)
   assert.ok(cgi.indexOf('LinkListFilter.init();') > cgi.indexOf('translatePage(\\"#ic_linkpeerlist\\")'));
-  assert.match(read('www_source', 'webui', 'js', 'pages', 'linksandprograms', 'linklistpage.js'),
+  assert.match(read(...LIST_PAGE),
     /LinkListFilter\.setView\(options\);\s*updateContent\("\/config\/ic_linkpeerlist\.cgi"/);
-  // (cancelling a new link opens the list with all links)
-  assert.match(read('www_source', 'config', 'js', 'ic_selchannel.js'),
-    /LinkListFilter\.setView\(\);[^\n]*\n\s*updateContent\(UI_PATH \+ "ic_linkpeerlist\.cgi"\)/);
   const files = read('www_source', 'jsfiles.txt').split('\n');
   assert.ok(files.includes('webui/js/filter/linklistfilter.js'));
 });

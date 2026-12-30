@@ -12,7 +12,9 @@
  *
  * The links of a single channel or device (opened from the device list) have
  * filters of their own, which are empty when another one is opened. Else the
- * filters set in the list of all links would hide them.
+ * filters set in the list of all links would hide them. The text stored for
+ * them is not read again: it may be the one of another channel, opened in
+ * another tab of the browser.
  **/
 LinkListFilter = new function()
 {
@@ -28,8 +30,8 @@ LinkListFilter = new function()
   var m_groups = [];    // {cells, isFront, rows} of the merged cells
 
   /**
-   * The filters by name. They are created when the list is opened, as
-   * StringFilter reads the text stored for it then.
+   * The filters by name. Those of all links are created when the list is
+   * opened, as StringFilter reads the text stored for it then.
    **/
   this.AllLinks = null;
   this.ChannelLinks = null;
@@ -112,6 +114,19 @@ LinkListFilter = new function()
     group.cells.forEach(function(cell) { cell.rowSpan = shown.length; });
   };
 
+  // Shows the links that match all filters.
+  var updateRows = function()
+  {
+    var filters = LinkListFilter[m_view];
+    m_rows.forEach(function(row) {
+      row.isShown = COLUMNS.every(function(name, column) {
+        return !name || filters[name].match(normalize(getText(row.columns[column])));
+      });
+      row.element.style.display = row.isShown ? "" : "none";
+    });
+    m_groups.forEach(updateGroup);
+  };
+
   // Writes the filter row of the head.
   var updateFilterRow = function(table, filters)
   {
@@ -134,9 +149,14 @@ LinkListFilter = new function()
   {
     var channel = (options && options.channel) ? [options.iface, options.channel, options.keypair].join(";") : null;
     m_view = channel ? "ChannelLinks" : "AllLinks";
+    // (the filters of the same channel are kept)
+    if (channel && (channel === m_channel)) { return; }
     this[m_view] = createFilters(m_view);
-    if (channel && (channel !== m_channel)) { resetFilters(this[m_view]); }
-    if (channel) { m_channel = channel; }
+    if (channel)
+    {
+      resetFilters(this[m_view]);
+      m_channel = channel;
+    }
   };
 
   /**
@@ -157,18 +177,19 @@ LinkListFilter = new function()
   this.update = function()
   {
     // (the filters call this function without this)
-    var filters = LinkListFilter[m_view];
     var table = getTable();
     if (!table) { return; }
+    updateRows();
+    updateFilterRow(table, LinkListFilter[m_view]);
+  };
 
-    m_rows.forEach(function(row) {
-      row.isShown = COLUMNS.every(function(name, column) {
-        return !name || filters[name].match(normalize(getText(row.columns[column])));
-      });
-      row.element.style.display = row.isShown ? "" : "none";
-    });
-    m_groups.forEach(updateGroup);
-    updateFilterRow(table, filters);
+  /**
+   * Called when a text of the list was filled in later. The filter row stays
+   * as it is, a filter may be open.
+   **/
+  this.refresh = function()
+  {
+    if (getTable()) { updateRows(); }
   };
 
   /**

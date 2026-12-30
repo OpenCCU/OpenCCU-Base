@@ -13,10 +13,15 @@ is published.
   the sender and receiver and by the name and description of the link, with
   the same filters as in the device list. They are kept when a link is edited
   or deleted or the list is sorted, the links of a single channel or device
-  have filters of their own. The print view contains only the links shown
+  have filters of their own. The print view contains only the links shown.
+  Sorting the links of a single channel or device or editing or deleting one
+  of them no longer opens the list with the links of all channels
   ([#592](https://github.com/OpenCCU/OpenCCU-Base/pull/592),
   fixes [OpenCCU#4983](https://github.com/OpenCCU/OpenCCU/issues/4983),
   [OpenCCU#246](https://github.com/OpenCCU/OpenCCU/issues/246), @jens-maus)
+* text filters with double quotes or HTML code, e.g. in the device list, are
+  shown as entered when the list is opened again
+  ([#592](https://github.com/OpenCCU/OpenCCU-Base/pull/592), @jens-maus)
 * the print button of the print view no longer crashes Safari on macOS. The
   button called print() within the click, Safari then crashed in its print
   preview; print() now runs only after the click has been handled

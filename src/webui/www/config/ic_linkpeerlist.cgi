@@ -518,6 +518,7 @@ proc put_tablebody {} {
               puts "homematic(\"Interface.getMetadata\", {\"objectId\" : channel.id, \"dataId\" : \"channelMode\"}, function(result) {"
                 puts "if (result == \"null\") {result = 1;}"
                 puts "jQuery(\"#senderNameExtension_$loop\").html(translateKey(\"chType_MULTI_MODE_INPUT_TRANSMITTER_\"+result));"
+                puts "LinkListFilter.refresh();"
               puts "});"
             puts "}"
           }
@@ -717,9 +718,9 @@ proc put_tableheader {} {
   puts "<TR>"
 
 
-  puts "<TH COLSPAN=\"2\" align=\"center\" onclick=\"WebUI.enter(LinkListPage, {'LINKLISTSORTBY':'SENDER'});\"  [expr {$sortby=="SENDER"?"class=\"header_active\"":""} ]>\${thSender}</TH>"
-  puts "<TH COLSPAN=\"3\" align=\"center\" onclick=\"WebUI.enter(LinkListPage, {'LINKLISTSORTBY':'LINK'});\"    [expr {$sortby=="LINK"?"class=\"header_active\"":""} ]>\${thLink}</TH>"
-  puts "<TH COLSPAN=\"2\" align=\"center\" onclick=\"WebUI.enter(LinkListPage, {'LINKLISTSORTBY':'RECEIVER'});\" [expr {$sortby=="RECEIVER"?"class=\"header_active\"":""} ]>\${thReceiver}</TH>"
+  puts "<TH COLSPAN=\"2\" align=\"center\" onclick=\"LinkListPage.sort('SENDER');\"  [expr {$sortby=="SENDER"?"class=\"header_active\"":""} ]>\${thSender}</TH>"
+  puts "<TH COLSPAN=\"3\" align=\"center\" onclick=\"LinkListPage.sort('LINK');\"    [expr {$sortby=="LINK"?"class=\"header_active\"":""} ]>\${thLink}</TH>"
+  puts "<TH COLSPAN=\"2\" align=\"center\" onclick=\"LinkListPage.sort('RECEIVER');\" [expr {$sortby=="RECEIVER"?"class=\"header_active\"":""} ]>\${thReceiver}</TH>"
   puts "</TR>"
 
   puts "<TR>"

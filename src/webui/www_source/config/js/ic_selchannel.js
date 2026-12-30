@@ -34,8 +34,7 @@ SelChannelBox.prototype = Object.extend(new MsgBox(), {
 
 CloseSelChannel = function()
 {
-  LinkListFilter.setView(); // (all links)
-  updateContent(UI_PATH + "ic_linkpeerlist.cgi");
+  WebUI.enter(LinkListPage);
 };
 
 Sort = function(tableid, colNr)
@@ -580,6 +579,7 @@ Select2ndLinkPartner = function(iface, address, direction)
 CollectData_AddLink = function(goto_profiles)
 {
   var nextPage = (goto_profiles==1 ? 'IC_SETPROFILES' : 'IC_LINKPEERLIST');
+  LinkListPage.forgetChannel();
   
   AddLink(
   $F('global_iface'), 
