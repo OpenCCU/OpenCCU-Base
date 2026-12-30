@@ -170,8 +170,6 @@ if { [catch {
             
             object s_cond=cond.CndAddSingle();
             s_cond.OperatorType(1);
-            s_cond.ConditionType(9);
-            s_cond.ConditionType2(13);
             s_cond.LeftValType(ivtSystemId);
             s_cond.LeftVal(sv.ID());
 
@@ -179,6 +177,8 @@ if { [catch {
             s_cond.RightVal1(0);
             s_cond.RightVal2ValType(ivtInteger);
             s_cond.RightVal2(0);
+            s_cond.ConditionType(9);
+            s_cond.ConditionType2(13);
 
             object dest=rule.RuleDestination();
         
@@ -347,11 +347,11 @@ if { [catch {
 
           var singleCondition = condition.CndAddSingle();
           singleCondition.OperatorType(OPERATOR_NONE);
-          singleCondition.ConditionType(3);
-          singleCondition.ConditionType2(DP_VALUE_CHECK_UPDATE);
           singleCondition.LeftValType(ivtCurrentDate);
           singleCondition.RightVal1ValType(ivtObjectId);
           singleCondition.RightVal1(timeModule.ID());
+          singleCondition.ConditionType(3);
+          singleCondition.ConditionType2(DP_VALUE_CHECK_UPDATE);
 
           var destination = rule.RuleDestination();
           var action = destination.DestAddSingle();
@@ -416,8 +416,6 @@ if { [catch {
           
           var singleCondition = condition.CndAddSingle();
           singleCondition.OperatorType(OPERATOR_NONE);
-          singleCondition.ConditionType(9);
-          singleCondition.ConditionType2(DP_VALUE_CHECK_UPDATE);
           singleCondition.LeftValType(ivtObjectId);
           singleCondition.LeftVal(rainCounterId);
           singleCondition.RightVal1ValType(ivtFloat);
@@ -426,6 +424,8 @@ if { [catch {
           singleCondition.RightVal2(0.0);
           
           singleCondition.ConditionChannel(channelId);
+          singleCondition.ConditionType(9);
+          singleCondition.ConditionType2(DP_VALUE_CHECK_UPDATE);
 
           var destination = rule.RuleDestination();
           var action = destination.DestAddSingle();

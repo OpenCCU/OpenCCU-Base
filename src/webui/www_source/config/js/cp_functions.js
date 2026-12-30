@@ -166,7 +166,7 @@ cpMessageBox.prototype =
         newDiv.setAttributeNode(newDivStyle);
       }
       $('centerbox').appendChild(newDiv);
-      jQuery("#messagebox").draggable();
+      makeDialogDraggable("#messagebox");
     }  else {
         $('messagebox').style.width=this.width+"px";
     }
@@ -386,7 +386,7 @@ cpMessageBox2.prototype =
         newDiv.setAttributeNode(newDivStyle);
       
       $('centerbox2').appendChild(newDiv);
-      jQuery("#messagebox2").draggable();
+      makeDialogDraggable("#messagebox2");
     }  else {
         $('messagebox2').style.width=this.width+"px";
     }

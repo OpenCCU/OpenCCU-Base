@@ -236,8 +236,11 @@ jobs:
           tests/webui/test-rega-escapestring.js
           tests/webui/test-translate.js
           tests/webui/test-easymode-translate.js
+          tests/webui/test-easymode-profiles.js
+          tests/webui/test-channel-last-change.js
           tests/webui/test-programs-else-rule.js
           tests/webui/test-program-sort.js
+          tests/webui/test-counter-programs.js
           tests/webui/test-program-edit-lock.js
           tests/webui/test-sysvar-html.js
           tests/webui/test-keyboard-buttons.js
@@ -249,8 +252,11 @@ jobs:
           tests/webui/test-lgw-serial.js
           tests/webui/test-bidcos-gateway-assignment.js
           tests/webui/test-bidcos-gateway-configuration.js
+          tests/webui/test-device-rssi.js
           tests/webui/test-dialog-resize.js
+          tests/webui/test-dialog-drag.js
           tests/webui/test-syslog-server.js
+          tests/webui/test-firmware-refresh.js
           tests/webui/test-file-button.js
           tests/webui/test-error-pages.js
           tests/webui/test-multimode-input.js
@@ -258,18 +264,26 @@ jobs:
           tests/webui/test-editscript-placeholders.js
           tests/webui/test-valuechange-api.js
           tests/webui/test-timemodule-weekly.js
+          tests/webui/test-timemodule-monthly.js
           tests/webui/test-timemodule-range.js
           tests/webui/test-linkpeerlist.js
+          tests/webui/test-link-channel-filter.js
           tests/webui/test-devicelist-tree.js
+          tests/webui/test-list-filter.js
+          tests/webui/test-device-pending.js
           tests/webui/test-programlist.js
           tests/webui/test-insert-value.js
           tests/webui/test-logging-levels.js
           tests/webui/test-statusdisplay-defaults.js
           tests/webui/test-program-visibility.js
+          tests/webui/test-room-function-channels.js
+          tests/webui/test-control-no-paramset.js
+          tests/webui/test-action-parameters.js
           tests/webui/test-hmip-display-text.js
           tests/webui/test-hmip-weekly-program.js
           tests/webui/test-rega-encode.js
           tests/webui/test-led-brightness.js
+          tests/webui/test-shutter-control.js
           tests/webui/test-extern-libs.js
           tests/webui/test-script-check.js
           tests/webui/test-script-lint.js
@@ -283,6 +297,8 @@ jobs:
           tests/webui/test-homematic-preload.js
           tests/webui/test-homematic-send.js
           tests/webui/test-sticky-header.js
+          tests/webui/test-ui-button.js
+          tests/webui/test-list-position.js
 
       - name: Check ReGa scripts in bin/
         run: python3 tests/test-hm-scripts.py -v

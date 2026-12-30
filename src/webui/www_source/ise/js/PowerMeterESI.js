@@ -48,7 +48,8 @@ isePowerMeterESI.prototype = {
 
       this.showPowerGasFlowPanel();
 
-      if (this.measurementType != this.sensor) {
+      // (not if the sensor could not be read)
+      if (this.isSensorTypeRead && (this.measurementType != this.sensor)) {
         console.log("set MetaData sensor: " + this.measurementType);
         homematic.send("Interface.setMetadata", {"objectId": this.id, "dataId": "sensor", "value": this.measurementType});
       }
@@ -112,6 +113,14 @@ isePowerMeterESI.prototype = {
 
   getSensorType: function() {
     var paramSet = homematic("Interface.getParamset", {"interface": this.opts.iface, "address" : this.opts.chAddress, "paramsetKey" :"MASTER"});
+
+    // null if the interface did not answer: an exception here would also stop
+    // the other scripts of the channel list.
+    this.isSensorTypeRead = !!paramSet;
+    if (!paramSet) {
+      console.error("PowerMeterESI: cannot read the MASTER paramset of " + this.opts.chAddress + " (" + this.opts.iface + ")");
+      return (this.chn == 1) ? this.arSensorTypes[0] : -1;
+    }
 
     // With the HmIP-ESI only channel 1 has the parameter CHANNEL_OPERATION_MODE
     return (typeof paramSet.CHANNEL_OPERATION_MODE == "undefined") ? -1 : this.arSensorTypes[parseInt(paramSet.CHANNEL_OPERATION_MODE)];

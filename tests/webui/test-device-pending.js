@@ -1,0 +1,112 @@
+#!/usr/bin/env node
+// Tests for the hourglass of devices and channels without a status since the
+// start of the CCU in the device list (Settings > Devices): updatePending()
+// and renderStatus() in src/webui/www_source/webui/js/model/device.js and the
+// request in src/webui/www_source/webui/js/model/devicelist.js.
+// The device showed it as long as a single channel had not reported a status,
+// i.e. forever if a channel never does (OpenCCU/OpenCCU#4973).
+// Run with: node --test tests/webui/test-device-pending.js
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const WEBUI = path.join(__dirname, '..', '..', 'src', 'webui');
+const read = (...parts) => fs.readFileSync(path.join(WEBUI, ...parts), 'latin1');
+
+// The device 100 with the channels 101 (maintenance), 102 and 103 in the
+// device list; update(response) loads the status with the given answer of
+// getPendingChannels and returns which of the cells show an hourglass.
+function makeDeviceList() {
+  const cells = Object.fromEntries(['DeviceStatus100', 'ChannelStatus101', 'ChannelStatus102', 'ChannelStatus103']
+    .map((id) => [id, { innerHTML: '' }]));
+  let response;
+  const requests = [];
+  const context = {
+    // Class.create(), Singleton.create() and Ajax.Request of Prototype
+    Class: { create: (...args) => {
+      const proto = args[args.length - 1];
+      const Constructor = function () {};
+      Constructor.prototype = proto;
+      return Constructor;
+    } },
+    Singleton: { create: (...args) => args[args.length - 1] },
+    Ajax: { Request: function (url, options) { requests.push(options.postBody); options.onComplete({ responseText: response }); } },
+    ReGa: { encode: (script) => script },
+    SessionId: '@0123456789@',
+    homematic: () => {},
+    translateKey: (key) => key,
+    document: { getElementById: (id) => cells[id] || null },
+  };
+  vm.createContext(context);
+  vm.runInContext('Array.prototype.each = function(fn) { this.forEach(function(item) { fn(item); }); };', context);
+  vm.runInContext(read('www_source', 'webui', 'js', 'model', 'device.js'), context);
+  vm.runInContext(read('www_source', 'webui', 'js', 'model', 'devicelist.js'), context);
+  vm.runInContext(`
+    var device = new Device();
+    device.id = "100";
+    device.channels = [{ id: "101" }, { id: "102" }, { id: "103" }];
+    DeviceList.devices = { "100": device };
+  `, context);
+  return {
+    cells,
+    requests,
+    device: context.device,
+    update: (text) => {
+      response = text;
+      context.DeviceList.updateDeviceStatus();
+      return Object.keys(cells).filter((id) => cells[id].innerHTML.includes('StatusPending'));
+    },
+  };
+}
+
+test('no channel has reported a status: the device and its channels have an hourglass', () => {
+  const { update, cells } = makeDeviceList();
+  assert.deepEqual(update('102 103 100 '), ['DeviceStatus100', 'ChannelStatus102', 'ChannelStatus103']);
+  assert.match(cells.DeviceStatus100.innerHTML, /title="hintStatusPending"/);
+});
+
+test('one of the channels has reported a status: the device has no hourglass', () => {
+  assert.deepEqual(makeDeviceList().update('103 '), ['ChannelStatus103']);
+});
+
+test('all channels have reported a status: no hourglass', () => {
+  assert.deepEqual(makeDeviceList().update(''), []);
+});
+
+test('the hourglass goes when the status is loaded again', () => {
+  const { update } = makeDeviceList();
+  update('102 103 100 ');
+  assert.deepEqual(update('103 '), ['ChannelStatus103']);
+  assert.deepEqual(update(''), []);
+});
+
+test('the other status texts of the device stay', () => {
+  const { update, device, cells } = makeDeviceList();
+  device.UNREACH = true;
+  update('102 103 100 ');
+  assert.match(cells.DeviceStatus100.innerHTML, /StatusPending.*UNREACH/);
+  update('103 ');
+  assert.doesNotMatch(cells.DeviceStatus100.innerHTML, /StatusPending/);
+  assert.match(cells.DeviceStatus100.innerHTML, /UNREACH/);
+});
+
+test('an error page marks nothing', () => {
+  assert.deepEqual(makeDeviceList().update('<html>100 102</html>'), []);
+});
+
+test('one request for all devices', () => {
+  const { update, requests } = makeDeviceList();
+  update('');
+  assert.equal(requests.length, 1);
+  assert.match(requests[0], /getPendingChannels/);
+});
+
+test('the tooltip of the hourglass is translated', () => {
+  for (const lang of ['de', 'en']) {
+    assert.match(read('www', 'webui', 'js', 'lang', lang, 'translate.lang.js'), /"hintStatusPending" : "/);
+  }
+});
