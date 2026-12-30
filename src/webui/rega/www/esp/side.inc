@@ -554,7 +554,7 @@
               }
             }
           }
-          if( (iVT == ivtString) || (iVT == "string") )
+          if( iVT == ivtString )
           {
             ! Label() presents the type id of the channel, e.g. HM-OU-LED16 or  HM-OU-CFM-Pl
             string chLabel = oCH.Label();
