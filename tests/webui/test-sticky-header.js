@@ -334,3 +334,12 @@ test('an open filter menu moves along when its dialog is dragged', () => {
   const code = read('www_source', 'ise', 'js', 'iseMessageBox.js');
   assert.match(code, /drag: function\(\) \{ setTimeout\(iseSubMenuControl\.placeOpenMenus, 0\); \}/);
 });
+
+test('a wide list scrolls in the content area instead of widening the page', () => {
+  // .Layer0 is positioned absolutely (layer.js) and grows with its content if
+  // it has no width (OpenCCU/OpenCCU#4981)
+  const css = read('www_source', 'ise', 'style', 'style.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = (selector) => css.match(new RegExp('(?:^|\\n)' + selector + '\\s*\\{([^}]*)\\}'))[1];
+  assert.match(rule('\\.Layer0'), /(^|[\s;])width:\s*100%;/);
+  assert.match(rule('#content'), /(^|[\s;])overflow:\s*auto;/);
+});
