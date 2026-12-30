@@ -67,6 +67,7 @@ proc put_page {} {
       puts "  s += \"<table cellspacing='8'>\";"
       puts "  s += \"<tr>\";"
       puts "  s += \"<td  style='text-align:center; vertical-align:middle;'><div class='FooterButton' onclick='WebUI.goBack()'>\" + translateKey('footerBtnPageBack') + \"</div></td>\";"
+      puts "  s += \"<td  style='text-align:center; vertical-align:middle;'><div class='FooterButton CLASS21901' onclick='LinkListFilter.reset();' >\"+ translateKey('footerBtnResetFilter') +\"</div></td>\";"
       puts "  s += \"<td  style='text-align:center; vertical-align:middle;'><div class='FooterButton CLASS22100' onclick='loadNewLinkPage();' >\"+ translateKey('footerBtnNewLink') +\"</div></td>\";"
       puts "  s += \"<td  style='text-align:center; vertical-align:middle;'><div class='FooterButton' onclick='isePrint.page();'>\"+ translateKey('footerBtnPrint') +\"</div></td>\";"
       puts "  s += \"</tr>\";"
@@ -114,6 +115,7 @@ proc put_page {} {
   puts "<script type=\"text/javascript\">"
   puts "translatePage(\"#ic_linkpeerlist\");"
   puts "\$('ic_linkpeerlist').style.display = 'contents';"
+  puts "LinkListFilter.init();"
   puts "</script>"
 }
 
@@ -729,6 +731,9 @@ proc put_tableheader {} {
   puts "<TD  style=\"text-align:center;\" [expr {$sortby=="RECEIVER"?"class=\"header_active\"":""} ]>\${thName}</TD>"
   puts "<TD  style=\"text-align:center;\">\${thSerialNumber}</TD>"
   puts "</TR>"
+
+  # (filled by linklistfilter.js)
+  puts "<TR class=\"LinkListFilterRow\"></TR>"
   puts "</THEAD>"
 }
 

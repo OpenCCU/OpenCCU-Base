@@ -34,6 +34,7 @@ SelChannelBox.prototype = Object.extend(new MsgBox(), {
 
 CloseSelChannel = function()
 {
+  LinkListFilter.setView(); // (all links)
   updateContent(UI_PATH + "ic_linkpeerlist.cgi");
 };
 

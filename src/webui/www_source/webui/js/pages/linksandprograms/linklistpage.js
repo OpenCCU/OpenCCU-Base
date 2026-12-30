@@ -14,6 +14,7 @@ LinkListPage = new function()
         args += "&" + key + "=" + options[key];
       }
     }
+    LinkListFilter.setView(options);
     updateContent("/config/ic_linkpeerlist.cgi", args);
   };
   

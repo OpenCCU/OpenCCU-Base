@@ -9,6 +9,13 @@ is published.
 
 ## Unreleased
 
+* the list of direct links can be filtered by the name and serial number of
+  the sender and receiver and by the name and description of the link, with
+  the same filters as in the device list. They are kept when a link is edited
+  or deleted or the list is sorted, the links of a single channel or device
+  have filters of their own. The print view contains only the links shown
+  (fixes [OpenCCU#4983](https://github.com/OpenCCU/OpenCCU/issues/4983),
+  [OpenCCU#246](https://github.com/OpenCCU/OpenCCU/issues/246), @jens-maus)
 * the print button of the print view no longer crashes Safari on macOS. The
   button called print() within the click, Safari then crashed in its print
   preview; print() now runs only after the click has been handled
