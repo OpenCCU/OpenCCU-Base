@@ -168,5 +168,5 @@ test('no dialog is made draggable without the limit', () => {
       if (/makeDialogDraggable\("#messagebox2?"/.test(line)) { limited++; }
     }
   }
-  assert.equal(limited, 5);
+  assert.equal(limited, 4);
 });

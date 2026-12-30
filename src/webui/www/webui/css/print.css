@@ -926,41 +926,6 @@ html, body {
     position: absolute;
     width: 100%;
 }
-.DialogBoxWrapper {
-    background-image: url("/ise/img/tr50.gif");
-    height: 100%;
-    position: absolute;
-    width: 100%;
-}
-.DialogBox {
-    background-color: #000000;
-    position: absolute;
-}
-.DialogBoxTitle {
-    background-color: white;
-    color: #000000;
-    position: absolute;
-    text-indent: 5px;
-}
-.DialogBoxContent {
-    background-color: white;
-    color: #000000;
-    position: absolute;
-}
-.DialogBoxFooter {
-    background-color: white;
-    position: absolute;
-}
-.DialogButton {
-    background-color: #000000;
-    float: left;
-}
-.DialogButtonCaption {
-    background-color: #5D6373;
-    color: white;
-    cursor: pointer;
-    text-align: center;
-}
 #menubar {
     background-color: #182C6E;
     border-bottom: 5px solid white;
