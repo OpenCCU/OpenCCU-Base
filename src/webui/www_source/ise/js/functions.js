@@ -128,6 +128,8 @@ CALL_SPACECUT = 2;
 DIALOG_VIEWPORT_MARGIN              = 12;  // smallest gap between a dialog and the window edge (per side)
 DIALOG_VIEWPORT_MIN_WIDTH           = 240; // a dialog never gets narrower, even in a very small window
 DIALOG_VIEWPORT_MIN_HEIGHT          = 180; // a dialog never gets lower, even in a very small window
+DIALOG_REACH_WIDTH                  = 100; // part of a dialog that stays in the window while it is dragged,
+DIALOG_REACH_HEIGHT                 = 40;  // see limitDialogPosition()
 DIALOG_USER_ACCOUNT_MIN_WIDTH       = 360; // user account dialog: smallest size when resized
 DIALOG_USER_ACCOUNT_MIN_HEIGHT      = 320;
 DIALOG_USER_ACCOUNT_LIST_MIN_HEIGHT = 100; // smallest height of its list of system variables
@@ -1025,6 +1027,72 @@ getDialogShiftIntoWindow = function(start, size, room) {
   var lowest = margin;
   var highest = Math.max(lowest, room - margin - size);
   return Math.min(Math.max(start, lowest), highest) - start;
+};
+
+/**
+ * Shift that keeps a dragged dialog reachable along one axis, i.e. with a part
+ * of it inside the browser window (parameters as in getDialogShiftIntoWindow).
+ *
+ * lowest: smallest start allowed
+ * strip:  part that stays visible at the right or lower edge of the window
+ **/
+getDialogShiftToReach = function(start, size, room, lowest, strip) {
+  var highest = room - Math.min(strip, size);
+  return Math.max(Math.min(start, highest), lowest) - start;
+};
+
+/**
+ * Limits the position a dialog is dragged to, so that it can always be dragged
+ * back: DIALOG_REACH_WIDTH of it stay visible at the left and right edge of the
+ * window and DIALOG_REACH_HEIGHT, i.e. its title, at the lower edge. It does not
+ * leave the window at the upper edge, unless it is higher than the window: then
+ * up to its lower edge, to reach the buttons there.
+ *
+ * position: new position {left, top} in px, as for the CSS properties
+ * current:  the position the dialog has now, in the same way
+ *
+ * Returns the position to use.
+ **/
+limitDialogPosition = function(element, position, current) {
+  var rect = element.getBoundingClientRect();
+  var left = rect.left + position.left - current.left;
+  var top  = rect.top  + position.top  - current.top;
+  var windowWidth = WebUI.getWidth(), windowHeight = WebUI.getHeight();
+  return {
+    left: position.left + getDialogShiftToReach(left, rect.width, windowWidth,
+      Math.min(DIALOG_REACH_WIDTH, rect.width) - rect.width, DIALOG_REACH_WIDTH),
+    top:  position.top  + getDialogShiftToReach(top, rect.height, windowHeight,
+      Math.min(0, windowHeight - rect.height), DIALOG_REACH_HEIGHT)
+  };
+};
+
+/**
+ * Makes a dialog draggable by jQuery UI (options as there) and keeps it
+ * reachable, see limitDialogPosition().
+ **/
+makeDialogDraggable = function(element, options) {
+  var opts = jQuery.extend({}, options);
+  jQuery(element).draggable(jQuery.extend({}, opts, {
+    drag: function(event, ui) {
+      var box = jQuery(this);
+      var position = limitDialogPosition(this, ui.position,
+        {left: parseFloat(box.css("left")) || 0, top: parseFloat(box.css("top")) || 0});
+      ui.position.left = position.left;
+      ui.position.top  = position.top;
+      if (typeof opts.drag == "function") { return opts.drag.call(this, event, ui); }
+    }
+  }));
+};
+
+/**
+ * The same as option "snap" for a dialog made draggable by script.aculo.us
+ * (new Draggable(element, {snap: snapDialogPosition})).
+ **/
+snapDialogPosition = function(left, top, draggable) {
+  var current = draggable.currentDelta();
+  var position = limitDialogPosition(draggable.element, {left: left, top: top},
+    {left: current[0], top: current[1]});
+  return [position.left, position.top];
 };
 
 /**

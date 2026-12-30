@@ -652,6 +652,7 @@ function initPopup(id, keptScriptSize) {
     screen: { availWidth: 1400 },
     PLATFORM: 'Central',
     getDialogMaxSize: () => ({ width: 1376, height: 876 }),
+    makeDialogDraggable() {},
     loadDialogSize: (key) => (key === 'editScript' ? keptScriptSize || null : null),
     iufVisible: 1, iufReadyState: 2, iufOperated: 4, iufReadable: 8,
     iufWriteable: 16, iufEventable: 32

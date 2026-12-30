@@ -254,6 +254,7 @@ jobs:
           tests/webui/test-bidcos-gateway-configuration.js
           tests/webui/test-device-rssi.js
           tests/webui/test-dialog-resize.js
+          tests/webui/test-dialog-drag.js
           tests/webui/test-syslog-server.js
           tests/webui/test-firmware-refresh.js
           tests/webui/test-file-button.js
