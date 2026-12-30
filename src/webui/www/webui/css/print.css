@@ -1941,6 +1941,15 @@ body.isePrintPage {
   white-space: pre-wrap;
 }
 
+/* filters set in the list of direct links (linklistfilter.js) */
+.isePrintPage .LinkListFilterRow .FilterCaption {
+  display: none;
+}
+
+.isePrintPage .LinkListFilterRow .Filter_Active::before {
+  content: "Filter: " attr(data-filter);
+}
+
 .isePrintMoreLines {
   font-style: italic;
 }

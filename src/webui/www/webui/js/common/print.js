@@ -36,8 +36,9 @@ var isePrint = (function () {
   ];
 
   // left out of the print: buttons, images, scripts and the note icons
-  // (programs.fn::WriteProgramNoteIcon()) of the page
-  var REMOVE_SELECTOR = "script, img, .ProgramNoteIcon, .CLASS20009, .CLASS20009a, .CLASS21000";
+  // (programs.fn::WriteProgramNoteIcon()) of the page, and the filters of the
+  // direct links if none is set (else the print shows that links are missing)
+  var REMOVE_SELECTOR = "script, img, .ProgramNoteIcon, .CLASS20009, .CLASS20009a, .CLASS21000, .LinkListFilterRow:not(.LinkListFilterActive)";
   // kept although they match REMOVE_SELECTOR: values shown like a button
   // (the interface of a device in ic_deviceparameters.cgi)
   var KEEP_SELECTOR = "#InterfaceCellContent";
