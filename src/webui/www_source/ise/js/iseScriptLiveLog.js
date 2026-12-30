@@ -541,6 +541,8 @@ iseScriptLiveLog = Class.create({
         _this_.m_list.insertBefore(entry.element, _this_.m_list.childNodes[i] || null);
       }
     });
+    // in the order of the side bar, also for getText()
+    this.m_entries = ids.map(function(id) { return _this_.m_getEntry(id); });
     this.m_setStatus(ids.length === 0 ? "dialogScriptLiveLogEmpty" : "");
 
     if (ids.length === 0) {

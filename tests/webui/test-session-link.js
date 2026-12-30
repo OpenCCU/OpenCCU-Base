@@ -300,3 +300,46 @@ test('the tab of the WebUI opened by the window is the one it belongs to from th
   assert.deepEqual(editor.changes, [true, false]);
   assert.equal(editor.watcher.getWebuiTab(), tab);
 });
+
+test('a window opened by another one while the WebUI is loaded again knows its tab', () => {
+  const { browser, webui, editor } = open();
+  webui.load('loading');
+  const tab = { closed: false, iseSessionLink: editor.iseSessionLink };
+  const log = browser.editor(SID, 1004, tab);
+  tab.closed = true;
+  log.check();
+  assert.deepEqual(log.changes, []);
+  webui.start(SID, 1004);
+  browser.advance(60000);
+  assert.deepEqual(log.changes, []);
+});
+
+// the error log, opened by the editor; both the editor and the WebUI are closed then
+function lockedLog() {
+  const opened = openFromEditor();
+  opened.tab.closed = true;
+  opened.webui.close();
+  opened.log.check();
+  assert.deepEqual(opened.log.changes, [true]);
+  return opened;
+}
+
+test('a window opened again by another tab of the WebUI belongs to that one', () => {
+  const { browser, log } = lockedLog();
+  const webui = browser.webui(SID2, 1004);
+  log.window.opener = webui;
+  browser.advance(60000);
+  assert.deepEqual(log.changes, [true, false]);
+  assert.equal(log.SessionId, SID2);
+  assert.equal(log.watcher.getWebuiTab(), webui);
+});
+
+test('it stays locked for another user and for a session the CCU does not confirm', () => {
+  for (const [sid, userId] of [[OTHER, 1011], [OTHER, 1004], ['@DDDDDDDDDD@', 1004]]) {
+    const { browser, log } = lockedLog();
+    log.window.opener = browser.webui(sid, userId);
+    browser.advance(60000);
+    assert.deepEqual(log.changes, [true]);
+    assert.equal(log.SessionId, SID);
+  }
+});

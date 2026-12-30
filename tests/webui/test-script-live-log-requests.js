@@ -488,3 +488,19 @@ test('the copied text has the values like the side bar and the variables below t
   assert.ok(parts[1].endsWith(long));
   assert.match(parts[2], /^dialogScriptVariables \d\d:\d\d:\d\d\na = 1\nempty = $/);
 });
+
+test('the entries are copied in the order of the side bar, also after the script was changed', () => {
+  const { log } = setUp('');
+  const element = () => ({ remove() {} });
+  const entries = ['1', '2'].map((id) => ({ id, element: element(), removeButton: { style: {} }, history: [] }));
+  log.m_entries = entries.slice();
+  // (the arrays of the class have the methods of Prototype)
+  log.m_scriptObjects = log.m_manualIds.slice();
+  log.m_manualIds.push('2', '1');
+  log.m_list = { childNodes: [], insertBefore(node) { this.childNodes.push(node); } };
+  log.m_subscribe = () => {};
+  log.m_readValues = () => {};
+  log.m_updateEntries();
+  assert.deepEqual([...log.m_entries].map((entry) => entry.id), ['2', '1']);
+  assert.deepEqual(log.m_list.childNodes, [entries[1].element, entries[0].element]);
+});

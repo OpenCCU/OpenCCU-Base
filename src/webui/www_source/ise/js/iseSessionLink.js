@@ -124,12 +124,17 @@ iseSessionLink.Watcher = Class.create({
     else { this.m_webui = window.open("/", "_blank"); }
   },
 
-  /* the tab of the WebUI that is open with the session of this window, null if there is none */
+  /**
+   * The tab of the WebUI this window belongs to: the one that is open with its
+   * session, else one that is not closed, e.g. while it is loaded again. null if
+   * there is none. Whether its session is valid has to be checked by the caller.
+   **/
   getWebuiTab: function()
   {
     var webui = this.m_getWebui();
     var index = webui.sessions.indexOf(SessionId);
-    return (index >= 0) ? webui.tabs[index] : null;
+    if (index >= 0) { return webui.tabs[index]; }
+    return [this.m_webui, this.m_getOpener()].find(function(page) { return page && !page.closed; }) || null;
   },
 
   /* looks at the pages of the WebUI, and locks or unlocks the window */
@@ -155,7 +160,8 @@ iseSessionLink.Watcher = Class.create({
 
   /**
    * The page of the WebUI that opened this window, or the one of the window
-   * that did. The last one known is kept when that window is closed.
+   * that did. The last one known is kept when that window is closed, until
+   * this window is opened by another page of the WebUI.
    **/
   m_getOpener: function()
   {
@@ -167,6 +173,7 @@ iseSessionLink.Watcher = Class.create({
         this.m_openerWebui = watcher.getWebuiTab() || this.m_openerWebui;
         return this.m_openerWebui;
       }
+      if (page && !page.closed && page.iseSessionLink && page.iseSessionLink.isWebuiOpen()) { this.m_openerWebui = null; }
     } catch (e) {}
     return this.m_openerWebui || page;
   },
