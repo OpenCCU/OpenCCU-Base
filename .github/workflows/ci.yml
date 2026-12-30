@@ -281,6 +281,7 @@ jobs:
           tests/webui/test-script-live-log-requests.js
           tests/webui/test-session-link.js
           tests/webui/test-error-log.js
+          tests/webui/test-error-log-window.js
           tests/webui/test-program-notes.js
           tests/webui/test-print.js
           tests/webui/test-condition-any-value.js

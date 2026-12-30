@@ -275,7 +275,9 @@ test('both script dialogs disable their buttons while the script is busy', () =>
   for (const name of ['check', 'run', 'import']) {
     assert.match(page, new RegExp('class="[^"]*j_scriptBusy[^"]* j_' + name + '"'));
   }
-  assert.match(executor, /toggleClass\(UI\.Button\.DISABLED_CLASS_NAME, isBusy \|\| \(isLocked && /);
+  assert.match(executor, /\(isBusy && button\.hasClass\("j_scriptBusy"\)\) \|\| \(isLocked && button\.hasClass\("j_scriptCcu"\)\)/);
+  // the error log can be opened while a script runs, but not while the window is locked
+  assert.match(page, /class="scriptSmallButton scriptErrorLogButton j_scriptCcu j_errorLog"/);
   const editScript = fs.readFileSync(path.join(ROOT, 'rega', 'www', 'pages', 'msg', 'editScript.htm'), 'latin1');
   for (const action of ['CheckSyntax', 'RunScript', 'ImportScript']) {
     assert.match(editScript, new RegExp('class="[^"]*j_scriptBusy[^"]*" onclick="' + action + '\\(\\);"'));

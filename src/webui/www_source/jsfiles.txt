@@ -160,6 +160,7 @@ ise/js/iseScriptObjects.js
 ise/js/iseScriptLayout.js
 ise/js/iseScriptLiveLog.js
 ise/js/iseSessionLink.js
+ise/js/iseErrorLogWindow.js
 ise/js/iseButtonsSwitch.js
 ise/js/iseButtonsDimmer.js
 ise/js/iseButtonsDimmerBacklightingReceiver.js

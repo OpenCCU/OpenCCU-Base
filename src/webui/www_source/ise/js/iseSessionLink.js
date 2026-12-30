@@ -1,14 +1,17 @@
 /**
  * iseSessionLink.js
  * Link between the WebUI and the windows it opened that work on their own
- * ("Skript testen", see HMScriptExecutor). Such a window uses the session of
+ * ("Skript testen", see HMScriptExecutor, and the error log, see
+ * iseErrorLogWindow). Such a window uses the session of
  * the WebUI, but must not keep it alive: it works only as long as the page of
  * the WebUI that opened it is open with this session. Otherwise it is locked
  * until the same user has logged in again, and then goes on with the new session.
  *
  * The window looks at the page of the WebUI itself: at the one that opened it
  * (window.opener), and at the one opened by openWebui(). It does not know other
- * tabs of the WebUI. Looking at a page requests nothing from the CCU.
+ * tabs of the WebUI. If it was opened by another window of this kind, it looks at
+ * the page of the WebUI that window belongs to. Looking at a page requests
+ * nothing from the CCU.
  **/
 
 iseSessionLink = {
@@ -33,6 +36,9 @@ iseSessionLink = {
 
   /* of a page of the WebUI: null until it is started, false after a logout */
   m_isOpen: null,
+
+  /* in a window that was opened by the WebUI: its Watcher, else null */
+  m_watcher: null,
 
   /* true in a page of the WebUI that is open and logged in, read by the window */
   isWebuiOpen: function()
@@ -77,6 +83,9 @@ iseSessionLink.Watcher = Class.create({
     this.m_loadingSince = null;
     this.m_verified = {};      // time when the user of a session was asked for, see m_tryUnlock()
     this.m_webui = null;       // page of the WebUI opened by this window
+    this.m_openerWebui = null; // page of the WebUI of the window that opened this one, see m_getOpener()
+    iseSessionLink.m_watcher = this;
+    this.m_getOpener(); // known from now on, also when the window that opened this one is closed
 
     window.setInterval(this.m_check.bind(this), iseSessionLink.CHECK_INTERVAL);
   },
@@ -115,6 +124,14 @@ iseSessionLink.Watcher = Class.create({
     else { this.m_webui = window.open("/", "_blank"); }
   },
 
+  /* the tab of the WebUI that is open with the session of this window, null if there is none */
+  getWebuiTab: function()
+  {
+    var webui = this.m_getWebui();
+    var index = webui.sessions.indexOf(SessionId);
+    return (index >= 0) ? webui.tabs[index] : null;
+  },
+
   /* looks at the pages of the WebUI, and locks or unlocks the window */
   m_check: function()
   {
@@ -137,20 +154,42 @@ iseSessionLink.Watcher = Class.create({
   },
 
   /**
+   * The page of the WebUI that opened this window, or the one of the window
+   * that did. The last one known is kept when that window is closed.
+   **/
+  m_getOpener: function()
+  {
+    var page = window.opener;
+    // fails if a page of another address is in its tab now
+    try {
+      var watcher = (page && !page.closed && page.iseSessionLink) ? page.iseSessionLink.m_watcher : null;
+      if (watcher) {
+        this.m_openerWebui = watcher.getWebuiTab() || this.m_openerWebui;
+        return this.m_openerWebui;
+      }
+    } catch (e) {}
+    return this.m_openerWebui || page;
+  },
+
+  /**
    * State of the pages of the WebUI this window knows: the sessions of the ones
-   * that are open with the user of this window, and whether one is being loaded.
+   * that are open with the user of this window with their tabs, and whether one
+   * is being loaded.
    **/
   m_getWebui: function()
   {
-    var webui = {sessions: [], isLoading: false};
-    [this.m_webui, window.opener].forEach(function(page) {
+    var webui = {sessions: [], tabs: [], isLoading: false};
+    [this.m_webui, this.m_getOpener()].forEach(function(page) {
       // fails if a page of another address is in its tab now
       try {
         if (!page || page.closed) { return; }
         var link = page.iseSessionLink; // the pages for login and logout have none
         if (link && link.isWebuiOpen()) {
           var sid = String(page.SessionId);
-          if ((page.userId === userId) && iseSessionLink.SID_PATTERN.test(sid)) { webui.sessions.push(sid); }
+          if ((page.userId === userId) && iseSessionLink.SID_PATTERN.test(sid)) {
+            webui.sessions.push(sid);
+            webui.tabs.push(page);
+          }
         }
         else if (link ? link.isWebuiStarting() : (page.document.readyState !== "complete")) { webui.isLoading = true; }
       } catch (e) {}

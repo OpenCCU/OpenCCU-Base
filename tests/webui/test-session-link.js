@@ -264,3 +264,39 @@ test('checkSession() locks the window if its session has ended, and it is not as
   browser.advance(editor.iseSessionLink.CHECK_INTERVAL);
   assert.equal(browser.requests.length, 3);
 });
+
+// a window opened by the editor instead of the WebUI, e.g. the error log
+function openFromEditor() {
+  const opened = open();
+  const tab = { closed: false, iseSessionLink: opened.editor.iseSessionLink };
+  return { ...opened, tab, log: opened.browser.editor(SID, 1004, tab) };
+}
+
+test('a window opened by another window belongs to the tab of the WebUI of that one', () => {
+  const { browser, webui, editor, tab, log } = openFromEditor();
+  assert.equal(editor.watcher.getWebuiTab(), webui);
+  assert.equal(log.watcher.getWebuiTab(), webui);
+  browser.advance(60000);
+  assert.deepEqual(log.changes, []);
+  // it goes on without the window that opened it
+  tab.closed = true;
+  browser.advance(60000);
+  assert.deepEqual(log.changes, []);
+  webui.close();
+  log.check();
+  assert.deepEqual(log.changes, [true]);
+  assert.equal(log.watcher.getWebuiTab(), null);
+});
+
+test('the tab of the WebUI opened by the window is the one it belongs to from then on', () => {
+  const { browser, webui, editor } = open();
+  webui.close();
+  editor.check();
+  assert.equal(editor.watcher.getWebuiTab(), null);
+  const tab = browser.webui(SID2, 1004);
+  editor.window.open = () => tab;
+  editor.watcher.openWebui();
+  editor.check();
+  assert.deepEqual(editor.changes, [true, false]);
+  assert.equal(editor.watcher.getWebuiTab(), tab);
+});

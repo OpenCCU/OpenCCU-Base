@@ -74,7 +74,7 @@ puts {
     <!-- Fehlerprotokoll -->
     <div class="cpCell">
       <div class="cpButton">
-        <div class="StdTableBtn CLASS21701" onclick="showErrorLog()">${btnSysConfErrorLog}</div>
+        <div class="StdTableBtn CLASS21701" onclick="iseErrorLogWindow.show()">${btnSysConfErrorLog}</div>
         <div class="StdTableBtnHelp"><img id="showErrorLogHelp" src="/ise/img/help.png"></div>
       </div>
     </div>
@@ -255,24 +255,6 @@ puts {
 
 puts {
   <script type="text/javascript">
-
-    // Opens the window with the logs of the CCU or brings the open one to the front.
-    // (without var: this script is not evaluated in the global scope)
-    showErrorLog = function() {
-      // an empty address does not load a window again that is already open
-      var win = window.open("", "webuiErrorLog" + userId, "popup=yes,resizable=yes,scrollbars=yes,width=1200,height=800"),
-      isEmpty = true;
-      if (!win) {
-        MessageBox.show(translateKey("errorLogTitle"), translateKey("errorLogBlocked"));
-        return;
-      }
-      // new, or an error page, e.g. after it was loaded again with an ended session
-      try {
-        isEmpty = (win.location.href === "about:blank") || ((win.document.readyState === "complete") && !win.iseErrorLog);
-      } catch (e) {}
-      if (isEmpty) { win.location.href = "/pages/errorlog.htm?sid=" + SessionId + "&lang=" + getLang(); }
-      win.focus();
-    };
 
     function createAddOnTooltips() {
        jQuery.each(jQuery(".j_addOn"), function(index, elem){

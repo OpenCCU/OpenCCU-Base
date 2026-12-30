@@ -43,6 +43,7 @@ HMScriptExecutor = Class.create({
       _this_.m_element.find(name).click(function() { action.call(_this_); });
     };
     onClick(".j_check", function() { this.m_check(false); });
+    onClick(".j_errorLog", function() { this.m_showErrorLog(); });
     onClick(".j_run", function() { this.m_check(true); });
     onClick(".j_import", function() { iseScriptFile.load(this.m_input); });
     onClick(".j_export", this.m_export);
@@ -108,7 +109,7 @@ HMScriptExecutor = Class.create({
       lineWrapping: true,
       lineNumbers: false
     });
-    this.m_element.find(".scriptOutputLabel").append(iseScriptOutput.createCopyButton(this.m_output));
+    this.m_element.find(".j_outputTitle > span").after(iseScriptOutput.createCopyButton(function() { return _this_.m_output.getValue(); }));
     // no second execution or import while one is running
     this.m_isBusy = false;
     this.m_input.onScriptBusy = this.m_setBusy.bind(this);
@@ -121,7 +122,7 @@ HMScriptExecutor = Class.create({
     });
     this.m_input.onScriptVariables = this.m_liveLog.showVariables.bind(this.m_liveLog);
     this.m_liveLogHost.append(this.m_liveLog.getElement());
-    this.m_element.children(".popupTitle").append(this.m_liveLog.getToggleButton());
+    this.m_element.find(".scriptAreaTitle").first().append(this.m_liveLog.getShowButton());
     this.m_editors = new iseScriptLayout(this.m_input, this.m_output, iseScriptLayout.EXECUTOR_STORAGE_KEY);
     this.m_layout();
     this.m_element.css("visibility", "visible"); // see scripteditor.htm
@@ -209,7 +210,7 @@ HMScriptExecutor = Class.create({
   /**
    * Lays out the content for the size of the browser window, but at least the
    * smallest size of the script editor of a program (see iseScriptLayout).
-   * The live log, if it is shown, is right of all but the title and the close button.
+   * The live log, if it is shown, is right of all but the header.
    **/
   m_layout: function()
   {
@@ -229,15 +230,23 @@ HMScriptExecutor = Class.create({
     this.m_liveLog.onScriptBusy(isBusy);
   },
 
-  /* j_scriptBusy: disabled while the script is busy, with j_scriptCcu also while the window is locked */
+  /* j_scriptBusy: disabled while the script is busy, j_scriptCcu: disabled while the window is locked */
   m_updateButtons: function()
   {
     var isBusy = this.m_isBusy;
     var isLocked = this.m_sessionWatcher.isLocked();
-    this.m_element.find(".j_scriptBusy").each(function() {
+    this.m_element.find(".j_scriptBusy, .j_scriptCcu").each(function() {
       var button = jQuery(this);
-      button.toggleClass(UI.Button.DISABLED_CLASS_NAME, isBusy || (isLocked && button.hasClass("j_scriptCcu")));
+      button.toggleClass(UI.Button.DISABLED_CLASS_NAME,
+        (isBusy && button.hasClass("j_scriptBusy")) || (isLocked && button.hasClass("j_scriptCcu")));
     });
+  },
+
+  /* opens the error log, not while the window is locked: it would be locked too */
+  m_showErrorLog: function()
+  {
+    if (this.m_sessionWatcher.isLocked()) { return; }
+    iseErrorLogWindow.show();
   },
 
   /* checks the script and, with run, executes it then */

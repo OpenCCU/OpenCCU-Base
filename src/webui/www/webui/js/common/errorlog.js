@@ -1,6 +1,6 @@
 /**
- * iseErrorLog: window "error log" (/pages/errorlog.htm, opened by the control
- * panel) with the entries of all logs of the CCU in the order of time.
+ * iseErrorLog: window "error log" (/pages/errorlog.htm, opened by iseErrorLogWindow)
+ * with the entries of all logs of the CCU in the order of time.
  *
  * The window reads the logs with CCU.readLog and keeps the entries, all
  * filters work in the browser. It works while the tab of the WebUI

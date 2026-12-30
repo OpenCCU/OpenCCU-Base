@@ -55,7 +55,7 @@
       elseif (oUser.UserLevel() == iulUser) { sUserLevel = "lblUser"; }
       ! the name of the CCU as in the header of the WebUI (setPath()): not shown if it has none
       string sSystemName = "";
-      if ((system.Name() != 'ReGaRA Demo') && (system.Name() != '')) { sSystemName = '[' # system.Name() # ']'; }
+      if ((system.Name() != 'ReGaRA Demo') && (system.Name() != '')) { sSystemName = '[' # system.Name() # '] -'; }
     %>
     <script type="text/javascript">
       // no events from the CCU, see event.js
@@ -82,21 +82,29 @@
   <body id="body" data-user="<% Write(sUserFullName.HtmlEncode()); %>">
     <!-- the layout of the script editor of a program, see msg/editScript.htm -->
     <div class="scriptWindow">
-      <!-- the header of the WebUI (ise/htm/header.htm), smaller; the names are not translated -->
-      <div class="scriptWindowHeader">
+      <!-- the header of the WebUI (ise/htm/header.htm), smaller, with the title of the window; the names are not translated -->
+      <div class="windowHeader">
         <img src="/ise/img/occu-logo_small.png" alt="OpenCCU">
         <div>
           <div><span class="j_noTranslate"><% Write(sUserFullName.HtmlEncode()); %></span> <span>(${<% Write(sUserLevel); %>})</span></div>
-          <div class="j_noTranslate"><% Write(sSystemName.HtmlEncode()); %></div>
+          <div><span class="j_noTranslate"><% Write(sSystemName.HtmlEncode()); %></span> <span>${dialogScriptExecuterTitle}</span></div>
         </div>
+        <div class="StdButton j_close">${dialogScriptExecuterBtnClose}</div>
       </div>
       <div class="scriptWindowLocked" style="display: none"><span></span><button type="button" class="scriptSmallButton">${dialogScriptWindowOpenWebui}</button></div>
-      <div class="popupTitle">&nbsp; ${dialogScriptExecuterTitle}</div>
       <div class="scriptLiveLogHost">
         <table class="popupTableScript CLASS00002" border="0" cellspacing="0" cellpadding="0" style="width: 100%; table-layout: fixed">
-          <colgroup><col><col class="scriptButtonColumn"></colgroup>
+          <tr>
+            <td>
+              <div class="scriptAreaTitle">
+                <span>${dialogScriptAreaScript}</span>
+                <button type="button" class="scriptSmallButton j_scriptBusy j_import">${dialogScriptFileBtnImport}</button>
+                <button type="button" class="scriptSmallButton j_export">${dialogScriptFileBtnExport}</button>
+              </div>
+            </td>
+          </tr>
           <tr class="popupTableRow">
-            <td colspan="2" class="j_noTranslate"><textarea id="code"></textarea></td>
+            <td class="j_noTranslate"><textarea id="code"></textarea></td>
           </tr>
           <tr>
             <td class="scriptVariablesCell">
@@ -105,29 +113,23 @@
                 <span>$this$ = <input id="Text2" type="text"/></span>
                 <span>$src$ = <input id="Text3" type="text"/></span>
                 <img src="/ise/img/help.png" class="j_help" style="cursor: pointer; width: 18px; height:18px; vertical-align: middle;" alt="">
-              </div>
-            </td>
-            <td class="scriptButtonCell">
-              <div class="scriptButtons">
-                <div class="StdButton CLASS00012 j_scriptBusy j_scriptCcu j_check">${lblErrorCheck}</div>
-                <div class="StdButton CLASS00012 j_scriptBusy j_scriptCcu j_run">${dialogScriptExecuterBtnExecute}</div>
-                <div class="StdButton CLASS00012 j_scriptBusy j_import">${dialogScriptFileBtnImport}</div>
-                <div class="StdButton CLASS00012 j_export">${dialogScriptFileBtnExport}</div>
+                <div class="scriptButtons">
+                  <div class="StdButton CLASS00012 j_scriptBusy j_scriptCcu j_check">${lblErrorCheck}</div>
+                  <div class="StdButton CLASS00012 j_scriptBusy j_scriptCcu j_run">${dialogScriptExecuterBtnExecute}</div>
+                </div>
               </div>
             </td>
           </tr>
           <tr>
-            <td colspan="2" class="scriptOutputLabel">${dialogScriptExecuterLblOutput}</td>
+            <td>
+              <div class="scriptAreaTitle j_outputTitle">
+                <span>${dialogScriptExecuterLblOutput}</span>
+                <button type="button" class="scriptSmallButton scriptErrorLogButton j_scriptCcu j_errorLog">${errorLogTitle}</button>
+              </div>
+            </td>
           </tr>
           <tr>
-            <td colspan="2" class="j_noTranslate"><textarea id="output"></textarea></td>
-          </tr>
-        </table>
-      </div>
-      <div class="popupControls">
-        <table>
-          <tr>
-            <td><div class="StdButton CLASS05109 j_close">${dialogScriptExecuterBtnClose}</div></td>
+            <td class="j_noTranslate"><textarea id="output"></textarea></td>
           </tr>
         </table>
       </div>

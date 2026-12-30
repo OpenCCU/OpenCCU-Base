@@ -1,7 +1,7 @@
 /**
  * iseScriptOutput.js
- * Copy button for the output of the script dialogs ("Skript testen" and the
- * script editor of the program editor).
+ * Copy buttons for the output and the live log of the script dialogs ("Skript
+ * testen" and the script editor of the program editor).
  **/
 
 iseScriptOutput = {
@@ -12,10 +12,9 @@ iseScriptOutput = {
   FEEDBACK_MS: 2000,
 
   /**
-   * Button that copies the text of output, the CodeMirror 6 adapter
-   * (CCUCodeMirror6.fromTextArea) of the read-only output.
+   * Button that copies the text getText() returns when it is clicked.
    **/
-  createCopyButton: function(output)
+  createCopyButton: function(getText)
   {
     var button = document.createElement("button");
     var timer = null;
@@ -24,7 +23,7 @@ iseScriptOutput = {
     button.textContent = translateKey("dialogScriptOutputCopy");
     button.onclick = function()
     {
-      if (!iseScriptOutput.copyText(output.getValue())) { return; }
+      if (!iseScriptOutput.copyText(getText())) { return; }
       // the copying took the focus from the button
       button.focus();
       window.clearTimeout(timer);

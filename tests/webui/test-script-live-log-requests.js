@@ -15,7 +15,8 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..', '..');
 const ISE = path.join(ROOT, 'src', 'webui', 'www_source', 'ise', 'js');
 const read = (...names) => fs.readFileSync(path.join(...names), 'latin1');
-const SOURCE = read(ISE, 'rega.js') + read(ISE, 'iseScriptObjects.js') + read(ISE, 'iseScriptLiveLog.js') +
+const SOURCE = read(ISE, 'rega.js') + read(ISE, 'iseScriptObjects.js') + read(ISE, 'iseScriptOutput.js') +
+  read(ISE, 'iseScriptLiveLog.js') +
   '\nthis.LiveLog = iseScriptLiveLog;';
 
 // The part of the DOM the class uses.
@@ -364,12 +365,15 @@ test('the side bar is shown or hidden as last time, but always switched off', ()
   const storage = {};
   let ccu = setUp('V1', {}, storage);
   assert.equal(ccu.log.isShown(), false);
-  ccu.log.getToggleButton().onclick();
+  // the button that shows it is beside the script, the one that hides it in the side bar
+  ccu.log.getShowButton().onclick();
+  assert.equal(ccu.log.getShowButton().style.display, 'none');
   ccu = setUp('V1', {}, storage);
   assert.equal(ccu.log.isShown(), true);
   assert.equal(ccu.log.m_isOn, false);
   assert.deepEqual(ccu.methods(), []);
-  ccu.log.getToggleButton().onclick();
+  ccu.log.getElement().childNodes[0].childNodes[2].onclick();
+  assert.equal(ccu.log.getShowButton().style.display, '');
   assert.equal(setUp('V1', {}, storage).log.isShown(), false);
 });
 
@@ -461,4 +465,26 @@ test('the variables of the last execution are shown without a request, also whil
   assert.equal(log.m_variablesList.style.display, 'none');
   assert.equal(log.m_variablesStatus.textContent, 'dialogScriptVariablesNone');
   assert.deepEqual(ccu.requests, []);
+});
+
+test('the copied text has the values like the side bar and the variables below them', () => {
+  const { log, LiveLog } = setUp('');
+  assert.equal(log.getText(), '');
+  log.m_today = '2026-12-29';
+  const infos = log.m_infos = {
+    5: { id: '5', name: 'BidCos-RF.X:1.STATE', channel: 'Fenster B\u00fcro', valueType: 2, valueNames: ['', ''] },
+    6: { id: '6', name: 'text', isVariable: true, valueType: 20 }
+  };
+  const long = 'x'.repeat(500);
+  const items = [{ time: '2026-12-29 10:00:02', value: 'true' }, { time: '2026-12-28 10:00:01', value: 'false' }];
+  log.m_entries = [{ id: '5', history: items }, { id: '6', history: [{ time: '2026-12-29 10:00:03', value: long }] },
+    { id: '5', history: [] }];
+  log.showVariables([{ name: 'a', value: '1' }, { name: 'empty', value: '' }]);
+  const parts = log.getText().split('\n\n');
+  assert.equal(parts.length, 3);
+  // the newest value is the last line
+  assert.deepEqual(parts[0].split('\n'), ['Fenster B\u00fcro STATE', ...[items[1], items[0]].map((item) =>
+    LiveLog.formatTime(item.time, log.m_today) + ' ' + LiveLog.formatValue(infos[5], item.value))]);
+  assert.ok(parts[1].endsWith(long));
+  assert.match(parts[2], /^dialogScriptVariables \d\d:\d\d:\d\d\na = 1\nempty = $/);
 });

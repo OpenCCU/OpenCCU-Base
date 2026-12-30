@@ -67,12 +67,13 @@
 }
 
 /* a button that is disabled for a while (UI.Button.setEnabled()) */
-.StdButton.StdButtonDisabled {
+.StdButton.StdButtonDisabled,
+.scriptSmallButton.StdButtonDisabled {
 	color: $_(gray);
 	cursor: default;
 }
 
-/* low buttons of the script dialogs beside a label or in the title */
+/* low buttons of the script dialogs in the titles of their areas */
 .scriptSmallButton {
 	padding: 0 6px;
 	border: 1px solid $_(black);
@@ -87,13 +88,6 @@
 	cursor: pointer;
 }
 
-/* copies the output (iseScriptOutput.js) */
-.scriptCopyButton {
-	min-width: 65px;
-	margin-left: 15px;
-	vertical-align: top;
-}
-
 /* holds the text while it is copied */
 .scriptCopyArea {
 	position: fixed;
@@ -101,13 +95,35 @@
 	opacity: 0;
 }
 
-/* label of the output in the script editor of a program */
-.scriptOutputLabel {
+/* title of an area of the script dialogs (script, output, live log) with its buttons */
+.scriptAreaTitle {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	box-sizing: border-box;
+	height: 23px;
 	padding: 0 5px;
-	background-color: $_(white);
+	/* a little darker than the line of the test values */
+	background-color: $_(activeBackground);
+	background-image: linear-gradient(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.08));
 	color: $_(textColorB);
 	font-weight: bold;
 	text-align: left;
+	white-space: nowrap;
+}
+
+.scriptAreaTitle > span {
+	min-width: 60px;
+}
+
+.scriptAreaTitle > .scriptSmallButton {
+	flex: none;
+	min-width: 65px;
+}
+
+.scriptAreaTitle > .scriptAreaTitleRight,
+.scriptAreaTitle > .scriptErrorLogButton {
+	margin-left: auto;
 }
 
 /* window for testing scripts (HMScriptExecutor) */
@@ -120,8 +136,8 @@
 	text-align: left;
 }
 
-/* like the header of the WebUI (#header), but less high */
-.scriptWindowHeader {
+/* header of the windows of their own ("Skript testen", error log): like the one of the WebUI (#header), but less high */
+.windowHeader {
 	display: flex;
 	align-items: center;
 	box-sizing: border-box;
@@ -134,24 +150,26 @@
 	white-space: nowrap;
 }
 
-.scriptWindowHeader > img {
+.windowHeader > img {
 	height: 28px;
 	margin-right: 16px;
 }
 
 /* long names are cut */
-.scriptWindowHeader > div {
+.windowHeader > div {
 	min-width: 0;
 }
 
-.scriptWindowHeader > div > div {
+.windowHeader > div > div {
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 
-/* holds the button of the live log */
-.scriptWindow > .popupTitle {
-	position: relative;
+.windowHeader > .StdButton {
+	flex: none;
+	box-sizing: border-box;
+	width: 107px;
+	margin: 0 0 0 auto;
 }
 
 /* lines between the cells like in the script editor of a program */
@@ -186,12 +204,35 @@
 	text-align: left;
 }
 
-.scriptLiveLogToggle {
-	position: absolute;
-	top: 0;
+/* over the whole width, in one line with the title of the script */
+.scriptLiveLog > .scriptAreaTitle {
+	flex: none;
+	height: 25px;
+	margin: -2px -5px 0;
+	border-top: 2px solid $_(clickable); /* like the lines between the cells beside it */
 }
 
-/* script editor of a program: beside the editors, its button is in the title */
+/* in a narrow side bar, the name is cut first, then the buttons */
+.scriptLiveLog > .scriptAreaTitle > span {
+	flex: 1 1 0;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.scriptLiveLog > .scriptAreaTitle > .scriptSmallButton {
+	flex: 0 1 auto;
+	min-width: 0;
+	padding: 0 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.scriptLiveLog > .scriptAreaTitle > .scriptAreaTitleRight {
+	margin-left: 0;
+}
+
+/* beside the editors */
 .scriptLiveLogHost {
 	position: relative;
 	background-color: $_(white);
@@ -201,10 +242,6 @@
 .scriptLiveLogHost > .scriptLiveLog {
 	bottom: 0;
 	border-right: 1px solid $_(black);
-}
-
-.popupTitle > .scriptLiveLogToggle {
-	right: 5px;
 }
 
 .scriptLiveLogSwitch {
@@ -325,11 +362,7 @@
 	color: $_(gray);
 }
 
-/* script editor of a program: the test values and right of them the buttons */
-.scriptButtonColumn {
-	width: 230px;
-}
-
+/* the test values and right of them the buttons, in a narrow dialog below them */
 .scriptVariablesCell {
 	padding: 5px;
 	background-color: $_(activeBackground);
@@ -353,15 +386,17 @@
 	border: 1px solid $_(black);
 }
 
-.scriptButtonCell {
-	padding: 5px;
-	background-color: $_(white);
+.scriptButtons {
+	display: flex;
+	gap: 6px;
+	margin-left: auto;
 }
 
-.scriptButtons {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 6px;
+/* the button of the error log is below the one that executes the script */
+.scriptButtons > .StdButton,
+.scriptAreaTitle > .scriptErrorLogButton {
+	box-sizing: border-box;
+	width: 107px;
 }
 
 .scriptButtons > .StdButton {

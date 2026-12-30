@@ -1,15 +1,18 @@
-<div class="popupTitle">
-  &nbsp;
-  <% 
-    Write(system.GetVar("title"));
-  %>
-</div>
 <div class="scriptLiveLogHost">
   <table class="popupTableScript CLASS00002" border="0" cellspacing="0" cellpadding="0" style="width: 100%; table-layout: fixed">
-    <colgroup><col><col class="scriptButtonColumn"></colgroup>
+    <tr>
+    <td>
+      <div class="scriptAreaTitle">
+      <span>${dialogScriptAreaScript}</span>
+      <button type="button" class="scriptSmallButton j_scriptBusy" onclick="ImportScript();">${dialogScriptFileBtnImport}</button>
+      <button type="button" class="scriptSmallButton" onclick="ExportScript();">${dialogScriptFileBtnExport}</button>
+      </div>
+    </td>
+    </tr>
+
     <tr class="popupTableRow">
 
-    <td colspan="2" class="j_noTranslate">
+    <td class="j_noTranslate">
       <textarea name="scrinp" id="scrinp"><% object oTmp = dom.GetObject( system.GetVar("sdid") ); if( oTmp ) { if( oTmp.DestinationValueType() == ivtString ) { Write( oTmp.DestinationValue().ToString().HtmlEncode() ); } } %></textarea>
     </td>
     </tr>
@@ -29,26 +32,27 @@
       %>
       <span>$this$ = <input id="Text2" type="text" value="<% Write(iThis); %>" /></span>
       <span>$src$ = <input id="Text3" type="text"/></span>
-      <img src="/ise/img/help.png" style="cursor: pointer; width: 18px; height:18px; vertical-align: middle;" alt="" onclick="iseScriptCheck.showHelp(true);"></div>
+      <img src="/ise/img/help.png" style="cursor: pointer; width: 18px; height:18px; vertical-align: middle;" alt="" onclick="iseScriptCheck.showHelp(true);">
+      <div class="scriptButtons">
+      <div class="StdButton CLASS00012 j_scriptBusy" onclick="CheckSyntax();">${lblErrorCheck}</div>
+      <div class="StdButton CLASS00012 j_scriptBusy" onclick="RunScript();">${dialogScriptExecuterBtnExecute}</div>
+      </div>
+      </div>
       
-    </td>
-    
-    <td class="scriptButtonCell">
-    <div class="scriptButtons">
-    <div class="StdButton CLASS00012 j_scriptBusy" onclick="CheckSyntax();">${lblErrorCheck}</div>
-    <div class="StdButton CLASS00012 j_scriptBusy" onclick="RunScript();">${dialogScriptExecuterBtnExecute}</div>
-    <div class="StdButton CLASS00012 j_scriptBusy" onclick="ImportScript();">${dialogScriptFileBtnImport}</div>
-    <div class="StdButton CLASS00012" onclick="ExportScript();">${dialogScriptFileBtnExport}</div>
-    </div>
     </td>
     </tr>
     
     <tr>
-    <td colspan="2" class="scriptOutputLabel">${dialogScriptExecuterLblOutput}</td>
+    <td>
+      <div class="scriptAreaTitle j_outputTitle">
+      <span>${dialogScriptExecuterLblOutput}</span>
+      <button type="button" class="scriptSmallButton scriptErrorLogButton" onclick="iseErrorLogWindow.show();">${errorLogTitle}</button>
+      </div>
+    </td>
     </tr>
 
     <tr>
-    <td colspan="2" class="j_noTranslate">
+    <td class="j_noTranslate">
       <textarea id="scrout"></textarea>
     </td>
     </tr>
@@ -134,7 +138,7 @@
     lineWrapping: true,
     lineNumbers: false
   });                                          
-  jQuery("#messagebox .scriptOutputLabel").append(iseScriptOutput.createCopyButton(editor_output));
+  jQuery("#messagebox .j_outputTitle > span").after(iseScriptOutput.createCopyButton(function() { return editor_output.getValue(); }));
 
   // side bar with the values of the script; it ends itself when this dialog
   // is closed
@@ -147,11 +151,11 @@
   });
   editor_code.onScriptVariables = function(variables) { liveLog.showVariables(variables); };
   liveLogHost.append(liveLog.getElement());
-  jQuery("#messagebox .popupTitle").append(liveLog.getToggleButton());
+  jQuery("#messagebox .scriptAreaTitle").first().append(liveLog.getShowButton());
 
   // heights of the editors for a height of the dialog (px), also when it is
   // resized by its grip (iseMessageBox, ID_EDIT_SCRIPT), see iseScriptLayout;
-  // the live log is right of all but the title and the buttons below
+  // the live log is right of all but the buttons below
   var scriptDialogHeight = frameHeight;
   var scriptLayout = new iseScriptLayout(editor_code, editor_output, iseScriptLayout.PROGRAM_STORAGE_KEY);
   layoutScriptEditors = function(dialogHeight) {

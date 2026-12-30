@@ -61,6 +61,7 @@ node --test tests/webui/test-script-output.js          # WebUI script dialogs: c
 node --test tests/webui/test-script-variables.js       # WebUI script dialogs: variables of an executed script (Tcl)
 node --test tests/webui/test-session-link.js          # WebUI windows of their own: locked without the tab of the WebUI, new session of the same user
 node --test tests/webui/test-error-log.js             # WebUI window with the logs of the CCU: entries, order, filters, CCU.readLog (Tcl)
+node --test tests/webui/test-error-log-window.js      # WebUI: the button of the error log in the control panel and the script editors
 node --test tests/webui/test-script-lint.js            # WebUI script editor: strings and "!" comments as ReGa reads them, local warnings, brace pairs
 node --test tests/webui/test-program-notes.js           # WebUI program editor: notes of branches, conditions and activities
 node --test tests/webui/test-print.js                   # WebUI print view: script lines, time module lines, ESP actions, texts, print buttons

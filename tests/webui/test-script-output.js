@@ -36,7 +36,7 @@ function setUp(execCommand) {
 test('the button copies the current output and confirms it for a while', () => {
   const state = setUp();
   let text = 'first';
-  const button = state.Output.createCopyButton({ getValue: () => text });
+  const button = state.Output.createCopyButton(() => text);
   button.onclick();
   text = '<b>\u00e4 "x"\nend';
   button.onclick();
@@ -51,7 +51,7 @@ test('the button copies the current output and confirms it for a while', () => {
 test('nothing is confirmed for an empty output or a failed copy', () => {
   const failing = [setUp(), setUp(() => false), setUp(() => { throw new Error('denied'); })];
   failing.forEach((state, i) => {
-    const button = state.Output.createCopyButton({ getValue: () => (i === 0 ? '' : 'text') });
+    const button = state.Output.createCopyButton(() => (i === 0 ? '' : 'text'));
     button.onclick();
     assert.equal(button.textContent, 'dialogScriptOutputCopy');
     assert.deepEqual(state.copied, []);

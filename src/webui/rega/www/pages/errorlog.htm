@@ -3,8 +3,8 @@
 <html lang="de">
   <head>
     <!--
-      Window with the logs of the CCU ("Fehlerprotokoll"), opened by the control
-      panel with the session of the WebUI. It has only the parts of the WebUI
+      Window with the logs of the CCU ("Fehlerprotokoll"), opened by
+      iseErrorLogWindow with the session of the WebUI. It has only the parts of the WebUI
       that it needs, does not call WebUI.start(), and pauses while the tab of the WebUI that opened
       it is closed or logged out, see iseSessionLink.js.
     -->
@@ -74,7 +74,7 @@
   <body id="body" data-user="<% Write(sUserFullName.HtmlEncode()); %>">
     <div id="errorLog">
       <!-- the header of the WebUI, smaller, with the title of the window; the names are not translated -->
-      <div class="errorLogHeader">
+      <div class="windowHeader">
         <img src="/ise/img/occu-logo_small.png" alt="OpenCCU">
         <div>
           <div><span class="j_noTranslate"><% Write(sUserFullName.HtmlEncode()); %></span> <span>(${<% Write(sUserLevel); %>})</span></div>

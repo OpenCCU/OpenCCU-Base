@@ -99,30 +99,6 @@
   line-height: 13px;
   cursor: pointer;
 }
-/* like the header of the WebUI (#header), but less high */
-.errorLogHeader {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  height: 40px;
-  padding: 0 10px;
-  background-color: #192c6e;
-  color: #ffffff;
-  line-height: 16px;
-  white-space: nowrap;
-}
-.errorLogHeader > img {
-  height: 28px;
-  margin-right: 16px;
-}
-/* long names are cut */
-.errorLogHeader > div {
-  min-width: 0;
-}
-.errorLogHeader > div > div {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .errorLogLocked {
   padding: 6px;
   border-bottom: 1px solid #000000;

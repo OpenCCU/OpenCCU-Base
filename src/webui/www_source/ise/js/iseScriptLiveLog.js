@@ -21,7 +21,7 @@ iseScriptLiveLog = Class.create({
    *                           another width, has to call layout()
    *          getVars          optional function: the values of $val$, $this$ and
    *                           $src$ of the script ({val, ths, src})
-   * The dialog adds getElement() and getToggleButton(), then calls enableDivider().
+   * The dialog adds getElement() and getShowButton(), then calls enableDivider().
    **/
   initialize: function(editor, options)
   {
@@ -45,6 +45,7 @@ iseScriptLiveLog = Class.create({
     this.m_infos = {};           // ID: {id, name, channel, valueType, ...}, see m_parseInfos()
     this.m_entries = [];         // shown entries, see m_addEntry()
     this.m_manualIds = [];       // IDs added by the user
+    this.m_variables = [];       // {name, value} of the last execution, see showVariables()
     this.m_choices = [];         // functions of the shown suggestions
     this.m_selected = -1;
     this.m_today = "";           // date of the CCU
@@ -62,10 +63,10 @@ iseScriptLiveLog = Class.create({
     return this.m_element;
   },
 
-  /* button that shows or hides the side bar */
-  getToggleButton: function()
+  /* button that shows the side bar, only visible while it is hidden */
+  getShowButton: function()
   {
-    return this.m_toggleButton;
+    return this.m_showButton;
   },
 
   isShown: function()
@@ -79,7 +80,6 @@ iseScriptLiveLog = Class.create({
     var width = this.m_isShown ? this.m_getWidth(this.m_width) : 0;
     this.m_element.style.left = "auto"; // set by jQuery UI while the edge is dragged
     this.m_element.style.width = width + "px";
-    this.m_toggleButton.textContent = translateKey(this.m_isShown ? "dialogScriptLiveLogHide" : "dialogScriptLiveLogShow");
     return width;
   },
 
@@ -127,6 +127,7 @@ iseScriptLiveLog = Class.create({
   {
     this.m_isShown = isShown;
     this.m_element.style.display = isShown ? "" : "none";
+    this.m_showButton.style.display = isShown ? "none" : "";
     this.m_applyState();
   },
 
@@ -156,6 +157,7 @@ iseScriptLiveLog = Class.create({
   showVariables: function(variables)
   {
     var _this_ = this;
+    this.m_variables = variables;
     this.m_variablesTime.textContent = iseScriptLiveLog.formatClock(new Date());
     this.m_variablesStatus.textContent = variables.length > 0 ? "" : translateKey("dialogScriptVariablesNone");
     this.m_variablesList.textContent = "";
@@ -166,6 +168,27 @@ iseScriptLiveLog = Class.create({
       _this_.m_create(line, "span", "", variable.value);
       line.title = variable.name + "\n" + variable.value;
     });
+  },
+
+  /**
+   * The shown values as text, the newest one of an object at the bottom like in
+   * the side bar, but never cut. Below them the variables of the script.
+   **/
+  getText: function()
+  {
+    var _this_ = this;
+    var parts = this.m_entries.filter(function(entry) { return entry.history.length > 0; }).map(function(entry) {
+      var info = _this_.m_infos[entry.id];
+      return [iseScriptLiveLog.getLabel(info)].concat(entry.history.slice().reverse().map(function(item) {
+        var time = iseScriptLiveLog.formatTime(item.time, _this_.m_today); // "" if never written
+        return (time ? time + " " : "") + iseScriptLiveLog.formatValue(info, item.value);
+      })).join("\n");
+    });
+    if (this.m_variables.length > 0) {
+      parts.push([translateKey("dialogScriptVariables") + " " + this.m_variablesTime.textContent].concat(
+        this.m_variables.map(function(variable) { return variable.name + " = " + variable.value; })).join("\n"));
+    }
+    return parts.join("\n\n");
   },
 
   /* ends the live log, when the dialog is closed (see also m_disposeIfClosed) */
@@ -196,17 +219,16 @@ iseScriptLiveLog = Class.create({
   m_createElements: function()
   {
     var _this_ = this;
-    this.m_toggleButton = this.m_create(null, "button", "scriptSmallButton scriptLiveLogToggle");
-    this.m_toggleButton.type = "button";
-    this.m_toggleButton.onclick = function() {
-      _this_.setShown(!_this_.m_isShown);
-      HMScriptExecutor.savePixels(iseScriptLiveLog.SHOWN_STORAGE_KEY, _this_.m_isShown ? 1 : 0);
-      _this_.m_options.onLayout();
-    };
+    this.m_showButton = this.m_createShownButton("dialogScriptLiveLogShow", true);
 
     // names and values are not translated (see isNoTranslateNode)
     this.m_element = this.m_create(null, "div", "scriptLiveLog j_noTranslate");
     this.m_element.style.display = "none";
+
+    var head = this.m_create(this.m_element, "div", "scriptAreaTitle");
+    this.m_create(head, "span", "", translateKey("dialogScriptLiveLogTitle"));
+    head.appendChild(iseScriptOutput.createCopyButton(function() { return _this_.getText(); }));
+    head.appendChild(this.m_createShownButton("dialogScriptLiveLogHide", false));
 
     var label = this.m_create(this.m_element, "label", "scriptLiveLogSwitch");
     this.m_checkbox = this.m_create(label, "input");
@@ -239,6 +261,20 @@ iseScriptLiveLog = Class.create({
     this.m_variablesList = this.m_create(variables, "div", "scriptLiveLogValues");
     this.m_variablesList.style.display = "none";
     this.m_setStatus("");
+  },
+
+  /* button that shows or hides the side bar, which is kept in the browser */
+  m_createShownButton: function(key, isShown)
+  {
+    var _this_ = this;
+    var button = this.m_create(null, "button", "scriptSmallButton scriptAreaTitleRight j_noTranslate", translateKey(key));
+    button.type = "button";
+    button.onclick = function() {
+      _this_.setShown(isShown);
+      HMScriptExecutor.savePixels(iseScriptLiveLog.SHOWN_STORAGE_KEY, isShown ? 1 : 0);
+      _this_.m_options.onLayout();
+    };
+    return button;
   },
 
   /* shows the text of a translation key, "" for none */
