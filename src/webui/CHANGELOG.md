@@ -15,11 +15,14 @@ is published.
   "Ausführen" are in one line with the test values. In the window "Skript
   testen", the title and "Schließen" are in the header; the dialog of a
   program has no title line. The area between is the same in both
+  ([#593](https://github.com/OpenCCU/OpenCCU-Base/pull/593), @MichaelN0815)
 * the script editors have a button "Fehlerprotokoll" (error log), which opens
   the window with the logs of the CCU as in the control panel. The header of
   this window uses the colors set for the WebUI
+  ([#593](https://github.com/OpenCCU/OpenCCU-Base/pull/593), @MichaelN0815)
 * the live log of the script editors has a button "Kopieren", which copies
   the logged values and the variables of the script, with long values in full
+  ([#593](https://github.com/OpenCCU/OpenCCU-Base/pull/593), @MichaelN0815)
 * the live log of the script editors ("Skript testen" and the script of a
   program) shows the variables of the script with their values at the end of
   the last execution, also when the script ended early by `quit` or a runtime
