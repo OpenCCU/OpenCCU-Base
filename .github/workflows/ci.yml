@@ -280,8 +280,10 @@ jobs:
           tests/webui/test-script-variables.js
           tests/webui/test-script-live-log-requests.js
           tests/webui/test-session-link.js
+          tests/webui/test-error-log.js
           tests/webui/test-program-notes.js
           tests/webui/test-print.js
+          tests/webui/test-condition-any-value.js
           tests/webui/test-sysvar-selection-filter.js
           tests/webui/test-text-edit.js
           tests/webui/test-sync-xhr.js

@@ -1,0 +1,43 @@
+jQuery.extend(true, langJSON, {
+
+  "de": {
+    "btnSysConfErrorLog": "Fehler-<br/>protokoll",
+    "lblSysConfErrorLog1": "Protokolle der Zentrale in zeitlicher Reihenfolge anzeigen",
+    "lblSysConfErrorLog2": "Nach Zeit, Quelle, Stufe und Text filtern",
+    "errorLogTitle": "Fehlerprotokoll",
+    "errorLogTime": "Zeit",
+    "errorLogTimeMinute": "Letzte Minute",
+    "errorLogTime10Minutes": "Letzte 10 Minuten",
+    "errorLogTimeHour": "Letzte Stunde",
+    "errorLogTimeDay": "Letzter Tag",
+    "errorLogTimeAll": "Alles",
+    "errorLogLevel": "Stufe",
+    "errorLogLevelAll": "Alle",
+    "errorLogLevelNoDebug": "Ohne Debug",
+    "errorLogLevelWarning": "Ab Warnung",
+    "errorLogLevelError": "Nur Fehler",
+    "errorLogSource": "Quelle",
+    "errorLogSourcesAll": "Alle",
+    "errorLogSourcesNone": "Keine",
+    "errorLogSourcesSome": "%s von %s",
+    "errorLogText": "Text",
+    "errorLogReset": "Filter zur%FCcksetzen",
+    "errorLogCopy": "Kopieren",
+    "errorLogCopied": "Kopiert",
+    "errorLogCopyFailed": "Kopieren nicht m%F6glich",
+    "errorLogToEnd": "Zum Ende",
+    "errorLogCount": "%s von %s Eintr%E4gen",
+    "errorLogLoading": "Protokolle werden geladen ...",
+    "errorLogEmpty": "Keine Eintr%E4ge f%FCr diese Filter. Wie viel protokolliert wird, l%E4sst sich unter Systemsteuerung, Zentralen-Wartung einstellen.",
+    "errorLogLimited": "Angezeigt werden nur die neuesten %s Treffer.",
+    "errorLogTruncated": "%C4ltere Eintr%E4ge sind nicht geladen: %s",
+    "errorLogOlder": "%C4ltere anzeigen",
+    "errorLogUnknownFormat": "Nicht angezeigt, weil das Zeitformat unbekannt ist: %s",
+    "errorLogLocked": "Die Anzeige ruht, weil die WebUI geschlossen oder die Anmeldung beendet ist. Sie l%E4uft weiter, sobald sich %s im bisherigen Tab der WebUI oder %FCber diesen Button wieder angemeldet hat.",
+    "errorLogOpenWebui": "WebUI %F6ffnen",
+    "errorLogBlocked": "Der Browser hat das Fenster blockiert. Bitte Pop-ups f%FCr diese Seite erlauben.",
+    "errorLogNoAccess": "Die Protokolle k%F6nnen nur von einem Administrator gelesen werden.",
+    "errorLogNoConnection": "Die Zentrale antwortet nicht. Es wird weiter versucht."
+  }
+
+});

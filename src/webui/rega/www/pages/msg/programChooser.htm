@@ -34,7 +34,7 @@
   %>
 </div>
 <div class="CLASS01300">
-  <table class="popupTableScript CLASS01301" cellpadding="0" >
+  <table id="programChooserTable" class="popupTableScript CLASS01301 StickyHeader" cellpadding="0" >
     <colgroup>
       <col style="width:10%;"/>
       <col style="width:20%;"/>
@@ -96,7 +96,7 @@ var mouseOpts = {
     selectFilters(fltPCH, divToShow);
   }
 };
-new iseSubMenuControl("btnFilterName", "btnFilterNameSub", "prgHead", {d: 20},  mouseOpts, true, true);
+new iseSubMenuControl("btnFilterName", "btnFilterNameSub", "prgHead", {d: 20},  mouseOpts, false, true);
 
   updateTable = function() {
     for (var i = 0; i < arProgs.length; i++) {

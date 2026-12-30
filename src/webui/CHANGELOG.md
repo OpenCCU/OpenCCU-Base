@@ -95,6 +95,39 @@ is published.
   before ([#530](https://github.com/OpenCCU/OpenCCU-Base/pull/530), fixes
   [OpenCCU/OpenCCU#4935](https://github.com/OpenCCU/OpenCCU/issues/4935),
   @MichaelN0815)
+* the control panel has a button "Fehlerprotokoll" (error log): a browser
+  window of its own shows the entries of all logs of the CCU in the order of
+  time and adds new ones every 2 seconds, without SSH. They can be filtered
+  by time, level, source and text, and copied. The logs of addons in
+  `/var/log` are included if their time format is known. The end of each log
+  is loaded at first, older entries on request. Only administrators can read
+  the logs. The window uses the session of the WebUI, but does not keep it
+  alive: it pauses when the tab that opened it is closed or logged out
+  ([#559](https://github.com/OpenCCU/OpenCCU-Base/pull/559),
+  fixes [OpenCCU#3015](https://github.com/OpenCCU/OpenCCU/issues/3015),
+  @MichaelN0815)
+* the dialogs to select a system variable or a program, e.g. to add them to
+  a favorites list, keep their column titles and filter row at the top while
+  the list scrolls. A filter menu opened there stays below its button, also
+  when the list is scrolled or the dialog is moved or resized; before, it
+  opened far away from the button in a scrolled list.
+  ([#542](https://github.com/OpenCCU/OpenCCU-Base/pull/542),
+  fixes [OpenCCU#4954](https://github.com/OpenCCU/OpenCCU/issues/4954), @jens-maus)
+* the program editor and the print view show a space again between the name of
+  the channel or system variable and the selection of its value, if the
+  condition is "any value": the space came with the selection "when" /
+  "not when", which this condition does not have.
+  ([#543](https://github.com/OpenCCU/OpenCCU-Base/pull/543),
+  fixes [OpenCCU#4955](https://github.com/OpenCCU/OpenCCU/issues/4955), @jens-maus)
+* the entries "any value" ("bei jedem Wert") in the selection of the value in
+  the conditions of programs can be told apart for devices whose values are
+  shown without the name of the data point, e.g. window contacts: they are
+  named after these values, like "offen / geschlossen: bei jedem Wert" and
+  "Batterie leer / Batterie OK: bei jedem Wert". Before, the same entry
+  "bei jedem Wert" was listed once per data point.
+  ([#547](https://github.com/OpenCCU/OpenCCU-Base/pull/547),
+  cf. [#442](https://github.com/OpenCCU/OpenCCU-Base/pull/442),
+  [OpenCCU#1157](https://github.com/OpenCCU/OpenCCU/issues/1157), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 

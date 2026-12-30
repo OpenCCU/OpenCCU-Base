@@ -122,6 +122,7 @@ function getTextResources() {
     "translate.lang.label.js",
     "translate.lang.stringtable.js",
     "translate.lang.diagram.js",
+    "translate.lang.errorLog.js",
     "translate.lang.notTranslated.js"
   ];
 }

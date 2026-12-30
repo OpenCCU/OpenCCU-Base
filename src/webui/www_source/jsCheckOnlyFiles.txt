@@ -2,6 +2,7 @@
 ../www/webui/js/lang/de/translate.lang.channelDescription.js
 ../www/webui/js/lang/de/translate.lang.deviceDescription.js
 ../www/webui/js/lang/de/translate.lang.diagram.js
+../www/webui/js/lang/de/translate.lang.errorLog.js
 ../www/webui/js/lang/de/translate.lang.extension.js
 ../www/webui/js/lang/de/translate.lang.group.js
 ../www/webui/js/lang/de/translate.lang.help.js
@@ -15,6 +16,7 @@
 ../www/webui/js/lang/en/translate.lang.channelDescription.js
 ../www/webui/js/lang/en/translate.lang.deviceDescription.js
 ../www/webui/js/lang/en/translate.lang.diagram.js
+../www/webui/js/lang/en/translate.lang.errorLog.js
 ../www/webui/js/lang/en/translate.lang.extension.js
 ../www/webui/js/lang/en/translate.lang.group.js
 ../www/webui/js/lang/en/translate.lang.help.js

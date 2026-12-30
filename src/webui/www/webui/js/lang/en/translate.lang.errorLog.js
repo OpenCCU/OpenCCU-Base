@@ -1,0 +1,43 @@
+jQuery.extend(true, langJSON, {
+
+  "en": {
+    "btnSysConfErrorLog": "Error log",
+    "lblSysConfErrorLog1": "Show the logs of the CCU in the order of time",
+    "lblSysConfErrorLog2": "Filter by time, source, level and text",
+    "errorLogTitle": "Error log",
+    "errorLogTime": "Time",
+    "errorLogTimeMinute": "Last minute",
+    "errorLogTime10Minutes": "Last 10 minutes",
+    "errorLogTimeHour": "Last hour",
+    "errorLogTimeDay": "Last day",
+    "errorLogTimeAll": "All",
+    "errorLogLevel": "Level",
+    "errorLogLevelAll": "All",
+    "errorLogLevelNoDebug": "Without debug",
+    "errorLogLevelWarning": "Warnings and errors",
+    "errorLogLevelError": "Errors only",
+    "errorLogSource": "Source",
+    "errorLogSourcesAll": "All",
+    "errorLogSourcesNone": "None",
+    "errorLogSourcesSome": "%s of %s",
+    "errorLogText": "Text",
+    "errorLogReset": "Reset filters",
+    "errorLogCopy": "Copy",
+    "errorLogCopied": "Copied",
+    "errorLogCopyFailed": "Copying failed",
+    "errorLogToEnd": "To the end",
+    "errorLogCount": "%s of %s entries",
+    "errorLogLoading": "Loading the logs ...",
+    "errorLogEmpty": "No entries for these filters. How much is logged can be set in the control panel, CCU maintenance.",
+    "errorLogLimited": "Only the latest %s matches are shown.",
+    "errorLogTruncated": "Older entries are not loaded: %s",
+    "errorLogOlder": "Show older entries",
+    "errorLogUnknownFormat": "Not shown because the time format is unknown: %s",
+    "errorLogLocked": "The display pauses because the WebUI is closed or logged out. It continues as soon as %s has logged in again in the previous tab of the WebUI or by this button.",
+    "errorLogOpenWebui": "Open WebUI",
+    "errorLogBlocked": "The browser has blocked the window. Please allow pop-ups for this page.",
+    "errorLogNoAccess": "The logs can only be read by an administrator.",
+    "errorLogNoConnection": "The CCU does not answer. Retrying."
+  }
+
+});
