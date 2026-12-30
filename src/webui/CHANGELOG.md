@@ -9,6 +9,14 @@ is published.
 
 ## Unreleased
 
+* the program editor no longer offers the script editor for a new activity
+  without a selected type. A script entered there was stored, but never
+  executed, and it was lost when "Skript" was selected afterwards. The link
+  stays for activities that already have such a script, so that it can still
+  be copied. An activity of the type "Skript" without a script now shows the
+  button "Skript erstellen" instead of the link "...".
+  ([#554](https://github.com/OpenCCU/OpenCCU-Base/pull/554),
+  fixes [OpenCCU#4962](https://github.com/OpenCCU/OpenCCU/issues/4962), @MichaelN0815)
 * dialogs can no longer be dragged completely out of the browser window,
   where they could neither be used nor dragged back. A part of the dialog
   now always stays in the window. It can still be moved partly aside, and a
