@@ -6,6 +6,12 @@ first.
 Changes not yet released are collected under `Unreleased` and get the
 version and date with the next version bump (`version.sh`).
 
+## Unreleased
+
+* fix coprocessor and LAN gateway firmware update checks, target selection and
+  error reporting; verify the installed version after an update
+  ([c3c5326](https://github.com/MaGeHome/OpenCCU-Base/commit/c3c5326357928e102fa2d402ef2692f7fafbd44a), @MaGeHome)
+
 ## 1.0.0 (2026-11-02)
 
 * first version with a version string (`version.sh`), returned by
