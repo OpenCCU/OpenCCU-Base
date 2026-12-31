@@ -101,6 +101,11 @@ function load(storage = new Map()) {
       context.DeviceList.callback(DEVICES.map(([, address, gatewayAddress]) => ({ address, interface: gatewayAddress, roaming: false })));
     },
     shown: () => body.rows.filter(row => row.style.display !== 'none').map(row => row.name),
+    // opens a filter and returns the text entered in it
+    open(name) {
+      page[name].show();
+      return fields[`BidcosRfPage.${name}Text`].value;
+    },
     // enters a text and closes the filter with "Set"
     filter(name, text) {
       fields[`BidcosRfPage.${name}Text`].value = text;
@@ -165,6 +170,17 @@ test('the filters are kept when the page is opened again', () => {
   assert.deepEqual(shown(), ['Lamp (EG)', 'Lamp 2', 'Lamp 10']);
   page.resetFilters();
   assert.deepEqual(load(storage).shown(), ALL);
+});
+
+test('a filter that was reset is empty when it is opened again', () => {
+  const { page, shown, open, filter } = load();
+  assert.equal(open('NameFilter'), '');
+  filter('NameFilter', 'lamp');
+  assert.equal(open('NameFilter'), 'lamp');
+  page.resetFilters();
+  assert.equal(open('NameFilter'), '');
+  page.NameFilter.set();
+  assert.deepEqual(shown(), ALL);
 });
 
 test('the rows follow the gateways that are read later, the head and an open filter stay', () => {
