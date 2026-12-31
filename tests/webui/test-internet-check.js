@@ -38,6 +38,8 @@ exit ${exit}
 `, { mode: 0o755 });
     const script = PROC.replaceAll('/usr/bin/monit', monit) + `puts -nonewline [update_monit ${disabled}]\n`;
     const result = childProcess.spawnSync('tclsh', [], { input: script, encoding: 'latin1' });
+    // tclsh ends with status 0 after an error in a script that it reads from stdin
+    assert.equal(result.stderr, '');
     assert.equal(result.status, 0, result.stderr);
     return { output: result.stdout, calls: fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8') : '' };
   } finally {
