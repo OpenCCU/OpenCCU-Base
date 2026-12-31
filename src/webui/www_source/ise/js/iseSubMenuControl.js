@@ -265,3 +265,12 @@ iseSubMenuControl.placeOpenMenus = function() {
 
 // (after the resize handler of the dialog, which may move it into the window)
 jQuery(window).on("resize", function() { setTimeout(iseSubMenuControl.placeOpenMenus, 0); });
+
+// The button of an open menu also moves when a wide list is scrolled to the
+// right. A scroll event does not bubble, so it is caught on its way down.
+document.addEventListener("scroll", function(event) {
+  var area = event.target;
+  if ((area === document) || (area.scrollLeft === (area.iseScrollLeft || 0))) { return; }
+  area.iseScrollLeft = area.scrollLeft;
+  iseSubMenuControl.placeOpenMenus();
+}, true);

@@ -137,7 +137,7 @@ function positionSubMenu(position, clientHeight) {
     NAV_MOZ: false,
     Class: {create: () => function () {}},
     Position: {page: () => [100, 150]},
-    document: {documentElement: {clientHeight}, body: {clientHeight}},
+    document: {documentElement: {clientHeight}, body: {clientHeight}, addEventListener: () => undefined},
     window: {},
     jQuery: (element) => ({
       css: (name) => (element === sub && name === 'position' ? position : ''),
@@ -286,11 +286,12 @@ test('open list filters are fitted again when the channel selection or the windo
   assert.deepEqual(fitted, ['open']);
 });
 
-test('open fixed filter menus are placed again when the window changes its size', () => {
+test('open fixed filter menus are placed again when the window or the list moves them', () => {
   const code = read('www_source', 'ise', 'js', 'iseSubMenuControl.js');
   assert.match(code, /this\.sub = \$\(subMenuId\);\n.*\n\s*if \(this\.sub\) \{ this\.sub\.iseSubMenuControl = this; \}/);
   // run the resize handler with an open and a closed menu
   let handler = null;
+  let scroll = null;
   const placed = [];
   const timers = [];
   const menus = [{style: {display: ''}, iseSubMenuControl: {positionSubMenu: () => placed.push('open')}},
@@ -301,6 +302,7 @@ test('open fixed filter menus are placed again when the window changes its size'
     NAV_MOZ: false,
     Class: {create: () => function () {}},
     window: {},
+    document: {addEventListener: (event, callback, capture) => { if ((event === 'scroll') && capture) { scroll = callback; } }},
     setTimeout: (callback) => timers.push(callback),
     jQuery: (target) => ({
       on: (event, callback) => { if (target === context.window && event === 'resize') { handler = callback; } },
@@ -315,6 +317,23 @@ test('open fixed filter menus are placed again when the window changes its size'
   assert.deepEqual(placed, []);
   timers.forEach((callback) => callback());
   assert.deepEqual(placed, ['open']);
+
+  // a wide list scrolled to the right moves the buttons, one scrolled down
+  // does not (the head is sticky): there, a menu dragged away stays in place
+  const list = {scrollLeft: 0, scrollTop: 200};
+  placed.length = 0;
+  scroll({target: list});
+  scroll({target: context.document});
+  assert.deepEqual(placed, []);
+  list.scrollLeft = 80;
+  scroll({target: list});
+  assert.deepEqual(placed, ['open']);
+  list.scrollTop = 300;
+  scroll({target: list});
+  assert.deepEqual(placed, ['open']);
+  list.scrollLeft = 0;
+  scroll({target: list});
+  assert.deepEqual(placed, ['open', 'open']);
 });
 
 test('the filter menus of the selection dialogs are placed below their buttons', () => {
