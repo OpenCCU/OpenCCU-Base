@@ -248,8 +248,8 @@ is published.
   browser.
   ([#564](https://github.com/OpenCCU/OpenCCU-Base/pull/564),
   fixes [OpenCCU#4964](https://github.com/OpenCCU/OpenCCU/issues/4964), @jens-maus)
-* the flags in the status column of the device list have different colors:
-  red for `UNREACH`, `SABOTAGE` and `OVERHEAT`, orange for `LOWBAT` and
+* the flags in the status column of the device list have an icon and different
+  colors: red for `UNREACH`, `SABOTAGE` and `OVERHEAT`, orange for `LOWBAT` and
   `DUTYCYCLE`, yellow for `CONFIG` and `UPDATE` and blue for `NO SERVICEMSG`.
   Before, nearly all of them were yellow. Each flag has a CSS class of its own
   (fixes [OpenCCU#1173](https://github.com/OpenCCU/OpenCCU/issues/1173), @jens-maus)

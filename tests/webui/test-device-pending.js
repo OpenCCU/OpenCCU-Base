@@ -96,7 +96,7 @@ test('the other status texts of the device stay', () => {
 });
 
 // The flags used to have the same color (OpenCCU/OpenCCU#1173).
-test('each flag has a class of its own with a color', () => {
+test('each flag has a class of its own with a color and an icon', () => {
   const { update, device, cells } = makeDeviceList();
   const flags = {
     UNREACH: 'UNREACH', SABOTAGE: 'SABOTAGE', ERROR_OVERHEAT: 'OVERHEAT', LOWBAT: 'LOWBAT',
@@ -111,6 +111,9 @@ test('each flag has a class of its own with a color', () => {
   const color = (name) => {
     const rule = css.match(new RegExp('\\.DeviceFlag_' + name + '\\b[^{}]*\\{\\s*background-color: (#[0-9A-F]{6});'));
     assert.ok(rule, 'no color for ' + name);
+    const icon = css.match(new RegExp('\\.DeviceFlag_' + name + ' \\{ background-image: url\\(/(ise/img/\\w+\\.svg)\\);'));
+    assert.ok(icon, 'no icon for ' + name);
+    assert.match(read('www', icon[1]), /^<svg [^>]*viewBox="0 0 16 16">[\s\S]*<\/svg>\n$/);
     return rule[1];
   };
   Object.values(flags).forEach((name) => {
