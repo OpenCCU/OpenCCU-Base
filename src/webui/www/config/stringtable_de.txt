@@ -297,6 +297,7 @@ BURST_LIMIT_WARNING=FALSE	${stringTableBurstLimitFalse}
 BURST_LIMIT_WARNING=TRUE	${stringTableBurstLimitTrue}
 BUTTON_LOCK	${stringTableButtonLock}
 BUTTON_RESPONSE_WITHOUT_BACKLIGHT	${stringTableButtonResponseWithoutBacklight}
+CALCULATED_VALUE	${stringTableCalculatedValue}
 CAPACITIVE_FILLING_LEVEL_SENSOR	${stringTableCapacitiveFillingSensorTitle}
 CAPACITIVE_FILLING_LEVEL_SENSOR|CASE_DESIGN	${stringTableCapacitiveFillingSensorCaseDesign}
 CAPACITIVE_FILLING_LEVEL_SENSOR|CASE_DESIGN=HORIZONTAL_BARREL	${stringTableCapacitiveFillingSensorCaseDesignHor}
@@ -1918,6 +1919,8 @@ RAMP_TIME_VALUE	${stringTableRampTimeValue}
 
 REDUCE_LEVEL	${stringTableDimmerReduceLevel}
 REDUCE_TEMP_LEVEL	${stringTableDimmerReduceTempLevel}
+REFERENCE_MAX	${stringTableReferenceMax}
+REFERENCE_MIN	${stringTableReferenceMin}
 REFERENCE_RUNNING_TIME_BOTTOM_TOP_UNIT	${stringTableTimeBottomTopUnit}
 REFERENCE_RUNNING_TIME_BOTTOM_TOP_VALUE	${stringTableTimeBottomTopValue}
 

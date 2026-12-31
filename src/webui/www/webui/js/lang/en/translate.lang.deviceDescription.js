@@ -34,6 +34,7 @@ jQuery.extend(true,langJSON, {
     "ELV-SH-CWD" : "ELV-SH-CWD",
 
     "ELV-SH-DUSI" : "ELV-SH-DUSI",
+    "ELV-SH-IAS" : "ELV Smart Home Interface for Analog Sensors (0-10 V / 4-20 mA)",
 
     "ELV-SH-KRC" : "ELV smart home key ring remote control",
     "ELV-SH-KRCO" : "ELV smart home key ring remote control outdoor",

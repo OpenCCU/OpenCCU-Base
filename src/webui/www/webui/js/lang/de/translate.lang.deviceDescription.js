@@ -34,6 +34,7 @@ jQuery.extend(true,langJSON, {
     "ELV-SH-CWD" : "ELV-SH-CWD",
 
     "ELV-SH-DUSI" : "ELV-SH-DUSI",
+    "ELV-SH-IAS" : "ELV Smart Home Interface f%FCr Analogsensoren (0-10 V / 4-20 mA)",
 
     "ELV-SH-KRC" : "ELV Smart Home Schl%FCsselbundfernbedienung",
     "ELV-SH-KRCO" : "ELV Smart Home Taster Kompakt - Outdoor",

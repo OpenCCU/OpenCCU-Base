@@ -38,12 +38,16 @@ function ::CreateGenericMeasuringTransmitter() {
 
   object objMeasuredValue = cObj.DPByControl("GENERIC_MEASURING_TRANSMITTER.MEASURED_VALUE");
   object objMeasuredValueStatus = cObj.DPByControl("GENERIC_MEASURING_TRANSMITTER.MEASURED_VALUE_STATUS");
+  ! ELV-SH-IAS: the measured value is the raw value (0 - 10000) of the input, the
+  ! reading is the value the HmIP server calculates from it (REFERENCE_MIN/MAX)
+  object objCalculatedValue = cObj.DPByHssDP("CALCULATED_VALUE");
 
   string _unit = cObj.MetaData("measurementUnit");
   string unit = '';
   string _unitDecPl = cObj.MetaData("measurementUnitDecimalPlaces");
   string unitDecPl = 0;
   string measuredVal = "--";
+  string rawVal = "--";
 
   ! status 0 = NORMAL, 1 = UNKNOWN, 2 = OVERFLOW, 3 = UNDERFLOW, 4 = ERROR
   integer status = 1; ! UNKNOWN
@@ -62,6 +66,11 @@ function ::CreateGenericMeasuringTransmitter() {
   if (objMeasuredValue && (status == 0)) {
     measuredVal = objMeasuredValue.Value();
 
+    if (objCalculatedValue) {
+      rawVal = measuredVal.ToString(0);
+      measuredVal = objCalculatedValue.Value();
+    }
+
     if (_unit) {
       unit = _unit;
     }
@@ -76,5 +85,10 @@ function ::CreateGenericMeasuringTransmitter() {
     WriteLine("<td>");
       WriteLine("<div class='ControlBtnInfo CLASS02532a' style='text-align:center; height:30px;'>${lblReading}:<br/>"#measuredVal.ToString(unitDecPl)#" "#unit#"</div>");
     WriteLine("</td>");
+    if (objCalculatedValue) {
+      WriteLine("<td>");
+        WriteLine("<div class='ControlBtnInfo CLASS02532a' style='text-align:center; height:30px;'>${lblRawValue}:<br/>"#rawVal#"</div>");
+      WriteLine("</td>");
+    }
   WriteLine("</tr>");
 }
