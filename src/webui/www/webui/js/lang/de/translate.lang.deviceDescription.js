@@ -292,6 +292,7 @@ jQuery.extend(true,langJSON, {
     "HmIP-DLS" : "Homematic IP T%FCrschlosssensor",
     "HmIP-DRBLI4" : "Homematic IP Jalousie- u. Rollladenaktor f%FCr Hutschienenmontage  - 4-fach",
     "HmIP-DRDI3" : "Homematic IP Dimmaktor f%FCr Hutschienenmontage - 3-fach",
+    "HmIP-DRI2" : "Homematic IP Eingangsmodul f%FCr Hutschienenmontage - 2-fach",
     "HmIP-DRS4": "Homematic IP Schaltaktor f%FCr Hutschienenmontage - 4-fach",
     "HmIP-DRSI1" : "Homematic IP Schaltaktor f%FCr Hutschienenmontage - 1-fach",
     "HmIP-DRSI4" : "Homematic IP Schaltaktor f%FCr Hutschienenmontage - 4-fach",

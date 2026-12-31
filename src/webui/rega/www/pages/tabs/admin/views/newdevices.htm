@@ -2646,6 +2646,42 @@ createNecessarySysVarsAndPrograms = function (oDevice) {
   }
 };
 
+/**
+ * Reads the operation mode of the multi mode input channels of a new device
+ * and stores it as their metadata "channelMode". While a channel has none,
+ * the WebUI takes it for a key, but the inputs of e.g. the HmIP-DRI2 are
+ * contacts when the device is taught in: their state was not shown until
+ * the operation mode was changed in the device settings.
+ * The requests go through homematic.send(): a function of
+ * homematic.whenSent() that follows is called when the modes are read, and
+ * a second one inside it when they are stored as well.
+ */
+setMultiModeChannelModes = function(oDevice) {
+  if (!oDevice) { return; }
+
+  jQuery.each(oDevice.channels, function (index, channel) {
+    // the channels of the ELV-SH-BM-S are set up in createNecessarySysVarsAndPrograms()
+    if ((GetChannelType(channel) != "MULTI_MODE_INPUT_TRANSMITTER") || (oDevice.type == "ELV-SH-BM-S")) { return; }
+
+    homematic.send("Interface.getMasterValue", {
+      "interface" : oDevice["interface"],
+      "address" : channel.address,
+      "valueKey" : "CHANNEL_OPERATION_MODE"
+    }, function(result) {
+      var mode = parseInt(result, 10);
+
+      // not read (e. g. the interface does not answer): the channel stays without metadata
+      if (isNaN(mode)) { return; }
+
+      homematic.send("Interface.setMetadata", {
+        "objectId" : channel.id,
+        "dataId" : "channelMode",
+        "value" : mode
+      });
+    });
+  });
+};
+
 changeBlind2Shutter = function(oDevice) {
   ShowWaitAnim();
   HideWaitAnimAutomatically(60);
@@ -2689,6 +2725,9 @@ SetReadyConfigAndHideImgs = function (devId) {
   // This is necessary for HmIPW-Blindactors and the HmIP-DRBLI4 with a firmware version >= 1.6
   // These devices are coming in with the channel type of BLIND_ but are by default acting as SHUTTER
   changeBlind2Shutter(oDevice);
+
+  // The multi mode input channels get the operation mode they have in the device.
+  setMultiModeChannelModes(oDevice);
 
 
 
@@ -2739,9 +2778,13 @@ SetReadyConfigAndHideImgs = function (devId) {
   // Hiermit wird verhindert, daﬂ abgefragt wird, ob schon alle Kan‰le
   // konfiguriert sind.
 
-  // not before the system variables, programs and metadata of the device are written
+  // not before the system variables, programs and metadata of the device are written:
+  // the first function waits for the operation modes read by setMultiModeChannelModes(),
+  // whose answers queue the metadata the second one waits for
   if (readyButton) {
-    homematic.whenSent(doSetReady);
+    homematic.whenSent(function() {
+      homematic.whenSent(doSetReady);
+    });
   }
 
 };

@@ -9,6 +9,18 @@ is published.
 
 ## Unreleased
 
+* the HmIP-DRI2 (Homematic IP input module for DIN rail mount, 2 channels)
+  is supported. It has an entry in the device database with a description,
+  for now with the picture of the HmIP-DRSI1. Its inputs are contacts when
+  the device is taught in, but the WebUI took them for keys: their state was
+  shown neither under "Status und Bedienung" nor in programs until the
+  operation mode was changed in the device settings. The inbox now stores
+  the operation mode of the multi mode input channels of a new device when
+  it is set ready. "Alte Sendevorgänge dieser Tasten abbrechen" ticked and
+  stored the wrong channels for the HmIP-DRI2, whose mains failure channel
+  comes before the inputs, and the parameters of that channel (LED, event
+  delay) are shown like those of the inputs instead of as a plain list
+  ([#598](https://github.com/OpenCCU/OpenCCU-Base/pull/598), @jens-maus)
 * a list wider than the window, e.g. the programs, the devices or the direct
   links with long names, now scrolls to the right in the list. Before, it
   widened the whole page: on tablets the page was shrunk and left the lower
