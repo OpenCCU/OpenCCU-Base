@@ -323,7 +323,14 @@ function ::AddToList()
     if( oFavList )
     {
       object oTmp = dom.GetObject( system.GetVar("id") );
+      ! (the entries the editor offers: channels, system variables and programs;
+      ! a separator is added by AddSeparator())
+      boolean bFavEntryKind = false;
       if( oTmp )
+      {
+        bFavEntryKind = ( oTmp.IsTypeOf( OT_CHANNEL ) || oTmp.IsTypeOf( OT_PROGRAM ) || oTmp.IsTypeOf( OT_VARDP ) || oTmp.IsTypeOf( OT_ALARMDP ) );
+      }
+      if( bFavEntryKind )
       {
         Write( oFavList.Add( oTmp.ID() ) );
       }
@@ -391,6 +398,20 @@ function ::RemoveList()
   if( system.IsVar("flid") ) { iFavCheckId = system.GetVar("flid"); }
   boolean bFavCheckAllowed = false;
   Call("/esp/system.fn::CheckFavoriteList()");
+  ! (Cancel in the editor: the user who opened a list in the editor discards that
+  ! copy also after the list is no longer assigned to them)
+  if( ! bFavCheckAllowed )
+  {
+    object oFavEditCopy = dom.GetObject( iFavCheckId );
+    object oFavEditUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
+    if( oFavEditCopy && oFavEditUser )
+    {
+      if( oFavEditCopy.IsTypeOf( OT_FAVORITE ) )
+      {
+        if( (oFavEditCopy.EnCopyID() != ID_ERROR) && (oFavEditCopy.MetaData("favEditUser") == oFavEditUser.ID().ToString()) ) { bFavCheckAllowed = true; }
+      }
+    }
+  }
   Write("RemoveList|");
   if( bFavCheckAllowed && system.IsVar("flid") )
   {
@@ -435,6 +456,10 @@ function ::SetFavoriteList()
       if( oCopyTmp )
       {
         dom.GetObject( ID_FAVORITES ).Add( oCopyTmp.ID() );
+        ! (the user who edits the copy may always discard it, see RemoveList())
+        object oFavEditUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
+        oCopyTmp.RemoveMetaData( "favEditUser" );
+        oCopyTmp.AddMetaData( "favEditUser", oFavEditUser.ID().ToString() );
         string sTmp = "";
         oCopyTmp.Name( oTmp.Name(), &sTmp, oTmp.ID() );
         system.SetSessionVar("sessionFAVID", oCopyTmp.ID());

@@ -155,7 +155,8 @@ test('actions that change a favorite list ask whether the user may change it', (
       // the list of the lists of a user allows nothing but changing the order (a caller declares the result it reads)
       assert.equal(source.includes('bFavCheckOwnLists'), ordering.includes(name), name);
       if (ordering.includes(name)) { assert.ok(source.includes('boolean bFavCheckOwnLists = false;') && source.indexOf('boolean bFavCheckOwnLists = false;') < check, name + ' declares the result'); }
-      assert.doesNotMatch(source.slice(0, condition), /dom\.(GetObject|CreateObject|DeleteObject)\(/, name + ' touches no object before the check');
+      assert.doesNotMatch(source.slice(0, check), /dom\.(GetObject|CreateObject|DeleteObject)\(/, name + ' touches no object before the check');
+      assert.doesNotMatch(source.slice(0, condition), /\.(Add|Remove|RemoveAll|Name|MoveObject|EnumCopyTo|EnCopyID|AddMetaData|RemoveMetaData)\(\s*[^)\s]|dom\.(CreateObject|DeleteObject)\(/, name + ' changes nothing before it is allowed');
     }
   }
   const move = body('favorites.fn', 'MovePositionTo');
@@ -179,6 +180,28 @@ test('the rule for favorite lists: administrators every list, other users their 
   // the list of these lists itself is not such a list: reported apart, for the order only
   assert.match(check, /if\( oFavCheckOwn\.ID\(\) == oFavCheckList\.ID\(\) \) \{ bFavCheckOwnLists = true; \}/);
   assert.equal(check.match(/bFavCheckOwnLists = true/g).length, 1);
+});
+
+test('only channels, system variables and programs are added to a favorite list', () => {
+  // (otherwise an object could be made an entry of a list to delete it as one)
+  const add = body('favorites.fn', 'AddToList');
+  assert.match(add, /boolean bFavEntryKind = false;\s*if\( oTmp \)\s*\{\s*bFavEntryKind = \( oTmp\.IsTypeOf\( OT_CHANNEL \) \|\| oTmp\.IsTypeOf\( OT_PROGRAM \) \|\| oTmp\.IsTypeOf\( OT_VARDP \) \|\| oTmp\.IsTypeOf\( OT_ALARMDP \) \);\s*\}\s*if\( bFavEntryKind \)\s*\{\s*Write\( oFavList\.Add\( oTmp\.ID\(\) \) \);/);
+  assert.equal(add.match(/\.Add\(/g).length, 1);
+  assert.equal(add.match(/bFavEntryKind = /g).length, 2);
+});
+
+test('the user who opened a list in the editor may discard that copy, nothing else', () => {
+  // the copy is marked by the server when it is made, a value of the session does not count
+  const open = body('favorites.fn', 'SetFavoriteList');
+  assert.match(open, /object oFavEditUser = dom\.GetObject\( system\.GetSessionVar\("sessionUserID"\) \);\s*oCopyTmp\.RemoveMetaData\( "favEditUser" \);\s*oCopyTmp\.AddMetaData\( "favEditUser", oFavEditUser\.ID\(\)\.ToString\(\) \);/);
+  assert.ok(open.indexOf('AddMetaData(') > open.indexOf('if( bFavCheckAllowed && system.IsVar("id") )'));
+  const remove = body('favorites.fn', 'RemoveList');
+  assert.match(remove, /if\( ! bFavCheckAllowed \)\s*\{[^}]*?if\( oFavEditCopy && oFavEditUser \)\s*\{\s*if\( oFavEditCopy\.IsTypeOf\( OT_FAVORITE \) \)\s*\{\s*if\( \(oFavEditCopy\.EnCopyID\(\) != ID_ERROR\) && \(oFavEditCopy\.MetaData\("favEditUser"\) == oFavEditUser\.ID\(\)\.ToString\(\)\) \) \{ bFavCheckAllowed = true; \}/);
+  assert.doesNotMatch(remove, /sessionFAVID/);
+  // no other action takes this mark for a right
+  const source = read('favorites.fn');
+  assert.equal(source.match(/favEditUser/g).length, 3);
+  assert.equal(source.match(/bFavCheckAllowed = true/g).length, 1);
 });
 
 test('only an entry of a favorite list is removed from it and, as a separator, deleted', () => {
