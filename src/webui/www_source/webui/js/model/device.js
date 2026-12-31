@@ -260,6 +260,7 @@ Device = Class.create({
       if (this.RSSI_PEER && this.RSSI_PEER > -65535)
         html += this.RSSI_PEER + '&nbsp;dBm&nbsp;<span style="background-color: ' + this.rssiPeerColor + '">&uarr;</span><br/>';
 
+      Device.closeFlagHints(cell);
       cell.innerHTML = html;
       if (flags.length > 0)
         Device.initFlagHints(cell);
@@ -539,6 +540,17 @@ Device.initFlagHints = function(cell)
     event.preventDefault();
     jQuery(this).data('displayController').show(true, true);
     jQuery(document).off('touchstart.DeviceFlag').one('touchstart.DeviceFlag', jQuery.powerTip.closeTip);
+  });
+};
+
+/**
+ * Closes the hints of the flags in a table cell before its content is replaced:
+ * a hint opened by a tap would stay although its flag may be gone.
+ **/
+Device.closeFlagHints = function(cell)
+{
+  jQuery(cell).find('.DeviceFlag').each(function() {
+    jQuery(this).data('displayController').hide(true);
   });
 };
 

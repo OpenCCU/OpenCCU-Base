@@ -29,6 +29,7 @@ function makeDeviceList() {
   const hints = [];
   const handlers = {};
   const shown = [];
+  const closed = [];
   const documentHandlers = {};
   const context = {
     // Class.create(), Singleton.create() and Ajax.Request of Prototype
@@ -56,7 +57,10 @@ function makeDeviceList() {
         };
       },
       data: (key, value) => {
-        if (key === 'displayController') return { show: (...args) => shown.push(args) };
+        if (key === 'displayController') return {
+          show: (...args) => shown.push(args),
+          hide: (...args) => closed.push([element.getAttribute(), ...args]),
+        };
         assert.equal(key, 'powertip');
         return element.hint(value);
       },
@@ -79,6 +83,7 @@ function makeDeviceList() {
     hints,
     handlers,
     shown,
+    closed,
     documentHandlers,
     requests,
     device: context.device,
@@ -172,6 +177,17 @@ test('a tap on a flag shows its hint until the next touch and does not open the 
   handlers.touchend.call({}, { cancelable: true, preventDefault: () => { prevented++; } });
   assert.deepEqual([prevented, shown], [1, [[true, true]]]);
   assert.equal(documentHandlers['touchstart.DeviceFlag'], 'closeTip');
+});
+
+test('the hint of a flag is closed before the cell is shown again', () => {
+  const { cells, update, device, closed } = makeDeviceList();
+  device.UNREACH = true;
+  update('');
+  assert.deepEqual(closed, []);
+  device.UNREACH = false;
+  update('');
+  assert.deepEqual(closed, [['UNREACH: hintDeviceFlagUNREACH', true]]);
+  assert.equal(cells.DeviceStatus100.innerHTML, '');
 });
 
 test('an error page marks nothing', () => {
