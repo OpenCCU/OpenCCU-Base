@@ -72,9 +72,11 @@ class SsdpdTest(unittest.TestCase):
 
     def start(self, **env):
         # the errors (e.g. no network for the multicast messages) are not of interest
-        self.ssdpd = subprocess.Popen([self.binary], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                      text=True, env={**os.environ, **env})
-        self.addCleanup(self.stop)
+        self.output = tempfile.TemporaryFile()
+        self.addCleanup(self.output.close)
+        self.ssdpd = subprocess.Popen([self.binary], stdout=self.output, stderr=subprocess.DEVNULL,
+                                      env={**os.environ, **env})
+        self.addCleanup(self.end, self.ssdpd)
         self.client = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.addCleanup(self.client.close)
         self.client.settimeout(0.2)
@@ -82,16 +84,21 @@ class SsdpdTest(unittest.TestCase):
         for _ in range(50):
             if self.search("MX: 1\r\n"):
                 self.client.settimeout(5)
+                # stop() returns the delays from here on, not those of the messages sent at the start
+                self.output_start = os.fstat(self.output.fileno()).st_size
                 return
         self.fail("ssdpd does not answer")
 
+    @staticmethod
+    def end(ssdpd):
+        ssdpd.kill()
+        ssdpd.wait()
+
     def stop(self):
-        """Ends ssdpd, returns its delays in seconds."""
-        if self.ssdpd.stdout.closed:
-            return []
-        self.ssdpd.kill()
-        output = self.ssdpd.communicate()[0]
-        return [int(usec) / 1000000 for usec in re.findall(r"usleep (\d+)", output)]
+        """Ends ssdpd, returns the delays since start() in seconds, a delay of 0 is not reported."""
+        self.end(self.ssdpd)
+        self.output.seek(self.output_start)
+        return [int(usec) / 1000000 for usec in re.findall(rb"usleep (\d+)", self.output.read())]
 
     def search(self, mx):
         self.client.sendto(('M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: "ssdp:discover"\r\n'
@@ -103,13 +110,11 @@ class SsdpdTest(unittest.TestCase):
 
     def delays(self, mx):
         """The delays of 30 answers in seconds."""
-        count = 30
         self.start()
-        for _ in range(count):
+        for _ in range(30):
             self.assertIn("ST: upnp:rootdevice", self.search(mx), f"no answer to {mx!r}")
         self.assertIsNone(self.ssdpd.poll(), "ssdpd ended")
-        # without those of start(), a delay of 0 is not reported
-        return self.stop()[-count:]
+        return self.stop()
 
     def test_mx_is_the_longest_delay(self):
         self.assertLessEqual(max(self.delays("MX: 1\r\n")), 1)
