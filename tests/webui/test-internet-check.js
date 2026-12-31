@@ -30,7 +30,7 @@ function updateMonit(disabled, state, exit = 0) {
     const calls = path.join(dir, 'calls');
     fs.writeFileSync(monit, `#!/bin/sh
 if [ "$1" = summary ]; then
-  [ "$*" = "summary -B internetCheck" ] && ${state ? `echo " internetCheck    ${state}    Program"` : 'exit 1'}
+  [ "$*" = "summary -B" ] && ${state ? `echo " internetCheck    ${state}    Program"` : 'exit 1'}
   exit
 fi
 echo "$*" >>'${calls}'
@@ -39,7 +39,7 @@ exit ${exit}
     const script = PROC.replaceAll('/usr/bin/monit', monit) + `puts -nonewline [update_monit ${disabled}]\n`;
     const result = childProcess.spawnSync('tclsh', [], { input: script, encoding: 'latin1' });
     assert.equal(result.status, 0, result.stderr);
-    return { output: result.stdout, calls: fs.readFileSync(calls, 'utf8') };
+    return { output: result.stdout, calls: fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8') : '' };
   } finally {
     fs.rmSync(dir, { recursive: true });
   }
@@ -51,13 +51,17 @@ test('monit resumes the check as long as it does not watch it, without a reload'
   assert.deepEqual(updateMonit(0, 'Not monitored'), { output: '', calls: 'monitor internetCheck\n' });
 });
 
-test('monit is reloaded if the check is watched, switched off or unknown', { skip: SKIP }, () => {
+test('monit is reloaded if the check is watched or switched off', { skip: SKIP }, () => {
   assert.deepEqual(updateMonit(0, 'OK'), { output: '', calls: 'reload\n' });
   assert.deepEqual(updateMonit(1, 'Not monitored'), { output: '', calls: 'reload\n' });
-  assert.deepEqual(updateMonit(0, null), { output: '', calls: 'reload\n' });
+  assert.deepEqual(updateMonit(1, null), { output: '', calls: 'reload\n' });
 });
 
 test('an error of monit is reported', { skip: SKIP }, () => {
+  // a reload would report success, but not resume the check
+  const unknown = updateMonit(0, null);
+  assert.match(unknown.output, /^error monit summary: /);
+  assert.equal(unknown.calls, '');
   assert.match(updateMonit(0, 'Not monitored', 1).output, /^error monit monitor internetCheck: /);
   assert.match(updateMonit(0, 'OK', 1).output, /^error monit reload: /);
 });
