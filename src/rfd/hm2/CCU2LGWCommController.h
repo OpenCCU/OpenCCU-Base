@@ -29,7 +29,6 @@ public:
 	 */
 	bool reinitCoprocessor();
 
-protected:
 	virtual void handleCoprocessorRecoveryFailure();
 
 private:
