@@ -26,6 +26,7 @@ is published.
 
   An action that is not listed for a lower level at the top of its page is
   for administrators.
+  ([#602](https://github.com/OpenCCU/OpenCCU-Base/pull/602), @jens-maus)
 * a list wider than the window, e.g. the programs, the devices or the direct
   links with long names, now scrolls to the right in the list. Before, it
   widened the whole page: on tablets the page was shrunk and left the lower
