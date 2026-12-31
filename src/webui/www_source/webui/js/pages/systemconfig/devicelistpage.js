@@ -155,11 +155,82 @@ if (PLATFORM == "Central") {
    **/
   updateTreeFooter: function()
   {
-    var devices = this.filterDevices(this.devices).filter(function(device) { return !device.inInbox; });
+    var isListed = function(device) { return !device.inInbox; };
+    var all      = this.devices.filter(isListed);
+    var devices  = this.filterDevices(this.devices).filter(isListed);
 
-    this.isExpanded = (devices.length > 0) && devices.every(function(device) { return device._expanded === true; });
-    if (this.isExpanded) { setFooter(this.TREE_EXPANDED_FOOTER_HTML); }
-    else                 { setFooter(this.TREE_COLLAPSED_FOOTER_HTML); }
+    // (not only the devices the filters show: the whole tree is expanded with it
+    // when the page is entered again, see updateDeviceData())
+    this.isExpanded = (all.length > 0) && all.every(function(device) { return device._expanded === true; });
+    if ((devices.length > 0) && devices.every(this.isDeviceOpen, this)) { setFooter(this.TREE_EXPANDED_FOOTER_HTML); }
+    else                                                                { setFooter(this.TREE_COLLAPSED_FOOTER_HTML); }
+  },
+
+  /**
+   * Returns the channels of a device that are shown when it is expanded.
+   **/
+  listTreeChannels: function(device)
+  {
+    // showVirtualChannel() counts the virtual channels it is called with
+    var counter = this.virtChnCounter;
+    this.virtChnCounter = 0;
+    var channels = device.channels.filter(function(channel) {
+      return this.showVirtualChannel(channel) && this.isChannelVisible(channel);
+    }, this);
+    this.virtChnCounter = counter;
+    return channels;
+  },
+
+  /**
+   * Returns the channels the name filter finds in a device whose own name does
+   * not match it.
+   **/
+  listNameMatches: function(device)
+  {
+    if (this.NameFilter.match(device.name)) { return []; }
+    return this.listTreeChannels(device).filter(function(channel) { return this.NameFilter.match(channel.name); }, this);
+  },
+
+  /**
+   * A device found by the names of its channels is open and shows only these
+   * channels until it is expanded or collapsed by hand (_toggled). _expanded
+   * keeps the state of the tree without the filter.
+   **/
+  isDeviceOpen: function(device)
+  {
+    return (device._expanded === true) || (!device._toggled && (this.listNameMatches(device).length > 0));
+  },
+
+  /**
+   * Sets what the template of the tree shows of a device: _isOpen of the device
+   * and its channel groups, _isShown of the groups and the channels.
+   **/
+  updateShownChannels: function(device)
+  {
+    var matches = device._toggled ? [] : this.listNameMatches(device);
+    var isFound = function(channel) { return (matches.length === 0) || (matches.indexOf(channel) !== -1); };
+
+    device._isOpen = (device._expanded === true) || (matches.length > 0);
+    device.singles.each(function(channel) { channel._isShown = device._isOpen && isFound(channel); });
+    device.groups.each(function(group) {
+      var onlyMatches = (matches.length > 0) && !group._toggled;
+      group._isShown = device._isOpen && group.channels.some(isFound);
+      group._isOpen  = onlyMatches || (group._expanded === true);
+      group.channels.each(function(channel) {
+        channel._isShown = group._isShown && group._isOpen && (!onlyMatches || isFound(channel));
+      });
+    });
+  },
+
+  /**
+   * Marks the devices and their channel groups as expanded or collapsed by hand.
+   **/
+  setToggled: function(isToggled)
+  {
+    this.devices.each(function(device) {
+      device._toggled = isToggled;
+      device.groups.each(function(group) { group._toggled = isToggled; });
+    });
   },
 
   /**
@@ -214,7 +285,7 @@ if (PLATFORM == "Central") {
     
   matchDevice: function(device)
   {
-    return ((this.NameFilter.match(device.name))                         &&
+    return ((this.NameFilter.match(device.name) || (this.listNameMatches(device).length > 0)) &&
             (this.TypeNameFilter.match(device.typeName))                 &&
             (this.DescriptionFilter.match(translateKey(device.typeDescription)))       &&
             (this.AddressFilter.match(device.address))                   &&
@@ -250,6 +321,15 @@ if (PLATFORM == "Central") {
   },
 
   /**
+   * The name filter was set (called without this)
+   **/
+  onNameFilter: function()
+  {
+    DeviceListPage.setToggled(false);
+    DeviceListPage.beginUpdateView();
+  },
+
+  /**
    * Betreten der Geräteliste
    **/
   enter: function(options)
@@ -271,7 +351,7 @@ if (PLATFORM == "Central") {
     var rooms = RoomList.list().ex_sortBy("name");
     var funcs = SubsectionList.list().ex_sortBy("name");
 
-    this.NameFilter        = new StringFilter("DeviceListPage.NameFilter", this.beginUpdateView);
+    this.NameFilter        = new StringFilter("DeviceListPage.NameFilter", this.onNameFilter);
     this.TypeNameFilter    = new StringFilter("DeviceListPage.TypeNameFilter", this.beginUpdateView);
     this.DescriptionFilter = new StringFilter("DeviceListPage.DescriptionFilter", this.beginUpdateView);
     this.AddressFilter     = new StringFilter("DeviceListPage.AddressFilter", this.beginUpdateView);
@@ -431,6 +511,7 @@ if (PLATFORM == "Central") {
     this.ModeFilter.reset();
     this.RoomFilter.reset();
     this.FuncFilter.reset();
+    this.setToggled(false);
     
     if (_update_ == true) { this.beginUpdateView(); }
   },
@@ -440,6 +521,7 @@ if (PLATFORM == "Central") {
     this.mode = this.MODE.TREE;
     
     this.devices.each(this.expandDeviceData, this);
+    this.setToggled(true);
     
     this.isExpanded = true;
     this.beginUpdateView();
@@ -455,6 +537,7 @@ if (PLATFORM == "Central") {
         group._expanded = false;
       });
     });
+    this.setToggled(true);
     
     this.isExpanded = false;
     this.beginUpdateView();
@@ -468,6 +551,7 @@ if (PLATFORM == "Central") {
     var device = DeviceList.getDevice(id);
 
     device._expanded = true;
+    device._toggled  = true;
     
     $(this.PREFIX + id + "PLUS").hide();
     $(this.PREFIX + id + "MINUS").show();
@@ -497,6 +581,7 @@ if (PLATFORM == "Central") {
 
     var device = DeviceList.getDevice(id);
     device._expanded = false;
+    device._toggled  = true;
     
     $(this.PREFIX + id + "MINUS").hide();
     $(this.PREFIX + id + "PLUS").show();
@@ -523,6 +608,7 @@ if (PLATFORM == "Central") {
     
     var group = DeviceList.getChannelGroup(id);
     group._expanded = true;
+    group._toggled  = true;
     
     $(this.PREFIX + id + "PLUS").hide();
     $(this.PREFIX + id + "MINUS").show();
@@ -540,6 +626,7 @@ if (PLATFORM == "Central") {
 
     var group = DeviceList.getChannelGroup(id);
     group._expanded = false;
+    group._toggled  = true;
     
     $(this.PREFIX + id + "MINUS").hide();
     $(this.PREFIX + id + "PLUS").show();
@@ -692,6 +779,8 @@ if (PLATFORM == "Central") {
 
     if (this.mode == this.MODE.TREE)
     {
+      var devices = this.filterDevices(this.devices);
+      devices.each(this.updateShownChannels, this);
       this.content.innerHTML = this.treeTemplate.process({
         PREFIX           : this.PREFIX,
         nameFilter       : this.NameFilter,
@@ -702,7 +791,7 @@ if (PLATFORM == "Central") {
         modeFilter       : this.ModeFilter,
         funcFilter       : this.FuncFilter,
         roomFilter       : this.RoomFilter,
-        devices          : this.filterDevices(this.devices)
+        devices          : devices
       });
       this.updateTreeFooter();
     }

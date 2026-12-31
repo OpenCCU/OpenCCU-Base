@@ -5,6 +5,7 @@
 // every device, but the footer still offered "close tree", so the first
 // click did nothing visible (OpenCCU/OpenCCU#673). Expanding or collapsing
 // all devices one by one did not change the footer either.
+// The name filter did not find the channels of a device (OpenCCU/OpenCCU#244).
 // The page object is run with stubs of the page environment (Prototype,
 // DeviceList, templates, filters, footer).
 // Run with: node --test tests/webui/test-devicelist-tree.js
@@ -52,7 +53,15 @@ const ENVIRONMENT = `
       matchStringArray: function() { return true; }, matchArray: function() { return true; },
       reset: function() {} };
   }
-  var StringFilter = acceptAll;
+  // the name filter: finds texts that contain its value
+  var StringFilter = function(name, callback) {
+    if (name != "DeviceListPage.NameFilter") { return acceptAll(); }
+    var filter = this;
+    filter.value = "";
+    filter.match = function(text) { return text.toLowerCase().indexOf(filter.value) != -1; };
+    filter.reset = function() { filter.value = ""; };
+    filter.enter = function(value) { filter.value = value; callback(); };
+  };
   var ListFilter = acceptAll;
   ListFilter.withNone = list => list;
   var RoomList = { list: function() { return []; } };
@@ -70,7 +79,7 @@ const ENVIRONMENT = `
     var device = { id: id, name: name, interfaceName: iface, inInbox: false, groups: [], singles: [], channels: [],
       deviceType: { name: type } };
     channelTypes.forEach(function(channelType, i) {
-      var channel = { id: id + "_" + (i + 1), index: String(i + 1), channelType: channelType, device: device,
+      var channel = { id: id + "_" + (i + 1), name: name + ":" + (i + 1), index: String(i + 1), channelType: channelType, device: device,
         deviceType: device.deviceType };
       device.channels.push(channel);
       device.singles.push(channel);
@@ -83,10 +92,18 @@ const ENVIRONMENT = `
   makeDevice("1002", "Fernbedienung", "BidCos-RF", "HM-RC-4-2", ["KEY", "KEY", "KEY"]);
   makeDevice("1003", "Steckdose", "HmIP-RF", "HMIP-PSM", ["SWITCH_TRANSMITTER", "SWITCH_VIRTUAL_RECEIVER",
     "SWITCH_VIRTUAL_RECEIVER", "SWITCH_VIRTUAL_RECEIVER"]);
+  // the first two keys of the remote control become a channel group
+  var groups = {};
+  function groupKeys() {
+    var device = devices[1], keys = device.singles.splice(0, 2);
+    groups.G = { id: "G", device: device, channels: keys };
+    device.groups.push(groups.G);
+  }
   var DeviceList = {
     removeEvent: { add: function() {} },
     listDevices: function() { return devices; },
     listChannels: function() { return Object.keys(channelsById).map(function(id) { return channelsById[id]; }); },
+    getChannelGroup: function(id) { return groups[id]; },
     getDevice: function(id) { return devices.filter(function(d) { return d.id == id; })[0]; },
     updateDeviceStatus: function() {}
   };
@@ -227,4 +244,105 @@ test('leaving the device list before it was built ends the wait cursor', () => {
   // e.g. a dialog of the list closed after it was left
   page.beginUpdateView();
   assert.equal(cursor(), 'default');
+});
+
+// what the tree shows: the open devices with their channels, the channel groups
+// as [id, channels]
+function tree({ page }) {
+  const shown = (channels) => Array.from(channels).filter((channel) => channel._isVisible && channel._isShown).map((channel) => channel.id);
+  return Array.from(page.filterDevices(page.devices), (device) => [device.name, device._isOpen ? [
+    ...Array.from(device.groups).filter((group) => group._isShown).map((group) => [group.id, shown(group.channels)]),
+    ...shown(device.singles)] : 'closed']);
+}
+
+function loadNamed() {
+  const loaded = load();
+  vm.runInContext(`groupKeys();
+    devices[1].channels[1].name = "Licht K\u00fcche"; devices[1].channels[2].name = "Rollladen";
+    devices[2].channels[0].name = "Licht Lampe";
+    // hidden from non-experts
+    devices[2].channels[3].name = "Licht versteckt";`, loaded.context);
+  loaded.page.enter();
+  return loaded;
+}
+
+test('the name filter finds a device by the names of its channels and shows only these', () => {
+  const loaded = loadNamed();
+  const { page, footer, expanded } = loaded;
+  assert.deepEqual(tree(loaded), [['Aktor Flur', 'closed'], ['Fernbedienung', 'closed'], ['Steckdose', 'closed']]);
+
+  page.NameFilter.enter('licht');
+  assert.deepEqual(tree(loaded), [['Fernbedienung', [['G', ['1002_2']]]], ['Steckdose', ['1003_1']]]);
+  assert.equal(footer(), 'close');
+  page.NameFilter.enter('rollladen');
+  assert.deepEqual(tree(loaded), [['Fernbedienung', ['1002_3']]]);
+  // a channel that the tree does not show
+  page.NameFilter.enter('versteckt');
+  assert.deepEqual(tree(loaded), []);
+  assert.equal(footer(), 'open');
+  // the name of the device matches: as without the filter
+  page.NameFilter.enter('steckdose');
+  assert.deepEqual(tree(loaded), [['Steckdose', 'closed']]);
+
+  page.resetFilters();
+  assert.deepEqual(tree(loaded), [['Aktor Flur', 'closed'], ['Fernbedienung', 'closed'], ['Steckdose', 'closed']]);
+  assert.deepEqual(expanded(), [false, false, false]);
+});
+
+test('a device found by a channel shows all channels after it was collapsed and expanded', () => {
+  const loaded = loadNamed();
+  const { page, context } = loaded;
+  page.NameFilter.enter('licht');
+  page.collapseDevice(null, '1003');
+  assert.equal(vm.runInContext('elements.DeviceListPage1003_1.shown', context), false);
+  // also when the list is built again, e.g. after a dialog
+  page.beginUpdateView();
+  assert.deepEqual(tree(loaded), [['Fernbedienung', [['G', ['1002_2']]]], ['Steckdose', 'closed']]);
+  page.expandDevice(null, '1003');
+  assert.equal(vm.runInContext('elements.DeviceListPage1003_2.shown', context), true);
+  page.beginUpdateView();
+  assert.deepEqual(tree(loaded)[1], ['Steckdose', ['1003_1', '1003_2']]);
+
+  page.collapseGroup(null, 'G');
+  page.beginUpdateView();
+  assert.deepEqual(tree(loaded)[0], ['Fernbedienung', [['G', []]]]);
+  page.expandGroup(null, 'G');
+  page.beginUpdateView();
+  assert.deepEqual(tree(loaded)[0], ['Fernbedienung', [['G', ['1002_1', '1002_2']]]]);
+
+  // the next filter shows only the channels it finds again
+  page.NameFilter.enter('lampe');
+  assert.deepEqual(tree(loaded), [['Steckdose', ['1003_1']]]);
+});
+
+test('the buttons for the tree apply to the devices found by a channel, too', () => {
+  const loaded = loadNamed();
+  const { page, footer } = loaded;
+  page.NameFilter.enter('licht');
+  page.collapseTree();
+  assert.deepEqual(tree(loaded), [['Fernbedienung', 'closed'], ['Steckdose', 'closed']]);
+  assert.equal(footer(), 'open');
+  page.expandTree();
+  assert.deepEqual(tree(loaded), [['Fernbedienung', [['G', ['1002_1', '1002_2']], '1002_3']], ['Steckdose', ['1003_1', '1003_2']]]);
+  assert.equal(footer(), 'close');
+});
+
+test('devices opened by the filter do not expand the whole tree when the page is entered again', () => {
+  const loaded = loadNamed();
+  const { page, expanded } = loaded;
+  page.NameFilter.enter('lampe');
+  page.enter();
+  assert.deepEqual(expanded(), [false, false, false]);
+  page.NameFilter.enter('lampe');
+  page.collapseDevice(null, '1003');
+  page.expandDevice(null, '1003');
+  page.enter();
+  assert.deepEqual(expanded(), [false, false, true]);
+});
+
+test('the template shows the state set for the devices, groups and channels', () => {
+  const template = fs.readFileSync(path.join(path.dirname(FILE), '..', '..', '..', 'resource', 'devicelist_tree.jst'), 'latin1');
+  assert.doesNotMatch(template, /_expanded/);
+  assert.equal(template.match(/\{if !channel\._isShown\}/g).length, 3);
+  assert.equal(template.match(/\{if !group\._isShown\}/g).length, 1);
 });

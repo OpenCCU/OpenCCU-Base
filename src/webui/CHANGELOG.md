@@ -260,6 +260,11 @@ is published.
   status LED shows a changed setting at once as well
   ([#597](https://github.com/OpenCCU/OpenCCU-Base/pull/597),
   refs [OpenCCU#3164](https://github.com/OpenCCU/OpenCCU/issues/3164), @jens-maus)
+* the name filter of the device list (Settings > Devices) finds the names of the
+  channels, too. A device found by them is expanded and shows only the channels
+  found, all of them after it was collapsed and expanded. Before, only the list
+  sorted by a column could be filtered by channel names
+  (fixes [OpenCCU#244](https://github.com/OpenCCU/OpenCCU/issues/244), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 
