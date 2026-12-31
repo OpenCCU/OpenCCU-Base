@@ -84,6 +84,7 @@ node --test tests/webui/test-list-position.js           # WebUI lists: scroll po
 python3 tests/test-hm-scripts.py                       # bin/hm_* equal src/webui/rega/bin/hm_*
 python3 tests/test-devicetypes.py                      # device XMLs parse, devdescr images exist
 python3 tests/test-changelog-links.py                  # changelog link check tests
+python3 tests/test-ssdpd.py                            # ssdpd: delay of the answers to searches (needs a C++ compiler)
 python3 scripts/check-changelog-links.py origin/main   # new changelog entries link their change
 ```
 
