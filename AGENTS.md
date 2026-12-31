@@ -46,6 +46,7 @@ node --test tests/webui/test-firmware-refresh.js       # WebUI device firmware: 
 node --test tests/webui/test-file-button.js            # WebUI file upload button markup tests (Tcl)
 node --test tests/webui/test-error-pages.js            # WebUI "please wait" error pages: hint without translation, readiness check
 node --test tests/webui/test-multimode-input.js        # WebUI multi mode input channels: rows of the operation mode per channel (Tcl)
+node --test tests/webui/test-hmip-dri2.js              # WebUI HmIP-DRI2: operation mode of new multi mode input channels (inbox), abort channels behind the mains failure channel, its parameters (Tcl), device database
 node --test tests/webui/test-edit-script.js            # WebUI script editor: the stored script is HTML encoded into its textarea
 node --test tests/webui/test-linkpeerlist.js           # WebUI list of direct links: merged sender/receiver cells, hidden internal keys (Tcl)
 node --test tests/webui/test-link-channel-filter.js     # WebUI channel list for a new direct link: filters for function and room are kept

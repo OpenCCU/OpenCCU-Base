@@ -292,6 +292,7 @@ jQuery.extend(true,langJSON, {
     "HmIP-DLS" : "Homematic IP Door Lock Sensor",
     "HmIP-DRBLI4" : "Homematic IP Blind and Shutter Actuator for DIN rail mount - 4 channels",
     "HmIP-DRDI3" : "Homematic IP Dimming Actuator for DIN rail mount - 3 channels",
+    "HmIP-DRI2" : "Homematic IP Input Module for DIN rail mount - 2 channels",
     "HmIP-DRS4": "Homematic IP Switch Actuator for DIN rail mount - 4 channels",
     "HmIP-DRSI1" : "Homematic IP Switch Actuator for DIN rail mount - 1 channel",
     "HmIP-DRSI4" : "Homematic IP Switch Actuator for DIN rail mount - 4 channels",

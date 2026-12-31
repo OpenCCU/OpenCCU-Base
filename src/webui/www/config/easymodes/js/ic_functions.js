@@ -2023,12 +2023,14 @@ addAbortEventSendingChannels = function(chn, prn, devAddress, value) {
     hookElm_2 = jQuery("#hookAbortEventSendingChannels_2_"+ chn),
     device = DeviceList.getDeviceByAddress(devAddress),
     counter = 0,
+    keptBits = 0,
     html, html_1, html_2;
 
   setAbortEventSendingChannels = function(chn, prn) {
     var valElm = jQuery("#separate_CHANNEL_" + chn+ "_" + prn),
       arChkBoxes = jQuery("[name='abortEventSendingCh_"+chn+"']"),
-      val = 0;
+      // the bits of the channels without a checkbox stay as they are
+      val = parseInt(valElm.attr("data-kept-bits"), 10) || 0;
 
     jQuery.each(arChkBoxes, function(index, chkBox) {
       if(chkBox.checked) {
@@ -2041,13 +2043,25 @@ addAbortEventSendingChannels = function(chn, prn, devAddress, value) {
   if (typeof device != "undefined") {
     jQuery.each(device.channels, function (index, channel) {
 
+      // The mains failure channel (channel 1 of the HmIP-DRI2) has a bit of its
+      // own in front of those of the inputs, but it cannot be linked: it gets
+      // no checkbox, and its bit is kept.
+      if (channel.channelType == "POWER_MAINS_TRANSMITTER") {
+        if (isBitSet(value, counter)) {
+          keptBits += Math.pow(2, counter);
+        }
+        counter++;
+        return;
+      }
+
       if (
         channel.channelType == "KEY_TRANSCEIVER"
         || channel.channelType == "MULTI_MODE_INPUT_TRANSMITTER"
         || channel.channelType == "ACCESS_TRANSCEIVER"
        ) {
 
-        html = (counter == 0 || counter == 16) ? "" : html;
+        // (the first checkbox is not at bit 0 behind a channel without checkbox)
+        html = (counter == 0 || counter == 16 || typeof html == "undefined") ? "" : html;
 
         html += "<td style='text-align:center;'>";
         html += "<label for='abortEventSendingCh_" + chn + "_" + counter + "' style='background-color:white; display:block; text-align:center;'>" + channel.index + "</label>";
@@ -2072,7 +2086,7 @@ addAbortEventSendingChannels = function(chn, prn, devAddress, value) {
     mainElm.children(":first-child").text(translateKey("hintSetReadyNotComplete"));
     mainElm.next().hide();
   }
-  html_1 += "<td><input type='text' class='hidden' id='separate_CHANNEL_"+chn+"_"+prn+"' size='6' name='ABORT_EVENT_SENDING_CHANNELS' value='"+value+"'></td>";
+  html_1 += "<td><input type='text' class='hidden' id='separate_CHANNEL_"+chn+"_"+prn+"' size='6' name='ABORT_EVENT_SENDING_CHANNELS' value='"+value+"' data-kept-bits='"+keptBits+"'></td>";
   hookElm_1.html(html_1);
 
   if (html_2) {
