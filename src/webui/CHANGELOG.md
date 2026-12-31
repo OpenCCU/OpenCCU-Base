@@ -9,6 +9,13 @@ is published.
 
 ## Unreleased
 
+* a list wider than the window, e.g. the programs, the devices or the direct
+  links with long names, now scrolls to the right in the list. Before, it
+  widened the whole page: on tablets the page was shrunk and left the lower
+  part of the screen empty, on a PC the right part could not be reached. The
+  position in the list is kept while a program or device is edited
+  ([#596](https://github.com/OpenCCU/OpenCCU-Base/pull/596),
+  fixes [OpenCCU#4981](https://github.com/OpenCCU/OpenCCU/issues/4981), @jens-maus)
 * unused code was removed: dialogs that nothing opened any more (e.g. the
   old user account dialog, the channel overview, "Skript erstellen" and
   "Systemvariable löschen") with their pages, styles and texts, the class

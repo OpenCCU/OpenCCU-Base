@@ -174,7 +174,10 @@ a img {
 /* Haupt-Fenster */
 .Layer0 {
   height: 100%;
-  width: -moz-available; /* otherwise firefox does not resize to max browser width */
+  /* The layer is positioned absolutely: without a width it grows with its
+     content, so a wide list pushes the page out of the window instead of
+     scrolling in #content (and tablets shrink the page to show all of it) */
+  width: 100%;
 }
 
 #_content

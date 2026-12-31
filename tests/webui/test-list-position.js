@@ -23,10 +23,13 @@ const TOP = 50;     // distance of the areas to the top of the window
 const HEAD_TOP = 11; // distance of a sticky head to the top of its area (style.css)
 
 class Area {
-  constructor(id, rows, head = 0) { this.id = id; this.offset = 0; this.head = head; this.setRows(rows); }
+  constructor(id, rows, head = 0) {
+    this.id = id; this.offset = 0; this.scrollLeft = 0; this.head = head; this.setRows(rows);
+  }
   setRows(rows) {
     this.rows = rows.map((row) => (typeof row === 'string' ? { id: row } : row));
     this.scrollTop = this.offset;
+    if (rows.length === 0) { this.scrollLeft = 0; } // nothing is wider than the page
   }
   update(rows) { this.setRows(rows); }
   get scrollTop() { return this.offset; }
@@ -122,6 +125,29 @@ test('a list gets its position back after a page opened from it', () => {
   assert.equal(page.open('editor', EDITOR), 0);
   page.content.scrollTop = 60;
   assert.equal(page.open('programs', PROGRAMS), 305);
+});
+
+test('a list wider than the page also keeps its horizontal position', () => {
+  const page = makePage();
+  page.open('programs', PROGRAMS);
+  page.content.scrollTop = 305;
+  page.content.scrollLeft = 80;
+  assert.equal(page.open('editor', EDITOR), 0);
+  assert.equal(page.content.scrollLeft, 0);
+  assert.equal(page.open('programs', PROGRAMS), 305);
+  assert.equal(page.content.scrollLeft, 80);
+  // the way back ends with the main menu
+  page.position.runMenuAction(() => page.open('programs', PROGRAMS));
+  assert.equal(page.content.scrollLeft, 0);
+});
+
+test('a list only scrolled to the right stays at the top, also with a new first row', () => {
+  const page = makePage();
+  page.open('programs', PROGRAMS);
+  page.content.scrollLeft = 80;
+  page.open('editor', EDITOR);
+  assert.equal(page.open('programs', ['new', ...PROGRAMS]), 0);
+  assert.equal(page.content.scrollLeft, 80);
 });
 
 test('a list keeps its position when it is loaded again', () => {
