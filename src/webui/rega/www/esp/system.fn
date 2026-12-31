@@ -95,13 +95,17 @@ function ::CheckOperate()
   return;
 }
 
-! [iFavCheckId] -> [bFavCheckAllowed]
+! [iFavCheckId] -> [bFavCheckAllowed], [bFavCheckOwnLists]
 ! Whether the user of the session may change a favorite list: administrators every
-! list, other users (not guests) the lists assigned to them, the copy of such a list
-! they are editing and the list of their lists.
+! list, other users (not guests) the lists assigned to them and the copy of such a
+! list they are editing.
+! bFavCheckOwnLists: the list is the list of the lists of such a user. It only says
+! which lists are assigned to the user, so the user may change the order in it and
+! nothing else.
 function ::CheckFavoriteList()
 {
   bFavCheckAllowed = false;
+  boolean bFavCheckOwnLists = false;
   object oFavCheckUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
   object oFavCheckList = dom.GetObject( iFavCheckId );
   if( oFavCheckUser && oFavCheckList )
@@ -117,7 +121,7 @@ function ::CheckFavoriteList()
       object oFavCheckOwn = dom.GetObject( ID_FAVORITES ).Get( "_USER" # oFavCheckUser.ID() );
       if( oFavCheckOwn )
       {
-        if( oFavCheckOwn.ID() == oFavCheckList.ID() ) { bFavCheckAllowed = true; }
+        if( oFavCheckOwn.ID() == oFavCheckList.ID() ) { bFavCheckOwnLists = true; }
         if( oFavCheckOwn.Get( oFavCheckList.ID() ) ) { bFavCheckAllowed = true; }
         if( oFavCheckList.EnCopyID() != ID_ERROR )
         {
@@ -373,6 +377,12 @@ function ::saveName()
     boolean bFavCheckAllowed = false;
     Call("/esp/system.fn::CheckFavoriteList()");
     bNameAllowed = ( (oUser.UserLevel() == iulAdmin) || bFavCheckAllowed );
+    ! (the lists of the lists of the users have these names)
+    if( (oUser.UserLevel() != iulAdmin) && system.IsVar("name") )
+    {
+      string sFavCheckName = system.GetVar("name");
+      if( sFavCheckName.Trim().Substr(0,5) == "_USER" ) { bNameAllowed = false; }
+    }
   }
   if( bNameAllowed && (system.IsVar("name")) )
   {

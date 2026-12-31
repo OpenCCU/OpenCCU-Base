@@ -700,7 +700,10 @@ function ::saveDisplayValues()
 {
   string sCI = "saveDisplayValues: ";
   object chnDisp = dom.GetObject( system.GetVar("chnId") );
-  if( chnDisp )
+  var iOperateId = system.GetVar("chnId");
+  boolean bOperateAllowed = false;
+  Call("/esp/system.fn::CheckOperate()");
+  if( chnDisp && bOperateAllowed )
   {
     if( system.IsVar("StateEnum") )
     {

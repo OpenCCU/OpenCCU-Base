@@ -146,8 +146,9 @@ function ::MovePosition()
   var iFavCheckId = ID_ERROR;
   if( system.IsVar("flid") ) { iFavCheckId = system.GetVar("flid"); }
   boolean bFavCheckAllowed = false;
+  boolean bFavCheckOwnLists = false;
   Call("/esp/system.fn::CheckFavoriteList()");
-  if( bFavCheckAllowed && system.IsVar("flid") && system.IsVar("id") && system.IsVar("dir") )
+  if( (bFavCheckAllowed || bFavCheckOwnLists) && system.IsVar("flid") && system.IsVar("id") && system.IsVar("dir") )
   {
     object oFLTmp = dom.GetObject( system.GetVar("flid") );
     object oTmp = dom.GetObject( system.GetVar("id") );
@@ -179,8 +180,9 @@ function ::MovePositionTo()
     ! (only a favorite list the user of the session may change)
     var iFavCheckId = system.GetVar("flid");
     boolean bFavCheckAllowed = false;
+    boolean bFavCheckOwnLists = false;
     Call("/esp/system.fn::CheckFavoriteList()");
-    if( oMoveEnum && bFavCheckAllowed )
+    if( oMoveEnum && (bFavCheckAllowed || bFavCheckOwnLists) )
     {
       integer iMoveId = system.GetVar("id").ToInteger();
       integer iMoveTargetId = system.GetVar("target").ToInteger();
@@ -343,7 +345,13 @@ function ::RemoveFromList()
     if( oFavList )
     {
       object oTmp = dom.GetObject( system.GetVar("id") );
+      ! (only an entry of the list is removed, and deleted if it is a separator)
+      boolean bFavIsEntry = false;
       if( oTmp )
+      {
+        if( oFavList.Get( oTmp.ID() ) ) { bFavIsEntry = true; }
+      }
+      if( bFavIsEntry )
       {
         Write( oFavList.Remove( oTmp.ID() ) );
         ! the entry is no longer shown as status only

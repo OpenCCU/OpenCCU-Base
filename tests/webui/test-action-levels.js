@@ -17,7 +17,7 @@ const read = (file) => fs.readFileSync(path.join(ESP, file), 'latin1').replace(/
 // The actions below the level of an administrator. A new entry here needs a
 // reason: what a guest or user may do with it for every object it accepts.
 const LEVELS = {
-  'channels.htm': {iulGuest: ['showOverlay', 'dimmerOldVal', 'servoOldVal', 'fanOldVal', 'airflapOldVal']},
+  'channels.htm': {iulGuest: ['showOverlay', 'dimmerOldVal', 'servoOldVal', 'fanOldVal', 'airflapOldVal', 'saveDisplayValues']},
   'datapointconfigurator.htm': {iulGuest: ['dcCreate']},
   'devices.htm': {},
   'favorites.htm': {
@@ -108,13 +108,14 @@ test('the check of the level needs a user of the session with at least the level
 test('actions that operate an object ask whether the user may operate it', () => {
   const operating = [['system.fn', 'setDpState', 'dpid', 'obj'], ['system.fn', 'ExecuteProgram', 'dpid', 'obj'],
     ['channels.fn', 'dimmerOldVal', 'chnId', 'chn'], ['channels.fn', 'servoOldVal', 'chnId', 'chn'],
-    ['channels.fn', 'fanOldVal', 'chnId', 'chn'], ['channels.fn', 'airflapOldVal', 'chnId', 'chn']];
+    ['channels.fn', 'fanOldVal', 'chnId', 'chn'], ['channels.fn', 'airflapOldVal', 'chnId', 'chn'],
+    ['channels.fn', 'saveDisplayValues', 'chnId', 'chnDisp']];
   for (const [file, name, parameter, object] of operating) {
     const source = body(file, name);
     const check = source.indexOf('Call("/esp/system.fn::CheckOperate()");');
     assert.ok(source.indexOf(`var iOperateId = system.GetVar("${parameter}");`) > 0, name + ' passes its object');
     assert.ok(source.indexOf('boolean bOperateAllowed = false;') > 0 && check > source.indexOf('boolean bOperateAllowed = false;'), name + ' is refused unless allowed');
-    const condition = source.indexOf(`if (${object} && bOperateAllowed)`);
+    const condition = source.search(new RegExp(String.raw`if\s*\(\s*${object} && bOperateAllowed\s*\)`));
     assert.ok(condition > check, name + ' acts only when allowed');
     // nothing is written to an object before the check
     assert.doesNotMatch(source.slice(0, condition), /\.(State|ProgramExecute)\(/);
@@ -140,19 +141,25 @@ test('the rule for operating: administrators everything, others what is operable
 test('actions that change a favorite list ask whether the user may change it', () => {
   const changing = {id: ['AddToStatus', 'RemoveFromStatus', 'FavColumnCount', 'FavColumnAlign', 'FavNamePosition', 'SetFavoriteList'],
     flid: ['CopyToNew', 'MovePosition', 'SaveFavoriteList', 'AddSeparator', 'AddToList', 'RemoveFromList', 'RemoveList']};
+  // the order of the own lists may be changed, too
+  const ordering = ['MovePosition'];
   for (const [parameter, names] of Object.entries(changing)) {
     for (const name of names) {
       const source = body('favorites.fn', name);
       const check = source.indexOf('Call("/esp/system.fn::CheckFavoriteList()");');
       assert.ok(source.indexOf(`if( system.IsVar("${parameter}") ) { iFavCheckId = system.GetVar("${parameter}"); }`) > 0, name + ' passes its list');
       assert.ok(check > source.indexOf('boolean bFavCheckAllowed = false;'), name + ' is refused unless allowed');
-      const condition = source.indexOf(`if( bFavCheckAllowed && system.IsVar("${parameter}")`);
+      const allowed = ordering.includes(name) ? '(bFavCheckAllowed || bFavCheckOwnLists)' : 'bFavCheckAllowed';
+      const condition = source.indexOf(`if( ${allowed} && system.IsVar("${parameter}")`);
       assert.ok(condition > check, name + ' acts only when allowed');
+      // the list of the lists of a user allows nothing but changing the order (a caller declares the result it reads)
+      assert.equal(source.includes('bFavCheckOwnLists'), ordering.includes(name), name);
+      if (ordering.includes(name)) { assert.ok(source.includes('boolean bFavCheckOwnLists = false;') && source.indexOf('boolean bFavCheckOwnLists = false;') < check, name + ' declares the result'); }
       assert.doesNotMatch(source.slice(0, condition), /dom\.(GetObject|CreateObject|DeleteObject)\(/, name + ' touches no object before the check');
     }
   }
   const move = body('favorites.fn', 'MovePositionTo');
-  assert.match(move, /var iFavCheckId = system\.GetVar\("flid"\);\s*boolean bFavCheckAllowed = false;\s*Call\("\/esp\/system\.fn::CheckFavoriteList\(\)"\);\s*if\( oMoveEnum && bFavCheckAllowed \)/);
+  assert.match(move, /var iFavCheckId = system\.GetVar\("flid"\);\s*boolean bFavCheckAllowed = false;\s*boolean bFavCheckOwnLists = false;\s*Call\("\/esp\/system\.fn::CheckFavoriteList\(\)"\);\s*if\( oMoveEnum && \(bFavCheckAllowed \|\| bFavCheckOwnLists\) \)/);
   assert.doesNotMatch(move, /sessionFAVID/, 'a value of the session does not allow a list');
   // every action of the page that takes a list is covered (a new list needs none)
   const listed = [...Object.values(changing).flat(), 'MovePositionTo', 'NewFavoriteList'];
@@ -161,15 +168,25 @@ test('actions that change a favorite list ask whether the user may change it', (
 
 test('the rule for favorite lists: administrators every list, other users their own, guests none', () => {
   const check = body('system.fn', 'CheckFavoriteList');
-  assert.match(check, /^\s*\{\s*bFavCheckAllowed = false;/);
+  assert.match(check, /^\s*\{\s*bFavCheckAllowed = false;\s*boolean bFavCheckOwnLists = false;/);
   assert.match(check, /if\( oFavCheckUser\.IsTypeOf\( OT_USER \) && oFavCheckList\.IsTypeOf\( OT_FAVORITE \) \) \{ iFavCheckLevel = oFavCheckUser\.UserLevel\(\); \}/);
   assert.match(check, /if\( iFavCheckLevel == iulAdmin \)\s*\{\s*bFavCheckAllowed = true;\s*\}\s*elseif\( \(iFavCheckLevel != iulNone\) && \(iFavCheckLevel != iulGuest\) \)/);
   assert.match(check, /object oFavCheckOwn = dom\.GetObject\( ID_FAVORITES \)\.Get\( "_USER" # oFavCheckUser\.ID\(\) \);/);
-  // the list of the lists of the user, one of these lists, the copy of one of them in the editor
-  assert.match(check, /if\( oFavCheckOwn\.ID\(\) == oFavCheckList\.ID\(\) \) \{ bFavCheckAllowed = true; \}/);
+  // one of the lists of the user, the copy of one of them in the editor
   assert.match(check, /if\( oFavCheckOwn\.Get\( oFavCheckList\.ID\(\) \) \) \{ bFavCheckAllowed = true; \}/);
   assert.match(check, /if\( oFavCheckOwn\.Get\( oFavCheckList\.EnCopyID\(\) \) \) \{ bFavCheckAllowed = true; \}/);
-  assert.equal(check.match(/bFavCheckAllowed = true/g).length, 4);
+  assert.equal(check.match(/bFavCheckAllowed = true/g).length, 3);
+  // the list of these lists itself is not such a list: reported apart, for the order only
+  assert.match(check, /if\( oFavCheckOwn\.ID\(\) == oFavCheckList\.ID\(\) \) \{ bFavCheckOwnLists = true; \}/);
+  assert.equal(check.match(/bFavCheckOwnLists = true/g).length, 1);
+});
+
+test('only an entry of a favorite list is removed from it and, as a separator, deleted', () => {
+  const remove = body('favorites.fn', 'RemoveFromList');
+  assert.match(remove, /boolean bFavIsEntry = false;\s*if\( oTmp \)\s*\{\s*if\( oFavList\.Get\( oTmp\.ID\(\) \) \) \{ bFavIsEntry = true; \}\s*\}\s*if\( bFavIsEntry \)/);
+  const entry = remove.indexOf('if( bFavIsEntry )');
+  assert.ok(remove.indexOf('oFavList.Remove(') > entry && remove.indexOf('dom.DeleteObject(') > entry);
+  assert.equal(remove.match(/bFavIsEntry = true/g).length, 1);
 });
 
 test('only administrators assign a favorite list to other users', () => {
@@ -191,7 +208,10 @@ test('names and descriptions: administrators of every object, other users of the
   const name = body('system.fn', 'saveName');
   assert.match(name, /var iFavCheckId = system\.GetVar\("id"\);\s*boolean bFavCheckAllowed = false;\s*Call\("\/esp\/system\.fn::CheckFavoriteList\(\)"\);\s*bNameAllowed = \( \(oUser\.UserLevel\(\) == iulAdmin\) \|\| bFavCheckAllowed \);/);
   assert.match(name, /if\( bNameAllowed && \(system\.IsVar\("name"\)\) \)/);
-  assert.equal(name.match(/bNameAllowed = /g).length, 2);
+  // not the name of a list of the lists of a user (the name is stored without the blanks around it)
+  assert.match(name, /if\( \(oUser\.UserLevel\(\) != iulAdmin\) && system\.IsVar\("name"\) \)\s*\{\s*string sFavCheckName = system\.GetVar\("name"\);\s*if\( sFavCheckName\.Trim\(\)\.Substr\(0,5\) == "_USER" \) \{ bNameAllowed = false; \}/);
+  assert.equal(name.match(/bNameAllowed = /g).length, 3);
+  assert.equal(name.match(/bNameAllowed = \(/g).length, 1);
   const description = body('system.fn', 'saveDesc');
   assert.match(description, /var iFavCheckId = system\.GetVar\("objId"\);\s*boolean bFavCheckAllowed = false;\s*Call\("\/esp\/system\.fn::CheckFavoriteList\(\)"\);\s*if\( \(oUser\.UserLevel\(\) == iulAdmin\) \|\| bFavCheckAllowed \)/);
   for (const source of [name, description]) {

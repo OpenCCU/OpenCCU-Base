@@ -3,7 +3,8 @@
   ! An action that is not listed here is for administrators only.
   integer iActionLevel = iulAdmin;
   if( (action == "showOverlay") || (action == "dimmerOldVal") || (action == "servoOldVal") ||
-      (action == "fanOldVal") || (action == "airflapOldVal") )
+      (action == "fanOldVal") || (action == "airflapOldVal") ||
+      (action == "saveDisplayValues") )
   {
     iActionLevel = iulGuest;
   }
