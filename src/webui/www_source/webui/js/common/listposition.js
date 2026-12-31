@@ -15,7 +15,8 @@
  *
  * A position is the first visible row of a list (tr with an id) and its
  * distance to the top, so it also fits after rows above it were added or
- * removed. The offset in pixels is used if that row is gone or hidden.
+ * removed. The offset in pixels is used if that row is gone or hidden. A list
+ * wider than the page also keeps its horizontal position.
  **/
 ListPosition = new function()
 {
@@ -70,9 +71,11 @@ ListPosition = new function()
     var content = $("content");
     var elements = [content].concat(Array.from(content.querySelectorAll("div[id]")));
     return elements.filter(function(element) {
-      return (element.scrollTop > 0);
+      return (element.scrollTop > 0) || (element.scrollLeft > 0);
     }).map(function(element) {
-      return {id: element.id, top: element.scrollTop, anchor: getAnchor(element)};
+      // a list at the top stays there, also if there is a new first row
+      var anchor = (element.scrollTop > 0) ? getAnchor(element) : null;
+      return {id: element.id, top: element.scrollTop, left: element.scrollLeft, anchor: anchor};
     });
   };
 
@@ -93,6 +96,7 @@ ListPosition = new function()
       {
         area.scrollTop = position.top;
       }
+      area.scrollLeft = position.left;
     });
   };
 
@@ -200,7 +204,8 @@ ListPosition = new function()
     if ((m_pending !== null) && (m_pending.part !== String(id)))
     {
       m_pending.areas.forEach(function(position) {
-        if ($(position.id)) { $(position.id).scrollTop = 0; }
+        var area = $(position.id);
+        if (area) { area.scrollTop = 0; area.scrollLeft = 0; }
       });
       m_pending = null;
     }

@@ -6,6 +6,14 @@ Changes of `hss_led`, the LED controller and status monitor of the CCU
 Changes not yet released are collected under `Unreleased` and get the
 version and date with the next version bump (`version.sh`).
 
+## Unreleased
+
+* the internet check `/bin/checkInternet` is run by monit and no longer by
+  `hss_led`, which only reads its result. The status monitor does not wait for
+  the check any more.
+  ([#597](https://github.com/OpenCCU/OpenCCU-Base/pull/597),
+  refs [OpenCCU#3164](https://github.com/OpenCCU/OpenCCU/issues/3164), @jens-maus)
+
 ## 2.3.1 (2026-11-16)
 
 * the radio LED takes any color as `'#RRGGBB'` besides the eight names
