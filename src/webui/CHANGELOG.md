@@ -266,6 +266,10 @@ is published.
   sorted by a column could be filtered by channel names
   ([#605](https://github.com/OpenCCU/OpenCCU-Base/pull/605),
   fixes [OpenCCU#244](https://github.com/OpenCCU/OpenCCU/issues/244), @jens-maus)
+* "Baumstruktur öffnen" in the device list shows the same channels as a device
+  expanded by hand. Before, it also showed the channels of the week programs
+  and the condition switch transmitters of alarms
+  ([#605](https://github.com/OpenCCU/OpenCCU-Base/pull/605), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 

@@ -137,12 +137,8 @@ if (PLATFORM == "Central") {
   {
     device._expanded = true;
 
-    device.channels.each(function(channel) {
-      channel._isVisible = false;
-      if(this.showVirtualChannel(channel)) {
-        channel._isVisible = true;
-       }
-    }, this);
+    var channels = this.listTreeChannels(device);
+    device.channels.each(function(channel) { channel._isVisible = (channels.indexOf(channel) !== -1); });
 
     device.groups.each(function(group) {
       group._expanded = true;

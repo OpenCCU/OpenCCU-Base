@@ -340,6 +340,25 @@ test('devices opened by the filter do not expand the whole tree when the page is
   assert.deepEqual(expanded(), [false, false, true]);
 });
 
+test('the open tree shows the same channels as a device expanded by hand', () => {
+  const loaded = load();
+  const { page, devices } = loaded;
+  vm.runInContext(`var weekProgram = { id: "1003_5", name: "Wochenprogramm", index: "5", channelType: "WEEK_PROGRAM", device: devices[2],
+      deviceType: devices[2].deviceType };
+    devices[2].channels.push(weekProgram); devices[2].singles.push(weekProgram);`, loaded.context);
+  page.enter();
+  page.expandDevice(null, '1003');
+  const visible = () => Array.from(devices[2].channels).filter((channel) => channel._isVisible).map((channel) => channel.id);
+  assert.deepEqual(visible(), ['1003_1', '1003_2']);
+  page.expandTree();
+  assert.deepEqual(visible(), ['1003_1', '1003_2']);
+  page.enter();
+  assert.deepEqual(visible(), ['1003_1', '1003_2']);
+  // not found by the name filter either
+  page.NameFilter.enter('wochenprogramm');
+  assert.deepEqual(tree(loaded), []);
+});
+
 test('the template shows the state set for the devices, groups and channels', () => {
   const template = fs.readFileSync(path.join(path.dirname(FILE), '..', '..', '..', 'resource', 'devicelist_tree.jst'), 'latin1');
   assert.doesNotMatch(template, /_expanded/);
