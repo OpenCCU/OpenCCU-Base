@@ -92,6 +92,25 @@
   cursor: help;
 }
 
+.DeviceFlag:focus-visible {
+  outline: 2px solid $_(textColorB);
+  outline-offset: 1px;
+}
+
+/* touch screens: 44 x 44 px for each flag, its icon keeps the size */
+@media (pointer: coarse) {
+  .DeviceFlags {
+    max-width: 88px; /* two flags in a row */
+  }
+
+  .DeviceFlag {
+    margin: 0;
+    padding: 10px;
+    border-radius: 14px; /* 4px at the icon */
+    background-clip: content-box;
+  }
+}
+
 .DeviceFlag_UNREACH,
 .DeviceFlag_SABOTAGE,
 .DeviceFlag_OVERHEAT {

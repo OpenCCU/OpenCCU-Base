@@ -521,12 +521,12 @@ Device.FLAGS = [
 Device.getFlagHTML = function(flag)
 {
   var hint = (flag.label || flag.name) + ': ' + translateKey('hintDeviceFlag' + flag.name);
-  return '<span class="DeviceFlag DeviceFlag_' + flag.name + '" role="img" aria-label="' + Device.escapeHint(hint) + '"></span>';
+  return '<span class="DeviceFlag DeviceFlag_' + flag.name + '" role="img" tabindex="0" aria-label="' + Device.escapeHint(hint) + '"></span>';
 };
 
 /**
  * Shows the hints of the flags in a table cell as tooltip while the mouse is over
- * a flag. After a tap the tooltip stays until the next touch and the device is not
+ * a flag or it has the keyboard focus. After a tap the tooltip stays until the next touch and the device is not
  * opened: no mouse events and no click follow the tap.
  **/
 Device.initFlagHints = function(cell)

@@ -134,7 +134,7 @@ test('each flag has an icon with a color and a translated hint', () => {
   const names = [...Object.values(flags), 'NOSERVICEMSG'];
   const expected = names.map((name) => (name === 'NOSERVICEMSG' ? 'NO SERVICEMSG' : name) + ': hintDeviceFlag' + name);
   assert.equal(cells.DeviceStatus100.innerHTML, '<div class="DeviceFlags">' + names.map((name, i) =>
-    `<span class="DeviceFlag DeviceFlag_${name}" role="img" aria-label="${expected[i]}"></span>`).join('') + '</div>');
+    `<span class="DeviceFlag DeviceFlag_${name}" role="img" tabindex="0" aria-label="${expected[i]}"></span>`).join('') + '</div>');
   assert.deepEqual(hints, expected);
 
   const css = read('www_source', 'webui', 'css', 'devicelist.css');
@@ -149,6 +149,7 @@ test('each flag has an icon with a color and a translated hint', () => {
     assert.match(read('www', icon[1]), /^<svg [^>]*viewBox="0 0 16 16">[\s\S]*<\/svg>\n$/);
     languages.forEach((texts) => assert.match(texts, new RegExp('"hintDeviceFlag' + name + '" : "[^"]+",')));
   });
+  assert.match(css, /\.DeviceFlag:focus-visible \{\s*outline: /);
   assert.equal(new Set(['UNREACH', 'LOWBAT', 'CONFIG', 'NOSERVICEMSG'].map((name) => colors[name])).size, 4);
 });
 
