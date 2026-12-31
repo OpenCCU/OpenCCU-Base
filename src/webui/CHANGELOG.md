@@ -272,6 +272,11 @@ is published.
   browser.
   ([#564](https://github.com/OpenCCU/OpenCCU-Base/pull/564),
   fixes [OpenCCU#4964](https://github.com/OpenCCU/OpenCCU/issues/4964), @jens-maus)
+* the internet check of the watchdog works again at once after it was switched
+  on in the advanced settings. Before, it stayed off until the next reboot. The
+  status LED shows a changed setting at once as well
+  ([#597](https://github.com/OpenCCU/OpenCCU-Base/pull/597),
+  refs [OpenCCU#3164](https://github.com/OpenCCU/OpenCCU/issues/3164), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 
