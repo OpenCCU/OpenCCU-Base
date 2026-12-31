@@ -245,26 +245,11 @@ Device = Class.create({
       if (this.isPending === true)
         html += Device.getPendingIconHTML(translateKey('hintStatusPending')) + '<br/>';
 
-      if (this.enabledServiceMsg === false)
-        html += Device.getFlagHTML('NOSERVICEMSG', 'NO&nbsp;SERVICEMSG');
-
-      if (this.CONFIG_PENDING === true)
-        html += Device.getFlagHTML('CONFIG');
-
-      if (this.UPDATE_PENDING === true)
-        html += Device.getFlagHTML('UPDATE');
-
-      if (this.LOWBAT === true)
-        html += Device.getFlagHTML('LOWBAT');
-
-      if (this.UNREACH === true)
-        html += Device.getFlagHTML('UNREACH');
-
-      if (this.ERROR_OVERHEAT === true)
-        html += Device.getFlagHTML('OVERHEAT');
-
-      if (this.SABOTAGE === true)
-        html += Device.getFlagHTML('SABOTAGE');
+      var flags = Device.FLAGS.filter(function(flag) {
+        return this[flag.property] === (flag.value !== false);
+      }, this);
+      if (flags.length > 0)
+        html += '<div class="DeviceFlags">' + flags.map(Device.getFlagHTML).join('') + '</div>';
 
       if (this.OPERATING_VOLTAGE && parseFloat(this.OPERATING_VOLTAGE) > 0)
         html += parseFloat(this.OPERATING_VOLTAGE).toFixed(1) + '&nbsp;V<br/>';
@@ -275,10 +260,9 @@ Device = Class.create({
       if (this.RSSI_PEER && this.RSSI_PEER > -65535)
         html += this.RSSI_PEER + '&nbsp;dBm&nbsp;<span style="background-color: ' + this.rssiPeerColor + '">&uarr;</span><br/>';
 
-      if (this.DUTY_CYCLE === true)
-        html += Device.getFlagHTML('DUTYCYCLE');
-
       cell.innerHTML = html;
+      if (flags.length > 0)
+        Device.initFlagHints(cell);
     }
   },
 
@@ -515,13 +499,51 @@ Device = Class.create({
   
 });
 
+// The flags of the status cell of a device in the order they are shown, the most
+// important ones first. A flag is shown while the property has the value (true by
+// default). Its icon and color are set in devicelist.css (class DeviceFlag_<name>),
+// its hint is the text hintDeviceFlag<name>.
+Device.FLAGS = [
+  {name: 'UNREACH', property: 'UNREACH'},
+  {name: 'SABOTAGE', property: 'SABOTAGE'},
+  {name: 'OVERHEAT', property: 'ERROR_OVERHEAT'},
+  {name: 'LOWBAT', property: 'LOWBAT'},
+  {name: 'DUTYCYCLE', property: 'DUTY_CYCLE'},
+  {name: 'CONFIG', property: 'CONFIG_PENDING'},
+  {name: 'UPDATE', property: 'UPDATE_PENDING'},
+  {name: 'NOSERVICEMSG', label: 'NO SERVICEMSG', property: 'enabledServiceMsg', value: false}
+];
+
 /**
- * Returns a flag of the status cell of a device on a line of its own. Its
- * color is set in devicelist.css (class DeviceFlag_<name>).
+ * Returns the icon of a flag. The label is read by screen readers and shown as
+ * tooltip, see Device.initFlagHints().
  **/
-Device.getFlagHTML = function(name, html)
+Device.getFlagHTML = function(flag)
 {
-  return '<span class="DeviceFlag DeviceFlag_' + name + '">' + (html || name) + '</span>';
+  var hint = (flag.label || flag.name) + ': ' + translateKey('hintDeviceFlag' + flag.name);
+  return '<span class="DeviceFlag DeviceFlag_' + flag.name + '" role="img" aria-label="' + Device.escapeHint(hint) + '"></span>';
+};
+
+/**
+ * Shows the hints of the flags in a table cell as tooltip while the mouse is over
+ * a flag. After a tap the tooltip stays until the next touch and the device is not
+ * opened: no mouse events and no click follow the tap.
+ **/
+Device.initFlagHints = function(cell)
+{
+  jQuery(cell).find('.DeviceFlag').each(function() {
+    jQuery(this).data('powertip', Device.escapeHint(this.getAttribute('aria-label')));
+  }).powerTip({placement: 'n', smartPlacement: true}).on('touchend', function(event) {
+    if (!event.cancelable) return; // the list was scrolled
+    event.preventDefault();
+    jQuery(this).data('displayController').show(true, true);
+    jQuery(document).off('touchstart.DeviceFlag').one('touchstart.DeviceFlag', jQuery.powerTip.closeTip);
+  });
+};
+
+Device.escapeHint = function(hint)
+{
+  return String(hint).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 };
 
 /**
@@ -530,6 +552,6 @@ Device.getFlagHTML = function(name, html)
  **/
 Device.getPendingIconHTML = function(hint)
 {
-  var text = String(hint).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  var text = Device.escapeHint(hint);
   return '<img class="StatusPending" src="/ise/img/status_pending.svg" width="24" height="24" alt="' + text + '" title="' + text + '" />';
 };

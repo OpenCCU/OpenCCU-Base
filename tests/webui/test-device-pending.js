@@ -26,6 +26,10 @@ function makeDeviceList() {
     .map((id) => [id, { innerHTML: '' }]));
   let response;
   const requests = [];
+  const hints = [];
+  const handlers = {};
+  const shown = [];
+  const documentHandlers = {};
   const context = {
     // Class.create(), Singleton.create() and Ajax.Request of Prototype
     Class: { create: (...args) => {
@@ -41,6 +45,24 @@ function makeDeviceList() {
     homematic: () => {},
     translateKey: (key) => key,
     document: { getElementById: (id) => cells[id] || null },
+    // the elements with the flags of a cell and the document, see Device.initFlagHints()
+    jQuery: Object.assign((element) => ({
+      find: () => {
+        const labels = [...element.innerHTML.matchAll(/aria-label="([^"]*)"/g)].map((match) => match[1]);
+        return {
+          each(fn) { labels.forEach((label) => fn.call({ getAttribute: () => label, hint: (text) => hints.push(text) })); return this; },
+          powerTip() { return this; },
+          on(type, fn) { handlers[type] = fn; return this; },
+        };
+      },
+      data: (key, value) => {
+        if (key === 'displayController') return { show: (...args) => shown.push(args) };
+        assert.equal(key, 'powertip');
+        return element.hint(value);
+      },
+      off(type) { delete documentHandlers[type]; return this; },
+      one(type, fn) { documentHandlers[type] = fn; return this; },
+    }), { powerTip: { closeTip: 'closeTip' } }),
   };
   vm.createContext(context);
   vm.runInContext('Array.prototype.each = function(fn) { this.forEach(function(item) { fn(item); }); };', context);
@@ -54,6 +76,10 @@ function makeDeviceList() {
   `, context);
   return {
     cells,
+    hints,
+    handlers,
+    shown,
+    documentHandlers,
     requests,
     device: context.device,
     update: (text) => {
@@ -95,9 +121,9 @@ test('the other status texts of the device stay', () => {
   assert.match(cells.DeviceStatus100.innerHTML, /UNREACH/);
 });
 
-// The flags used to have the same color (OpenCCU/OpenCCU#1173).
-test('each flag has a class of its own with a color and an icon', () => {
-  const { update, device, cells } = makeDeviceList();
+// The flags used to be texts with the same color (OpenCCU/OpenCCU#1173).
+test('each flag has an icon with a color and a translated hint', () => {
+  const { update, device, cells, hints } = makeDeviceList();
   const flags = {
     UNREACH: 'UNREACH', SABOTAGE: 'SABOTAGE', ERROR_OVERHEAT: 'OVERHEAT', LOWBAT: 'LOWBAT',
     DUTY_CYCLE: 'DUTYCYCLE', CONFIG_PENDING: 'CONFIG', UPDATE_PENDING: 'UPDATE',
@@ -105,23 +131,46 @@ test('each flag has a class of its own with a color and an icon', () => {
   Object.keys(flags).forEach((key) => { device[key] = true; });
   device.enabledServiceMsg = false;
   update('');
-  const html = cells.DeviceStatus100.innerHTML;
-  assert.doesNotMatch(html, /style="background-color: #FF(FF|00)00;"/);
+  const names = [...Object.values(flags), 'NOSERVICEMSG'];
+  const expected = names.map((name) => (name === 'NOSERVICEMSG' ? 'NO SERVICEMSG' : name) + ': hintDeviceFlag' + name);
+  assert.equal(cells.DeviceStatus100.innerHTML, '<div class="DeviceFlags">' + names.map((name, i) =>
+    `<span class="DeviceFlag DeviceFlag_${name}" role="img" aria-label="${expected[i]}"></span>`).join('') + '</div>');
+  assert.deepEqual(hints, expected);
+
   const css = read('www_source', 'webui', 'css', 'devicelist.css');
-  const color = (name) => {
+  const languages = ['de', 'en'].map((lang) => read('www', 'webui', 'js', 'lang', lang, 'translate.lang.js'));
+  const colors = {};
+  names.forEach((name) => {
     const rule = css.match(new RegExp('\\.DeviceFlag_' + name + '\\b[^{}]*\\{\\s*background-color: (#[0-9A-F]{6});'));
     assert.ok(rule, 'no color for ' + name);
+    colors[name] = rule[1];
     const icon = css.match(new RegExp('\\.DeviceFlag_' + name + ' \\{ background-image: url\\(/(ise/img/\\w+\\.svg)\\);'));
     assert.ok(icon, 'no icon for ' + name);
     assert.match(read('www', icon[1]), /^<svg [^>]*viewBox="0 0 16 16">[\s\S]*<\/svg>\n$/);
-    return rule[1];
-  };
-  Object.values(flags).forEach((name) => {
-    assert.ok(html.includes(`<span class="DeviceFlag DeviceFlag_${name}">${name}</span>`), name);
-    color(name);
+    languages.forEach((texts) => assert.match(texts, new RegExp('"hintDeviceFlag' + name + '" : "[^"]+",')));
   });
-  assert.ok(html.includes('<span class="DeviceFlag DeviceFlag_NOSERVICEMSG">NO&nbsp;SERVICEMSG</span>'));
-  assert.equal(new Set(['UNREACH', 'LOWBAT', 'CONFIG', 'NOSERVICEMSG'].map(color)).size, 4);
+  assert.equal(new Set(['UNREACH', 'LOWBAT', 'CONFIG', 'NOSERVICEMSG'].map((name) => colors[name])).size, 4);
+});
+
+test('a device without flags shows none', () => {
+  const { update, device, cells, hints } = makeDeviceList();
+  device.enabledServiceMsg = true;
+  update('');
+  assert.equal(cells.DeviceStatus100.innerHTML, '');
+  assert.deepEqual(hints, []);
+});
+
+test('a tap on a flag shows its hint until the next touch and does not open the device', () => {
+  const { update, device, handlers, shown, documentHandlers } = makeDeviceList();
+  device.UNREACH = true;
+  update('');
+  let prevented = 0;
+  // the list was scrolled
+  handlers.touchend.call({}, { cancelable: false, preventDefault: () => { prevented++; } });
+  assert.deepEqual([prevented, shown.length], [0, 0]);
+  handlers.touchend.call({}, { cancelable: true, preventDefault: () => { prevented++; } });
+  assert.deepEqual([prevented, shown], [1, [[true, true]]]);
+  assert.equal(documentHandlers['touchstart.DeviceFlag'], 'closeTip');
 });
 
 test('an error page marks nothing', () => {
