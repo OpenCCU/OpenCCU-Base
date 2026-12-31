@@ -11,10 +11,12 @@ version and date with the next version bump (`version.sh`).
 * a search with a very large `MX` (the longest delay of the answer in seconds)
   no longer ends `ssdpd` or keeps it from answering for up to an hour: the
   value is limited to 5 seconds
-  (fixes [OpenCCU#5009](https://github.com/OpenCCU/OpenCCU/issues/5009), @jens-maus)
+  ([#604](https://github.com/OpenCCU/OpenCCU-Base/pull/604),
+  fixes [OpenCCU#5009](https://github.com/OpenCCU/OpenCCU/issues/5009), @jens-maus)
 * an answer whose time to send has already passed is sent at once. In rare
   cases `ssdpd` waited more than an hour before
-  (fixes [OpenCCU#5009](https://github.com/OpenCCU/OpenCCU/issues/5009), @jens-maus)
+  ([#604](https://github.com/OpenCCU/OpenCCU-Base/pull/604),
+  fixes [OpenCCU#5009](https://github.com/OpenCCU/OpenCCU/issues/5009), @jens-maus)
 
 ## 1.0.0 (2026-11-02)
 
