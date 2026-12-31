@@ -97,8 +97,9 @@ function ::CheckOperate()
 
 ! [iFavCheckId] -> [bFavCheckAllowed], [bFavCheckOwnLists]
 ! Whether the user of the session may change a favorite list: administrators every
-! list, other users (not guests) the lists assigned to them and the copy of such a
-! list they are editing.
+! list, other users (not guests) the lists assigned to them alone and the copy of
+! such a list they are editing, as the list of the favorites offers it. A list that
+! is also assigned to another user is changed and deleted by administrators only.
 ! bFavCheckOwnLists: the list is the list of the lists of such a user. It only says
 ! which lists are assigned to the user, so the user may change the order in it and
 ! nothing else.
@@ -122,10 +123,32 @@ function ::CheckFavoriteList()
       if( oFavCheckOwn )
       {
         if( oFavCheckOwn.ID() == oFavCheckList.ID() ) { bFavCheckOwnLists = true; }
-        if( oFavCheckOwn.Get( oFavCheckList.ID() ) ) { bFavCheckAllowed = true; }
-        if( oFavCheckList.EnCopyID() != ID_ERROR )
+        ! the list itself, for the copy in the editor the list it is a copy of
+        integer iFavCheckOrig = oFavCheckList.ID();
+        if( oFavCheckList.EnCopyID() != ID_ERROR ) { iFavCheckOrig = oFavCheckList.EnCopyID(); }
+        if( oFavCheckOwn.Get( iFavCheckOrig ) )
         {
-          if( oFavCheckOwn.Get( oFavCheckList.EnCopyID() ) ) { bFavCheckAllowed = true; }
+          bFavCheckAllowed = true;
+          ! ... unless it is assigned to another user, too
+          object oFavCheckUsers = dom.GetObject( ID_USERS );
+          integer iFavCheckCount = oFavCheckUsers.Count();
+          integer iFavCheckIndex = 0;
+          while( iFavCheckIndex < iFavCheckCount )
+          {
+            object oFavCheckOther = oFavCheckUsers.GetAt( iFavCheckIndex );
+            if( oFavCheckOther )
+            {
+              if( oFavCheckOther.ID() != oFavCheckUser.ID() )
+              {
+                object oFavCheckOtherLists = dom.GetObject( ID_FAVORITES ).Get( "_USER" # oFavCheckOther.ID() );
+                if( oFavCheckOtherLists )
+                {
+                  if( oFavCheckOtherLists.Get( iFavCheckOrig ) ) { bFavCheckAllowed = false; }
+                }
+              }
+            }
+            iFavCheckIndex = iFavCheckIndex + 1;
+          }
         }
       }
     }

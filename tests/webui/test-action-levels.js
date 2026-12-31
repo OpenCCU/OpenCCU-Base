@@ -167,16 +167,21 @@ test('actions that change a favorite list ask whether the user may change it', (
   assert.deepEqual([...LEVELS['favorites.htm'].iulUser].sort(), [...listed].sort());
 });
 
-test('the rule for favorite lists: administrators every list, other users their own, guests none', () => {
+test('the rule for favorite lists: administrators every list, other users those assigned to them alone, guests none', () => {
   const check = body('system.fn', 'CheckFavoriteList');
   assert.match(check, /^\s*\{\s*bFavCheckAllowed = false;\s*boolean bFavCheckOwnLists = false;/);
   assert.match(check, /if\( oFavCheckUser\.IsTypeOf\( OT_USER \) && oFavCheckList\.IsTypeOf\( OT_FAVORITE \) \) \{ iFavCheckLevel = oFavCheckUser\.UserLevel\(\); \}/);
   assert.match(check, /if\( iFavCheckLevel == iulAdmin \)\s*\{\s*bFavCheckAllowed = true;\s*\}\s*elseif\( \(iFavCheckLevel != iulNone\) && \(iFavCheckLevel != iulGuest\) \)/);
   assert.match(check, /object oFavCheckOwn = dom\.GetObject\( ID_FAVORITES \)\.Get\( "_USER" # oFavCheckUser\.ID\(\) \);/);
-  // one of the lists of the user, the copy of one of them in the editor
-  assert.match(check, /if\( oFavCheckOwn\.Get\( oFavCheckList\.ID\(\) \) \) \{ bFavCheckAllowed = true; \}/);
-  assert.match(check, /if\( oFavCheckOwn\.Get\( oFavCheckList\.EnCopyID\(\) \) \) \{ bFavCheckAllowed = true; \}/);
-  assert.equal(check.match(/bFavCheckAllowed = true/g).length, 3);
+  // one of the lists of the user, for the copy in the editor the list it is a copy of
+  assert.match(check, /integer iFavCheckOrig = oFavCheckList\.ID\(\);\s*if\( oFavCheckList\.EnCopyID\(\) != ID_ERROR \) \{ iFavCheckOrig = oFavCheckList\.EnCopyID\(\); \}\s*if\( oFavCheckOwn\.Get\( iFavCheckOrig \) \)\s*\{\s*bFavCheckAllowed = true;/);
+  assert.equal(check.match(/bFavCheckAllowed = true/g).length, 2);
+  // ... unless another user has the list, too (as the list of the favorites offers "edit" and "delete")
+  const others = check.slice(check.indexOf('object oFavCheckUsers = dom.GetObject( ID_USERS );'));
+  assert.match(others, /while\( iFavCheckIndex < iFavCheckCount \)\s*\{\s*object oFavCheckOther = oFavCheckUsers\.GetAt\( iFavCheckIndex \);/);
+  assert.match(others, /if\( oFavCheckOther\.ID\(\) != oFavCheckUser\.ID\(\) \)\s*\{\s*object oFavCheckOtherLists = dom\.GetObject\( ID_FAVORITES \)\.Get\( "_USER" # oFavCheckOther\.ID\(\) \);\s*if\( oFavCheckOtherLists \)\s*\{\s*if\( oFavCheckOtherLists\.Get\( iFavCheckOrig \) \) \{ bFavCheckAllowed = false; \}/);
+  assert.match(others, /iFavCheckIndex = iFavCheckIndex \+ 1;/);
+  assert.doesNotMatch(others, /bFavCheckAllowed = true/, 'nothing allows the list again after that');
   // the list of these lists itself is not such a list: reported apart, for the order only
   assert.match(check, /if\( oFavCheckOwn\.ID\(\) == oFavCheckList\.ID\(\) \) \{ bFavCheckOwnLists = true; \}/);
   assert.equal(check.match(/bFavCheckOwnLists = true/g).length, 1);

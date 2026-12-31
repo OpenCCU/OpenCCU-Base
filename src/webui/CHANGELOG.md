@@ -19,9 +19,10 @@ is published.
     program has to be visible, too), as "Status und Bedienung" and the
     favorites show it. Guests operate, of that, the entries of their own
     favorite lists that are not shown as status only;
-  - users change the favorite lists assigned to them, including name and
-    description, but not those of other users; only administrators assign a
-    favorite list to other users;
+  - users change and delete the favorite lists assigned to them alone,
+    including name and description, as the list of the favorites offers it;
+    a list that is also assigned to another user is changed by
+    administrators, and only they assign a favorite list to other users;
   - reading the pages, the own account and the own settings stay as they are.
 
   An action that is not listed for a lower level at the top of its page is
