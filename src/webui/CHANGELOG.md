@@ -253,7 +253,8 @@ is published.
   `CONFIG`, `UPDATE` (yellow) and `NO SERVICEMSG` (blue), which were nearly all
   yellow before. A tooltip explains them, on touch screens after a tap. Each
   flag has a CSS class of its own
-  (fixes [OpenCCU#1173](https://github.com/OpenCCU/OpenCCU/issues/1173), @jens-maus)
+  ([PR #599](https://github.com/OpenCCU/OpenCCU-Base/pull/599),
+  fixes [OpenCCU#1173](https://github.com/OpenCCU/OpenCCU/issues/1173), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 
