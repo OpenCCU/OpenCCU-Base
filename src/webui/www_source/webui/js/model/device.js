@@ -246,25 +246,25 @@ Device = Class.create({
         html += Device.getPendingIconHTML(translateKey('hintStatusPending')) + '<br/>';
 
       if (this.enabledServiceMsg === false)
-        html += '<span style="background-color: #FFFF00;">NO&nbsp;SERVICEMSG</span><br/>';
+        html += Device.getFlagHTML('NOSERVICEMSG', 'NO&nbsp;SERVICEMSG');
 
       if (this.CONFIG_PENDING === true)
-        html += '<span style="background-color: #FFFF00;">CONFIG</span><br/>';
+        html += Device.getFlagHTML('CONFIG');
 
       if (this.UPDATE_PENDING === true)
-        html += '<span style="background-color: #FFFF00;">UPDATE</span><br/>';
+        html += Device.getFlagHTML('UPDATE');
 
       if (this.LOWBAT === true)
-        html += '<span style="background-color: #FFFF00;">LOWBAT</span><br/>';
+        html += Device.getFlagHTML('LOWBAT');
 
       if (this.UNREACH === true)
-        html += '<span style="background-color: #FFFF00;">UNREACH</span><br/>';
+        html += Device.getFlagHTML('UNREACH');
 
       if (this.ERROR_OVERHEAT === true)
-        html += '<span style="background-color: #FF0000;">OVERHEAT</span><br/>';
+        html += Device.getFlagHTML('OVERHEAT');
 
       if (this.SABOTAGE === true)
-        html += '<span style="background-color: #FF0000;">SABOTAGE</span><br/>';
+        html += Device.getFlagHTML('SABOTAGE');
 
       if (this.OPERATING_VOLTAGE && parseFloat(this.OPERATING_VOLTAGE) > 0)
         html += parseFloat(this.OPERATING_VOLTAGE).toFixed(1) + '&nbsp;V<br/>';
@@ -276,7 +276,7 @@ Device = Class.create({
         html += this.RSSI_PEER + '&nbsp;dBm&nbsp;<span style="background-color: ' + this.rssiPeerColor + '">&uarr;</span><br/>';
 
       if (this.DUTY_CYCLE === true)
-        html += '<span style="background-color: #FFFF00;">DUTYCYCLE</span><br/>';
+        html += Device.getFlagHTML('DUTYCYCLE');
 
       cell.innerHTML = html;
     }
@@ -514,6 +514,15 @@ Device = Class.create({
   }
   
 });
+
+/**
+ * Returns a flag of the status cell of a device on a line of its own. Its
+ * color is set in devicelist.css (class DeviceFlag_<name>).
+ **/
+Device.getFlagHTML = function(name, html)
+{
+  return '<span class="DeviceFlag DeviceFlag_' + name + '">' + (html || name) + '</span>';
+};
 
 /**
  * Returns the hourglass shown for a channel without a status since the start

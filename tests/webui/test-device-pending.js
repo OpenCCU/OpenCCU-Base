@@ -4,7 +4,8 @@
 // and renderStatus() in src/webui/www_source/webui/js/model/device.js and the
 // request in src/webui/www_source/webui/js/model/devicelist.js.
 // The device showed it as long as a single channel had not reported a status,
-// i.e. forever if a channel never does (OpenCCU/OpenCCU#4973).
+// i.e. forever if a channel never does (OpenCCU/OpenCCU#4973). Also the flags
+// next to it, e.g. UNREACH.
 // Run with: node --test tests/webui/test-device-pending.js
 'use strict';
 
@@ -92,6 +93,32 @@ test('the other status texts of the device stay', () => {
   update('103 ');
   assert.doesNotMatch(cells.DeviceStatus100.innerHTML, /StatusPending/);
   assert.match(cells.DeviceStatus100.innerHTML, /UNREACH/);
+});
+
+// The flags used to have the same color (OpenCCU/OpenCCU#1173).
+test('each flag has a class of its own with a color', () => {
+  const { update, device, cells } = makeDeviceList();
+  const flags = {
+    UNREACH: 'UNREACH', SABOTAGE: 'SABOTAGE', ERROR_OVERHEAT: 'OVERHEAT', LOWBAT: 'LOWBAT',
+    DUTY_CYCLE: 'DUTYCYCLE', CONFIG_PENDING: 'CONFIG', UPDATE_PENDING: 'UPDATE',
+  };
+  Object.keys(flags).forEach((key) => { device[key] = true; });
+  device.enabledServiceMsg = false;
+  update('');
+  const html = cells.DeviceStatus100.innerHTML;
+  assert.doesNotMatch(html, /style="background-color: #FF(FF|00)00;"/);
+  const css = read('www_source', 'webui', 'css', 'devicelist.css');
+  const color = (name) => {
+    const rule = css.match(new RegExp('\\.DeviceFlag_' + name + '\\b[^{}]*\\{\\s*background-color: (#[0-9A-F]{6});'));
+    assert.ok(rule, 'no color for ' + name);
+    return rule[1];
+  };
+  Object.values(flags).forEach((name) => {
+    assert.ok(html.includes(`<span class="DeviceFlag DeviceFlag_${name}">${name}</span>`), name);
+    color(name);
+  });
+  assert.ok(html.includes('<span class="DeviceFlag DeviceFlag_NOSERVICEMSG">NO&nbsp;SERVICEMSG</span>'));
+  assert.equal(new Set(['UNREACH', 'LOWBAT', 'CONFIG', 'NOSERVICEMSG'].map(color)).size, 4);
 });
 
 test('an error page marks nothing', () => {

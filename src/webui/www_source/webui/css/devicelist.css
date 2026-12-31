@@ -73,6 +73,33 @@
   cursor:pointer;
 }
 
+/* flags of the status of a device, see Device.getFlagHTML() */
+.DeviceFlag {
+  display: table; /* on a line of its own, as wide as its text */
+  margin: 0 auto;
+  color: #000000;
+}
+
+.DeviceFlag_UNREACH,
+.DeviceFlag_SABOTAGE,
+.DeviceFlag_OVERHEAT {
+  background-color: #FF0000;
+}
+
+.DeviceFlag_LOWBAT,
+.DeviceFlag_DUTYCYCLE {
+  background-color: #FFA500;
+}
+
+.DeviceFlag_CONFIG,
+.DeviceFlag_UPDATE {
+  background-color: #FFFF00;
+}
+
+.DeviceFlag_NOSERVICEMSG {
+  background-color: #00BBFF;
+}
+
 .DeviceListThumbnail {
   border: 1px solid $_(black); /* black */
   text-align:center;
