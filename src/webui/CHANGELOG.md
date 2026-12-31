@@ -9,6 +9,11 @@ is published.
 
 ## Unreleased
 
+* the interface assignment of the BidCos-RF devices ("LAN gateway
+  configuration" in the control panel) can be sorted and filtered by name,
+  serial number and gateway, with the same filters as in the device list. The
+  head of the table stays visible while the page scrolls
+  (fixes [OpenCCU#595](https://github.com/OpenCCU/OpenCCU/issues/595), @jens-maus)
 * a list wider than the window, e.g. the programs, the devices or the direct
   links with long names, now scrolls to the right in the list. Before, it
   widened the whole page: on tablets the page was shrunk and left the lower

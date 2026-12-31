@@ -36,6 +36,8 @@ function setup() {
     DeviceList: { updateInterfaceDisplayName() {}, refreshBidCosGateways() {} },
   };
   const page = vm.runInNewContext(ESCAPE_HTML + source + '\nBidcosRfPage;', sandbox);
+  // (the rows are sorted and filtered in test-bidcos-gateway-filter.js)
+  page.updateAllocationRows = () => {};
   const standard = gateway('LOCAL00001', '');
   const buero = gateway('CCU2GWBUER', 'FLGW_Buero');
   page.m_gateways = [gateway('WIRED00001', '', 'Wired'), buero, gateway('UNNAMED001', '')];
