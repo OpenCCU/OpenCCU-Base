@@ -264,7 +264,8 @@ is published.
   channels, too. A device found by them is expanded and shows only the channels
   found, all of them after it was collapsed and expanded. Before, only the list
   sorted by a column could be filtered by channel names
-  (fixes [OpenCCU#244](https://github.com/OpenCCU/OpenCCU/issues/244), @jens-maus)
+  ([#605](https://github.com/OpenCCU/OpenCCU-Base/pull/605),
+  fixes [OpenCCU#244](https://github.com/OpenCCU/OpenCCU/issues/244), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 
