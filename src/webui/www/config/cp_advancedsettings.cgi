@@ -614,9 +614,14 @@ proc action_put_page {} {
 # Tells monit about the saved settings. monit stops watching the internet
 # connection while its check is switched off (monitrc) and resumes it only on
 # request. This takes until its next cycle and a reload would drop the request,
-# so it replaces the reload.
-proc update_monit { inetcheckSwitchedOn } {
-  set command [expr {$inetcheckSwitchedOn ? "monitor internetCheck" : "reload"}]
+# so it replaces the reload until monit watches the connection again.
+proc update_monit { inetcheckDisabled } {
+  set command "reload"
+  if {!$inetcheckDisabled
+      && ![catch {exec /usr/bin/monit summary -B internetCheck 2>/dev/null} summary]
+      && [regexp {internetCheck +Not monitored} $summary]} {
+    set command "monitor internetCheck"
+  }
   if {[catch {eval exec /usr/bin/monit $command 2>/dev/null >/dev/null} e]} {
     return "error monit $command: $e\n"
   }
@@ -827,7 +832,7 @@ proc action_save_settings {} {
   if {$inetcheckChanged} {
     catch {exec /bin/checkInternet >/dev/null 2>/dev/null &}
   }
-  append errMsg [update_monit [expr {$inetcheckChanged && !$inetcheckDisabled}]]
+  append errMsg [update_monit $inetcheckDisabled]
 
   # an empty response means success for the dialog
   if {$errMsg != ""} {

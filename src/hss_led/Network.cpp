@@ -54,7 +54,9 @@ bool Network::isInfoPending() {
 	}
 
 	// kept up to date by /bin/checkInternet, which monit runs once per minute
-	if (stat("/var/status/hasInternet", &buffer) == 0) {
+	// as long as the check is not switched off
+	if (stat("/var/status/hasInternet", &buffer) == 0
+			|| stat("/etc/config/internetCheckDisabled", &buffer) == 0) {
 		this->netState = Network::InternetAvailable;
 		internetFileErrorOutput = false;
 	} else {

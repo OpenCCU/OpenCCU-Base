@@ -21,14 +21,22 @@ const PROC = SOURCE.match(/^proc update_monit \{[^\n]*\n[\s\S]*?\n\}\n/m)[0];
 const probe = childProcess.spawnSync('tclsh', [], { input: 'exit 0\n' });
 const SKIP = (!probe.error && probe.status === 0) ? false : 'no tclsh installed';
 
-// Runs update_monit with a stubbed monit, returns its result and the call.
-function updateMonit(switchedOn, exit = 0) {
+// Runs update_monit with a stubbed monit, returns its result and the command.
+// state: of the check as shown by `monit summary` (null: monit gives an error).
+function updateMonit(disabled, state, exit = 0) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'internet-check-'));
   try {
     const monit = path.join(dir, 'monit');
     const calls = path.join(dir, 'calls');
-    fs.writeFileSync(monit, `#!/bin/sh\necho "$*" >>'${calls}'\nexit ${exit}\n`, { mode: 0o755 });
-    const script = PROC.replace('/usr/bin/monit', monit) + `puts -nonewline [update_monit ${switchedOn}]\n`;
+    fs.writeFileSync(monit, `#!/bin/sh
+if [ "$1" = summary ]; then
+  [ "$*" = "summary -B internetCheck" ] && ${state ? `echo " internetCheck    ${state}    Program"` : 'exit 1'}
+  exit
+fi
+echo "$*" >>'${calls}'
+exit ${exit}
+`, { mode: 0o755 });
+    const script = PROC.replaceAll('/usr/bin/monit', monit) + `puts -nonewline [update_monit ${disabled}]\n`;
     const result = childProcess.spawnSync('tclsh', [], { input: script, encoding: 'latin1' });
     assert.equal(result.status, 0, result.stderr);
     return { output: result.stdout, calls: fs.readFileSync(calls, 'utf8') };
@@ -37,17 +45,21 @@ function updateMonit(switchedOn, exit = 0) {
   }
 }
 
-test('monit resumes the check after it was switched on, without a reload', { skip: SKIP }, () => {
-  assert.deepEqual(updateMonit(1), { output: '', calls: 'monitor internetCheck\n' });
+// also if the settings are saved again before monit has handled the request or
+// after it failed
+test('monit resumes the check as long as it does not watch it, without a reload', { skip: SKIP }, () => {
+  assert.deepEqual(updateMonit(0, 'Not monitored'), { output: '', calls: 'monitor internetCheck\n' });
 });
 
-test('monit is reloaded after all other changes', { skip: SKIP }, () => {
-  assert.deepEqual(updateMonit(0), { output: '', calls: 'reload\n' });
+test('monit is reloaded if the check is watched, switched off or unknown', { skip: SKIP }, () => {
+  assert.deepEqual(updateMonit(0, 'OK'), { output: '', calls: 'reload\n' });
+  assert.deepEqual(updateMonit(1, 'Not monitored'), { output: '', calls: 'reload\n' });
+  assert.deepEqual(updateMonit(0, null), { output: '', calls: 'reload\n' });
 });
 
 test('an error of monit is reported', { skip: SKIP }, () => {
-  assert.match(updateMonit(1, 1).output, /^error monit monitor internetCheck: /);
-  assert.match(updateMonit(0, 1).output, /^error monit reload: /);
+  assert.match(updateMonit(0, 'Not monitored', 1).output, /^error monit monitor internetCheck: /);
+  assert.match(updateMonit(0, 'OK', 1).output, /^error monit reload: /);
 });
 
 test('a changed setting is applied when it is saved', () => {
@@ -57,5 +69,5 @@ test('a changed setting is applied when it is saved', () => {
   assert.ok(compared < save.indexOf('[createfile $INETCHECKFILENAME]'), 'compared before the file is changed');
   // in the background: without a connection the script takes some seconds
   assert.match(save, /if \{\$inetcheckChanged\} \{\n\s*catch \{exec \/bin\/checkInternet >\/dev\/null 2>\/dev\/null &\}\n/);
-  assert.match(save, /update_monit \[expr \{\$inetcheckChanged && !\$inetcheckDisabled\}\]/);
+  assert.match(save, /\[update_monit \$inetcheckDisabled\]/);
 });
