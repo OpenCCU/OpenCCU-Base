@@ -526,8 +526,9 @@ Device.getFlagHTML = function(flag)
 
 /**
  * Shows the hints of the flags in a table cell as tooltip while the mouse is over
- * a flag or it has the keyboard focus. After a tap the tooltip stays until the next touch and the device is not
- * opened: no mouse events and no click follow the tap.
+ * a flag or it has the keyboard focus. After a tap the tooltip stays until the
+ * next touch and the device is not opened: no mouse events and no click follow
+ * the tap.
  **/
 Device.initFlagHints = function(cell)
 {

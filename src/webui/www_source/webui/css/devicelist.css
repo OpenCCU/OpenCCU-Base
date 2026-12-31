@@ -100,7 +100,8 @@
 /* touch screens: 44 x 44 px for each flag, its icon keeps the size */
 @media (pointer: coarse) {
   .DeviceFlags {
-    max-width: 88px; /* two flags in a row */
+    width: 88px; /* two flags in a row, also in a narrow table */
+    max-width: none;
   }
 
   .DeviceFlag {
