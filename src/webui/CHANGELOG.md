@@ -9,6 +9,12 @@ is published.
 
 ## Unreleased
 
+* the device list opens much faster on a CCU with many multi mode inputs
+  (e.g. HmIPW-DRI32) when it is opened right after the start of the WebUI.
+  Loading the devices then wrote the operation mode of each of these channels
+  back although it had just been read, one request after the other, and the
+  status of the devices had to wait for them
+  ([#601](https://github.com/OpenCCU/OpenCCU-Base/pull/601), @jramm)
 * a list wider than the window, e.g. the programs, the devices or the direct
   links with long names, now scrolls to the right in the list. Before, it
   widened the whole page: on tablets the page was shrunk and left the lower
