@@ -35,7 +35,6 @@ BidcosRfPage =
   m_gatewayTableBody: null,
   m_optionsButtonBar: null,
   m_addGatewayButton: null,
-  m_applyButton: null,
   m_optionButtonClear: null,
   m_optionsFooter: null,
   m_allocationContainer: null,
@@ -60,12 +59,11 @@ BidcosRfPage =
   m_sortDescend: false,
   m_onSourceChangedHandler: null,
   m_onAddGatewayHandlerRF: null,
-  m_onApplyHandler: null,
   m_onUpdateHandler: null,
   m_periodicalUpdater: null,
   m_defaultGateway: null,
   // changes with every edit of the gateway list and when the page is left: a pending
-  // Apply of an older state is dropped
+  // "Save" of an older state is dropped
   m_configGeneration: 0,
   // the running correction of the assignments, see correctAssignments()
   m_correction: null,
@@ -86,7 +84,6 @@ BidcosRfPage =
     this.m_onUpdateHandler = function() { BidcosRfPage.onUpdate(); };
     this.m_onSourceChangedHandler = function() { BidcosRfPage.onSourceChanged(); };
     this.m_onAddGatewayHandlerRF = function() { BidcosRfPage.onAddGateway(); };
-    this.m_onApplyHandler = function() { BidcosRfPage.onApply(); };
     this.m_onFilterHandler = function() { BidcosRfPage.updateAllocationTable(); };
     
     /* Periodisches Update */
@@ -186,14 +183,6 @@ BidcosRfPage =
     this.m_optionsButtonBar = document.createElement("div");
     this.m_optionsContainer.appendChild(this.m_optionsButtonBar);
     
-    /* Button zum Übernehmen der Einstellungen */
-    this.m_applyButton = document.createElement("div");
-    //this.m_applyButton.appendChild(document.createTextNode("Übernehmen"));
-    this.m_applyButton.appendChild(document.createTextNode(translateKey("dialogSettingsBidCosRFConfBtnSave")));
-    Event.observe($(this.m_applyButton), "click", this.m_onApplyHandler);
-    this.m_applyButton.className = "StdButton bidcosrf_optionbutton";
-    this.m_optionsButtonBar.appendChild(this.m_applyButton);
-    
     /* Button zum Hinzufügen von RF Gateways */
     this.m_addGatewayButton = document.createElement("div");
     $(this.m_addGatewayButton).hide();
@@ -280,7 +269,6 @@ BidcosRfPage =
     /* Ereignis-Handler  abmelden */
     //Event.stopObserving($(this.m_antennaRadioButton), "click", this.m_sourceChangedHandler);
     //Event.stopObserving($(this.m_hmcfgRadioButton), "click", this.m_sourceChangedHandler);
-    Event.stopObserving($(this.m_applyButton), "click", this.m_onApplyHandler);
     Event.stopObserving($(this.m_addGatewayButton), "click", this.m_onAddGatewayHandlerRF);
     Event.stopObserving($(this.m_unresolvedButton), "click", this.m_onCorrectAssignmentsHandler);
     
@@ -318,6 +306,7 @@ BidcosRfPage =
       "<table border='0' cellspacing='8'>" +
         "<tr>" +
           "<td style='text-align:center;vertical-align=middle;' ><div class='FooterButton' onclick='WebUI.goBack();'>"+translateKey("footerBtnPageBack")+"</div></td>" +
+          "<td style='text-align:center;vertical-align:middle;' ><div class='FooterButton' onclick='BidcosRfPage.onApply();'>"+translateKey("dialogSettingsBidCosRFConfBtnSave")+"</div></td>" +
           "<td style='text-align:center;vertical-align:middle;' ><div class='FooterButton CLASS04312' onclick='BidcosRfPage.resetFilters();'>"+translateKey("footerBtnResetFilter")+"</div></td>" +
         "</tr>" +
       "</table>";
@@ -390,6 +379,7 @@ BidcosRfPage =
   },
   
   
+  // "Save" in the footer: saves the gateways of the upper table
   onApply: function()
   {
     var changes = [];
@@ -419,7 +409,7 @@ BidcosRfPage =
     var that = this;
     var generation = this.m_configGeneration;
     homematic("Interface.listDevices", { "interface": "BidCos-RF" }, function(devices) {
-      // the page was left or the gateways were edited meanwhile: Apply again decides anew
+      // the page was left or the gateways were edited meanwhile: Save again decides anew
       if (generation !== that.m_configGeneration) { return; }
       if (!Array.isArray(devices)) {
         MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosGatewayMigrationReadError"));

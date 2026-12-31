@@ -758,7 +758,7 @@ jQuery.extend(true,langJSON, {
     "dialogSettingsBidCosRFConfLblSettings" : "Allgemeine Einstellungen",
     "dialogSettingsBidCosRFConfLblInternalAntenna" : "Interne Antenne verwenden",
     "dialogSettingsBidCosRFConfLblSettingsUseCFGAdapter" : HMIdentifier.de.HomeMaticCFGAdapter + " verwenden",
-    "dialogSettingsBidCosRFConfBtnSave" : "%DCbernehmen",
+    "dialogSettingsBidCosRFConfBtnSave" : "Speichern",
     "dialogSettingsBidCosRFConfBtnSet" : "Einstellen",
     "dialogSettingsBidCosRFConfBtnAdd" : "Hinzuf%FCgen",
     "dialogSettingsBidCosRFConfIfaceAssignment" : "Interface-Zuordnung",
