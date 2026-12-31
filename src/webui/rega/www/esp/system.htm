@@ -1,4 +1,29 @@
 <%
+  ! The level the user of the session needs at least for an action of this page.
+  ! An action that is not listed here is for administrators only.
+  integer iActionLevel = iulAdmin;
+  if( (action == "TestRunning") || (action == "SetScreenSize") || (action == "UpdateUI") ||
+      (action == "buildPropTable") || (action == "getChnNameById") || (action == "saveSFilter") ||
+      (action == "saveModeFilter") || (action == "saveIfaceFilter") || (action == "checkFilter") ||
+      (action == "clearFilter") || (action == "setDpState") || (action == "ExecuteProgram") ||
+      (action == "getLastTimeOfChn") || (action == "checkName") || (action == "keepAlive") ||
+      (action == "ShowInternalDeviceChannels") || (action == "getPendingChannels") )
+  {
+    iActionLevel = iulGuest;
+  }
+  if( (action == "AddToTempView1") || (action == "AddToTempView2") || (action == "AddToTempView3") ||
+      (action == "ClearHistoryData") || (action == "saveName") || (action == "saveDesc") ||
+      (action == "saveUser") || (action == "saveUserPwd") || (action == "BuildUserSvTable") ||
+      (action == "AddSysVarAndBuildTable") || (action == "UserDeleteSysVarBuildTable") ||
+      (action == "UserMoveSysVarBuildTable") || (action == "UserSortSysVarBuildTable") ||
+      (action == "UserMoveSysVarToBuildTable") )
+  {
+    iActionLevel = iulUser;
+  }
+  boolean bActionAllowed = false;
+  Call( "/esp/system.fn::CheckActionLevel()" );
+  if( ! bActionAllowed ) { action = ""; }
+
   if( action == "TestRunning"                ) { Call( "system.fn::TestRunning()" );                }
   if( action == "SetScreenSize"              ) { Call( "system.fn::SetScreenSize()" );              }
   if( action == "AddToTempView1"             ) { Call( "system.fn::AddToTempView1()" );             }

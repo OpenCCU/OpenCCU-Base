@@ -1,4 +1,19 @@
 <%
+  ! The level the user of the session needs at least for an action of this page.
+  ! An action that is not listed here is for administrators only.
+  integer iActionLevel = iulAdmin;
+  if( (action == "AddToStatus") || (action == "RemoveFromStatus") || (action == "FavColumnCount") ||
+      (action == "FavColumnAlign") || (action == "FavNamePosition") || (action == "CopyToNew") ||
+      (action == "AddSeparator") || (action == "SaveFavoriteList") || (action == "MovePosition") ||
+      (action == "MovePositionTo") || (action == "RemoveList") || (action == "AddToList") ||
+      (action == "RemoveFromList") || (action == "SetFavoriteList") || (action == "NewFavoriteList") )
+  {
+    iActionLevel = iulUser;
+  }
+  boolean bActionAllowed = false;
+  Call( "/esp/system.fn::CheckActionLevel()" );
+  if( ! bActionAllowed ) { action = ""; }
+
   if (action == "AddToStatus") { Call("favorites.fn::AddToStatus()"); }
   if (action == "RemoveFromStatus") { Call("favorites.fn::RemoveFromStatus()"); }
   if (action == "FavColumnCount") { Call("favorites.fn::FavColumnCount()"); }

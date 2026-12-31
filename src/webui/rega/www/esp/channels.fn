@@ -748,7 +748,10 @@ function ::saveDisplayValues()
 function ::dimmerOldVal()
 {
   object chn = dom.GetObject( system.GetVar("chnId") );
-  if (chn)
+  var iOperateId = system.GetVar("chnId");
+  boolean bOperateAllowed = false;
+  Call("/esp/system.fn::CheckOperate()");
+  if (chn && bOperateAllowed)
   {
     object oOL = chn.DPByControl("DIMMER.OLD_LEVEL");
     object oL = chn.DPByControl("DIMMER.LEVEL");
@@ -764,7 +767,10 @@ function ::dimmerOldVal()
 function ::servoOldVal()
 {
   object chn = dom.GetObject( system.GetVar("chnId") );
-  if (chn)
+  var iOperateId = system.GetVar("chnId");
+  boolean bOperateAllowed = false;
+  Call("/esp/system.fn::CheckOperate()");
+  if (chn && bOperateAllowed)
   {
     object oOL = chn.DPByControl("SERVO.OLD_LEVEL");
     object oL = chn.DPByControl("SERVO.LEVEL");
@@ -780,7 +786,10 @@ function ::servoOldVal()
 function ::fanOldVal()
 {
   object chn = dom.GetObject( system.GetVar("chnId") );
-  if (chn)
+  var iOperateId = system.GetVar("chnId");
+  boolean bOperateAllowed = false;
+  Call("/esp/system.fn::CheckOperate()");
+  if (chn && bOperateAllowed)
   {
     object oOL = chn.DPByControl("FAN.OLD_LEVEL");
     object oL = chn.DPByControl("FAN.LEVEL");
@@ -796,7 +805,10 @@ function ::fanOldVal()
 function ::airflapOldVal()
 {
   object chn = dom.GetObject( system.GetVar("chnId") );
-  if (chn)
+  var iOperateId = system.GetVar("chnId");
+  boolean bOperateAllowed = false;
+  Call("/esp/system.fn::CheckOperate()");
+  if (chn && bOperateAllowed)
   {
     object oOL = chn.DPByControl("AIRFLAP.OLD_LEVEL");
     object oL = chn.DPByControl("AIRFLAP.LEVEL");

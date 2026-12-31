@@ -33,7 +33,12 @@ function ::WriteUsers()
 
 function ::AddToStatus()
 {
-  if( system.IsVar("id") && system.IsVar("cid") )
+  ! (only a favorite list the user of the session may change)
+  var iFavCheckId = ID_ERROR;
+  if( system.IsVar("id") ) { iFavCheckId = system.GetVar("id"); }
+  boolean bFavCheckAllowed = false;
+  Call("/esp/system.fn::CheckFavoriteList()");
+  if( bFavCheckAllowed && system.IsVar("id") && system.IsVar("cid") )
   {
     object oFav = dom.GetObject( system.GetVar("id") );
     if( oFav )
@@ -45,7 +50,12 @@ function ::AddToStatus()
 
 function ::RemoveFromStatus()
 {
-  if( system.IsVar("id") && system.IsVar("cid") )
+  ! (only a favorite list the user of the session may change)
+  var iFavCheckId = ID_ERROR;
+  if( system.IsVar("id") ) { iFavCheckId = system.GetVar("id"); }
+  boolean bFavCheckAllowed = false;
+  Call("/esp/system.fn::CheckFavoriteList()");
+  if( bFavCheckAllowed && system.IsVar("id") && system.IsVar("cid") )
   {
     object oFav = dom.GetObject( system.GetVar("id") );
     if( oFav )
@@ -57,7 +67,12 @@ function ::RemoveFromStatus()
 
 function ::CopyToNew()
 {
-  if( system.IsVar("flid") && system.IsVar("bIsPC") && system.IsVar("bIsPDA") && system.IsVar("bIsCENTRAL") && system.IsVar("sargs") )
+  ! (only a favorite list the user of the session may change)
+  var iFavCheckId = ID_ERROR;
+  if( system.IsVar("flid") ) { iFavCheckId = system.GetVar("flid"); }
+  boolean bFavCheckAllowed = false;
+  Call("/esp/system.fn::CheckFavoriteList()");
+  if( bFavCheckAllowed && system.IsVar("flid") && system.IsVar("bIsPC") && system.IsVar("bIsPDA") && system.IsVar("bIsCENTRAL") && system.IsVar("sargs") )
   {
     integer iFavID = system.GetVar("flid");
     object oCopy = dom.GetObject( iFavID );
@@ -86,6 +101,10 @@ function ::CopyToNew()
         if( system.GetVar("bIsCENTRAL")=="true" ) { oCENTRAL.Add( iFavID ); }
       }
       
+      ! (only administrators assign a list to other users)
+      object oFavSessionUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
+      boolean bFavAllUsers = ( oFavSessionUser.UserLevel() == iulAdmin );
+      string sFavSessionUser = oFavSessionUser.ID().ToString();
       object oUsers = dom.GetObject( ID_USERS );
       object oFavorites = dom.GetObject( ID_FAVORITES );
       
@@ -109,7 +128,7 @@ function ::CopyToNew()
       foreach(s,system.GetVar("sargs"))
       {
         object oU = oFavorites.Get( "_USER"#s );
-        if( oU )
+        if( oU && (bFavAllUsers || (s == sFavSessionUser)) )
         {
           oU.Add( iFavID );
           Write( "|add "#iFavID#" to "#oU.ID()#"|" );
@@ -123,7 +142,12 @@ function ::CopyToNew()
 
 function ::MovePosition()
 {
-  if( system.IsVar("flid") && system.IsVar("id") && system.IsVar("dir") )
+  ! (only a favorite list the user of the session may change)
+  var iFavCheckId = ID_ERROR;
+  if( system.IsVar("flid") ) { iFavCheckId = system.GetVar("flid"); }
+  boolean bFavCheckAllowed = false;
+  Call("/esp/system.fn::CheckFavoriteList()");
+  if( bFavCheckAllowed && system.IsVar("flid") && system.IsVar("id") && system.IsVar("dir") )
   {
     object oFLTmp = dom.GetObject( system.GetVar("flid") );
     object oTmp = dom.GetObject( system.GetVar("id") );
@@ -152,19 +176,11 @@ function ::MovePositionTo()
   if( (system.IsVar("flid") && system.IsVar("id")) && (system.IsVar("target") && system.IsVar("after")) )
   {
     object oMoveEnum = dom.GetObject( system.GetVar("flid") );
-    object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
-    boolean bAllowed = false;
-    if( oMoveEnum && oUser )
-    {
-      if( oMoveEnum.IsTypeOf(OT_FAVORITE) )
-      {
-        string sListName = oMoveEnum.Name();
-        if( oMoveEnum.ID() == system.GetSessionVar("sessionFAVID").ToInteger() ) { bAllowed = true; }
-        if( sListName == ("_USER" # oUser.ID()) ) { bAllowed = true; }
-        if( (oUser.UserLevel() == iulAdmin) && (sListName.Substr(0,5) == "_USER") ) { bAllowed = true; }
-      }
-    }
-    if( bAllowed )
+    ! (only a favorite list the user of the session may change)
+    var iFavCheckId = system.GetVar("flid");
+    boolean bFavCheckAllowed = false;
+    Call("/esp/system.fn::CheckFavoriteList()");
+    if( oMoveEnum && bFavCheckAllowed )
     {
       integer iMoveId = system.GetVar("id").ToInteger();
       integer iMoveTargetId = system.GetVar("target").ToInteger();
@@ -177,7 +193,12 @@ function ::MovePositionTo()
 
 function ::SaveFavoriteList()
 {
-  if( system.IsVar("flid") && system.IsVar("bIsPC") && system.IsVar("bIsPDA") && system.IsVar("bIsCENTRAL") && system.IsVar("sargs") )
+  ! (only a favorite list the user of the session may change)
+  var iFavCheckId = ID_ERROR;
+  if( system.IsVar("flid") ) { iFavCheckId = system.GetVar("flid"); }
+  boolean bFavCheckAllowed = false;
+  Call("/esp/system.fn::CheckFavoriteList()");
+  if( bFavCheckAllowed && system.IsVar("flid") && system.IsVar("bIsPC") && system.IsVar("bIsPDA") && system.IsVar("bIsCENTRAL") && system.IsVar("sargs") )
   {
     integer iFavID = system.GetVar("flid");
     object oCopy = dom.GetObject( iFavID );
@@ -216,6 +237,10 @@ function ::SaveFavoriteList()
         if( system.GetVar("bIsCENTRAL")=="true" ) { oCENTRAL.Add( iOrigID ); }
       }
       
+      ! (only administrators assign a list to other users)
+      object oFavSessionUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
+      boolean bFavAllUsers = ( oFavSessionUser.UserLevel() == iulAdmin );
+      string sFavSessionUser = oFavSessionUser.ID().ToString();
       object oUsers = dom.GetObject( ID_USERS );
       object oFavorites = dom.GetObject( ID_FAVORITES );
       
@@ -233,7 +258,7 @@ function ::SaveFavoriteList()
             oU = dom.CreateObject( OT_FAVORITE, "_USER"#s );
             oFavorites.Add( oU );
           }
-          elseif( sSelUsers.Contains("\t"#s#"\t") == false )
+          elseif( (sSelUsers.Contains("\t"#s#"\t") == false) && (bFavAllUsers || (s == sFavSessionUser)) )
           {
             oU.Remove( iOrigID );
             Write( "|rem "#iOrigID#" from "#oU.ID()#"|" );
@@ -248,7 +273,7 @@ function ::SaveFavoriteList()
         object oU = oFavorites.Get( "_USER"#s );
         ! Only add the favorite for users who do not have it yet, so that
         ! the users who keep it keep its position
-        if( oU && (!oU.Get(iOrigID)) )
+        if( oU && (!oU.Get(iOrigID)) && (bFavAllUsers || (s == sFavSessionUser)) )
         {
           oU.Add( iOrigID );
           Write( "|add "#iOrigID#" to "#oU.ID()#"|" );
@@ -260,7 +285,12 @@ function ::SaveFavoriteList()
 
 function ::AddSeparator()
 {
-  if( system.IsVar("flid") )
+  ! (only a favorite list the user of the session may change)
+  var iFavCheckId = ID_ERROR;
+  if( system.IsVar("flid") ) { iFavCheckId = system.GetVar("flid"); }
+  boolean bFavCheckAllowed = false;
+  Call("/esp/system.fn::CheckFavoriteList()");
+  if( bFavCheckAllowed && system.IsVar("flid") )
   {
     object oFavList = dom.GetObject( system.GetVar("flid") );
     if( oFavList )
@@ -277,10 +307,15 @@ function ::AddSeparator()
 
 function ::AddToList()
 {
+  ! (only a favorite list the user of the session may change)
+  var iFavCheckId = ID_ERROR;
+  if( system.IsVar("flid") ) { iFavCheckId = system.GetVar("flid"); }
+  boolean bFavCheckAllowed = false;
+  Call("/esp/system.fn::CheckFavoriteList()");
   Write( system.GetVar("flid") );
   Write( "|" );
   Write( system.GetVar("id") );
-  if( system.IsVar("flid") && system.IsVar("id") )
+  if( bFavCheckAllowed && system.IsVar("flid") && system.IsVar("id") )
   {
     object oFavList = dom.GetObject( system.GetVar("flid") );
     if( oFavList )
@@ -297,7 +332,12 @@ function ::AddToList()
 
 function ::RemoveFromList()
 {
-  if( system.IsVar("flid") && system.IsVar("id") )
+  ! (only a favorite list the user of the session may change)
+  var iFavCheckId = ID_ERROR;
+  if( system.IsVar("flid") ) { iFavCheckId = system.GetVar("flid"); }
+  boolean bFavCheckAllowed = false;
+  Call("/esp/system.fn::CheckFavoriteList()");
+  if( bFavCheckAllowed && system.IsVar("flid") && system.IsVar("id") )
   {
     object oFavList = dom.GetObject( system.GetVar("flid") );
     if( oFavList )
@@ -338,8 +378,13 @@ function ::AddList()
 
 function ::RemoveList()
 {
+  ! (only a favorite list the user of the session may change)
+  var iFavCheckId = ID_ERROR;
+  if( system.IsVar("flid") ) { iFavCheckId = system.GetVar("flid"); }
+  boolean bFavCheckAllowed = false;
+  Call("/esp/system.fn::CheckFavoriteList()");
   Write("RemoveList|");
-  if( system.IsVar("flid") )
+  if( bFavCheckAllowed && system.IsVar("flid") )
   {
     Write("PARAM=OK|");
     object oFavorites = dom.GetObject( ID_FAVORITES );
@@ -368,7 +413,12 @@ function ::RemoveList()
 
 function ::SetFavoriteList()
 {
-  if( system.IsVar("id") )
+  ! (only a favorite list the user of the session may change)
+  var iFavCheckId = ID_ERROR;
+  if( system.IsVar("id") ) { iFavCheckId = system.GetVar("id"); }
+  boolean bFavCheckAllowed = false;
+  Call("/esp/system.fn::CheckFavoriteList()");
+  if( bFavCheckAllowed && system.IsVar("id") )
   {
     object oTmp = dom.GetObject( system.GetVar("id") );
     if( oTmp )
@@ -422,7 +472,12 @@ function ::NewFavoriteList()
 
 function ::FavColumnCount()
 {
-  if( system.IsVar("id") )
+  ! (only a favorite list the user of the session may change)
+  var iFavCheckId = ID_ERROR;
+  if( system.IsVar("id") ) { iFavCheckId = system.GetVar("id"); }
+  boolean bFavCheckAllowed = false;
+  Call("/esp/system.fn::CheckFavoriteList()");
+  if( bFavCheckAllowed && system.IsVar("id") )
   {
     object oFavorite = dom.GetObject( system.GetVar("id") );
     if( oFavorite )
@@ -441,7 +496,12 @@ function ::FavColumnCount()
 
 function ::FavColumnAlign()
 {
-  if( system.IsVar("id") )
+  ! (only a favorite list the user of the session may change)
+  var iFavCheckId = ID_ERROR;
+  if( system.IsVar("id") ) { iFavCheckId = system.GetVar("id"); }
+  boolean bFavCheckAllowed = false;
+  Call("/esp/system.fn::CheckFavoriteList()");
+  if( bFavCheckAllowed && system.IsVar("id") )
   {
     object oFavorite = dom.GetObject( system.GetVar("id") );
     if( oFavorite )
@@ -460,7 +520,12 @@ function ::FavColumnAlign()
 
 function ::FavNamePosition()
 {
-  if( system.IsVar("id") )
+  ! (only a favorite list the user of the session may change)
+  var iFavCheckId = ID_ERROR;
+  if( system.IsVar("id") ) { iFavCheckId = system.GetVar("id"); }
+  boolean bFavCheckAllowed = false;
+  Call("/esp/system.fn::CheckFavoriteList()");
+  if( bFavCheckAllowed && system.IsVar("id") )
   {
     object oFavorite = dom.GetObject( system.GetVar("id") );
     if( oFavorite )

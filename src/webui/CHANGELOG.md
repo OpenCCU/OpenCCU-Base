@@ -9,6 +9,23 @@ is published.
 
 ## Unreleased
 
+* the actions of the WebUI pages under `/esp` check the level of the logged
+  in user themselves, where so far mostly the pages decided which functions
+  they offer. Administrators are not affected. For the other users:
+  - changes of the configuration (devices, channels, rooms, functions,
+    programs, system variables, users) are for administrators only;
+  - users and guests operate (set a value, start a program) what is set
+    operable ("bedienbar", for a datapoint the setting of its channel; a
+    program has to be visible, too), as "Status und Bedienung" and the
+    favorites show it. Guests operate, of that, the entries of their own
+    favorite lists that are not shown as status only;
+  - users change the favorite lists assigned to them, including name and
+    description, but not those of other users; only administrators assign a
+    favorite list to other users;
+  - reading the pages, the own account and the own settings stay as they are.
+
+  An action that is not listed for a lower level at the top of its page is
+  for administrators.
 * a list wider than the window, e.g. the programs, the devices or the direct
   links with long names, now scrolls to the right in the list. Before, it
   widened the whole page: on tablets the page was shrunk and left the lower
