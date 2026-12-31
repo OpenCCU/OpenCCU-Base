@@ -33,6 +33,15 @@ const matchesFilterRegex = function(text, filter)
 }
 
 /**
+ * The text of a filter as value of its text field, in double quotes in
+ * stringfilter.jst.
+ **/
+const escapeFilterValue = function(text)
+{
+  return text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/**
  * Konstrukor. Filter für Zeichenketten
  **/
 StringFilter = function(name, callback)
@@ -73,7 +82,7 @@ StringFilter = function(name, callback)
       id     : m_id,
       textId : m_textId,
       isSet  : isSet(),
-      value  : m_value
+      value  : escapeFilterValue(m_value)
     });
   };
   

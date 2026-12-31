@@ -32,6 +32,9 @@ node --test tests/webui/test-programs-else-rule.js     # WebUI program editor EL
 node --test tests/webui/test-program-sort.js           # WebUI program editor drag and drop sorting tests
 node --test tests/webui/test-counter-programs.js       # WebUI/hm_autoconf: conditions of the internal programs of counters and displays, their repair in hm_startup
 node --test tests/webui/test-easymode-profiles.js       # WebUI direct links: detection of the profile of a saved link (SWITCH/SHUTTER_CONTACT)
+node --test tests/webui/test-channel-last-change.js     # WebUI "Status und Bedienung": refresh of a channel and the time of its last change
+node --test tests/webui/test-dialog-drag.js             # WebUI dialogs stay reachable while they are dragged
+node --test tests/webui/test-dialog-pages.js            # WebUI dialogs: IDs, pages and jsfiles.txt fit together
 node --test tests/webui/test-program-edit-lock.js      # WebUI program editor lock: one editor per CCU (tabs/browsers)
 node --test tests/webui/test-extended-description.js   # WebUI getExtendedDescription() tests
 node --test tests/webui/test-lgw-serial.js             # WebUI LAN gateway serial number check tests
@@ -46,6 +49,7 @@ node --test tests/webui/test-multimode-input.js        # WebUI multi mode input 
 node --test tests/webui/test-edit-script.js            # WebUI script editor: the stored script is HTML encoded into its textarea
 node --test tests/webui/test-linkpeerlist.js           # WebUI list of direct links: merged sender/receiver cells, hidden internal keys (Tcl)
 node --test tests/webui/test-link-channel-filter.js     # WebUI channel list for a new direct link: filters for function and room are kept
+node --test tests/webui/test-link-list-filter.js        # WebUI list of direct links: filter row, merged cells of the links shown
 node --test tests/webui/test-devicelist-tree.js        # WebUI device list: tree state and its footer button
 node --test tests/webui/test-list-filter.js            # WebUI device list and channel selection: filter for devices and channels without a room or function
 node --test tests/webui/test-device-pending.js         # WebUI device list: hourglass of devices and channels without a status since the start
@@ -60,6 +64,7 @@ node --test tests/webui/test-action-parameters.js       # WebUI: starting a prog
 node --test tests/webui/test-hmip-display-text.js       # WebUI HmIP display tile texts (MAIN_TEXT/SUB_TEXT): UTF-8, 16 characters, "?" beyond Latin-1
 node --test tests/webui/test-hmip-weekly-program.js     # HmIP weekly editor astro selection and entry limits
 node --test tests/webui/test-rega-encode.js            # WebUI ReGa.encode(): characters beyond ISO-8859-1 as "?"
+node --test tests/webui/test-internet-check.js          # WebUI advanced settings: switching the internet check resumes it in monit (Tcl)
 node --test tests/webui/test-led-brightness.js          # WebUI advanced settings: brightness of the radio LED (Tcl)
 node --test tests/webui/test-extern-libs.js             # WebUI libraries: Prototype keeps Array.prototype.reduce (CodeMirror 6), versions, spectrum keeps its value
 node --test tests/webui/test-script-check.js           # WebUI script dialogs: syntax check, execution and marker of the reported error

@@ -36,8 +36,9 @@ var isePrint = (function () {
   ];
 
   // left out of the print: buttons, images, scripts and the note icons
-  // (programs.fn::WriteProgramNoteIcon()) of the page
-  var REMOVE_SELECTOR = "script, img, .ProgramNoteIcon, .CLASS20009, .CLASS20009a, .CLASS21000";
+  // (programs.fn::WriteProgramNoteIcon()) of the page, and the filters of the
+  // direct links if none is set (else the print shows that links are missing)
+  var REMOVE_SELECTOR = "script, img, .ProgramNoteIcon, .CLASS20009, .CLASS20009a, .CLASS21000, .LinkListFilterRow:not(.LinkListFilterActive)";
   // kept although they match REMOVE_SELECTOR: values shown like a button
   // (the interface of a device in ic_deviceparameters.cgi)
   var KEEP_SELECTOR = "#InterfaceCellContent";
@@ -143,7 +144,10 @@ var isePrint = (function () {
     html += "<div class=\"isePrintBar\">";
     // (buttons: reachable and operable with the keyboard as well)
     html += "<button type=\"button\" id=\"isePrintClose\" class=\"FooterButton\">" + escapeHtml(translateKey("footerBtnPageBack")) + "</button>";
-    html += "<button type=\"button\" id=\"isePrintButton\" class=\"FooterButton " + LOADING_CLASS + "\" disabled=\"disabled\">" + escapeHtml(translateKey("footerBtnPrint")) + "</button>";
+    // (print() only after the click has been handled: called within the click,
+    // Safari on macOS crashes in the print preview; the button stays disabled
+    // until the content is shown)
+    html += "<button type=\"button\" id=\"isePrintButton\" class=\"FooterButton " + LOADING_CLASS + "\" disabled=\"disabled\" onclick=\"setTimeout(function () { window.print(); }, 0);\">" + escapeHtml(translateKey("footerBtnPrint")) + "</button>";
     if (withLines) {
       html += "<label class=\"isePrintLines\">" + escapeHtml(translateKey("lblPrintScriptLines")) + " ";
       html += "<input type=\"number\" id=\"isePrintLines\" min=\"0\" step=\"1\" placeholder=\"" + escapeHtml(translateKey("lblPrintAllLines")) + "\" /></label>";
@@ -159,15 +163,6 @@ var isePrint = (function () {
 
     doc.getElementById("isePrintClose").onclick = function () {
       win.close();
-    };
-    var printButton = doc.getElementById("isePrintButton");
-    printButton.onclick = function () {
-      // (not before the content is shown)
-      if (printButton.disabled || printButton.classList.contains(LOADING_CLASS)) {
-        return;
-      }
-      win.focus();
-      win.print();
     };
     var linesInput = doc.getElementById("isePrintLines");
     if (linesInput) {

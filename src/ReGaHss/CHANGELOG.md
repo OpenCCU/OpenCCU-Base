@@ -11,6 +11,35 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0292 (2026-12-29)
+
+* harden the web server of ReGaHss, which serves the pages of the WebUI: what
+  the request of a page can make ReGaHss do now depends on the user logged
+  in with its session.
+  - Only an administrator can send a script with the request of a page. The
+    request of another user can pass data: declarations of variables with
+    constant values (`string action = "x"; integer id = 5;`) and
+    `system.SetSessionVar()` with constant arguments. A script is answered
+    with the status 403 and logged as a warning (`refuses the request of
+    ...: its POST data is a script`). A request without a logged in user
+    passes no data.
+  - The URL parameters of a page are constants or text and are no longer
+    evaluated as expressions.
+  - The variables `sessionId`, `sessionUserID`, `sessionUserName` and
+    `httpUserAgent` of a page are set by ReGaHss only, and the rights the
+    script engine checks are the ones of the user of the session.
+  - `system.Exec()` is refused in a page not requested by an administrator.
+  - The access level of a page is derived from the normalized path of the
+    requested file, and a path with a `..` segment is answered with 404.
+  - A session without a user only gets the pages of the login.
+
+  The remote script interface (`/rega.exe`, e.g. by tclrega or port 8181) is
+  not changed: it executes any script and evaluates its URL parameters as
+  before. Pages of add-ons which send a script as a user who is no
+  administrator have to pass data instead. Updating is recommended.
+  (cf. [OpenCCU/OpenCCU-Base#580](https://github.com/OpenCCU/OpenCCU-Base/pull/580),
+  [#100](https://github.com/OpenCCU/ReGaHss/pull/100), @jens-maus)
+
 ## R1.00.0388.0291 (2026-12-26)
 
 * fix ReGaHss ending itself with `terminate called after throwing an

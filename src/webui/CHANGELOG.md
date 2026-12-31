@@ -9,6 +9,76 @@ is published.
 
 ## Unreleased
 
+* a list wider than the window, e.g. the programs, the devices or the direct
+  links with long names, now scrolls to the right in the list. Before, it
+  widened the whole page: on tablets the page was shrunk and left the lower
+  part of the screen empty, on a PC the right part could not be reached. The
+  position in the list is kept while a program or device is edited
+  ([#596](https://github.com/OpenCCU/OpenCCU-Base/pull/596),
+  fixes [OpenCCU#4981](https://github.com/OpenCCU/OpenCCU/issues/4981), @jens-maus)
+* unused code was removed: dialogs that nothing opened any more (e.g. the
+  old user account dialog, the channel overview, "Skript erstellen" and
+  "Systemvariable löschen") with their pages, styles and texts, the class
+  `DialogBox`, two leftovers of the network settings and the unreachable
+  selection of end devices (PC, PDA, CCU) of a favorites list. End devices
+  already assigned are kept. Add-ons can no longer open these dialogs with
+  `CreatePopup()`
+  ([#595](https://github.com/OpenCCU/OpenCCU-Base/pull/595),
+  fixes [OpenCCU#4798](https://github.com/OpenCCU/OpenCCU/issues/4798), @jens-maus)
+* the old interface for PDAs under `/pda` was removed. It was no longer
+  linked and could not be used, because the Tcl files it needs were missing
+  ([#595](https://github.com/OpenCCU/OpenCCU-Base/pull/595),
+  fixes [OpenCCU#4798](https://github.com/OpenCCU/OpenCCU/issues/4798), @jens-maus)
+* the list of direct links can be filtered by the name and serial number of
+  the sender and receiver and by the name and description of the link, with
+  the same filters as in the device list. They are kept when a link is edited
+  or deleted or the list is sorted, the links of a single channel or device
+  have filters of their own. The print view contains only the links shown.
+  Sorting the links of a single channel or device or editing or deleting one
+  of them no longer opens the list with the links of all channels
+  ([#592](https://github.com/OpenCCU/OpenCCU-Base/pull/592),
+  fixes [OpenCCU#4983](https://github.com/OpenCCU/OpenCCU/issues/4983),
+  [OpenCCU#246](https://github.com/OpenCCU/OpenCCU/issues/246), @jens-maus)
+* text filters with double quotes or HTML code, e.g. in the device list, are
+  shown as entered when the list is opened again
+  ([#592](https://github.com/OpenCCU/OpenCCU-Base/pull/592), @jens-maus)
+* the print button of the print view no longer crashes Safari on macOS. The
+  button called print() within the click, Safari then crashed in its print
+  preview; print() now runs only after the click has been handled
+  ([#553](https://github.com/OpenCCU/OpenCCU-Base/pull/553),
+  fixes [OpenCCU#4963](https://github.com/OpenCCU/OpenCCU/issues/4963), @MichaelN0815)
+* the program editor no longer offers the script editor for a new activity
+  without a selected type. A script entered there was stored, but never
+  executed, and it was lost when "Skript" was selected afterwards. The link
+  stays for activities that already have such a script, so that it can still
+  be copied. An activity of the type "Skript" without a script now shows the
+  button "Skript erstellen" instead of the link "...".
+  ([#554](https://github.com/OpenCCU/OpenCCU-Base/pull/554),
+  fixes [OpenCCU#4962](https://github.com/OpenCCU/OpenCCU/issues/4962), @MichaelN0815)
+* dialogs can no longer be dragged completely out of the browser window,
+  where they could neither be used nor dragged back. A part of the dialog
+  now always stays in the window. It can still be moved partly aside, and a
+  dialog higher than the window up to its lower edge, to reach the buttons
+  there
+  ([#591](https://github.com/OpenCCU/OpenCCU-Base/pull/591),
+  fixes [OpenCCU#4998](https://github.com/OpenCCU/OpenCCU/issues/4998), @jens-maus)
+* "Zeit- und Positionseinstellung" is moved as a whole when it is dragged.
+  Only its content was moved within the dialog and was cut off
+  ([#591](https://github.com/OpenCCU/OpenCCU-Base/pull/591),
+  fixes [OpenCCU#4998](https://github.com/OpenCCU/OpenCCU/issues/4998), @jens-maus)
+* the column "Letzte Änderung" in "Status und Bedienung" - "Geräte",
+  "Räume" and "Gewerke" no longer shows the time of the first value a device
+  reports after a start of the CCU as the time of a change. This happened if
+  the WebUI, a program or a script had read the value before (also in vain)
+  and got another one, usually the default 0 (`LastDPActionTime()` of the
+  channel counts this as a change). The column now shows the latest
+  `ValueChangeTimestamp()` of the visible datapoints of the channel, as for
+  system variables, and "unverändert seit Start" until a value changes. For
+  keys each press still counts, including the first one after the start. An
+  open page still loads the control of a channel again with the first value
+  reported
+  ([#582](https://github.com/OpenCCU/OpenCCU-Base/pull/582),
+  fixes [OpenCCU#4994](https://github.com/OpenCCU/OpenCCU/issues/4994), @jens-maus)
 * direct links of a BidCos-RF contact with a switch actuator show the profile
   they were saved with: "Switch - on/off" with the direction "Open - off /
   Closed - on" or with a delay, and "Change signal" with any setting, were
@@ -185,6 +255,11 @@ is published.
   browser.
   ([#564](https://github.com/OpenCCU/OpenCCU-Base/pull/564),
   fixes [OpenCCU#4964](https://github.com/OpenCCU/OpenCCU/issues/4964), @jens-maus)
+* the internet check of the watchdog works again at once after it was switched
+  on in the advanced settings. Before, it stayed off until the next reboot. The
+  status LED shows a changed setting at once as well
+  ([#597](https://github.com/OpenCCU/OpenCCU-Base/pull/597),
+  refs [OpenCCU#3164](https://github.com/OpenCCU/OpenCCU/issues/3164), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 
