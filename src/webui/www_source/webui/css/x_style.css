@@ -4359,14 +4359,80 @@ color: $_(textColorA); /* white */
   vertical-align:top;
 }
 
-/* copy button above the system info */
+/* system info with a copy icon in the upper right corner */
 .CLASS21307 {
-  display: inline-block;
-  width: auto;
-  padding: 0 10px;
-  margin: 10px 0 5px 0;
-  font: inherit; /* a button does not take the font of the page */
-  font-weight: bold;
+  position: relative;
+}
+
+#btnCopySystemInfo {
+  position: absolute;
+  top: -7px; /* centered on the first title */
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border: 0 none;
+  border-radius: 4px;
+  background: none;
+  color: $_(textColorB); /* black */
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+#btnCopySystemInfo:hover,
+#btnCopySystemInfo:focus-visible,
+#btnCopySystemInfo.done {
+  opacity: 1;
+}
+
+#btnCopySystemInfo:focus-visible {
+  outline: 2px solid $_(textColorB);
+}
+
+#btnCopySystemInfo svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#btnCopySystemInfo .iconDone {
+  display: none;
+  stroke-width: 2;
+}
+
+#btnCopySystemInfo.done .iconCopy {
+  display: none;
+}
+
+#btnCopySystemInfo.done .iconDone {
+  display: inline;
+}
+
+#copySystemInfoDone {
+  position: absolute;
+  top: -7px;
+  right: 40px;
+  line-height: 28px;
+}
+
+/* touch screens: 44 x 44 px to tap, the icon keeps its size */
+@media (pointer: coarse) {
+  #btnCopySystemInfo {
+    top: -8px;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    padding: 13px;
+  }
+
+  #copySystemInfoDone {
+    right: 48px;
+  }
 }
 
 /* config\cp_software.cgi */

@@ -276,7 +276,7 @@ is published.
   ([#530](https://github.com/OpenCCU/OpenCCU-Base/pull/530), fixes
   [OpenCCU/OpenCCU#4938](https://github.com/OpenCCU/OpenCCU/issues/4938),
   @MichaelN0815)
-* the help page has a button "Systeminfos kopieren" above the system info,
+* the help page has a copy icon in the upper right corner of the system info,
   which copies it as plain text (one "label: value" line each) and at the
   same time as a table, which e.g. GitHub turns into a Markdown table and
   office programs take as a table. It works over HTTP as well; if copying

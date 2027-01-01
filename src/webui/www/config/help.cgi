@@ -251,7 +251,16 @@ proc action_put_page {} {
       puts "</td>"
 
       puts "<td id='tdOnline' class='CLASS21301a'  style='text-align:center;'>"
-        puts "<button type='button' class='FooterButton CLASS21307' onclick='HelpSystemInfo.copy(this);'>\${dialogHelpBtnCopySystemInfo}</button>"
+        puts "<div class='CLASS21307'>"
+        # copy icon in the corner, for a moment a check mark after copying; its
+        # tooltip is set by the script at the end of the page
+        puts {<button type='button' id='btnCopySystemInfo' onclick='HelpSystemInfo.copy(this);'>
+          <svg viewBox='0 0 16 16' aria-hidden='true'>
+            <g class='iconCopy'><rect x='5.5' y='5.5' width='8.5' height='9' rx='1.5'/><path d='M3.5 10.5h-.5a1.5 1.5 0 0 1-1.5-1.5v-6a1.5 1.5 0 0 1 1.5-1.5h5.5a1.5 1.5 0 0 1 1.5 1.5v.5'/></g>
+            <path class='iconDone' d='M2.5 8.5l3.5 3.5l7.5-8'/>
+          </svg>
+        </button>}
+        puts "<span id='copySystemInfoDone' role='status'></span>"
         puts "<div id='helpSystemInfoBlocks'>"
         puts "<h1 class='helpTitle'><u>CCU Hardware Info</u></h1>"
         puts "<div style='display: table; width: 100%;'>"
@@ -311,6 +320,7 @@ proc action_put_page {} {
           putsVar "Security Key" $HMRF_SECKEY
         puts "</div>"
         puts "</div>"
+        puts "</div>"
       puts "</td>"
 
   puts "</table>"
@@ -321,10 +331,9 @@ proc action_put_page {} {
   puts {
     <script type="text/javascript">
       HelpSystemInfo = {
-        // how long the copy button shows its confirmation, in ms
+        // how long the confirmation is shown, in ms
         FEEDBACK_MS: 2000,
         m_timer: null,
-        m_label: null,
 
         // [[title, [[label, value], ...]], ...] as shown on the page
         collect: function() {
@@ -420,14 +429,13 @@ proc action_put_page {} {
 
         showDone: function(button) {
           var self = this;
-          if (this.m_timer === null) {
-            this.m_label = button.textContent;
-          } else {
-            window.clearTimeout(this.m_timer);
-          }
-          button.textContent = translateKey("dialogHelpCopySystemInfoDone");
+          var done = document.getElementById("copySystemInfoDone");
+          window.clearTimeout(this.m_timer);
+          button.className = "done";
+          done.textContent = translateKey("dialogHelpCopySystemInfoDone");
           this.m_timer = window.setTimeout(function() {
-            button.textContent = self.m_label;
+            button.className = "";
+            done.textContent = "";
             self.m_timer = null;
           }, this.FEEDBACK_MS);
         },
@@ -483,6 +491,8 @@ proc action_put_page {} {
     puts "\}"
 
     puts "translatePage('#overviewHelpPage');"
+    puts "translateAttribute('#btnCopySystemInfo', 'title', 'dialogHelpBtnCopySystemInfo');"
+    puts "translateAttribute('#btnCopySystemInfo', 'aria-label', 'dialogHelpBtnCopySystemInfo');"
     puts "jQuery('#overviewHelpPage').css('display', 'table');"
   }
 }
