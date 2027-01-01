@@ -158,6 +158,9 @@ jobs:
               cmake --build --preset "${TARGET_PLATFORM}" \
                 --target package \
                 --parallel "$(nproc)"
+              if [ "${TARGET_PLATFORM}" = "x86_64-linux-gnu" ]; then
+                ctest --test-dir "build/${TARGET_PLATFORM}" --output-on-failure -R "^eq3configcmd-(updater|gateway)$"
+              fi
             '
 
       - name: Verify staged package

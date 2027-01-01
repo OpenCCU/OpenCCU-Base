@@ -443,8 +443,10 @@ void* CCU2CommControllerMod::startCoprocessorAppThreadFunction(void* params)
 	std::string data;//, devId;
 	bool done = false;
 	int tryCount = 0;
-	bool sendStartCommand = false;
 	while(pThis->interfaceState > IFSTATE_INACTIVE && (!done) && tryCount < 4) {
+		//Decide anew for every try: for a HM coprocessor the same command starts the
+		//application and the bootloader, it would leave a state just reached.
+		bool sendStartCommand = false;
 		switch(pThis->coprocessorState) {
 			case COPROCESSOR_STATE_APPLICATION:
 			case COPROCESSOR_STATE_DUAL_COPRO_APP:
@@ -1107,6 +1109,11 @@ bool CCU2CommControllerMod::isDualCoprocessor()
 {
 	//return coprocessorState == COPROCESSOR_STATE_DUAL_COPRO_APP;
 	return coprocessorType == COPROCESSOR_TYPE_HMIP;
+}
+
+bool CCU2CommControllerMod::isInBootloader() const
+{
+	return coprocessorState == COPROCESSOR_STATE_BOOTLOADER;
 }
 
 bool HM2Mod::CCU2CommControllerMod::setRFLGWInfoLED(const unsigned int state)
