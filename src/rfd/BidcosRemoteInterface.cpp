@@ -55,6 +55,7 @@ BidcosRemoteInterface::BidcosRemoteInterface()
     socket_response_message=NULL;
     socket_response_expected_command=0;
     keepalive_response_expected=false;
+    restored=false;
 	debug_dump_interval=0;
     remote_timer_offset = 0;
 }
@@ -539,13 +540,15 @@ bool BidcosRemoteInterface::RemoteAddAllDevices()
     ListDevices(&devices);
     for(t_device_list::iterator it=devices.begin();it!=devices.end();it++)
     {
-        if(!RemoteAddDevice(*it))return false;
+        // go on with the others if the device was removed meanwhile
+        if(!RemoteAddDevice(*it) && HasDevice(*it))return false;
     }
     return true;
 }
 
 bool BidcosRemoteInterface::RemoteAddDevice(int address)
 {
+    std::lock_guard<std::mutex> lock(mutex_device_messages);
     int aes_key;
     uint64 aes_channels;
     if(!GetDeviceAesPolicy(address, &aes_key, &aes_channels))return false;
@@ -634,6 +637,7 @@ bool BidcosRemoteInterface::SendKeepalive()
 
 bool BidcosRemoteInterface::RemoteRemoveDevice(int address)
 {
+    std::lock_guard<std::mutex> lock(mutex_device_messages);
     BidcosInterfaceMessage msg;
     msg.SetCommand(BidcosInterfaceMessage::CMD_DELETE_DEVICE);
     msg.PutUIntParam(0, address);
@@ -693,11 +697,17 @@ bool BidcosRemoteInterface::IsConnected()
     return GetConnection()->IsConnected();
 }
 
+bool BidcosRemoteInterface::IsReady()
+{
+    return restored && IsConnected();
+}
+
 bool BidcosRemoteInterface::Connect()
 {
     unsigned int given_address=given_bidcos_address;
     unsigned int native_address;
     uint32_t remote_timer;
+    restored=false;
     if(!GetConnection()->Connect( &given_address, &native_address, &remote_timer))return false;
 
     UpdateRemoteTimerOffset(remote_timer);
@@ -712,7 +722,11 @@ bool BidcosRemoteInterface::Connect()
         return false;
     }
     
-    RemoteAddAllDevices();
+    if(!RemoteAddAllDevices()){
+        GetConnection()->Disconnect();
+        return false;
+    }
+    restored=true;
 
     RemoteSetTime();
 

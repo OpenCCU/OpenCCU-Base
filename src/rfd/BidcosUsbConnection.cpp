@@ -40,6 +40,8 @@ bool BidcosUsbConnection::OutputMessageToInterface(BidcosInterfaceMessage& msg)
     memcpy(output_buffer+1, b.data(), b.size()<sizeof(output_buffer)?b.size():sizeof(output_buffer)-1);
     //LOG(Logger::LOG_DEBUG, "output_buffer=%s", StructuredFrame(std::string((char*)output_buffer, sizeof(output_buffer))).ToString().c_str());
     bool success=hiddev.SetReport_Interrupt(output_buffer, sizeof(output_buffer), SET_REPORT_TIMEOUT) == HID_DEVICE_SUCCESS;
+    // the message is lost: connect again, this also registers all devices again
+    if(!success)connection_error = true;
     pthread_mutex_unlock(&mutex_send);
 	return success;
 }
@@ -69,15 +71,17 @@ bool BidcosUsbConnection::Connect(unsigned int* given_bidcos_address, unsigned i
 {
 	pthread_mutex_lock(& mutex_connection);
 
+    // an error of a message to the previous connection must not affect the new one
+    pthread_mutex_lock(&mutex_send);
     BYTE open_status=hiddev.Open( dev_index, VENDOR_ID, PRODUCT_ID);
+    connection_error = false;
+    pthread_mutex_unlock(&mutex_send);
     if((open_status != HID_DEVICE_ALREADY_OPENED) && (open_status != HID_DEVICE_SUCCESS)){
        	pthread_mutex_unlock(&mutex_connection);
         Disconnect();
         connection_error = true;
         return false;
     }
-
-    connection_error = false;
 
     BidcosInterfaceMessage keepalive_msg;
     keepalive_msg.SetCommand(BidcosInterfaceMessage::CMD_KEEPALIVE);
@@ -140,7 +144,7 @@ bool BidcosUsbConnection::Connect(unsigned int* given_bidcos_address, unsigned i
 
 bool BidcosUsbConnection::Disconnect()
 {
-    if( IsConnected() ){
+    if( IsOpened() ){
         LOG(Logger::LOG_DEBUG, "Disconnected from USB interface %s", serial_number.c_str());
 		ReportConnectionStatus(serial_number, false);
     }
@@ -154,6 +158,11 @@ bool BidcosUsbConnection::Disconnect()
 }
 
 bool BidcosUsbConnection::IsConnected()
+{
+    return !connection_error && IsOpened();
+}
+
+bool BidcosUsbConnection::IsOpened()
 {
 	bool connected=false;
 	struct timespec abs_timeout=millis2abstime(100);

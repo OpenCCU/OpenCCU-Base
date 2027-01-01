@@ -27,8 +27,16 @@
 
 static const int REPEAT_AFTER = 1800;
 
+// (tests/test-ssdpd.py uses another port)
+#ifndef SSDP_PORT
 #define SSDP_PORT 1900
+#endif
 #define SSDP_IP   "239.255.255.250"
+
+// Longest delay of a response in seconds. MX of a search is limited to it, as
+// recommended by the UPnP Device Architecture: the value comes from the network
+// and ssdpd does nothing else while it waits.
+static const int MAX_MX = 5;
 
 static std::string serial;
 static std::string uuid;
@@ -212,6 +220,15 @@ static void fetch_uuid(const std::string& msg) {
 		uuid = msg.substr(left, right - left);
 }
 
+// Reads the MX header of a search: 1 to MAX_MX seconds, 1 if it is missing or
+// not a valid number.
+static int parse_mx(const std::string& value) {
+	long mx = strtol(value.c_str(), NULL, 10);
+	if (mx < 1)
+		return 1;
+	return (mx > MAX_MX) ? MAX_MX : (int) mx;
+}
+
 static void send_udp(int s, struct sockaddr_in* sa, std::string response, int mx) {
 	int nb_packets = 0;
 	std::string::size_type start = 0;
@@ -244,7 +261,8 @@ static void send_udp(int s, struct sockaddr_in* sa, std::string response, int mx
 		end = response.find("\x0d\x0a\x0d\x0a", start);
 		if (end != std::string::npos)
 			end += 4;
-		uint64_t delay = t + (*it) - time_millis();
+		// signed: negative if the time to send has already passed
+		int64_t delay = (int64_t) (t + (*it)) - (int64_t) time_millis();
 		if (delay > 0)
 			usleep(delay * 1000);
 		int n;
@@ -432,7 +450,7 @@ int main(int argc, char ** argv) {
 	sa_mcast_client.sin_port = htons(SSDP_PORT);
 	sa_mcast_client.sin_addr.s_addr = inet_addr(SSDP_IP);
 
-	sendAlive(ssdpSock, &sa_mcast_client, 5);
+	sendAlive(ssdpSock, &sa_mcast_client, MAX_MX);
 	time_t t = time(NULL);
 
 	while (1) {
@@ -475,13 +493,13 @@ int main(int argc, char ** argv) {
 					std::string man_header = get_header_field(request, "MAN:");
 					if (man_header == "ssdp:discover"
 							&& (st_header == "upnp:rootdevice" || st_header == uuid || st_header == "ssdp:all")) {
-						int mx = atoi(get_header_field(request, "MX:").c_str());
+						int mx = parse_mx(get_header_field(request, "MX:"));
 						sendRespose(ssdpSock, &sa_peer, mx);
 					}
 				}
 			}
 		} else {
-			sendAlive(ssdpSock, &sa_mcast_client, 5);
+			sendAlive(ssdpSock, &sa_mcast_client, MAX_MX);
 			t = time(NULL);
 		}
 	}

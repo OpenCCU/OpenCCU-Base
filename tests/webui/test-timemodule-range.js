@@ -99,14 +99,13 @@ function load() {
     SessionId: '@test@',
     TM_ONCE: 8, TM_PERIODIC: 4, TM_DAILY: 9, TM_WEEKLY: 5, TM_MONTHLY: 6, TM_YEARLY: 7,
     TM_MON: 1, TM_TUE: 2, TM_WED: 4, TM_THU: 8, TM_FRI: 16, TM_SAT: 32, TM_SUN: 64, TM_WEEKEND: 96, TM_WORKDAYS: 31,
-    TM_SUN_TIMES: undefined,
     JSON,
     Date,
   };
   vm.createContext(context);
   vm.runInContext(CHECKS, context);
   vm.runInContext(SCRIPT, context);
-  context.TM_SUN = SUN;
+  context.TM_SUN_TIMES = SUN;
   // (an input is created when used first)
   return { context, inputs: new Proxy(inputs, { get: (target, id) => element(id) }), alerts, requests };
 }

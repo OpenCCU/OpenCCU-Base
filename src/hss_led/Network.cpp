@@ -8,7 +8,6 @@
 
 
 #include "Network.h"
-#include "StatusCommand.h"
 #include <fcntl.h>
 #include <unistd.h>
 #include <Logger.h>
@@ -17,7 +16,7 @@
 
 Network::Network() :
 		netState(Disconnected), linkFileErrorOutput(false), ipFileErrorOutput(
-				false), internetFileErrorOutput(false), checkInternetInterval(50) {
+				false), internetFileErrorOutput(false) {
 	// TODO Automatisch generierter Konstruktorstub
 
 }
@@ -54,18 +53,10 @@ bool Network::isInfoPending() {
 		return true;
 	}
 
-	// run the /bin/checkInternet script every X'th interval
-	if (--checkInternetInterval <= 0) {
-		if (stat("/bin/checkInternet", &buffer) == 0
-				&& runStatusCommand("/bin/checkInternet") != 0) {
-			LOG(Logger::LOG_DEBUG,
-					"Network::CheckNetState(): checkInternet failed");
-		}
-
-		checkInternetInterval = 50;
-	}
-
-	if (stat("/var/status/hasInternet", &buffer) == 0) {
+	// kept up to date by /bin/checkInternet, which monit runs once per minute
+	// as long as the check is not switched off
+	if (stat("/var/status/hasInternet", &buffer) == 0
+			|| stat("/etc/config/internetCheckDisabled", &buffer) == 0) {
 		this->netState = Network::InternetAvailable;
 		internetFileErrorOutput = false;
 	} else {

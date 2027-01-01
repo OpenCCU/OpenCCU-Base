@@ -9,6 +9,13 @@ IGNORE_CASE = true;
 SORTED_COL  = -1;
 SORT_ASC_SRC  = "/ise/img/arrow_up.gif";
 SORT_DESC_SRC = "/ise/img/arrow_down.gif";
+
+// Columns of the channel list for a new link (ic_selchannel.cgi) whose filter
+// is kept for the next step and the next new link: function and room. The
+// other filters do not fit there, as the link partner is another device with
+// the opposite category.
+KEPT_FILTER_COLUMNS = [7, 8];
+KEPT_FILTERS = {}; // column -> values of the selected checkboxes
 //======================================================================
 
 //------------------------------------------------------------------------
@@ -27,7 +34,7 @@ SelChannelBox.prototype = Object.extend(new MsgBox(), {
 
 CloseSelChannel = function()
 {
-  updateContent(UI_PATH + "ic_linkpeerlist.cgi");
+  WebUI.enter(LinkListPage);
 };
 
 Sort = function(tableid, colNr)
@@ -288,6 +295,46 @@ ResetFilterAndTable = function()
 {
   ResetFilter();
   ResetTable();
+  KeepFilters();
+};
+
+// Remembers the filters of KEPT_FILTER_COLUMNS until the WebUI is loaded again.
+// A list without these filters (ic_seldevice.cgi) does not change them.
+KeepFilters = function()
+{
+  KEPT_FILTER_COLUMNS.forEach(function(colNr)
+  {
+    var input = document.getElementsByName('input_filtercontrol_' + colNr);
+    if (input.length === 0) { return; }
+
+    KEPT_FILTERS[colNr] = [];
+    for (var i = 0; i < input.length; i++)
+    {
+      if (input[i].checked) { KEPT_FILTERS[colNr].push(input[i].value); }
+    }
+  });
+};
+
+// Sets the remembered filters in a list that was just loaded.
+RestoreFilters = function()
+{
+  var found = false;
+
+  KEPT_FILTER_COLUMNS.forEach(function(colNr)
+  {
+    var input = document.getElementsByName('input_filtercontrol_' + colNr);
+
+    for (var i = 0; i < input.length; i++)
+    {
+      if ((KEPT_FILTERS[colNr] || []).indexOf(input[i].value) >= 0)
+      {
+        input[i].checked = true;
+        found = true;
+      }
+    }
+  });
+
+  if (found) { filterTable(); }
 };
 
 HideFilterControls = function()
@@ -333,6 +380,7 @@ filterTable = function()
     jQuery('#id_filtercontrol_' + i).css({"left": 0, "top" : 0 });
     i++;
   }
+  KeepFilters();
   SizeTable();
 
 };
@@ -365,8 +413,8 @@ addFilterColumn = function(tr_list, colNr, patternlist)
 
   for (var i=0; i<tr_list.length; i++)
   {
-    var text = tr_list[i].cells[colNr].innerHTML.replace(/<[^>]+>/g,"");
-    text = text.toLowerCase();
+    // not innerHTML, where e.g. "&" is "&amp;"
+    var text = tr_list[i].cells[colNr].textContent.toLowerCase();
 
     for (var j=0; j<patterns.length; j++)
     {
@@ -531,6 +579,7 @@ Select2ndLinkPartner = function(iface, address, direction)
 CollectData_AddLink = function(goto_profiles)
 {
   var nextPage = (goto_profiles==1 ? 'IC_SETPROFILES' : 'IC_LINKPEERLIST');
+  LinkListPage.forgetChannel();
   
   AddLink(
   $F('global_iface'), 

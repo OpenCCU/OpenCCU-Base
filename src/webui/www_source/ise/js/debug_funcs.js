@@ -67,16 +67,6 @@ createDebugAlarmMsgs = function() {
   }
 };
 
-debugCreatePopup = function() {
-  var s = $("dbgSelect").options[$("dbgSelect").selectedIndex].text;
-  var type = 0;
-  if (s == "ID_INSERT_VALUE")
-     type = 1;
-   if (s == "ID_INSERT_STRING")
-     type = 2;
-  CreatePopup(eval(s), type);
-};
-
 debugForcePos = function() {
   if ($("btnRoomsSub")) {
     var topCoords = Position.positionedOffset($("btnRooms"));
