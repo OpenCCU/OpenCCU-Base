@@ -88,7 +88,7 @@ proc setVarInFile { file_name args } {
   foreach { varname value } $args {
     set kept {}
     foreach line $lines {
-      if { ![regexp "^ *$varname *=" $line] } { lappend kept $line }
+      if { ![regexp "^\[ \t\]*$varname\[ \t\]*=" $line] } { lappend kept $line }
     }
     if { $value != "" } { lappend kept "$varname=$value" }
     set lines $kept

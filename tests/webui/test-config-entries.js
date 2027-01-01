@@ -162,6 +162,10 @@ test('the logging settings keep the other entries of syslog', { skip: SKIP }, ()
   result = saveLogging(content, '');
   assert.equal(result.output, '1');
   assert.equal(result.after, levels);
+  // also if it is indented, as the shell accepts this as well
+  result = saveLogging('\tLOGHOST=old\n  LOGHOST=older\n\tOTHER_LOGHOST=1\n' + content, '');
+  assert.equal(result.output, '1');
+  assert.equal(result.after, '\tOTHER_LOGHOST=1\n' + levels);
 });
 
 test('a failed write keeps the file and is reported', { skip: NO_FULL }, () => {
