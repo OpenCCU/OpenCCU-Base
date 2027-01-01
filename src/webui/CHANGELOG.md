@@ -14,6 +14,7 @@ is published.
   of its files and stores the values of a template as data. The pages of the
   display of the first CCU (`config/display`), which no system of OpenCCU
   uses, are removed.
+  ([#611](https://github.com/OpenCCU/OpenCCU-Base/pull/611), @jens-maus)
 * the actions of the WebUI pages under `/esp` check the level of the logged
   in user themselves, where so far mostly the pages decided which functions
   they offer. Administrators are not affected. For the other users:
