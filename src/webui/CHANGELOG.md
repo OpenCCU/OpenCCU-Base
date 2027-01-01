@@ -30,6 +30,18 @@ is published.
   position in the list is kept while a program or device is edited
   ([#596](https://github.com/OpenCCU/OpenCCU-Base/pull/596),
   fixes [OpenCCU#4981](https://github.com/OpenCCU/OpenCCU/issues/4981), @jens-maus)
+* the ELV-SH-IAS (ELV Smart Home interface for analog sensors, 0-10 V or 4-20
+  mA) is supported. It has an entry in the device database with a description,
+  for now with the picture of the ELV-SH-DUSI. The device settings of its
+  measuring channel offer the measurement interval and the scaling of the
+  measured value (the values at both ends of the measuring range), besides the
+  unit and the decimal places: before, they showed neither, so the measured
+  value could not be scaled. "Status und Bedienung" shows the scaled measured
+  value with its unit and the raw value of the input. The scaled value and the
+  two values of the scaling have names in the program editor and in diagrams,
+  and a help text says that the thresholds of the condition channel are raw
+  values
+  ([#600](https://github.com/OpenCCU/OpenCCU-Base/pull/600), @jens-maus)
 * unused code was removed: dialogs that nothing opened any more (e.g. the
   old user account dialog, the channel overview, "Skript erstellen" and
   "Systemvariable löschen") with their pages, styles and texts, the class

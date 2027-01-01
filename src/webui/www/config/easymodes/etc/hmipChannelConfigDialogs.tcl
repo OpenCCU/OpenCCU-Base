@@ -4387,6 +4387,12 @@ proc getCondSwitchTransmitter {chn p descr} {
   }
 
 
+  # The thresholds of the ELV-SH-IAS are raw values of its input, not readings.
+  set thresholdHelp ""
+  if {[string equal $devType "ELV-SH-IAS"] == 1} {
+    set thresholdHelp "&nbsp;[getHelpIcon COND_TX_THRESHOLD_IAS 450 100]"
+  }
+
   if {[devIsPowerMeter $devType]} {
     set param COND_TX_THRESHOLD_LO
     if { [info exists ps($param)] == 1 } {
@@ -4421,7 +4427,7 @@ proc getCondSwitchTransmitter {chn p descr} {
       incr prn
       append html "<tr>"
         append html "<td>\${stringTableCondThresholdLo}</td>"
-        append html "<td>[getTextField $param $ps($param) $chn $prn]&nbsp;[getCondTXThresholdUnit $devType $chn]&nbsp;&nbsp;[getMinMaxValueDescr $param $chn]</td>"
+        append html "<td>[getTextField $param $ps($param) $chn $prn]&nbsp;[getCondTXThresholdUnit $devType $chn]&nbsp;&nbsp;[getMinMaxValueDescr $param $chn]$thresholdHelp</td>"
       append html "</tr>"
     }
 
@@ -4430,7 +4436,7 @@ proc getCondSwitchTransmitter {chn p descr} {
       incr prn
       append html "<tr>"
         append html "<td>\${stringTableCondThresholdHi}</td>"
-       append html "<td>[getTextField $param $ps($param) $chn $prn]&nbsp;[getCondTXThresholdUnit $devType $chn]&nbsp;&nbsp;[getMinMaxValueDescr $param $chn]</td>"
+       append html "<td>[getTextField $param $ps($param) $chn $prn]&nbsp;[getCondTXThresholdUnit $devType $chn]&nbsp;&nbsp;[getMinMaxValueDescr $param $chn]$thresholdHelp</td>"
       append html "</tr>"
     }
 
@@ -7352,6 +7358,51 @@ proc getGenericMeasuringTransmitter {chn p descr address} {
   set specialID "[getSpecialID $special_input_id]"
   set html ""
   set prn 0
+
+  # The channels of the ELV-SH-BM-S have no parameters. The one of the
+  # ELV-SH-IAS has a measurement interval and the scaling of its reading.
+  set param INTERVAL_UNIT
+  if { [info exists ps($param)] == 1  } {
+    incr prn
+    append html "<tr>"
+    append html "<td>\${stringTableMeasurementInterval}</td>"
+    append html [getComboBox $chn $prn "$specialID" "autoIntervalA" "helpSoilMoisture"]
+    append html "</tr>"
+
+    append html [getTimeUnitComboBoxC $param $ps($param) $chn $prn $special_input_id 'measurementInterval']
+
+    incr prn
+    set param INTERVAL_VALUE
+    append html "<tr id=\"timeFactor_$chn\_$prn\" class=\"hidden\">"
+    append html "<td>\${stringTableMeasurementIntervalValue}</td>"
+
+    append html "<td>[getTextField $param $ps($param) $chn $prn]&nbsp;[getMinMaxValueDescr $param]</td>"
+
+    append html "</tr>"
+    append html "<tr id=\"space_$chn\_$prn\" class=\"hidden\"><td><br/></td></tr>"
+    append html "<script type=\"text/javascript\">setTimeout(function() {setCurrentAutoIntervalAOption($chn, [expr $prn - 1], '$specialID');}, 100)</script>"
+  }
+
+  # The HmIP server calculates the reading (CALCULATED_VALUE) from the raw
+  # value 0 - 10000 of the input (MEASURED_VALUE):
+  # REFERENCE_MIN + raw value * (REFERENCE_MAX - REFERENCE_MIN) / 10000
+  set hasScaling 0
+  foreach {param label} {REFERENCE_MIN stringTableReferenceMin REFERENCE_MAX stringTableReferenceMax} {
+    if { [info exists ps($param)] == 1 } {
+      if {$hasScaling == 0} {append html "[getHorizontalLine]"}
+      set hasScaling 1
+      incr prn
+      array set referenceDescr $psDescr($param)
+      # three decimal places, like the number of decimal places that can be chosen below
+      set minValue [format {%1.3f} $referenceDescr(MIN)]
+      set maxValue [format {%1.3f} $referenceDescr(MAX)]
+      set value [format {%1.3f} $ps($param)]
+      append html "<tr>"
+        append html "<td>\${$label}</td>"
+        append html "<td><input id='separate_CHANNEL_$chn\_$prn' type='text' size='12' value='$value' name='$param' onblur=\"ProofAndSetValue(this.id, this.id, '$minValue', '$maxValue', 1);\">&nbsp;[getHelpIcon REFERENCE_MIN_MAX 500 200]</td>"
+      append html "</tr>"
+    }
+  }
 
   # Add Textbox for the Unit
   append html "<tr>"

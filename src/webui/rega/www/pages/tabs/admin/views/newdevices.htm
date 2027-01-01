@@ -2596,23 +2596,23 @@ createNecessarySysVarsAndPrograms = function (oDevice) {
         }
       }
 
+      // the measurement channels of the ELV-SH-BM-S and the ELV-SH-IAS
+      if (channelType == "GENERIC_MEASURING_TRANSMITTER") {
+        // Set the default unit for the measurement channels to ''
+        homematic.send("Interface.setMetadata", {
+          "objectId" : channel.id,
+          "dataId" : "measurementUnit",
+          "value" : '' // Default unit = '' (not set)
+        });
+
+        homematic.send("Interface.setMetadata", {
+          "objectId" : channel.id,
+          "dataId" : "measurementUnitDecimalPlaces",
+          "value" : 0
+        });
+      }
+
       if (oDevice.type == "ELV-SH-BM-S") {
-        if (channelType == "GENERIC_MEASURING_TRANSMITTER") {
-          // Set the default unit for the measurement channels to ''
-          homematic.send("Interface.setMetadata", {
-            "objectId" : channel.id,
-            "dataId" : "measurementUnit",
-            "value" : '' // Default unit = '' (not set)
-          });
-
-          homematic.send("Interface.setMetadata", {
-            "objectId" : channel.id,
-            "dataId" : "measurementUnitDecimalPlaces",
-            "value" : 0
-          });
-
-        }
-
         if (channelType == "MULTI_MODE_INPUT_TRANSMITTER") {
           homematic.send("Interface.setMetadata", {
             "objectId" : channel.id,

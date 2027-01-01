@@ -157,6 +157,7 @@ jQuery.extend(true, langJSON, {
 
     "diagramValueTypeVALUE_8BIT" : "Value",
     "diagramValueTypeMEASURED_VALUE" : "Measurement",
+    "diagramValueTypeCALCULATED_VALUE" : "Scaled measured value",
 
     "diagramExternalStorageDataloggingNotInitialised": "There is no USB memory for saving the diagram data or it could not be accessed. External USB memory is required to store the diagram data.",
 

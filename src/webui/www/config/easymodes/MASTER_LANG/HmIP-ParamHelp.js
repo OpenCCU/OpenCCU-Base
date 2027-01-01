@@ -560,6 +560,15 @@ jQuery.extend(true,langJSON, {
       "Mit diesem Parameter w%E4hlen Sie die Anzahl der Messwerte f%FCr die Mittelwertbildung bei Mehrfachmessungen in kurzem Abstand.<br/><br/>"+
       "Bitte beachten Sie, dass eine Erh%F6hung der Messwerte zu einer Erh%F6hung der durchschnittlichen Stromaufnahme f%FChrt.",
 
+    "REFERENCE_MIN_MAX" :
+      "<b>Skalierung des Messwerts</b><br/><br/>" +
+      "Der Messeingang liefert f%FCr den Messbereich des angeschlossenen Sensors einen Rohwert von 0 bis 10000. Daraus wird der Messwert berechnet:<br/><br/>" +
+      "Messwert = Wert bei 0 + Rohwert x (Wert bei 10000 - Wert bei 0) / 10000<br/><br/>" +
+      "Beispiel: F%FCr einen Drucksensor mit einem Messbereich von 0 bis 6 bar tragen Sie 0 und 6 ein. Einheit und Dezimalstellen des Messwerts legen Sie darunter fest.",
+
+    "COND_TX_THRESHOLD_IAS" :
+      "Die Schwellwerte beziehen sich auf den Rohwert des Messeingangs (0 bis 10000 f%FCr den Messbereich des Sensors), nicht auf den skalierten Messwert.",
+
     "INTERVAL_SOIL_MOISTURE" :
       "<b>Messintervall</b><br/><br/>" +
       "Intervall der zyklischen Sensor-Messungen, welche unabh%E4ngig vom Sendeintervall durchgef%FChrt werden.<br/><br/>" +
@@ -1181,6 +1190,15 @@ jQuery.extend(true,langJSON, {
       "<b>Filter size</b><br/><br/>" +
       "Use this parameter to select the number of measured values for averaging multiple measurements at short intervals.<br/><br/>"+
       "Please note that  an increased measured value leads to an increase in the average current consumption.",
+
+    "REFERENCE_MIN_MAX" :
+      "<b>Scaling of the measured value</b><br/><br/>" +
+      "The measuring input provides a raw value from 0 to 10000 for the measuring range of the connected sensor. The measured value is calculated from it:<br/><br/>" +
+      "Measured value = value at 0 + raw value x (value at 10000 - value at 0) / 10000<br/><br/>" +
+      "Example: for a pressure sensor with a measuring range from 0 to 6 bar enter 0 and 6. The unit and the decimal places of the measured value are set below.",
+
+    "COND_TX_THRESHOLD_IAS" :
+      "The thresholds refer to the raw value of the measuring input (0 to 10000 for the measuring range of the sensor), not to the scaled measured value.",
 
     "INTERVAL_SOIL_MOISTURE" :
       "<b>Measurement interval</b><br/><br/>" +

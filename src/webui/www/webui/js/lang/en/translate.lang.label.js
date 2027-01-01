@@ -256,6 +256,7 @@ jQuery.extend(true,langJSON, {
     "lblRangeOfValue" : "Value range",
     "lblReading" : "measured value",
     "lblReadings" : "measured value(s)",
+    "lblRawValue" : "Raw value",
     "lblRedLong" : "Red long",
     "lblRedShort" : "Red short",
     "lblRefreshDaliDevices" : "Check channels of the<br/>DALI gateway for changes",
