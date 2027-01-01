@@ -270,12 +270,12 @@ is published.
   assignment had been removed, while "Geräte" showed it.
   ([#545](https://github.com/OpenCCU/OpenCCU-Base/pull/545),
   see [OpenCCU#4756](https://github.com/OpenCCU/OpenCCU/issues/4756), @jens-maus)
-* the "Geräte anlernen" and "Hilfe & Systeminfos" buttons of the main menu
+* the "Geräte anlernen" and "Hilfe & Infos" buttons of the main menu
   have the widths of the header buttons above them ("Servicemeldungen" and
   "Änderungen speichern") and line up with them, in windows of 1100 px
-  width or more. The help button is called "Hilfe & Systeminfos" ("Help &
-  system info") instead of "Hilfe", as is the page path; the heading above
-  the documentation links stays "Hilfe"
+  width or more. The help button is called "Hilfe & Infos" ("Help & info")
+  instead of "Hilfe", as is the page path; the heading above the
+  documentation links stays "Hilfe"
   ([#530](https://github.com/OpenCCU/OpenCCU-Base/pull/530), fixes
   [OpenCCU/OpenCCU#4938](https://github.com/OpenCCU/OpenCCU/issues/4938),
   @MichaelN0815)

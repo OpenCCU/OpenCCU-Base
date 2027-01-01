@@ -58,7 +58,7 @@ jQuery.extend(true,langJSON, {
     "menuControlPage" : "Status and control",
     "menuProgramsLinksPage" : "Programs and connections",
     "menuSettingsPage" : "Settings",
-    "menuHelpPage" : "Help & system info",
+    "menuHelpPage" : "Help & info",
     "menuNewDevicesPage" : "Teach-in devices",
     "submenuDevices" : "Devices",
     "submenuRooms" : "Rooms",
@@ -911,7 +911,7 @@ jQuery.extend(true,langJSON, {
     "commentDialogHelp" : "***********************************************",
 
     "homepage" : "Homepage",
-    "dialogHelpPath" : "Help & system info",
+    "dialogHelpPath" : "Help & info",
     "dialogHelpBtnCopySystemInfo" : "Copy system info",
     "dialogHelpCopySystemInfoDone" : "Copied",
     "dialogHelpBtnOnlineHelp" : "Online help",
