@@ -1109,6 +1109,11 @@ bool CCU2CommControllerMod::isDualCoprocessor()
 	return coprocessorType == COPROCESSOR_TYPE_HMIP;
 }
 
+bool CCU2CommControllerMod::isInBootloader() const
+{
+	return coprocessorState == COPROCESSOR_STATE_BOOTLOADER;
+}
+
 bool HM2Mod::CCU2CommControllerMod::setRFLGWInfoLED(const unsigned int state)
 {
 	return false;

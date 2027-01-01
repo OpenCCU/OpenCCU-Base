@@ -304,12 +304,19 @@ int CoprocessorUpdate::execute()
 
 				if(!doupdate)
 				{
+					// known from the identify of init(), before the application is started
+					const bool wasInBootloader = pPortWrapper->isInBootloader();
 					if(this->getApplicationVersion(pPortWrapper, &version))
 					{
 						if(version.compare(availableFirmwareVersion) != 0) {
 							LOG(Logger::LOG_INFO, "Update necessary, installed: %s, avaiable %s\n", version.c_str(), availableFirmwareVersion);
 							doupdate = true;
 						}
+					}
+					else if(wasInBootloader && pPortWrapper->isInBootloader()) {
+						// e.g. after an aborted update: only flashing the application again helps
+						LOG(Logger::LOG_ERROR, "Coprocessor does not leave its bootloader. Enforce update.\n");
+						doupdate = true;
 					}
 					else {
 						LOG(Logger::LOG_ERROR, "Error reading firmware version; refusing update.\n");
@@ -523,6 +530,8 @@ bool CoprocessorUpdate::performGatewayCoproUpdate(const std::string& rfdconfPath
 		//check if update is necessary
 		std::string version;
 		if(!skipStartApp) {
+			// known from the identify of init(), before the application is started
+			const bool wasInBootloader = commController->isInBootloader();
 			if(this->getApplicationVersion(commController.get(), &version)) {
 
 				if(version.compare(availableFirmwareVersion) != 0) {
@@ -533,6 +542,10 @@ bool CoprocessorUpdate::performGatewayCoproUpdate(const std::string& rfdconfPath
 					//delete portWrapper;
 					continue;
 				}
+			}
+			else if(wasInBootloader && commController->isInBootloader()) {
+				// e.g. after an aborted update: only flashing the application again helps
+				LOG(Logger::LOG_ERROR, "Coprocessor does not leave its bootloader. Enforce update.\n");
 			}
 			else {
 				LOG(Logger::LOG_ERROR, "Error reading version; refusing update.\n");
