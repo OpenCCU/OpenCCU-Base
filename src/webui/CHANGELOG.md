@@ -314,8 +314,8 @@ is published.
   @MichaelN0815)
 * "Status and control" shows the channels after a HmIP thermostat translated
   and operable again if the interface does not answer, or if the thermostat is
-  linked to a device that is not in the WebUI (yet). The thermostat then
-  offers the whole temperature range
+  linked to a device that is not in the WebUI (yet). Without an answer, the
+  thermostat offers the whole temperature range
   ([#613](https://github.com/OpenCCU/OpenCCU-Base/pull/613), @jens-maus)
 * the channel lists of "Status und Bedienung" are translated and can be
   filtered again if the interface of a power meter or of an HmIP light with
