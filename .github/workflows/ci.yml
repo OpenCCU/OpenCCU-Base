@@ -252,6 +252,7 @@ jobs:
           tests/webui/test-lgw-serial.js
           tests/webui/test-bidcos-gateway-assignment.js
           tests/webui/test-bidcos-gateway-configuration.js
+          tests/webui/test-bidcos-gateway-filter.js
           tests/webui/test-device-rssi.js
           tests/webui/test-dialog-resize.js
           tests/webui/test-dialog-drag.js

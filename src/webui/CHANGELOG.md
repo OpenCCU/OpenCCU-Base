@@ -9,6 +9,20 @@ is published.
 
 ## Unreleased
 
+* the interface assignment of the BidCos-RF devices ("LAN gateway
+  configuration" in the control panel) can be sorted and filtered by name,
+  serial number and gateway, with the same filters as in the device list. They
+  are kept when the page is opened again, "Filter zurücksetzen" at the bottom
+  of the window removes them. The head of the table stays visible while the
+  page scrolls. "Übernehmen" for added, changed or deleted gateways is now
+  "Speichern" next to "Zurück" at the bottom of the window, because it was
+  often overlooked
+  ([#603](https://github.com/OpenCCU/OpenCCU-Base/pull/603),
+  fixes [OpenCCU#595](https://github.com/OpenCCU/OpenCCU/issues/595), @jens-maus)
+* a text filter, e.g. in the device list, is empty again after "Filter
+  zurücksetzen". Before, it showed the previous text for up to 5 minutes when
+  it was opened again, and "Setzen" filtered by it once more
+  ([#603](https://github.com/OpenCCU/OpenCCU-Base/pull/603), @jens-maus)
 * a list wider than the window, e.g. the programs, the devices or the direct
   links with long names, now scrolls to the right in the list. Before, it
   widened the whole page: on tablets the page was shrunk and left the lower
