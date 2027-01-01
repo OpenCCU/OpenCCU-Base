@@ -74,6 +74,12 @@ version and date with the next version bump (`version.sh` and
 * fix a LAN gateway being disconnected and connected once more, if rfd had
   connected it again in the background while it was still starting
   ([#589](https://github.com/OpenCCU/OpenCCU-Base/pull/589), @jens-maus)
+* fix a radio module or LAN gateway working without the AES keys until its next
+  connection or the next start of rfd, if it did not answer when rfd set them
+  at the start: devices with a security key of their own did not work with it.
+  rfd now restores the radio module, or connects the LAN gateway again, in the
+  background until the keys are set, as it does for the BidCoS address
+  ([#606](https://github.com/OpenCCU/OpenCCU-Base/pull/606), @jens-maus)
 
 ## 2.7.2 (2026-12-21)
 
