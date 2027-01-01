@@ -8,6 +8,11 @@ version and date with the next version bump (`version.sh`).
 
 ## Unreleased
 
+* prevent LAN gateway key changes for a mismatched gateway or invalid
+  configuration, report when the new key could not be saved, and allow keys
+  to be supplied on standard input instead of the process command line
+  (original implementation: [f5930f1](https://github.com/OpenCCU/OpenCCU-Base/commit/f5930f15bf2fa7a0c85fb695f6c905ec7236a8d0), @MaGeHome)
+
 * fix coprocessor and LAN gateway firmware update checks, target selection and
   error reporting; verify the installed version after an update. A gateway
   with another serial number than the configured one is not updated any
