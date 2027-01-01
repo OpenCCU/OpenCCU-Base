@@ -17,7 +17,7 @@ is published.
   a hint appears and the maximum of the unit (23 hours, 1439 minutes or 86399
   seconds) or the previous value is used, the program is only saved after the
   hint was confirmed. The limits are shown as tooltip
-  (@MichaelN0815)
+  ([#609](https://github.com/OpenCCU/OpenCCU-Base/pull/609), @MichaelN0815)
 * the actions of the WebUI pages under `/esp` check the level of the logged
   in user themselves, where so far mostly the pages decided which functions
   they offer. Administrators are not affected. For the other users:
