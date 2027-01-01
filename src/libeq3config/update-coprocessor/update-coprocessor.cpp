@@ -18,6 +18,7 @@
 #include <memory>
 #include <fstream>
 #include <vector>
+#include <strings.h>
 
 #include <LanDeviceUtils.h>
 
@@ -776,7 +777,9 @@ int CoprocessorUpdate::determineIPAddress(const std::string& serial, std::string
 			return 3;
 		}
 	}
-	if(lgw.getSerialNumber() != serial) {
+	// the configured serial number may differ in letter case
+	const std::string reportedSerial = lgw.getSerialNumber();
+	if(strcasecmp(reportedSerial.c_str(), serial.c_str()) != 0) {
 		LOG(Logger::LOG_ERROR, "Gateway serial number does not match the configured target.\n");
 		return 3;
 	}
@@ -819,7 +822,7 @@ int CoprocessorUpdate::determineIPAddress(const std::string& serial, std::string
 			return  0x17;
 		}
 		
-		done = ldUtils.searchDeviceBySerial(serial, lgw);
+		done = ldUtils.searchDeviceBySerial(reportedSerial, lgw);
 		if(!done) 
 		{
 			LOG(Logger::LOG_ERROR, "Could not find Lan Gateway using serial number %s after application start\n",serial.c_str());

@@ -8,6 +8,7 @@
 
 #include "update-lgw-firmware.h"
 #include <string.h>
+#include <strings.h>
 #include <iostream>
 #include <fstream>
 #include <iomanip>
@@ -233,7 +234,9 @@ int LGWFirmwareUpdate::determineIPAddress(LanDeviceUtils& ldUtils, LanDevice& lg
 			return 3;
 		}
 	}
-	if(lgw.getSerialNumber() != serial) {
+	// the configured serial number may differ in letter case
+	const std::string reportedSerial = lgw.getSerialNumber();
+	if(strcasecmp(reportedSerial.c_str(), serial.c_str()) != 0) {
 		LOG(Logger::LOG_ERROR, "Gateway serial number does not match the configured target.\n");
 		return 3;
 	}
@@ -271,6 +274,9 @@ int LGWFirmwareUpdate::performFirmwareUpdate(const FWMapInfo& fwmapInfo, const G
 		if(key != NULL) { delete[] key; }
 		return 4;
 	}
+
+	//Serial number as the gateway reports it, for the searches after the restart
+	const std::string serial = lgw.getSerialNumber();
 
 	//Check gateway type
 	LOG(Logger::LOG_INFO, "Gateway type is %s", lgw.getType().c_str());
@@ -325,7 +331,7 @@ int LGWFirmwareUpdate::performFirmwareUpdate(const FWMapInfo& fwmapInfo, const G
 		LOG(Logger::LOG_ERROR, "Cannot determine IP Address after starting gateway bootloader.\n");
 		//try to start app
 		ldUtils.enterApplication(lgw);
-		waitForApp(ldUtils, lgw, gwInfo.serial);
+		waitForApp(ldUtils, lgw, serial);
 		if(key != NULL) { delete[] key; }
 		return 8;
 	}
@@ -336,13 +342,13 @@ int LGWFirmwareUpdate::performFirmwareUpdate(const FWMapInfo& fwmapInfo, const G
 	if(!done) {
 		LOG(Logger::LOG_ERROR, "Error updating firmware.\n");
 		ldUtils.enterApplication(lgw);
-		waitForApp(ldUtils, lgw, gwInfo.serial);
+		waitForApp(ldUtils, lgw, serial);
 		if(key != NULL) { delete[] key; }
 		return 9;
 	}
 	else {
 		LOG(Logger::LOG_INFO, "Update performed. Waiting for gateway to get ready.");
-		if(!waitForApp(ldUtils, lgw, gwInfo.serial) ||
+		if(!waitForApp(ldUtils, lgw, serial) ||
 		   (!manualMode && lgw.getFirmwareVersion() != fwmapInfo.version)) {
 			LOG(Logger::LOG_ERROR, "The gateway did not confirm the requested firmware version.\n");
 			if(key != NULL) { delete[] key; }

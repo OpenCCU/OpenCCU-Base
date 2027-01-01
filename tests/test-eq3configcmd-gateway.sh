@@ -38,6 +38,13 @@ LD_PRELOAD="$scratch/mock.so" \
 grep -Fxq bootloader "$scratch/events"
 grep -Fxq "firmware $scratch/gateway.eq3" "$scratch/events"
 
+# a serial number entered in lower case belongs to the same gateway
+sed 's/ABC1234567/abc1234567/' "$scratch/rfd.conf" > "$scratch/rfd-lower.conf"
+: > "$scratch/events"
+LD_PRELOAD="$scratch/mock.so" \
+    "$cmd" update-lgw-firmware -console -m "$scratch/fwmap" -c "$scratch/rfd-lower.conf" > "$scratch/out" 2>&1
+grep -Fxq "firmware $scratch/gateway.eq3" "$scratch/events"
+
 : > "$scratch/events"
 if MOCK_GATEWAY_SERIAL=DEF1234567 LD_PRELOAD="$scratch/mock.so" \
     "$cmd" update-lgw-firmware -console -m "$scratch/fwmap" -c "$scratch/rfd.conf" > "$scratch/out" 2>&1; then
