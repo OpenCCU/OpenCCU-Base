@@ -27,6 +27,7 @@ CCU2BidcosRemoteInterface::CCU2BidcosRemoteInterface(const InterfaceSubType& ifS
 , pCommController(NULL)
 , dataRate(DATA_RATE_10k)
 , pendingRFAddress(0)
+, aesKeysPending(false)
 {
 	aesKeys.currentKeyIndex = 0;
 	aesKeys.previousKeyIndex = 0;
@@ -74,11 +75,31 @@ bool CCU2BidcosRemoteInterface::SetAesKeyTemp(int index, const std::string& data
 
 bool CCU2BidcosRemoteInterface::SetAesKeyUser(int index, const std::string& data, int last_index, const std::string& last_data) 
 {
-	//Remember keys for republishing
-	aesKeys.currentKeyIndex = index;
-	aesKeys.previousKeyIndex = last_index;
-	aesKeys.currentKey = data;
-	aesKeys.previousKey = last_data;
+	bool done = false;
+	{
+		std::lock_guard<std::mutex> lock(mutexAesKeys);
+		//Remember keys for republishing
+		aesKeys.currentKeyIndex = index;
+		aesKeys.previousKeyIndex = last_index;
+		aesKeys.currentKey = data;
+		aesKeys.previousKey = last_data;
+		done = sendAesKeys();
+	}
+	if(aesKeysPending) {
+		//No answer. A restore that is running meanwhile may have sent the previous keys: let it republish once more.
+		DeferUntilRestored();
+	}
+	return done;
+}
+
+bool CCU2BidcosRemoteInterface::sendAesKeys()
+{
+	const int index = aesKeys.currentKeyIndex;
+	const int last_index = aesKeys.previousKeyIndex;
+	const std::string& data = aesKeys.currentKey;
+	const std::string& last_data = aesKeys.previousKey;
+	bool rejected = false;
+	aesKeysPending = false;
 
 	LOG(Logger::LOG_ALL, "CCU2BidcosRemoteInterface::SetAesKeyUser(): Trying to change user keys...");
 	//Prepare data
@@ -90,15 +111,18 @@ bool CCU2BidcosRemoteInterface::SetAesKeyUser(int index, const std::string& data
 	//LOG(Logger::LOG_ALL, "CCU2BidcosRemoteInterface::SetAesKeyUser(): CurrentKey : %d %s", index, toDebugHexStr(curKeyData).c_str());
 	//LOG(Logger::LOG_ALL, "CCU2BidcosRemoteInterface::SetAesKeyUser(): PreviousKey: %d %s", last_index, toDebugHexStr(prevKeyData).c_str());
 	//Set remotely
-	bool done = pCommController->sendBidcosRequest( BIDCOSCMD_SET_CURRENT_AES_KEY, curKeyData); 
+	bool done = pCommController->sendBidcosRequest( BIDCOSCMD_SET_CURRENT_AES_KEY, curKeyData, NULL, &rejected);
 	if((!done) && (index != 0)) { //We can't set key with index 0. Coprocessor denys it.
 		LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::SetAesKeyUser(): Error setting current key with index %d", index);
+		aesKeysPending = !rejected;//the same request would be refused again
 		return false; 
 	}
 	if(!last_data.empty()) {//This can be when we exchange keys the first time, cuz we don't have the default key
-		done = pCommController->sendBidcosRequest( BIDCOSCMD_SET_PREVIOUS_KEY, prevKeyData); 
+		rejected = false;
+		done = pCommController->sendBidcosRequest( BIDCOSCMD_SET_PREVIOUS_KEY, prevKeyData, NULL, &rejected);
 		if(!done) {
 			LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::SetAesKeyUser(): Error setting previous key with index %d", last_index);
+			aesKeysPending = !rejected;
 			return false; 
 		}
 	}
@@ -123,7 +147,16 @@ bool CCU2BidcosRemoteInterface::StartInterface(int bidcos_address)
 	if(done) {
 		int expected = bidcos_address;
 		pendingRFAddress.compare_exchange_strong(expected, 0);
-		pCommController->startReceiver();
+		if(aesKeysPending && pCommController->isDeviceOpen()) {
+			//Connected, so nothing else would set the keys: devices with AES would not work with this interface. A restore
+			//sets them, registers the devices and switches the interface to active.
+			LOG(Logger::LOG_ERROR, "(%s) CCU2BidcosRemoteInterface::StartInterface(): No answer to the AES keys. Retrying in the background.", GetSerialNumber().c_str());
+			pCommController->handleCoprocessorRecoveryFailure();
+			done = false;
+		}
+		else {
+			pCommController->startReceiver();
+		}
 	}
 	else if(rejected) {
 		//The same request would be refused again
@@ -669,7 +702,13 @@ bool CCU2BidcosRemoteInterface::republishAllDevices()
 		}
 	}
 	//Set user keys (workaround for Copro 1.0.11 key problem after (re-)starting app)
-	bool retVal = SetAesKeyUser(aesKeys.currentKeyIndex, aesKeys.currentKey, aesKeys.previousKeyIndex, aesKeys.previousKey);
+	bool retVal = false;
+	{
+		std::lock_guard<std::mutex> lock(mutexAesKeys);
+		//Without an answer the restore is tried again. A refusal would be repeated each time and keep the interface
+		//inactive for good.
+		retVal = sendAesKeys() || !aesKeysPending;
+	}
 
 	//Republish devices. A device added meanwhile (e.g. while rfd loads its devices) can miss the list read here, and
 	//its own request can fail while the coprocessor is restored: read the list again until all were republished.

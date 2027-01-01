@@ -62,6 +62,7 @@ node --test tests/webui/test-program-visibility.js      # WebUI program list and
 node --test tests/webui/test-room-function-channels.js  # WebUI status pages of rooms and functions: which channels are listed (assigned alarm variable)
 node --test tests/webui/test-control-no-paramset.js      # WebUI channel lists: controls whose device configuration cannot be read
 node --test tests/webui/test-action-parameters.js       # WebUI: starting a program, sorting the own system variables and the name check pass parameters of actions
+node --test tests/webui/test-action-levels.js           # WebUI: levels of the actions of /esp, rules for operating objects and changing favorite lists
 node --test tests/webui/test-hmip-display-text.js       # WebUI HmIP display tile texts (MAIN_TEXT/SUB_TEXT): UTF-8, 16 characters, "?" beyond Latin-1
 node --test tests/webui/test-hmip-weekly-program.js     # HmIP weekly editor astro selection and entry limits
 node --test tests/webui/test-rega-encode.js            # WebUI ReGa.encode(): characters beyond ISO-8859-1 as "?"
@@ -171,6 +172,13 @@ what you could and could not test.
   the links and authors in that final parenthesis. Links and authors that
   are added to or changed in an already released entry do not list it again.
 - WebUI, Tcl and ReGa code must escape every user-controlled value.
+- **Rights of the WebUI actions:** a page of `src/webui/rega/www/esp/` runs an
+  action only for the level listed at its top; an action that is not listed is
+  for administrators. An action that guests or users need is added to that
+  list and to `tests/webui/test-action-levels.js`, and checks itself which
+  objects such a user may change (`CheckOperate()` and `CheckFavoriteList()`
+  in `esp/system.fn`). Their requests pass data only (declarations with
+  constant values), ReGaHss refuses scripts from them.
 - **No new synchronous requests in the WebUI.** New code calls
   `homematic(method, params, callback)` with a callback and sends no
   `asynchronous: false`/`async: false` request: a synchronous request blocks

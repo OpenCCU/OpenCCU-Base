@@ -149,6 +149,20 @@ ise.Favorites.prototype =
     };
     new Ajax.Request(url, opts);
   },
+  /**
+   * Whether the server refused to save a favorite list: it is not, or no longer, a
+   * list the user may change (e.g. an administrator assigned it to another user, too,
+   * while it was edited). Shows a hint; the editor stays open and "Cancel" discards
+   * the changes.
+   **/
+  isSaveDenied: function(t)
+  {
+    if (!/^\s*DENIED/.test(t.responseText)) { return false; }
+    var dlg = new YesNoDialog(translateKey("dialogHint"), translateKey("favListSaveDenied"), function() {});
+    dlg.btnNoHide();
+    dlg.btnTextYes(translateKey("btnOk"));
+    return true;
+  },
   CopyToNew: function(flid,bIsPC,bIsPDA,bIsCENTRAL,sargs)
   {
     var url = "/esp/favorites.htm?sid="+SessionId;
@@ -165,6 +179,7 @@ ise.Favorites.prototype =
       onComplete: function(t)
       {
         if(dbg){alert("CopyToNew:"+t.responseText);}
+        if (iseFavorites.isSaveDenied(t)) { return; }
         WebUI.enter(FavoriteListPage);
       }
     };
@@ -293,6 +308,7 @@ ise.Favorites.prototype =
       onComplete: function(t)
       {
         if(dbg){alert(t.responseText);}
+        if (iseFavorites.isSaveDenied(t)) { return; }
         WebUI.enter(FavoriteListPage);
       }
     };
@@ -928,27 +944,37 @@ ise.System.prototype = {
       onComplete: function(resp) {
         if ($(ctrlId)) {
            // alert("iseSystem.saveName: " + resp.responseText + "(" + resp.responseText.length + ")");
+          // The response is the name as it is stored now: the new one, or the unchanged one
+          // if it was refused. A name can be a text key (the proposal for a new favorite
+          // list), which the pages show translated.
+          var name = translateString(resp.responseText);
           if (callStrFunc) {
             if (callStrFunc == CALL_STRCUT) 
-              $(ctrlId).innerHTML = strCut(resp.responseText, true, true);
+              $(ctrlId).innerHTML = strCut(name, true, true);
             if (callStrFunc == CALL_SPACECUT) 
-              $(ctrlId).innerHTML = spaceCutHtmlIf(resp.responseText, 1);
+              $(ctrlId).innerHTML = spaceCutHtmlIf(name, 1);
           }
           else
-            $(ctrlId).innerHTML = resp.responseText;
+            $(ctrlId).innerHTML = name;
         }
       } 
     };
     new Ajax.Request(url, opts);  
   },
   
-  saveDesc: function(id, desc) {
+  // onRefused (optional) is called when the server did not save the description,
+  // onDone (optional) when the server has answered, whatever the answer
+  saveDesc: function(id, desc, onRefused, onDone) {
     var url = "/esp/system.htm?sid="+SessionId;
     var pb = "integer objId = " + id + ";";
     pb += "string desc   = '"+desc+"';";
     pb += "string action = 'saveDesc';";    
     if(dbg){alert(pb);}
-    new Ajax.Request(url, {postBody: ReGa.encode(pb),onComplete:function(t){if(dbg){alert(t.responseText);}}});  
+    new Ajax.Request(url, {postBody: ReGa.encode(pb),onComplete:function(t){
+      if(dbg){alert(t.responseText);}
+      if (onRefused && /^\s*DENIED/.test(t.responseText)) { onRefused(); }
+      if (onDone) { onDone(); }
+    }});
   },
   
   saveDpProto: function(id, ctrlId) {

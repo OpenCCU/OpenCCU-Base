@@ -2065,8 +2065,14 @@ checkKeyInfo = function(ctrlId, id, allowEmptyString, e) {
     saveEditInfo(ctrlId, id, allowEmptyString);
 };
 
+// The cells whose description is being saved. Such a cell is not edited again until
+// the server has answered: a refused description is replaced by the saved one, which
+// is what the cell showed before this edit.
+infoSavePending = {};
+
 textEditInfo = function(ctrlId, id, allowEmptyString) 
 {
+  if (infoSavePending[ctrlId]) { return; }
   bTxtEditMode = true;
   var iSize = 8;
   if (screen.availWidth >= 1024) iSize = 12;
@@ -2202,7 +2208,13 @@ if (PLATFORM == "Central")
     else if ( isTextAllowed(newVal,minLen) )
     {
       $(divId).innerHTML = newVal;
-      if( id !== 0 ) { iseSystem.saveDesc(id, newVal); }
+      // (a refused description: the cell shows the saved one again)
+      var prevValInfo = sPrevValInfo;
+      if( id !== 0 )
+      {
+        infoSavePending[divId] = true;
+        iseSystem.saveDesc(id, newVal, function() { if ($(divId)) { $(divId).innerHTML = prevValInfo; } }, function() { delete infoSavePending[divId]; });
+      }
     }
     else 
     {
@@ -2284,7 +2296,13 @@ else
     else if ( isTextAllowed(newVal,minLen) )
     {
       $(divId).innerHTML = newVal;
-      if( id != 0 ) iseSystem.saveDesc(id, newVal);
+      // (a refused description: the cell shows the saved one again)
+      var prevValInfo = sPrevValInfo;
+      if( id != 0 )
+      {
+        infoSavePending[divId] = true;
+        iseSystem.saveDesc(id, newVal, function() { if ($(divId)) { $(divId).innerHTML = prevValInfo; } }, function() { delete infoSavePending[divId]; });
+      }
     }
     else 
     {

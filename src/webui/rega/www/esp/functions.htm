@@ -1,4 +1,15 @@
 <%
+  ! The level the user of the session needs at least for an action of this page.
+  ! An action that is not listed here is for administrators only.
+  integer iActionLevel = iulAdmin;
+  if( (action == "buildFuncOverlay") || (action == "ReceiptAlarm") )
+  {
+    iActionLevel = iulGuest;
+  }
+  boolean bActionAllowed = false;
+  Call( "/esp/system.fn::CheckActionLevel()" );
+  if( ! bActionAllowed ) { action = ""; }
+
   if( action == "ReceiptAlarm" ) { Call("functions.fn::ReceiptAlarm()"); }
   if (action == "changeFunctionName") {
     Call("functions.fn::changeFunctionName()");
