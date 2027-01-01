@@ -174,7 +174,10 @@ a img {
 /* Haupt-Fenster */
 .Layer0 {
   height: 100%;
-  width: -moz-available; /* otherwise firefox does not resize to max browser width */
+  /* The layer is positioned absolutely: without a width it grows with its
+     content, so a wide list pushes the page out of the window instead of
+     scrolling in #content (and tablets shrink the page to show all of it) */
+  width: 100%;
 }
 
 #_content
@@ -888,15 +891,27 @@ a img {
   border-bottom: 1px solid $_(black); /* black */
 }
 
-/* The channel selection dialogs have no margin above their list. */
+/* The selection dialogs have no margin above their list. */
 #ChannelChooserTable > thead,
-#MultiChannelChooserTable > thead {
+#MultiChannelChooserTable > thead,
+#sysVarsSelectionTable > thead,
+#programChooserTable > thead {
   top: 0;
 }
 
 #ChannelChooserTable > thead::before,
-#MultiChannelChooserTable > thead::before {
+#MultiChannelChooserTable > thead::before,
+#sysVarsSelectionTable > thead::before,
+#programChooserTable > thead::before {
   display: none;
+}
+
+/* The lines between the cells of these tables are gaps (border-spacing)
+   which show the background of the table: without one of its own the rows
+   would be seen through the gaps of the head. */
+#sysVarsSelectionTable > thead,
+#programChooserTable > thead {
+  background-color: $_(black); /* black */
 }
 
 /* iseSubMenuControl places the filter menus in viewport coordinates, which

@@ -35,29 +35,38 @@ BidcosRfPage =
   m_gatewayTableBody: null,
   m_optionsButtonBar: null,
   m_addGatewayButton: null,
-  m_applyButton: null,
   m_optionButtonClear: null,
   m_optionsFooter: null,
   m_allocationContainer: null,
   m_allocationHeadline: null,
   m_allocationTable: null,
   m_allocationTableHead: null,
-  m_allocationTableHeadRow: null,
-  m_allocationTableNameHeader: null,
-  m_allocationTableImageHeader: null,
-  m_allocationTableAddressHeader: null,
-  m_allocationTableGatewayHeader: null,
-  m_allocationTableActionHeader: null,
   m_allocationTableBody: null,
+
+  // The columns of the assignment: get is the method of BidcosRfPage.Device that returns the
+  // text by which the column is sorted and filtered, filter the name of its filter
+  ALLOCATION_COLUMNS: [
+    { id: "NAME",    title: "thName",         get: "getName",         filter: "NameFilter" },
+    { title: "thPicture" },
+    { id: "ADDRESS", title: "thSerialNumber", get: "getAddress",      filter: "AddressFilter" },
+    { id: "GATEWAY", title: null,             get: "getGatewayLabel", filter: "GatewayFilter" },
+    { title: "thAction" }
+  ],
+  NameFilter: null,
+  AddressFilter: null,
+  GatewayFilter: null,
+  m_sortId: "NAME",
+  m_sortDescend: false,
   m_onSourceChangedHandler: null,
   m_onAddGatewayHandlerRF: null,
-  m_onApplyHandler: null,
   m_onUpdateHandler: null,
   m_periodicalUpdater: null,
   m_defaultGateway: null,
   // changes with every edit of the gateway list and when the page is left: a pending
-  // Apply of an older state is dropped
+  // "Save" of an older state is dropped
   m_configGeneration: 0,
+  // the running correction of the assignments, see correctAssignments()
+  m_correction: null,
 
   m_devices: [],
 
@@ -75,7 +84,7 @@ BidcosRfPage =
     this.m_onUpdateHandler = function() { BidcosRfPage.onUpdate(); };
     this.m_onSourceChangedHandler = function() { BidcosRfPage.onSourceChanged(); };
     this.m_onAddGatewayHandlerRF = function() { BidcosRfPage.onAddGateway(); };
-    this.m_onApplyHandler = function() { BidcosRfPage.onApply(); };
+    this.m_onFilterHandler = function() { BidcosRfPage.updateAllocationTable(); };
     
     /* Periodisches Update */
     this.m_periodicalUpdater = new PeriodicalExecuter(this.m_onUpdateHandler, this.UPDATE_INTERVALL);
@@ -174,14 +183,6 @@ BidcosRfPage =
     this.m_optionsButtonBar = document.createElement("div");
     this.m_optionsContainer.appendChild(this.m_optionsButtonBar);
     
-    /* Button zum Übernehmen der Einstellungen */
-    this.m_applyButton = document.createElement("div");
-    //this.m_applyButton.appendChild(document.createTextNode("Übernehmen"));
-    this.m_applyButton.appendChild(document.createTextNode(translateKey("dialogSettingsBidCosRFConfBtnSave")));
-    Event.observe($(this.m_applyButton), "click", this.m_onApplyHandler);
-    this.m_applyButton.className = "StdButton bidcosrf_optionbutton";
-    this.m_optionsButtonBar.appendChild(this.m_applyButton);
-    
     /* Button zum Hinzufügen von RF Gateways */
     this.m_addGatewayButton = document.createElement("div");
     $(this.m_addGatewayButton).hide();
@@ -227,7 +228,8 @@ BidcosRfPage =
     
     /* Tabelle für Gateway-Zuordnung */
     this.m_allocationTable = document.createElement("table");
-    this.m_allocationTable.className = "bidcosrf_table";    
+    this.m_allocationTable.className = "bidcosrf_table StickyHeader";
+    this.m_allocationTable.id = "BidcosRfAllocationTable";
     $(this.m_allocationTable).writeAttribute("cellspacing", "0");
     this.m_allocationContainer.appendChild(this.m_allocationTable);
     
@@ -235,48 +237,19 @@ BidcosRfPage =
     this.m_allocationTableHead = document.createElement("thead");
     this.m_allocationTable.appendChild(this.m_allocationTableHead);
     
-    /* Zeile im Tabellenkopf (Tabelle für Gateway-Zuordnung) */
-    this.m_allocationTableHeadRow = document.createElement("tr");
-    this.m_allocationTableHead.appendChild(this.m_allocationTableHeadRow);
-    
-    /* Spaltenüberschrift "Name" (Tabelle für Gateway-Zuordnung) */
-    this.m_allocationTableNameHeader = document.createElement("th");
-    this.m_allocationTableNameHeader.className = "bidcosrf_tableheader";
-    //this.m_allocationTableNameHeader.appendChild(document.createTextNode("Name"));
-    this.m_allocationTableNameHeader.appendChild(document.createTextNode(translateKey("thName")));
-    this.m_allocationTableHeadRow.appendChild(this.m_allocationTableNameHeader);
-
-    /* Spaltenüberschrift "Bild" (Tabelle für Gateway-Zuordnung) */
-    this.m_allocationTableImageHeader = document.createElement("th");
-    this.m_allocationTableImageHeader.className = "bidcosrf_tableheader";
-    //this.m_allocationTableImageHeader.appendChild(document.createTextNode("Bild"));
-    this.m_allocationTableImageHeader.appendChild(document.createTextNode(translateKey("thPicture")));
-    this.m_allocationTableHeadRow.appendChild(this.m_allocationTableImageHeader);
-
-    /* Spaltenüberschrift "Seriennummer" (Tabelle für Gateway-Zuordnung) */
-    this.m_allocationTableAddressHeader = document.createElement("th");
-    this.m_allocationTableAddressHeader.className = "bidcosrf_tableheader";
-    //this.m_allocationTableAddressHeader.appendChild(document.createTextNode("Seriennummer"));
-    this.m_allocationTableAddressHeader.appendChild(document.createTextNode(translateKey("thSerialNumber")));
-    this.m_allocationTableHeadRow.appendChild(this.m_allocationTableAddressHeader);
-
-    /* Spaltenüberschrift "Gatway" (Tabelle für Gateway-Zuordnung) */
-    this.m_allocationTableGatewayHeader = document.createElement("th");
-    this.m_allocationTableGatewayHeader.className = "bidcosrf_tableheader";
-    this.m_allocationTableGatewayHeader.appendChild(document.createTextNode("Gateway"));
-    this.m_allocationTableHeadRow.appendChild(this.m_allocationTableGatewayHeader);
-
-    /* Spaltenüberschrift "Aktion" (Tabelle für Gateway-Zuordnung) */
-    this.m_allocationTableActionHeader = document.createElement("th");
-    this.m_allocationTableActionHeader.className = "bidcosrf_tableheader";
-    //this.m_allocationTableActionHeader.appendChild(document.createTextNode("Aktion"));
-    this.m_allocationTableActionHeader.appendChild(document.createTextNode(translateKey("thAction")));
-    this.m_allocationTableHeadRow.appendChild(this.m_allocationTableActionHeader);
-    
     /* Tabellenkörper (Tabelle für Gateway-Zuordnung) */
     this.m_allocationTableBody = document.createElement("tbody");
     this.m_allocationTable.appendChild(this.m_allocationTableBody);
-    
+
+    /* Sortierung und Filter (Tabelle für Gateway-Zuordnung) */
+    this.m_sortId = "NAME";
+    this.m_sortDescend = false;
+    this.ALLOCATION_COLUMNS.forEach(function(column) {
+      if (column.filter) {
+        this[column.filter] = new StringFilter("BidcosRfPage." + column.filter, this.m_onFilterHandler);
+      }
+    }, this);
+
     this.m_gatewayContainer.show();
     this.m_addGatewayButton.show();
     
@@ -287,6 +260,8 @@ BidcosRfPage =
     var i, len;
     
     this.m_configGeneration++;
+    // the devices of a running correction are no longer up to date
+    this.m_correction = null;
 
     /* Periodisches Update deaktivieren */
     this.m_periodicalUpdater.stop();
@@ -294,7 +269,6 @@ BidcosRfPage =
     /* Ereignis-Handler  abmelden */
     //Event.stopObserving($(this.m_antennaRadioButton), "click", this.m_sourceChangedHandler);
     //Event.stopObserving($(this.m_hmcfgRadioButton), "click", this.m_sourceChangedHandler);
-    Event.stopObserving($(this.m_applyButton), "click", this.m_onApplyHandler);
     Event.stopObserving($(this.m_addGatewayButton), "click", this.m_onAddGatewayHandlerRF);
     Event.stopObserving($(this.m_unresolvedButton), "click", this.m_onCorrectAssignmentsHandler);
     
@@ -332,6 +306,8 @@ BidcosRfPage =
       "<table border='0' cellspacing='8'>" +
         "<tr>" +
           "<td style='text-align:center;vertical-align=middle;' ><div class='FooterButton' onclick='WebUI.goBack();'>"+translateKey("footerBtnPageBack")+"</div></td>" +
+          "<td style='text-align:center;vertical-align:middle;' ><div class='FooterButton' onclick='BidcosRfPage.onApply();'>"+translateKey("dialogSettingsBidCosRFConfBtnSave")+"</div></td>" +
+          "<td style='text-align:center;vertical-align:middle;' ><div class='FooterButton CLASS04312' onclick='BidcosRfPage.resetFilters();'>"+translateKey("footerBtnResetFilter")+"</div></td>" +
         "</tr>" +
       "</table>";
 
@@ -346,6 +322,8 @@ BidcosRfPage =
     this.onUpdate();
         
     WebUI.setContent(this.m_page);
+    // (its texts are translated in the document)
+    this.updateAllocationHead();
   },
   
   leave: function()
@@ -401,6 +379,7 @@ BidcosRfPage =
   },
   
   
+  // "Save" in the footer: saves the gateways of the upper table
   onApply: function()
   {
     var changes = [];
@@ -430,7 +409,7 @@ BidcosRfPage =
     var that = this;
     var generation = this.m_configGeneration;
     homematic("Interface.listDevices", { "interface": "BidCos-RF" }, function(devices) {
-      // the page was left or the gateways were edited meanwhile: Apply again decides anew
+      // the page was left or the gateways were edited meanwhile: Save again decides anew
       if (generation !== that.m_configGeneration) { return; }
       if (!Array.isArray(devices)) {
         MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosGatewayMigrationReadError"));
@@ -568,6 +547,8 @@ BidcosRfPage =
     homematic("Interface.listBidcosInterfaces", {"interface": "BidCos-RF"}, function(gatewayStatus) {
       if (gatewayStatus)
       {
+        // rfd answers: the assignments may not have been read before, see reloadAssignments()
+        DeviceList.retryBidCosRefreshes();
         for (var i = 0, len = rfGateways.length; i < len; i++)
         {
    	      if(globalLGWTypes.HMLGW2 == rfGateways[i].getType()) {//NEW RF Gateway
@@ -750,24 +731,75 @@ BidcosRfPage =
       }
     }
     
-    for (i = 0, len = this.m_devices.length; i < len; i++)
-    {
-      device = this.m_devices[i];
-      this.m_allocationTableBody.appendChild(device.getElement());
-    }
-    
-    var that = this;
-    homematic("Interface.listDevices", {"interface": "BidCos-RF"}, function(deviceList) {
-      if (deviceList)
-      {
-        for (var i = 0, len = that.m_devices.length; i < len; i++)
-        {
-          var device = that.m_devices[i];
-          device.setGatewayFromDeviceList(deviceList);
-        }
-        that.updateUnresolvedHint();
-      }    
-    });
+    this.updateAllocationRows();
+
+    this.reloadAssignments();
+  },
+
+  // Writes the head of the assignment: the titles, which sort the table, and the filters
+  updateAllocationHead: function()
+  {
+    var titles = "";
+    var filters = "";
+    this.ALLOCATION_COLUMNS.forEach(function(column) {
+      var title = column.title ? translateKey(column.title) : "Gateway";
+      if (column.id) {
+        var isActive = (column.id === this.m_sortId);
+        titles += "<th class='bidcosrf_tableheader clickable" + (isActive ? " bidcosrf_tableheader_active" : "") + "'" +
+          " onclick='BidcosRfPage.sortBy(\"" + column.id + "\");'>" + title +
+          (isActive ? "&#160;<img src='/ise/img/arrow_" + (this.m_sortDescend ? "down" : "up") + ".gif' />" : "") + "</th>";
+        filters += this[column.filter].getHTML();
+      } else {
+        titles += "<th class='bidcosrf_tableheader'>" + title + "</th>";
+        filters += "<th class='Filter'>&nbsp;</th>";
+      }
+    }, this);
+    this.m_allocationTableHead.innerHTML = "<tr>" + titles + "</tr><tr>" + filters + "</tr>";
+    translateJSTemplate("#BidcosRfAllocationTable > thead");
+  },
+
+  // Sorts the devices of the assignment and shows those that match all filters
+  updateAllocationRows: function()
+  {
+    var column = this.ALLOCATION_COLUMNS.find(function(column) { return column.id === this.m_sortId; }, this);
+    // (m_devices is sorted by name: devices with the same gateway stay in this order)
+    var devices = this.m_devices.slice().ex_sortByProperty(column.get, this.m_sortDescend);
+    devices.forEach(function(device, index) {
+      var element = device.getElement();
+      var isShown = this.ALLOCATION_COLUMNS.every(function(column) {
+        return !column.filter || this[column.filter].match(device[column.get]());
+      }, this);
+      element.style.display = isShown ? "" : "none";
+      // moved only if its position changed
+      var current = this.m_allocationTableBody.rows[index] || null;
+      if (current !== element) { this.m_allocationTableBody.insertBefore(element, current); }
+    }, this);
+  },
+
+  updateAllocationTable: function()
+  {
+    this.updateAllocationHead();
+    this.updateAllocationRows();
+  },
+
+  sortBy: function(sortId)
+  {
+    this.m_sortDescend = (this.m_sortId === sortId) ? !this.m_sortDescend : false;
+    this.m_sortId = sortId;
+    this.updateAllocationTable();
+  },
+
+  resetFilters: function()
+  {
+    this.ALLOCATION_COLUMNS.forEach(function(column) { if (column.filter) { this[column.filter].reset(); } }, this);
+    this.updateAllocationTable();
+  },
+
+  // Called when gateways of devices changed. The head stays as it is, a filter may be open.
+  onAssignmentsChanged: function()
+  {
+    this.updateAllocationRows();
+    this.updateUnresolvedHint();
   },
   
   // Takes the interfaces rfd reports and updates the gateway column if they changed
@@ -797,7 +829,7 @@ BidcosRfPage =
       var device = this.m_devices[i];
       if (device.getGatewayAddress() != null) { device.setGateway(device.getGatewayAddress()); }
     }
-    this.updateUnresolvedHint();
+    this.onAssignmentsChanged();
   },
 
   /**
@@ -838,6 +870,20 @@ BidcosRfPage =
     }
     if (known.indexOf(address) !== -1) { return { state: "gateway", label: address }; }
     return { state: "missing", label: BidcosRfPage.missingGatewayLabel(address) };
+  },
+
+  // Reads the assignments from rfd, when the page is opened and e.g. after a request without an answer, and
+  // shows them. Always with the device list, which ignores an answer that is older than one already shown.
+  reloadAssignments: function()
+  {
+    var that = this;
+    DeviceList.refreshBidCosGateways(function(devices) {
+      // the rows of the page as it is now, it may have been opened again meanwhile
+      for (var i = 0, len = that.m_devices.length; i < len; i++) {
+        that.m_devices[i].setGatewayFromDeviceList(devices);
+      }
+      that.onAssignmentsChanged();
+    });
   },
 
   // Devices whose gateway rfd does not know, grouped by that serial number
@@ -895,7 +941,8 @@ BidcosRfPage =
     var count = 0;
     var groups = this.getUnresolvedGroups();
     for (var i = 0; i < groups.length; i++) { count += groups[i].devices.length; }
-    if (count === 0) {
+    // while a correction is running a second one could assign the same device
+    if (count === 0 || this.m_correction) {
       this.m_unresolvedHint.style.display = "none";
       return;
     }
@@ -905,6 +952,7 @@ BidcosRfPage =
 
   onCorrectAssignments: function()
   {
+    if (this.m_correction) { return; }
     var groups = this.getUnresolvedGroups();
     var targets = this.getAssignmentTargets();
     if (groups.length === 0 || targets.length === 0) { return; }
@@ -914,7 +962,8 @@ BidcosRfPage =
     });
   },
 
-  // Assigns the devices of each chosen group to its target, one request after the other
+  // Assigns the devices of each chosen group to its target, one request after the other.
+  // It ends when the page is left: the hint shows the remaining devices the next time.
   correctAssignments: function(choices)
   {
     var queue = [];
@@ -925,10 +974,14 @@ BidcosRfPage =
     }
     var failed = [];
     var that = this;
+    var correction = {};
     var next = function() {
       if (queue.length === 0) {
-        that.updateUnresolvedHint();
+        that.m_correction = null;
+        that.onAssignmentsChanged();
         if (failed.length > 0) {
+          // rfd may have saved an assignment although its answer was lost
+          that.reloadAssignments();
           MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosUnresolvedAssignmentsFailed") + " " + failed.join(", "));
         }
         return;
@@ -936,21 +989,35 @@ BidcosRfPage =
       var job = queue.shift();
       // the device was assigned otherwise meanwhile, e.g. with its own editor
       if (job.device.getGatewayAddress() !== job.source) { next(); return; }
+      var roaming = (job.device.getRoaming() === true);
       homematic("Interface.setBidcosInterface", {
         "interface": "BidCos-RF",
         "deviceId": job.device.getAddress(),
         "interfaceId": job.target.address,
-        "roaming": job.device.getRoaming() === true
+        "roaming": roaming
       }, function(result) {
+        if (that.m_correction !== correction) {
+          // the page was left, the device may have got a newer assignment since: ask rfd for it. Also after
+          // an error, rfd may have saved the assignment nevertheless
+          that.reloadAssignments();
+          return;
+        }
         if (result === true) {
-          job.device.setGateway(job.target.address);
-          DeviceList.updateInterfaceDisplayName(job.device.getAddress(), job.target.displayName, job.target.address);
+          if (job.device.getGatewayAddress() === job.source && (job.device.getRoaming() === true) === roaming) {
+            job.device.setGateway(job.target.address);
+            DeviceList.updateInterfaceDisplayName(job.device.getAddress(), job.target.displayName, job.target.address, roaming);
+          } else {
+            // its own editor saved another assignment while this request was running: only rfd knows the last one
+            that.reloadAssignments();
+          }
         } else {
           failed.push(String(job.device.getName()).escapeHTML());
         }
         next();
       });
     };
+    this.m_correction = correction;
+    this.updateUnresolvedHint();
     next();
   },
 
@@ -1463,6 +1530,12 @@ BidcosRfPage.Device.prototype =
     return this.m_gatewayAddress;
   },
 
+  // The gateway as shown, empty until the assignments were read
+  getGatewayLabel: function()
+  {
+    return this.m_gatewayLabel.textContent;
+  },
+
   getAssignmentState: function()
   {
     return this.m_assignmentState;
@@ -1520,7 +1593,8 @@ BidcosRfPage.Device.prototype =
         "roaming": roaming
       });
       if (result !== true) {
-        // e.g. rfd could not write the device file; the device keeps its previous gateway
+        // e.g. rfd could not write the device file, or its answer was lost after it saved the assignment
+        BidcosRfPage.reloadAssignments();
         MessageBox.show(translateKey("dialogInfo"), translateKey("bidcosAssignmentSaveError"));
         return false;
       }
@@ -1531,8 +1605,8 @@ BidcosRfPage.Device.prototype =
       if (gatewayName.length === 0) {
         gatewayName = (gateway === BidcosRfPage.getDefaultGateway()) ? 'BidCos-RF' : gateway.getAddress();
       }
-      DeviceList.updateInterfaceDisplayName(this.m_address, gatewayName, gateway.getAddress());
-      BidcosRfPage.updateUnresolvedHint();
+      DeviceList.updateInterfaceDisplayName(this.m_address, gatewayName, gateway.getAddress(), roaming);
+      BidcosRfPage.onAssignmentsChanged();
     }
   }
 };
