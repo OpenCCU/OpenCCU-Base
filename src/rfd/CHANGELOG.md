@@ -71,6 +71,9 @@ version and date with the next version bump (`version.sh` and
   ([#589](https://github.com/OpenCCU/OpenCCU-Base/pull/589),
   fixes [#588](https://github.com/OpenCCU/OpenCCU-Base/issues/588),
   @hobbyquaker)
+* fix a LAN gateway being disconnected and connected once more, if rfd had
+  connected it again in the background while it was still starting
+  ([#589](https://github.com/OpenCCU/OpenCCU-Base/pull/589), @jens-maus)
 
 ## 2.7.2 (2026-12-21)
 

@@ -343,7 +343,9 @@ bool CCU2CommController::startReceiver()
 {
 	//start receive thread
 	pthread_mutex_lock(&mutexBidcosTelegramRequest);
-	interfaceState = IFSTATE_ACTIVE;
+	if(interfaceState != IFSTATE_REINIT) {//otherwise the restore that is running switches to active when it is complete
+		interfaceState = IFSTATE_ACTIVE;
+	}
 	pthread_mutex_unlock(&mutexBidcosTelegramRequest);
 	//pthread_create( &receiveThread, &receiveThreadAttributes, CCU2CommController::receiveThreadFunction, (void*)this);
 	return true;
