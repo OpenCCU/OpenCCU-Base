@@ -490,7 +490,32 @@ function ::RemoveList()
           Write("FAV_LIST_DELETED=");
           if( !oFavList.Unerasable() )
           {
+            ! the separators of the list: deleted below unless another list still has them
+            string sFavGone = "";
+            integer iFavGoneCount = oFavList.Count();
+            integer iFavGoneIndex = 0;
+            while( iFavGoneIndex < iFavGoneCount )
+            {
+              object oFavGone = oFavList.GetAt( iFavGoneIndex );
+              if( oFavGone )
+              {
+                if( oFavGone.Type() == OT_OBJECT )
+                {
+                  if( sFavGone != "" ) { sFavGone = sFavGone # "\t"; }
+                  sFavGone = sFavGone # oFavGone.ID().ToString();
+                }
+              }
+              iFavGoneIndex = iFavGoneIndex + 1;
+            }
             Write( dom.DeleteObject( oFavList.ID() ) );
+            string sFavGoneId;
+            foreach( sFavGoneId, sFavGone )
+            {
+              integer iFavEntryId = sFavGoneId.ToInteger();
+              boolean bFavEntryUsed = false;
+              Call("/esp/favorites.fn::IsFavoriteEntry()");
+              if( ! bFavEntryUsed ) { dom.DeleteObject( iFavEntryId ); }
+            }
           }
           Write("|");
         }

@@ -240,6 +240,14 @@ test('a separator is deleted when the last favorite list loses it', () => {
   assert.ok(save.indexOf('oFavGone.Type() == OT_OBJECT') < save.indexOf('oCopy.EnumCopyTo( oOrig.ID() );'), 'collected before the list changes');
   // (the copy itself is the only other object a save deletes)
   assert.deepEqual(save.match(/dom\.DeleteObject\( \S+ \)/g), ['dom.DeleteObject( oCopy.ID() )', 'dom.DeleteObject( iFavEntryId )']);
+  // deleting a list, also the copy discarded by "Cancel": its separators, after the list is gone
+  const list = body('favorites.fn', 'RemoveList');
+  assert.match(list, /if\( oFavGone\.Type\(\) == OT_OBJECT \)/);
+  assert.equal(list.match(unused).length, 1);
+  assert.ok(list.indexOf('oFavGone.Type() == OT_OBJECT') < list.indexOf('dom.DeleteObject( oFavList.ID() )'), 'collected before the list is deleted');
+  assert.ok(list.search(unused) > list.indexOf('dom.DeleteObject( oFavList.ID() )'));
+  assert.ok(list.indexOf('oFavGone.Type() == OT_OBJECT') > list.indexOf('if( !oFavList.Unerasable() )'), 'only of a list that is deleted');
+  assert.deepEqual(list.match(/dom\.DeleteObject\( \S+ \)/g), ['dom.DeleteObject( oFavList.ID() )', 'dom.DeleteObject( iFavEntryId )']);
 });
 
 test('only administrators assign a favorite list to other users', () => {
