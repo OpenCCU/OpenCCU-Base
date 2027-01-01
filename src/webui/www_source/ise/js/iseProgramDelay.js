@@ -11,11 +11,12 @@
  * - iseProgramDelay.discard(container)  the editor is left without saving: back to the stored delays
  *                                    without a hint (a browser may report the lost focus only when the
  *                                    fields are removed)
- * - iseProgramDelay.requestStarted(id, isReload), iseProgramDelay.requestDone(id, isReload, failed)
- *                                    a delay is stored (isReload: the activity is loaded again).
- *                                    requestDone() answers true if the activity has to be loaded again:
- *                                    nothing is running any more, but both ran at the same time, so that
- *                                    the activity may show the previous delay, or ReGa refused the delay
+ * - iseProgramDelay.readStarted(), iseProgramDelay.readDone()
+ *                                    an activity or a branch with its activities is loaded again
+ * - iseProgramDelay.storeStarted(id), iseProgramDelay.storeDone(id, stored)
+ *                                    a delay is stored, stored: false if ReGa refused it.
+ *                                    An activity whose delay was stored while something was loading may
+ *                                    show the previous delay: it is loaded again after the last answer
  * - iseProgramDelay.setTooltips(container)  the limits as tooltip
  * id: ID of the activity (single destination)
  **/
@@ -32,8 +33,10 @@
   var DIALOG_WIDTH = 400;
   var DIALOG_HEIGHT = 110;
   var hintOpen = false;
-  // Running requests by activity: number of reloads and stores, outdated: load the activity again.
-  var requests = {};
+  // Number of running reads, and the activities with a delay that is being stored or has to be loaded
+  // again: id -> { running: number of stores, outdated: load the activity again }
+  var reads = 0;
+  var stores = {};
 
   function twoDigits(value) {
     return (value < 10 ? '0' : '') + value;
@@ -132,19 +135,39 @@
     });
   };
 
-  delay.requestStarted = function (id, isReload) {
-    var running = requests[id] = requests[id] || { reloads: 0, stores: 0, outdated: false };
-    running[isReload ? 'reloads' : 'stores']++;
-    if (running.reloads && running.stores) { running.outdated = true; }
+  // Loads the outdated activities again, as soon as nothing is running for them any more.
+  function reloadOutdated() {
+    if (reads) { return; }
+    Object.keys(stores).forEach(function (id) {
+      var store = stores[id];
+      if (store.running) { return; }
+      delete stores[id];
+      // (without the field the activity was deleted or is executed immediately)
+      if (store.outdated && fields(id).number) { win.ReloadSingleDestination(id); }
+    });
+  }
+
+  delay.readStarted = function () {
+    reads++;
+    Object.keys(stores).forEach(function (id) { stores[id].outdated = true; });
   };
 
-  delay.requestDone = function (id, isReload, failed) {
-    var running = requests[id];
-    running[isReload ? 'reloads' : 'stores']--;
-    if (failed) { running.outdated = true; }
-    if (running.reloads || running.stores) { return false; }
-    delete requests[id];
-    return running.outdated;
+  delay.readDone = function () {
+    reads--;
+    reloadOutdated();
+  };
+
+  delay.storeStarted = function (id) {
+    var store = stores[id] = stores[id] || { running: 0, outdated: false };
+    store.running++;
+    if (reads) { store.outdated = true; }
+  };
+
+  delay.storeDone = function (id, stored) {
+    var store = stores[id];
+    store.running--;
+    if (!stored) { store.outdated = true; }
+    reloadOutdated();
   };
 
   delay.setTooltips = function (container) {

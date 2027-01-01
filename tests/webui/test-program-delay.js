@@ -34,9 +34,10 @@ function editor(value, unitIndex) {
   const sent = [];
   const messages = [];
   let closeHint = null;
+  let removed = false;
   const document = {
     activeElement: null,
-    getElementById: (id) => ({ delay7: number, tm7unit: unit })[id] || null,
+    getElementById: (id) => (removed ? null : { delay7: number, tm7unit: unit }[id] || null),
   };
   const context = vm.createContext({
     document,
@@ -51,6 +52,7 @@ function editor(value, unitIndex) {
     context, number, unit, sent, messages, document, delay,
     type(text) { number.value = text; delay.changed(7); },
     select(index) { unit.selectedIndex = index; delay.changed(7); },
+    removeFields() { removed = true; },
     closeHint() { closeHint(); },
     leave(from, to) { delay.left(7, { target: from, relatedTarget: to || null }); },
   };
@@ -171,27 +173,42 @@ test('the fields use iseProgramDelay and the order of its units', () => {
 
 test('the activity is loaded again only if ReGa refused the delay', () => {
   const body = ISE_FUNCTIONS.slice(ISE_FUNCTIONS.indexOf('  SetValueParam: function'), ISE_FUNCTIONS.indexOf('  SetValueParamType: function'));
-  assert.match(body, /if\(iseProgramDelay\.requestDone\(id, false, t\.responseText\.strip\(\) != "true"\)\) \{ ReloadSingleDestination\(id\); \}/);
-  assert.match(body, /iseProgramDelay\.requestStarted\(id, false\);\n    new Ajax\.Request/);
+  assert.match(body, /iseProgramDelay\.storeDone\(id, t\.responseText\.strip\(\) == "true"\);/);
+  assert.match(body, /iseProgramDelay\.storeStarted\(id\);\n    new Ajax\.Request/);
   assert.match(SIDE_FN, /if\( \("2007-01-01 "#sDelay\)\.ToTime\(\)\.Format\("%H:%M:%S"\) == sDelay \)/);
 });
 
-test('the activity is loaded again after a delay was stored while it was loading', () => {
-  const RELOAD = true, STORE = false;
+test('an activity is loaded again after its delay was stored while something was loading', () => {
+  // Returns how often the activity was loaded again after each step.
   const run = (...steps) => {
-    const { delay } = editor(5, SECONDS);
-    return steps.map(([done, kind, failed]) => (done ? delay.requestDone(7, kind, failed) : delay.requestStarted(7, kind)))
-      .filter((answer) => answer !== undefined);
+    const e = editor(5, SECONDS);
+    let reloads = 0;
+    e.context.ReloadSingleDestination = (id) => { assert.equal(id, '7'); reloads++; };
+    return steps.map((step) => {
+      if (step === 'removed') { e.removeFields(); }
+      else if (step === 'refused') { e.delay.storeDone(7, false); }
+      else { e.delay[step](7, true); }
+      return reloads;
+    });
   };
   // one after the other
-  assert.deepEqual(run([0, STORE], [1, STORE], [0, RELOAD], [1, RELOAD]), [false, false]);
+  assert.deepEqual(run('storeStarted', 'storeDone', 'readStarted', 'readDone'), [0, 0, 0, 0]);
   // at the same time: once, after the last answer
-  assert.deepEqual(run([0, RELOAD], [0, STORE], [1, RELOAD], [1, STORE]), [false, true]);
-  assert.deepEqual(run([0, RELOAD], [0, STORE], [1, STORE], [1, RELOAD]), [false, true]);
-  assert.deepEqual(run([0, STORE], [0, RELOAD], [1, STORE], [1, RELOAD], [0, RELOAD], [1, RELOAD]), [false, true, false]);
+  assert.deepEqual(run('readStarted', 'storeStarted', 'readDone', 'storeDone'), [0, 0, 0, 1]);
+  assert.deepEqual(run('readStarted', 'storeStarted', 'storeDone', 'readDone', 'readStarted', 'readDone'), [0, 0, 0, 1, 1, 1]);
+  assert.deepEqual(run('storeStarted', 'readStarted', 'readStarted', 'storeDone', 'readDone', 'readDone'), [0, 0, 0, 0, 0, 1]);
   // refused by ReGa
-  assert.deepEqual(run([0, STORE], [1, STORE, true]), [true]);
+  assert.deepEqual(run('storeStarted', 'refused'), [0, 1]);
+  // deleted meanwhile
+  assert.deepEqual(run('readStarted', 'storeStarted', 'storeDone', 'removed', 'readDone'), [0, 0, 0, 0, 0]);
+});
+
+test('the reads of an activity and of a branch are reported', () => {
   const page = read('rega', 'www', 'pages', 'tabs', 'admin', 'views', 'programs.htm');
-  assert.match(page, /iseProgramDelay\.requestStarted\(sdid, true\);\n    new Ajax\.Updater\("side"\+sdid/);
-  assert.match(page, /var outdated = iseProgramDelay\.requestDone\(sdid, true\);/);
+  for (const [name, request] of [['ReloadSingleDestination', 'Updater'], ['ReloadRule', 'Request']]) {
+    const start = page.indexOf('  ' + name + ' = function');
+    const body = page.slice(start, page.indexOf('\n  };', start));
+    assert.match(body, new RegExp('iseProgramDelay\\.readStarted\\(\\);\\n    new Ajax\\.' + request));
+    assert.equal(body.split('iseProgramDelay.readDone();').length, 2);
+  }
 });

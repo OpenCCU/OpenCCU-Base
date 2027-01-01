@@ -1158,12 +1158,11 @@
     pb += 'string action = "ReloadSiDe";';
     pb += 'string id = "'+sdid+'";';
     var opts = { postBody: pb, onComplete: function(t) {
-      var outdated = iseProgramDelay.requestDone(sdid, true);
+      iseProgramDelay.readDone();
       ReloadSiDeCallback(t);
-      if (outdated) { ReloadSingleDestination(sdid, onReloaded); return; }
       if (onReloaded) { onReloaded(); }
     } };
-    iseProgramDelay.requestStarted(sdid, true);
+    iseProgramDelay.readStarted();
     new Ajax.Updater("side"+sdid,url,opts);
   };
   ReloadSiCoCallback = function(t)
@@ -1237,9 +1236,11 @@
       if (read === reloadRuleLast[rid] && ruleElem && t.request.success()) {
         ruleElem.update(t.responseText.stripScripts());
       }
+      iseProgramDelay.readDone();
       ReloadRuleCallback(t);
       if (typeof onReloaded == "function") { onReloaded(t); }
     } };
+    iseProgramDelay.readStarted();
     new Ajax.Request(url,opt);
   };
   LoadRule = function(pid,rid)
