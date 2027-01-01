@@ -186,7 +186,8 @@
           object oIface = dom.GetObject(iFaceID);
           ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
           string sInterface = "";
-          if( oIface ) { sInterface = oIface.Name(); }
+          object cObj = chn;
+          if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
           boolean bShow = false;
           if (chn.Visible() && (chn.UserAccessRights(iulOtherThanAdmin) == iarFullAccess)) {

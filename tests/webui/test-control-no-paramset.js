@@ -78,6 +78,7 @@ test('PowerMeter: a channel type that only measures electricity keeps its unit',
     assert.equal(type, 'Electricity', chType);
     assert.equal(unit, 'Wh', chType);
     assert.equal(elements["[name='7channelActiv']"].shown, true, chType);
+    assert.notEqual(elements['#7resetEnergyCounter'].shown, false, chType);
     assert.deepEqual(errors, ['PowerMeter: cannot read the MASTER paramset of ABC0000001:2 (BidCos-RF)']);
   }
 });
@@ -88,6 +89,7 @@ test('PowerMeter: the sensor of the other channel types is unknown', () => {
     assert.equal(type, 'Unknown', chType);
     assert.equal(unit, '', chType);
     assert.equal(elements['#7EnergyCostCCU'], undefined, chType + ': no costs');
+    assert.equal(elements['#7resetEnergyCounter'].shown, false, chType + ': which counter to set is unknown');
     assert.equal(errors.length, 1, chType);
   }
   // the channel for the energy fed in is only shown with an IEC sensor

@@ -140,7 +140,7 @@ function ::CreateRGBWControlMode01()
   object oIface = dom.GetObject(iFaceID);
   ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
   string sInterface = "";
-  if( oIface ) { sInterface = oIface.Name(); }
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   ! object oDevice = dom.GetObject(cObj.Device());
   object oEffect = cObj.DPByControl("UNIVERSAL_LIGHT_RECEIVER.EFFECT");
@@ -303,7 +303,7 @@ function ::CreateRGBWControlMode2()
   object oIface = dom.GetObject(iFaceID);
   ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
   string sInterface = "";
-  if( oIface ) { sInterface = oIface.Name(); }
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   object oChannel = dom.GetObject(chnId);
   string chAddress = oChannel.Address();
@@ -531,7 +531,7 @@ function ::CreateRGBWControlMode3()
   object oIface = dom.GetObject(iFaceID);
   ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
   string sInterface = "";
-  if( oIface ) { sInterface = oIface.Name(); }
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   object oChannel = dom.GetObject(chnId);
   string chAddress = oChannel.Address();
@@ -603,7 +603,7 @@ function ::CreateRGBWControlMode_RGB_TW()
   object oIface = dom.GetObject(iFaceID);
   ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
   string sInterface = "";
-  if( oIface ) { sInterface = oIface.Name(); }
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   object oChannel = dom.GetObject(chnId);
   string chAddress = oChannel.Address();
@@ -925,7 +925,7 @@ function ::CreateRGBWControlModeLSI()
   object oIface = dom.GetObject(iFaceID);
   ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
   string sInterface = "";
-  if( oIface ) { sInterface = oIface.Name(); }
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   object oDevice = dom.GetObject(cObj.Device());
   object oEffect = cObj.DPByControl("UNIVERSAL_LIGHT_RECEIVER.EFFECT");

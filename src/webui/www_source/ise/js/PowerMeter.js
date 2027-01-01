@@ -114,7 +114,13 @@ isePowerMeter.prototype = {
     // electricity, the sensor of the others is unknown then.
     if (!paramSet) {
       console.error("PowerMeter: cannot read the MASTER paramset of " + this.opts.chAddress + " (" + this.opts.iface + ")");
-      return ((this.opts.chType == this.energyMeterTransmitter) || (this.opts.chType == this.powerMeter)) ? this.sensorTypeID.eletricity : this.sensorTypeID.unknown;
+      if ((this.opts.chType == this.energyMeterTransmitter) || (this.opts.chType == this.powerMeter)) {
+        return this.sensorTypeID.eletricity;
+      }
+      // Gas and electricity have separate counters: a new value could be
+      // written to the wrong one
+      this.getJElemByID("resetEnergyCounter").hide();
+      return this.sensorTypeID.unknown;
     }
 
     /* No meter type available

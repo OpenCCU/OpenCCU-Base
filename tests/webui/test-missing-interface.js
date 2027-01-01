@@ -33,7 +33,7 @@ test('the name of the interface is only read from an existing object', () => {
   for (const file of files) {
     for (const line of read(file).split('\n')) {
       if (!/\b_?oIface\.Name\(\)/.test(line) || line.trim().startsWith('!')) { continue; }
-      assert.match(line, /^\s*if\( _?oIface \) \{ sInterface = _?oIface\.Name\(\); \}$/, path.basename(file));
+      assert.match(line, /^\s*if\( _?oIface \) \{ sInterface = _?oIface\.Name\(\); \}( else \{ Call\("[^"]+"\); \})?$/, path.basename(file));
       guarded++;
     }
   }
@@ -42,7 +42,24 @@ test('the name of the interface is only read from an existing object', () => {
 
 test('without the interface the parameters are hidden by the name in the data point', () => {
   const body = functionBody('conditionIsParameterVisible');
-  assert.ok(body.indexOf('string sInterface = oDP.Name().StrValueByIndex(".", 0);') < body.indexOf('if( _oIface )'));
+  const fallback = body.indexOf('string sInterface = oDP.Name().StrValueByIndex(".", 0);');
+  assert.notEqual(fallback, -1);
+  assert.ok(fallback < body.indexOf('if( _oIface )'));
+});
+
+test('without the interface the controls use its name in the data points', () => {
+  const call = 'else { Call("/esp/functions.fn::getMissingInterfaceName()"); }';
+  let controls = 0;
+  for (const file of fs.readdirSync(path.join(ESP, 'controls')).filter((f) => f.endsWith('.fn'))) {
+    for (const line of read(ESP, 'controls', file).split('\n').filter((l) => l.includes('sInterface = oIface.Name()'))) {
+      assert.ok(line.endsWith(call), file);
+      controls++;
+    }
+  }
+  assert.ok(controls >= 23, 'controls: ' + controls);
+  // the caller declares the channel for the function
+  assert.ok(read(CONTROL, 'hdevichannels.htm').includes('object cObj = chn;\n          if( oIface ) { sInterface = oIface.Name(); } ' + call));
+  assert.match(functionBody('getMissingInterfaceName'), /dom\.GetObject\( cObj\.DPs\(\)\.GetAt\(0\) \);\n  if\( oMissIfNameDP \) \{ sInterface = oMissIfNameDP\.Name\(\)\.StrValueByIndex\("\.", 0\); \}/);
 });
 
 test('conditions and activities with a channel show the hint', () => {

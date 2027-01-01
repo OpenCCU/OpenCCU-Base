@@ -18,7 +18,7 @@ function ::CreateDimmingActuator()
   object oIface = dom.GetObject(iFaceID);
   ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
   string sInterface = "";
-  if( oIface ) { sInterface = oIface.Name(); }
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   if ((cObj.Label().Find("-WGS") != -1) || (cObj.Label().Find("-WGT") != -1)) {
     object oOnTime = cObj.DPByControl("BACKLIGHTING_RECEIVER.ON_TIME");

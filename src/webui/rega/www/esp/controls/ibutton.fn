@@ -19,7 +19,7 @@ function ::CreateIButtonKey() {
   object oIface = dom.GetObject(cObj.Interface());
   ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
   string sInterface = "";
-  if( oIface ) { sInterface = oIface.Name(); }
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   object objState = cObj.DPByControl("SWIBTN.LEARN_STATE");
 
