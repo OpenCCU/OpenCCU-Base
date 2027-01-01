@@ -111,6 +111,12 @@
 
   string sSelected = "";
 
+  if( iP == ivtObjectId )
+  {
+    object oMissIfChn = dom.GetObject( iCH );
+    if( oMissIfChn ) { Call("/esp/functions.fn::WriteMissingInterfaceHint()"); }
+  }
+
   Write( '<select class="SelectBox" onchange="DestinationParamSelectChange(this.selectedIndex,'#oSD.ID()#');">' );
   if( iP == ivtEmpty ) { sSelected = " selected"; } else { sSelected = ""; }
   Write( '<option'#sSelected#'></option>' );

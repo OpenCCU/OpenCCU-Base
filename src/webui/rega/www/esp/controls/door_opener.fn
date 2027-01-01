@@ -92,7 +92,9 @@ function ::CreateSimpleSwitchReceiver() {
 
   ! Determine the name of the interface
   object oIface = dom.GetObject(cObj.Interface());
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); }
 
   WriteLine("<tr>");
    WriteLine("<td>");
@@ -338,7 +340,9 @@ function ::CreateDoorLockTranseiver() {
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); }
 
   object oChannel = dom.GetObject(chnId);
   string chAddress = oChannel.Address();

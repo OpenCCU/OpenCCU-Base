@@ -819,6 +819,24 @@
 	margin-right: 4px;
 }
 
+/* a condition or activity whose interface no longer exists (functions.fn::WriteMissingInterfaceHint()) */
+.MissingInterfaceHint {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	/* (next to the handle that moves the entry) */
+	max-width: calc(100% - 40px);
+	vertical-align: middle;
+	margin: 4px 0px 2px 0px;
+	font-weight: bold;
+	color: $_(red);
+}
+
+.MissingInterfaceHint img {
+	width: 18px;
+	height: 18px;
+}
+
 .ProgramNoteText {
 	color: $_(gray);
 	font-weight: normal;

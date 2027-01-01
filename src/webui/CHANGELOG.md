@@ -9,6 +9,16 @@ is published.
 
 ## Unreleased
 
+* the program editor tells when the interface of a channel no longer exists,
+  e.g. after an addon was removed or a backup was restored. The hint at the
+  condition or activity names the interface and its ID and says what to check.
+  If the interface is registered again with another ID, it says so. Before,
+  there was only an error in the log
+  ([#607](https://github.com/OpenCCU/OpenCCU-Base/pull/607),
+  fixes [OpenCCU#4951](https://github.com/OpenCCU/OpenCCU/issues/4951), @jens-maus)
+* "Status and control" shows all channels of a room or function again if the
+  interface of one of them no longer exists. Before, the list ended at this
+  channel ([#607](https://github.com/OpenCCU/OpenCCU-Base/pull/607), @jens-maus)
 * the interface assignment of the BidCos-RF devices ("LAN gateway
   configuration" in the control panel) can be sorted and filtered by name,
   serial number and gateway, with the same filters as in the device list. They

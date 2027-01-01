@@ -184,7 +184,9 @@
           ! Determine the name of the interface
           integer iFaceID = chn.Interface();
           object oIface = dom.GetObject(iFaceID);
-          string sInterface = oIface.Name();
+          ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+          string sInterface = "";
+          if( oIface ) { sInterface = oIface.Name(); }
 
           boolean bShow = false;
           if (chn.Visible() && (chn.UserAccessRights(iulOtherThanAdmin) == iarFullAccess)) {

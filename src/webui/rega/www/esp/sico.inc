@@ -12,6 +12,12 @@
 
   boolean showChannelParam = true;
 
+  if( iLVT == ivtObjectId )
+  {
+    object oMissIfChn = dom.GetObject( iCC );
+    if( oMissIfChn ) { Call("/esp/functions.fn::WriteMissingInterfaceHint()"); }
+  }
+
   Write( '<select class="SelectBox" onchange="LeftValSelectChange(this.selectedIndex,'#oSC.ID()#');">' );
   if( iLVT == ivtEmpty ) { sSelected = " selected"; } else { sSelected = ""; }
   Write( '<option'#sSelected#'></option>' );

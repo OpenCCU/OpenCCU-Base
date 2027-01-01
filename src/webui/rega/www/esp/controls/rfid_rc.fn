@@ -25,7 +25,9 @@ function ::CreateRfidKey() {
 
   ! Determine the name of the interface
   object oIface = dom.GetObject(cObj.Interface());
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); }
 
   object objState = cObj.DPByControl("RFIDBTN.LEARN_STATE");
 

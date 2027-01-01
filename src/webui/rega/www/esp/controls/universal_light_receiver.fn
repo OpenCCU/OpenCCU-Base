@@ -138,7 +138,9 @@ function ::CreateRGBWControlMode01()
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); }
 
   ! object oDevice = dom.GetObject(cObj.Device());
   object oEffect = cObj.DPByControl("UNIVERSAL_LIGHT_RECEIVER.EFFECT");
@@ -299,7 +301,9 @@ function ::CreateRGBWControlMode2()
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); }
 
   object oChannel = dom.GetObject(chnId);
   string chAddress = oChannel.Address();
@@ -525,7 +529,9 @@ function ::CreateRGBWControlMode3()
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); }
 
   object oChannel = dom.GetObject(chnId);
   string chAddress = oChannel.Address();
@@ -595,7 +601,9 @@ function ::CreateRGBWControlMode_RGB_TW()
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); }
 
   object oChannel = dom.GetObject(chnId);
   string chAddress = oChannel.Address();
@@ -915,7 +923,9 @@ function ::CreateRGBWControlModeLSI()
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); }
 
   object oDevice = dom.GetObject(cObj.Device());
   object oEffect = cObj.DPByControl("UNIVERSAL_LIGHT_RECEIVER.EFFECT");
