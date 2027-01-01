@@ -19,7 +19,7 @@ const read = (file) => fs.readFileSync(path.join(JS, file), 'latin1').replace(/\
 
 // Loads a file with a jQuery that records the texts and the visibility of the
 // elements by their selector. paramset is the answer to Interface.getParamset.
-function load(file, paramset, metadata = null) {
+function load(file, paramset, metadata = null, linkPeers = null) {
   const elements = {};
   const errors = [];
   const sent = [];
@@ -34,14 +34,22 @@ function load(file, paramset, metadata = null) {
       css(name, value) { element.css.push([name, value]); return api; },
       removeAttr() { return api; },
       click() { element.clicks++; return api; },
+      prop() { return api; },
+      unbind() { return api; },
+      val(value) {
+        if (value === undefined) { return element.value; }
+        element.value = value;
+        return api;
+      },
     };
     return api;
   };
-  jQuery.each = (list, callback) => list.forEach((item, index) => callback(index, item));
+  jQuery.each = (list, callback) => (list || []).forEach((item, index) => callback(index, item));
   const homematic = (method, params, callback) => {
     const results = {
       'Interface.getParamset': paramset,
       'Interface.getMetadata': metadata,
+      'Interface.getLinkPeers': linkPeers,
       'SysVar.getValue': '1234',
       'system.getEnergyPrice': { currency: 'EUR', curPrice: 0.3, gasPrice: 0.1, gasHeatingValue: 10, gasConditionNumber: 1 },
     };
@@ -128,6 +136,62 @@ test('PowerMeterESI: a sensor that was read is stored', () => {
   assert.deepEqual(sent, [['Interface.setMetadata', 'SENSOR_ES_LED']]);
   assert.deepEqual(errors, []);
   assert.equal(powerMeterESI(2, {}).type, -1);
+});
+
+// iseThermostat.js
+function thermostat(paramset, { linkPeers = null, temperature = '21.5' } = {}) {
+  const page = load('iseThermostat.js', paramset, null, linkPeers);
+  const sliders = [];
+  const buttons = {};
+  const channels = {
+    'ABC0000001:7': { address: 'ABC0000001:7', channelType: 'CLIMATECONTROL_FLOOR_TRANSMITTER' },
+    'ABC0000002:1': { address: 'ABC0000002:1', channelType: 'CLIMATECONTROL_FLOOR_TRANSCEIVER' },
+  };
+  Object.assign(page.context, {
+    sliderControl: function (...args) {
+      sliders.push(args.slice(5, 7));
+      this.f_setValue = (value) => sliders.push(value);
+    },
+    JControlBtn: { on() {}, off() {}, pressed() {} },
+    DeviceList: {
+      getDeviceByAddress: () => ({ channels: [channels['ABC0000001:7']] }),
+      getChannelByAddress: (address) => channels[address],
+    },
+  });
+  const control = new page.context.iseThermostatHMIP({
+    chID: 7, chAddress: 'ABC0000001:1', chInterface: 'HmIP-RF', SET_POINT_TEMPERATURE: temperature, SET_POINT_MODE: '1',
+  });
+  const label = (id) => page.elements['#7' + id].text || page.elements['#7' + id].html;
+  return { ...page, control, sliders, labels: [label('Off'), label('On')] };
+}
+
+test('HmIP thermostat: the whole range is offered', () => {
+  const { control, elements, errors, sliders, labels } = thermostat(null);
+  assert.deepEqual([control.min, control.max, control.off, control.on], [5, 30, 4.5, 30.5]);
+  assert.deepEqual(sliders, [[5, 30], 66]);
+  assert.deepEqual(labels, ['actionStatusControlLblOff', 'actionStatusControlLblOn']);
+  assert.equal(elements['#7Deg'].value, '21.5');
+  assert.deepEqual(errors, ['iseThermostatHMIP: cannot read the MASTER paramset of ABC0000001:1 (HmIP-RF)']);
+  // the configuration was read, but has no limits
+  const { min, max, off, on } = thermostat({}).control;
+  assert.deepEqual([min, max, off, on], [5, 30, 4.5, 30.5]);
+});
+
+test('HmIP thermostat: the limits are read from the configuration', () => {
+  const limited = thermostat({ TEMPERATURE_MINIMUM: '12.0', TEMPERATURE_MAXIMUM: '24.0' });
+  assert.deepEqual([limited.control.min, limited.control.max, limited.control.off, limited.control.on], [12, 24, 12, 24]);
+  assert.deepEqual(limited.labels, ['minTemp', 'maxTemp']);
+  assert.deepEqual(limited.errors, []);
+  const whole = thermostat({ TEMPERATURE_MINIMUM: '4.5', TEMPERATURE_MAXIMUM: '30.5' });
+  assert.deepEqual([whole.control.min, whole.control.max, whole.control.off, whole.control.on], [5, 30, 4.5, 30.5]);
+  assert.deepEqual(whole.labels, ['actionStatusControlLblOff', 'actionStatusControlLblOn']);
+});
+
+test('HmIP thermostat: a link to a device that the WebUI does not know', () => {
+  const allowed = (linkPeers) => thermostat({}, { linkPeers }).control.heatingCoolingAllowed;
+  assert.equal(allowed(['ABC0000009:1']), true);
+  assert.equal(allowed(['ABC0000009:1', 'ABC0000002:1']), false);
+  assert.equal(allowed(null), true);
 });
 
 test('universal light receiver: the effect buttons stay as they are', () => {
