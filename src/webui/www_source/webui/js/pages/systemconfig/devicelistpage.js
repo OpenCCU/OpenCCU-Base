@@ -137,12 +137,8 @@ if (PLATFORM == "Central") {
   {
     device._expanded = true;
 
-    device.channels.each(function(channel) {
-      channel._isVisible = false;
-      if(this.showVirtualChannel(channel)) {
-        channel._isVisible = true;
-       }
-    }, this);
+    var channels = this.listTreeChannels(device);
+    device.channels.each(function(channel) { channel._isVisible = (channels.indexOf(channel) !== -1); });
 
     device.groups.each(function(group) {
       group._expanded = true;
@@ -155,11 +151,82 @@ if (PLATFORM == "Central") {
    **/
   updateTreeFooter: function()
   {
-    var devices = this.filterDevices(this.devices).filter(function(device) { return !device.inInbox; });
+    var isListed = function(device) { return !device.inInbox; };
+    var all      = this.devices.filter(isListed);
+    var devices  = this.filterDevices(this.devices).filter(isListed);
 
-    this.isExpanded = (devices.length > 0) && devices.every(function(device) { return device._expanded === true; });
-    if (this.isExpanded) { setFooter(this.TREE_EXPANDED_FOOTER_HTML); }
-    else                 { setFooter(this.TREE_COLLAPSED_FOOTER_HTML); }
+    // (not only the devices the filters show: the whole tree is expanded with it
+    // when the page is entered again, see updateDeviceData())
+    this.isExpanded = (all.length > 0) && all.every(function(device) { return device._expanded === true; });
+    if ((devices.length > 0) && devices.every(this.isDeviceOpen, this)) { setFooter(this.TREE_EXPANDED_FOOTER_HTML); }
+    else                                                                { setFooter(this.TREE_COLLAPSED_FOOTER_HTML); }
+  },
+
+  /**
+   * Returns the channels of a device that are shown when it is expanded.
+   **/
+  listTreeChannels: function(device)
+  {
+    // showVirtualChannel() counts the virtual channels it is called with
+    var counter = this.virtChnCounter;
+    this.virtChnCounter = 0;
+    var channels = device.channels.filter(function(channel) {
+      return this.showVirtualChannel(channel) && this.isChannelVisible(channel);
+    }, this);
+    this.virtChnCounter = counter;
+    return channels;
+  },
+
+  /**
+   * Returns the channels the name filter finds in a device whose own name does
+   * not match it.
+   **/
+  listNameMatches: function(device)
+  {
+    if (this.NameFilter.match(device.name)) { return []; }
+    return this.listTreeChannels(device).filter(function(channel) { return this.NameFilter.match(channel.name); }, this);
+  },
+
+  /**
+   * A device found by the names of its channels is open and shows only these
+   * channels until it is expanded or collapsed by hand (_toggled). _expanded
+   * keeps the state of the tree without the filter.
+   **/
+  isDeviceOpen: function(device)
+  {
+    return (device._expanded === true) || (!device._toggled && (this.listNameMatches(device).length > 0));
+  },
+
+  /**
+   * Sets what the template of the tree shows of a device: _isOpen of the device
+   * and its channel groups, _isShown of the groups and the channels.
+   **/
+  updateShownChannels: function(device)
+  {
+    var matches = device._toggled ? [] : this.listNameMatches(device);
+    var isFound = function(channel) { return (matches.length === 0) || (matches.indexOf(channel) !== -1); };
+
+    device._isOpen = (device._expanded === true) || (matches.length > 0);
+    device.singles.each(function(channel) { channel._isShown = device._isOpen && isFound(channel); });
+    device.groups.each(function(group) {
+      var onlyMatches = (matches.length > 0) && !group._toggled;
+      group._isShown = device._isOpen && group.channels.some(isFound);
+      group._isOpen  = onlyMatches || (group._expanded === true);
+      group.channels.each(function(channel) {
+        channel._isShown = group._isShown && group._isOpen && (!onlyMatches || isFound(channel));
+      });
+    });
+  },
+
+  /**
+   * Marks the devices and their channel groups as expanded or collapsed by hand.
+   **/
+  setToggled: function(isToggled)
+  {
+    this.devices.each(function(device) {
+      device._toggled = isToggled;
+      device.groups.each(function(group) { group._toggled = isToggled; });
+    });
   },
 
   /**
@@ -214,7 +281,7 @@ if (PLATFORM == "Central") {
     
   matchDevice: function(device)
   {
-    return ((this.NameFilter.match(device.name))                         &&
+    return ((this.NameFilter.match(device.name) || (this.listNameMatches(device).length > 0)) &&
             (this.TypeNameFilter.match(device.typeName))                 &&
             (this.DescriptionFilter.match(translateKey(device.typeDescription)))       &&
             (this.AddressFilter.match(device.address))                   &&
@@ -240,10 +307,22 @@ if (PLATFORM == "Central") {
    **/
   beginUpdateView: function(updateData)
   {
+    // the page was left meanwhile (the filters call this function without this)
+    if (!DeviceListPage.m_visible) { return; }
+
     var _updateData_ = updateData;
     if (typeof(_updateData_) == "undefined") { _updateData_ = false; }
     $("content").setStyle({cursor: "wait"});
     window.setTimeout("DeviceListPage.updateView(" + _updateData_ + ");", 1);
+  },
+
+  /**
+   * The name filter was set (called without this)
+   **/
+  onNameFilter: function()
+  {
+    DeviceListPage.setToggled(false);
+    DeviceListPage.beginUpdateView();
   },
 
   /**
@@ -268,22 +347,25 @@ if (PLATFORM == "Central") {
     var rooms = RoomList.list().ex_sortBy("name");
     var funcs = SubsectionList.list().ex_sortBy("name");
 
-    this.NameFilter        = new StringFilter("DeviceListPage.NameFilter", this.beginUpdateView);
+    this.NameFilter        = new StringFilter("DeviceListPage.NameFilter", this.onNameFilter);
     this.TypeNameFilter    = new StringFilter("DeviceListPage.TypeNameFilter", this.beginUpdateView);
     this.DescriptionFilter = new StringFilter("DeviceListPage.DescriptionFilter", this.beginUpdateView);
     this.AddressFilter     = new StringFilter("DeviceListPage.AddressFilter", this.beginUpdateView);
     this.InterfaceFilter   = new ListFilter("DeviceListPage.InterfaceFilter", this.INTERFACES, this.beginUpdateView);
     this.CategoryFilter    = new ListFilter("DeviceListPage.CategoryFilter", this.CATEGORIES, this.beginUpdateView);
     this.ModeFilter        = new ListFilter("DeviceListPage.ModeFilter", this.MODES, this.beginUpdateView);
-    this.RoomFilter        = new ListFilter("DeviceListPage.RoomFilter", rooms, this.beginUpdateView);
-    this.FuncFilter        = new ListFilter("DeviceListPage.FuncFilter", funcs, this.beginUpdateView);
+    this.RoomFilter        = new ListFilter("DeviceListPage.RoomFilter", ListFilter.withNone(rooms, "filterNoRoom"), this.beginUpdateView);
+    this.FuncFilter        = new ListFilter("DeviceListPage.FuncFilter", ListFilter.withNone(funcs, "filterNoFunction"), this.beginUpdateView);
 
-    window.setTimeout(function() {self.beginUpdateView(self.UPDATE_DATA);},50);
+    this.m_enterTimer = window.setTimeout(function() {self.beginUpdateView(self.UPDATE_DATA);},50);
   },
 
   leave: function()
   {
     this.m_visible = false;
+    window.clearTimeout(this.m_enterTimer);
+    // updateView() does not run any more
+    $("content").setStyle({cursor: "default"});
   },
   
   /**
@@ -425,6 +507,7 @@ if (PLATFORM == "Central") {
     this.ModeFilter.reset();
     this.RoomFilter.reset();
     this.FuncFilter.reset();
+    this.setToggled(false);
     
     if (_update_ == true) { this.beginUpdateView(); }
   },
@@ -434,6 +517,7 @@ if (PLATFORM == "Central") {
     this.mode = this.MODE.TREE;
     
     this.devices.each(this.expandDeviceData, this);
+    this.setToggled(true);
     
     this.isExpanded = true;
     this.beginUpdateView();
@@ -449,6 +533,7 @@ if (PLATFORM == "Central") {
         group._expanded = false;
       });
     });
+    this.setToggled(true);
     
     this.isExpanded = false;
     this.beginUpdateView();
@@ -462,6 +547,7 @@ if (PLATFORM == "Central") {
     var device = DeviceList.getDevice(id);
 
     device._expanded = true;
+    device._toggled  = true;
     
     $(this.PREFIX + id + "PLUS").hide();
     $(this.PREFIX + id + "MINUS").show();
@@ -491,6 +577,7 @@ if (PLATFORM == "Central") {
 
     var device = DeviceList.getDevice(id);
     device._expanded = false;
+    device._toggled  = true;
     
     $(this.PREFIX + id + "MINUS").hide();
     $(this.PREFIX + id + "PLUS").show();
@@ -517,6 +604,7 @@ if (PLATFORM == "Central") {
     
     var group = DeviceList.getChannelGroup(id);
     group._expanded = true;
+    group._toggled  = true;
     
     $(this.PREFIX + id + "PLUS").hide();
     $(this.PREFIX + id + "MINUS").show();
@@ -534,6 +622,7 @@ if (PLATFORM == "Central") {
 
     var group = DeviceList.getChannelGroup(id);
     group._expanded = false;
+    group._toggled  = true;
     
     $(this.PREFIX + id + "MINUS").hide();
     $(this.PREFIX + id + "PLUS").show();
@@ -678,11 +767,16 @@ if (PLATFORM == "Central") {
    **/
   updateView: function(updateData)
   {
+    // the page was left before the view was built
+    if (!this.m_visible) { return; }
+
     this.content.setStyle({"cursor": "default"});
     if (updateData === true) { this.updateData(); }
 
     if (this.mode == this.MODE.TREE)
     {
+      var devices = this.filterDevices(this.devices);
+      devices.each(this.updateShownChannels, this);
       this.content.innerHTML = this.treeTemplate.process({
         PREFIX           : this.PREFIX,
         nameFilter       : this.NameFilter,
@@ -693,7 +787,7 @@ if (PLATFORM == "Central") {
         modeFilter       : this.ModeFilter,
         funcFilter       : this.FuncFilter,
         roomFilter       : this.RoomFilter,
-        devices          : this.filterDevices(this.devices)
+        devices          : devices
       });
       this.updateTreeFooter();
     }
@@ -736,6 +830,11 @@ if (PLATFORM == "Central") {
 
     DeviceList.updateDeviceStatus();
     eQ3.HomeMatic.Event.fire({type: 'DeviceListPageLoaded'});
+
+    ListPosition.contentLoaded(ListPosition.show("DeviceListPage/" + this.mode));
+    // entering the page again shows the tree, so the position in the sorted
+    // list is of no use then
+    if (this.mode == this.MODE.FLAT) { ListPosition.forget(); }
   },
   
   onRemoveDevice: function(whatEver)

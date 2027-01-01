@@ -278,7 +278,6 @@ ResetGAC();
               <option value="1" <% Write( sSelected ); %>>${lblTop}</option>
             </select>
           </td>
-<!--          <td bgcolor=red id="tdPC" class="tCell bcWhite" onmouseout="inPC=false;" onclick="showPcOverlay(id)"></td> -->
           <td id="tdUser" class="tCell bcWhite" onmouseout="inUSER=false;" onclick="showUserOverlay(id)">
           <% !###
             string favUserIds = "";
@@ -625,24 +624,11 @@ ResetGAC();
 %>
 </script>
 
-<div class="RoomFuncChooser CLASS06323" id="pcOverlay" style="display:none;">
-  <table>
-    <tr>
-      <td>PC</td>
-      <td><input id="cbIsPC" type="checkbox" /></td>
-    </tr>
-    <tr>
-      <td>PDA</td>
-      <td><input id="cbIsPDA" type="checkbox" /></td>
-    </tr>
-    <tr>
-      <td>Zentrale</td>
-      <td><input id="cbIsCENTRAL" type="checkbox" /></td>
-    </tr>
-    <tr>
-      <td><div class="tClick CLASS06324" onclick="ClosePC();">Setzen</div></td>
-    </tr>
-  </table>
+<!-- end devices of the favorites list: no longer shown, but kept when it is saved -->
+<div style="display:none;">
+  <input id="cbIsPC" type="checkbox" />
+  <input id="cbIsPDA" type="checkbox" />
+  <input id="cbIsCENTRAL" type="checkbox" />
 </div>
 
 <div class="RoomFuncChooser CLASS06325" id="userOverlay" style="display:none">
@@ -710,29 +696,8 @@ ResetGAC();
  
  <script type="text/javascript">
  
-  inPC=false;
   inUSER=false;
  
-  showPcOverlay = function(id)
-  {
-    inPC = true;
-    
-    if (NAV_IE) {
-      var tdCell = $(id);
-      var tblObj = $("tblNewFav");
-      var x = tdCell.offsetLeft + tblObj.offsetLeft;
-      var y = tdCell.offsetTop + tdCell.offsetHeight ;
-      $("pcOverlay").style.top = y + "px";
-      $("pcOverlay").style.left = x + "px";
-    }
-    else {
-      var arPosition = Position.page($(id));
-      $("pcOverlay").style.top = arPosition[1] + "px";
-      $("pcOverlay").style.left = arPosition[0] + "px";
-    }
-    show("pcOverlay");
-  }
-  
   showUserOverlay = function(id)
   {
     inUSER = true;
@@ -753,52 +718,6 @@ ResetGAC();
     show("userOverlay");
   }
   
-  ClosePC = function()
-  {
-    var url = "/esp/exec.htm?sid=" + SessionId;
-    var pb = "";
-    var sChecked = false;
-    if( $("cbIsPC").checked ) { sChecked = "true"; }
-    pb += 'system.SetSessionVar("sessionFAVPC","'+sChecked+'");';
-    sChecked = false;
-    if( $("cbIsPDA").checked ) { sChecked = "true"; }
-    pb += 'system.SetSessionVar("sessionFAVPDA","'+sChecked+'");';
-    sChecked = false;
-    if( $("cbIsCENTRAL").checked ) { sChecked = "true"; }    
-    pb += 'system.SetSessionVar("sessionFAVCENTRAL","'+sChecked+'");';
-    var opts = {postBody: pb};
-    new Ajax.Request(url, opts);
-    $('pcOverlay').hide();
-    RebuildPCText();
-  }
-  
-  RebuildText = function(noUser) // Using this function may cause damage in table head in firefox.
-  {
-    RebuildPCText();
-    RebuildUserText();
-  }
-  
-  RebuildPCText = function()
-  {
-    var newText = "";
-    if( $("cbIsPC").checked )
-    {
-      if( newText != "" ) { newText += "<br />"; }
-      newText += "PC";
-    }
-    if( $("cbIsPDA").checked )
-    {
-      if( newText != "" ) { newText += "<br />"; }
-      newText += "PDA";
-    }
-    if( $("cbIsCENTRAL").checked )
-    {
-      if( newText != "" ) { newText += "<br />"; }
-      newText += "Zentrale";
-    }  
-//    $('tdPC').innerHTML = newText;
-  }
-    
   RebuildUserText = function()
   {
     var newText = "";
@@ -851,7 +770,6 @@ ResetGAC();
     RebuildUserText();
   }
   RebuildUserText();
-  RebuildPCText();
 </script>
  
 <script type="text/javascript">

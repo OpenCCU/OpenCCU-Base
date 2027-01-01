@@ -334,8 +334,8 @@ MultiChannelChooser = Singleton.create({
     this.NameFilter        = new StringFilter("MultiChannelChooser.NameFilter", this.beginUpdateView);
     this.DescriptionFilter = new StringFilter("MultiChannelChooser.DescriptionFilter", this.beginUpdateView);
     this.AddressFilter     = new StringFilter("MultiChannelChooser.AddressFilter", this.beginUpdateView);
-    this.RoomFilter        = new ListFilter("MultiChannelChooser.RoomFilter", rooms, this.beginUpdateView);
-    this.FuncFilter        = new ListFilter("MultiChannelChooser.FuncFilter", funcs, this.beginUpdateView);
+    this.RoomFilter        = new ListFilter("MultiChannelChooser.RoomFilter", ListFilter.withNone(rooms, "filterNoRoom"), this.beginUpdateView);
+    this.FuncFilter        = new ListFilter("MultiChannelChooser.FuncFilter", ListFilter.withNone(funcs, "filterNoFunction"), this.beginUpdateView);
     
     this.layer = document.createElement("div");
     this.layer.id = this.WRAPPER_ID;

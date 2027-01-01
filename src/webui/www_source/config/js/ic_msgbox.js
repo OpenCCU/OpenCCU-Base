@@ -78,7 +78,7 @@ MsgBox.prototype =
         newDiv.setAttributeNode(newDivStyle);
       
       $(this.container_id).appendChild(newDiv);
-      jQuery("#messagebox").draggable();
+      makeDialogDraggable("#messagebox");
     }  
   },
   removeMessagebox: function()

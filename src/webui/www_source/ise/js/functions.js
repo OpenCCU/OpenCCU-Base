@@ -22,22 +22,14 @@ ID_FUNCTIONS = 151;  // Functions collection ID.
 ID_FAVORITES = 201;  // Favorites collection ID.
 ID_LINKS     = 301;  // Links collection ID.
 ID_TRANSFER_PARAMETERS = 1001;
-ID_CHANNEL_LIST        = 1002;
 ID_NEW_SYSVAR          = 1003;
-ID_CREATE_SCRIPT       = 1005; 
 ID_EDIT_SCRIPT         = 1006;
-ID_CONTROL_TEST        = 1007;
 ID_INSERT_VALUE        = 1008;
-ID_INSERT_STRING       = 1009;
 ID_SET_VALUE_RANGE     = 1010;
-ID_DEL_SYS_VARIABLE    = 1011;
 ID_SYS_VARS_SELECTION  = 1012;
 ID_SYS_VARS_SELECTION_FAV = 1020;
 ID_TIMEMODULE          = 1013;
-ID_STATUSINFO          = 1014;
-ID_STATUSINFO_WARNING  = 1015;
 ID_USER_ACCOUNT_CONFIG_ADMIN = 1016;
-ID_USER_ACCOUNT_CONFIG_USER  = 1017;
 ID_AUTO_LOGIN_CONFIG     = 1018;
 ID_PROGRAM_CHOOSER       = 1019;
 ID_EDIT_SYSVAR           = 1021;
@@ -46,7 +38,6 @@ ID_SET_HBRC6LED_MODE     = 1924;
 ID_SET_HBOURGBWLEDFX_MODE = 1925;
 ID_CHOOSE_LED            = 1022;
 ID_SET_OUCFM_MODE        = 1023;
-ID_SET_STATUS_DISPLAY    = 1024;
 ID_BIDCOS_INTERFACE = 1025;
 ID_SYSTEM_LANGUAGE_CONFIG = 2001;
 
@@ -129,6 +120,8 @@ CALL_SPACECUT = 2;
 DIALOG_VIEWPORT_MARGIN              = 12;  // smallest gap between a dialog and the window edge (per side)
 DIALOG_VIEWPORT_MIN_WIDTH           = 240; // a dialog never gets narrower, even in a very small window
 DIALOG_VIEWPORT_MIN_HEIGHT          = 180; // a dialog never gets lower, even in a very small window
+DIALOG_REACH_WIDTH                  = 100; // part of a dialog that stays in the window while it is dragged,
+DIALOG_REACH_HEIGHT                 = 40;  // see limitDialogPosition()
 DIALOG_USER_ACCOUNT_MIN_WIDTH       = 360; // user account dialog: smallest size when resized
 DIALOG_USER_ACCOUNT_MIN_HEIGHT      = 320;
 DIALOG_USER_ACCOUNT_LIST_MIN_HEIGHT = 100; // smallest height of its list of system variables
@@ -349,6 +342,7 @@ updateContentCurrentPage = function()
 updateContentLoaded = function()
 {
   iseRefr(true);
+  var page = ListPosition.show(sActPage + (sActPageArgs || ""), updateContentStartsAtTop);
   // the error page of ReGaHss for an invalid or expired session is shown in
   // the language of the WebUI (see translateSessionInvalid() in translate.js)
   if( typeof translateSessionInvalid == "function" )
@@ -367,6 +361,8 @@ updateContentLoaded = function()
     }
     finally
     {
+      // the filters of the page are set now
+      ListPosition.contentLoaded(page);
       // also after an error of a ContentLoaded handler, so the page load is
       // not blocked
       var pending = updateContentPending;
@@ -396,8 +392,19 @@ updateContentLoaded = function()
 // so further calls replace the remembered one and the order is kept.
 updateContentPending = null;
 
+// The page is requested with code to run, e.g. for a filter or another sort
+// order: it shows something else than before and does not get its scroll
+// position back.
+updateContentStartsAtTop = false;
+
+// Number of the calls of updateContent() that open something else than the page
+// shown: another page, other arguments or code to run, e.g. for the programs of
+// another device. A reload of the page shown does not count.
+updateContentOpened = 0;
+
 updateContent = function(file, argsForUrl, codeToExec, bDontSaveUrl)
 {
+  if( (file != sActPage) || (argsForUrl != sActPageArgs) || codeToExec ) { updateContentOpened++; }
   if( bUpdateContentRunning )
   {
     // A reload of the loading page, as reloadPage() and reloadSortedPage()
@@ -443,6 +450,8 @@ updateContent = function(file, argsForUrl, codeToExec, bDontSaveUrl)
     sActPage = file;
     sActPageArgs = argsForUrl;
     /* ELV --> */
+    updateContentStartsAtTop = !!codeToExec;
+    ListPosition.leave();
     if (dbg) { alert(file); }
     $("content").innerHTML = LoadingHTML();
     //sPreviousPage = sActPage;
@@ -1010,6 +1019,72 @@ getDialogShiftIntoWindow = function(start, size, room) {
   var lowest = margin;
   var highest = Math.max(lowest, room - margin - size);
   return Math.min(Math.max(start, lowest), highest) - start;
+};
+
+/**
+ * Shift that keeps a dragged dialog reachable along one axis, i.e. with a part
+ * of it inside the browser window (parameters as in getDialogShiftIntoWindow).
+ *
+ * lowest: smallest start allowed
+ * strip:  part that stays visible at the right or lower edge of the window
+ **/
+getDialogShiftToReach = function(start, size, room, lowest, strip) {
+  var highest = room - Math.min(strip, size);
+  return Math.max(Math.min(start, highest), lowest) - start;
+};
+
+/**
+ * Limits the position a dialog is dragged to, so that it can always be dragged
+ * back: DIALOG_REACH_WIDTH of it stay visible at the left and right edge of the
+ * window and DIALOG_REACH_HEIGHT, i.e. its title, at the lower edge. It does not
+ * leave the window at the upper edge, unless it is higher than the window: then
+ * up to its lower edge, to reach the buttons there.
+ *
+ * position: new position {left, top} in px, as for the CSS properties
+ * current:  the position the dialog has now, in the same way
+ *
+ * Returns the position to use.
+ **/
+limitDialogPosition = function(element, position, current) {
+  var rect = element.getBoundingClientRect();
+  var left = rect.left + position.left - current.left;
+  var top  = rect.top  + position.top  - current.top;
+  var windowWidth = WebUI.getWidth(), windowHeight = WebUI.getHeight();
+  return {
+    left: position.left + getDialogShiftToReach(left, rect.width, windowWidth,
+      Math.min(DIALOG_REACH_WIDTH, rect.width) - rect.width, DIALOG_REACH_WIDTH),
+    top:  position.top  + getDialogShiftToReach(top, rect.height, windowHeight,
+      Math.min(0, windowHeight - rect.height), DIALOG_REACH_HEIGHT)
+  };
+};
+
+/**
+ * Makes a dialog draggable by jQuery UI (options as there) and keeps it
+ * reachable, see limitDialogPosition().
+ **/
+makeDialogDraggable = function(element, options) {
+  var opts = jQuery.extend({}, options);
+  jQuery(element).draggable(jQuery.extend({}, opts, {
+    drag: function(event, ui) {
+      var box = jQuery(this);
+      var position = limitDialogPosition(this, ui.position,
+        {left: parseFloat(box.css("left")) || 0, top: parseFloat(box.css("top")) || 0});
+      ui.position.left = position.left;
+      ui.position.top  = position.top;
+      if (typeof opts.drag == "function") { return opts.drag.call(this, event, ui); }
+    }
+  }));
+};
+
+/**
+ * The same as option "snap" for a dialog made draggable by script.aculo.us
+ * (new Draggable(element, {snap: snapDialogPosition})).
+ **/
+snapDialogPosition = function(left, top, draggable) {
+  var current = draggable.currentDelta();
+  var position = limitDialogPosition(draggable.element, {left: left, top: top},
+    {left: current[0], top: current[1]});
+  return [position.left, position.top];
 };
 
 /**
@@ -2277,13 +2352,11 @@ convertDomTime = function(s) {
 
 ExecuteProgram = function(dpid, thenOnly)
 {
-  var url = "/esp/exec.htm?sid=" + SessionId;
-  var pb = "";
-  pb += "object o = dom.GetObject( "+dpid+" );";
-  pb += "if( o )";
-  pb += "{";
-  pb += (thenOnly === true) ? "  o.ProgramExecute();" : "  o.State(1);";
-  pb += "}";
+  // (the parameters of an action of /esp/system.htm instead of a script)
+  var url = "/esp/system.htm?sid=" + SessionId;
+  var pb = "string action = 'ExecuteProgram';";
+  pb += "integer dpid = "+dpid+";";
+  pb += "boolean thenOnly = "+(thenOnly === true)+";";
   var opts = {postBody: ReGa.encode(pb)};
   if(dbg)alert(pb);
   new Ajax.Request(url, opts);
@@ -2471,13 +2544,17 @@ iseTransferSortedArray = function(arr,dsc,sortListNumber, sessionVar)
   }
   pb += '";';
   if(dbg)alert(pb);
+  var page = updateContentCurrentPage();
+  var opened = updateContentOpened;
+  var part = ListPosition.getPart();
   var opts = 
   {
     postBody: ReGa.encode(pb),
     onComplete: function(t)
     {
       if(dbg){alert(t.responseText);}
-      if(rsp){conInfo("RELOAD SORTED PAGE");reloadSortedPage();}
+      // not if another page or another list, e.g. of another device, was opened meanwhile
+      if(rsp && (updateContentCurrentPage() === page) && (updateContentOpened === opened) && (ListPosition.getPart() === part)){conInfo("RELOAD SORTED PAGE");ListPosition.forget();reloadSortedPage();}
       if(gac){conInfo("GET ALL CHANNELS"); if (typeof GetAllChannels() == "function") {GetAllChannels();}}
       isSorting = false;
     }
@@ -2654,8 +2731,9 @@ recreateControl = function(chnId,sTimeStamp)
       };
       new Ajax.Updater("tmc"+chnId, url, opts);
     }
-    else
+    else if( sTimeStamp !== "" )
     {
+      // (without a time the hint "no change since start" of the cell stays, see writeChnNoChangeText())
       $("tmc"+chnId).innerHTML = sTimeStamp;
     }
   }

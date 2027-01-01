@@ -153,6 +153,9 @@ test('the bar of the print view has buttons, usable with the keyboard', () => {
   assert.match(openWindow, /<button type=\\"button\\" id=\\"isePrintButton\\"[^;]*disabled=\\"disabled\\"/);
   assert.ok(!/<div id=\\"isePrint(Close|Button)\\"/.test(openWindow));
   assert.match(PRINT_JS.slice(PRINT_JS.indexOf('function showContent(')), /printButton\.disabled = false;/);
+  // (print() is called only after the click has been handled)
+  assert.match(openWindow, /id=\\"isePrintButton\\"[^>]*onclick=\\"setTimeout\(function \(\) \{ window\.print\(\); \}, 0\);\\"/);
+  assert.ok(!/win\.print\(\)/.test(PRINT_JS));
 });
 
 test('a missing program makes the print incomplete, the description is encoded', () => {

@@ -7,6 +7,10 @@
 // shown, so the table was shifted (OpenCCU/OpenCCU#698). The rows were also
 // grouped by channel name, not by channel, and the buttons for adding a link
 // partner depended on the last link read, not on the row.
+// Links of the internal keys of a BidCos-RF device are not shown. rfd returns
+// no description of a key that is no channel of the device (the second key of
+// an HM-LC-Sw1PBU-FM or HM-LC-Bl1PBU-FM); such a link was shown as link of an
+// unknown device with a button to delete it (OpenCCU/OpenCCU#4972).
 // The proc is run with tclsh and a stubbed XML-RPC interface; the test is
 // skipped without tclsh.
 // Run with: node --test tests/webui/test-linkpeerlist.js
@@ -35,6 +39,7 @@ const TCLSH = findTclsh();
 const SKIP = TCLSH ? false : 'no tclsh installed';
 
 // getLinks flags
+const SENDER_BROKEN = 0x1;
 const RECEIVER_BROKEN = 0x2;
 const SENDER_UNKNOWN = 0x4;
 const RECEIVER_UNKNOWN = 0x8;
@@ -53,17 +58,24 @@ function description(type, channelType, index) {
 }
 
 // link: [sender, senderDevice, senderType, receiver, receiverDevice, receiverType, flags]
+// A side without device (null) has no description, as getLinks returns it for
+// a side that is no channel the interface knows.
 function linkEntry([sender, senderDevice, senderType, receiver, receiverDevice, receiverType, flags = 0], index) {
-  return '{' + [
+  const entry = [
     tclList(['SENDER', sender, 'RECEIVER', receiver, 'NAME', 'Link ' + index, 'DESCRIPTION', '', 'FLAGS', flags]),
-    'SENDER_DESCRIPTION', description(senderDevice, senderType, sender.split(':')[1]),
-    'RECEIVER_DESCRIPTION', description(receiverDevice, receiverType, receiver.split(':')[1]),
-  ].join(' ') + '}';
+  ];
+  if (senderDevice !== null) {
+    entry.push('SENDER_DESCRIPTION', description(senderDevice, senderType, sender.split(':')[1]));
+  }
+  if (receiverDevice !== null) {
+    entry.push('RECEIVER_DESCRIPTION', description(receiverDevice, receiverType, receiver.split(':')[1]));
+  }
+  return '{' + entry.join(' ') + '}';
 }
 
-// Runs put_tablebody for the links of the BidCos-RF interface and returns its
-// HTML.
-function render(links, names, sortby) {
+// Runs put_tablebody for the links of an interface (BidCos-RF by default) and
+// returns its HTML.
+function render(links, names, sortby, iface = 'BidCos-RF') {
   const script = `
     encoding system iso8859-1
     proc cgi_debug {args} {}
@@ -96,12 +108,12 @@ function render(links, names, sortby) {
     set GL_FLAG_RECEIVER_BROKEN 0x2
     set GL_FLAG_SENDER_UNKNOWN 0x4
     set GL_FLAG_RECEIVER_UNKNOWN 0x8
-    array set iface_url {BidCos-RF xmlrpc://127.0.0.1:2001}
+    array set iface_url {${tclList([iface, 'xmlrpc://127.0.0.1:2001'])}}
     set sortby ${sortby}
     set ch_iface ""
     set channel ""
     set keypair 0
-    array set NAMES {${Object.entries(names).map(([address, name]) => tclList(['BidCos-RF;' + address, name])).join(' ')}}
+    array set NAMES {${Object.entries(names).map(([address, name]) => tclList([iface + ';' + address, name])).join(' ')}}
     set LINKS [list ${links.map(linkEntry).join(' ')}]
     put_tablebody
   `;
@@ -220,5 +232,103 @@ for (const [sortby, flag, column, button] of [
         row[5].html.includes(known) || row[6].html.includes(known);
       assert.equal(row[column].html.includes(button), isKnown, JSON.stringify(row[column].html));
     }
+  });
+}
+
+// The links of the table as "sender->receiver", with "[delete]" if the row
+// has the button to delete the link.
+function shownLinks(html) {
+  return rows(html).map((cells) => {
+    const row = cells.map((cell) => cell.html).join('\n');
+    const remove = row.match(/RemoveLink\('[^']*', '([^']*)', '([^']*)'/);
+    const addresses = cells.flatMap((cell) => cell.html.match(/(?:[A-Z0-9]{10,14}|@[0-9A-F]{6}):\d+/g) || []);
+    return remove ? `${remove[1]}->${remove[2]}[delete]` : [...new Set(addresses)].join('->');
+  }).sort();
+}
+
+const BL1PBU = 'HM-LC-Bl1PBU-FM';
+const INTERNAL_KEY_FLAGS = SENDER_BROKEN | SENDER_UNKNOWN;
+// getLinks of rfd for an HM-LC-Bl1PBU-FM with its internal keys: the blind
+// channel 1 has the keys 1 and 2 of its device as link partners. Key 2 is no
+// channel, so the link has no sender description and the flag "sender
+// unknown". The links are sorted by "sender->receiver".
+const BL1PBU_LINKS = [
+  ['LEQ0000005:1', BL1PBU, 'BLIND', 'LEQ0000005:1', BL1PBU, 'BLIND', SENDER_BROKEN],
+  ['LEQ0000005:2', null, null, 'LEQ0000005:1', BL1PBU, 'BLIND', INTERNAL_KEY_FLAGS],
+];
+const REMOTE_LINK = ['LEQ0000002:1', 'HM-RC-4-2', 'KEY', 'LEQ0000005:1', BL1PBU, 'BLIND'];
+
+for (const sortby of ['LINK', 'SENDER', 'RECEIVER']) {
+  test(`internal keys of an HM-LC-Bl1PBU-FM are not shown, sorted by ${sortby}`, { skip: SKIP }, () => {
+    assert.match(render(BL1PBU_LINKS, NAMES, sortby), /lblNoLinksAvailable/);
+    const html = render([...BL1PBU_LINKS, REMOTE_LINK], NAMES, sortby);
+    layout(html);
+    assert.deepEqual(shownLinks(html), ['LEQ0000002:1->LEQ0000005:1[delete]']);
+    assert.ok(!html.includes('Unbekanntes Ger'), html);
+  });
+
+  // (hidden before only as long as the values of the link read before were left)
+  test(`an internal key without channel read after a link that is shown is not shown, sorted by ${sortby}`, { skip: SKIP }, () => {
+    const links = [
+      ['KEQ0000002:1', 'HM-RC-4-2', 'KEY', 'LEQ0000003:1', 'HM-LC-Sw1-FM', 'SWITCH'],
+      ['LEQ0000005:2', null, null, 'LEQ0000005:1', BL1PBU, 'BLIND', INTERNAL_KEY_FLAGS],
+    ];
+    assert.deepEqual(shownLinks(render(links, NAMES, sortby)), ['KEQ0000002:1->LEQ0000003:1[delete]']);
+  });
+
+  test(`internal keys of an actuator with two channels are not shown, sorted by ${sortby}`, { skip: SKIP }, () => {
+    const type = 'HM-LC-Sw2PBU-FM';
+    const links = [
+      ['LEQ0000006:1', type, 'SWITCH', 'LEQ0000006:1', type, 'SWITCH', SENDER_BROKEN],
+      ['LEQ0000006:2', type, 'SWITCH', 'LEQ0000006:1', type, 'SWITCH', SENDER_BROKEN],
+      ['LEQ0000006:3', null, null, 'LEQ0000006:2', type, 'SWITCH', INTERNAL_KEY_FLAGS],
+      ['LEQ0000006:4', null, null, 'LEQ0000006:2', type, 'SWITCH', INTERNAL_KEY_FLAGS],
+    ];
+    assert.match(render(links, NAMES, sortby), /lblNoLinksAvailable/);
+  });
+
+  test(`a link of a channel to a partner of its device that is no channel is not shown, sorted by ${sortby}`, { skip: SKIP }, () => {
+    const links = [
+      ['LEQ0000007:1', 'HM-PB-2-WM55', 'KEY', 'LEQ0000007:5', null, null, RECEIVER_BROKEN | RECEIVER_UNKNOWN],
+    ];
+    assert.match(render(links, NAMES, sortby), /lblNoLinksAvailable/);
+  });
+
+  test(`links inside a device that are no internal keys stay, sorted by ${sortby}`, { skip: SKIP }, () => {
+    const meter = 'HM-ES-PMSw1-Pl';
+    const homebrew = 'HB-LC-Sw1PBU-FM';
+    const links = [
+      // the switch of the power meter switched by its own measured power
+      ['LEQ0000008:1', meter, 'SWITCH', 'LEQ0000008:1', meter, 'SWITCH', SENDER_BROKEN],
+      ['LEQ0000008:3', meter, 'CONDITION_POWER', 'LEQ0000008:1', meter, 'SWITCH'],
+      // the keys of the homebrew actuator are channels of their own
+      ['JPSW000001:1', homebrew, 'SWITCH', 'JPSW000001:1', homebrew, 'SWITCH', SENDER_BROKEN],
+      ['JPSW000001:2', homebrew, 'KEY', 'JPSW000001:1', homebrew, 'SWITCH'],
+    ];
+    assert.deepEqual(shownLinks(render(links, NAMES, sortby)), [
+      'JPSW000001:2->JPSW000001:1[delete]',
+      'LEQ0000008:3->LEQ0000008:1[delete]',
+    ]);
+  });
+}
+
+test('a link to a deleted device is shown and can be deleted, sorted by link', { skip: SKIP }, () => {
+  const links = [
+    ['@1A2B3C:1', null, null, 'LEQ0000003:1', 'HM-LC-Sw1-FM', 'SWITCH', INTERNAL_KEY_FLAGS],
+    ...BL1PBU_LINKS,
+  ];
+  const html = render(links, NAMES, 'LINK');
+  assert.deepEqual(shownLinks(html), ['@1A2B3C:1->LEQ0000003:1[delete]']);
+  assert.ok(html.includes('Unbekanntes Ger'), html);
+});
+
+// (all links inside a device of these interfaces are shown, they are edited here)
+for (const [iface, sender, receiver, type, channelType] of [
+  ['HmIP-RF', '000855699C1234:9', '000855699C1234:4', 'HmIP-BSM', 'SWITCH_VIRTUAL_RECEIVER'],
+  ['BidCos-Wired', 'HEQ0000001:9', 'HEQ0000001:3', 'HMW-LC-Sw2-DR', 'SWITCH'],
+]) {
+  test(`${iface}: a link inside a device without sender description stays`, { skip: SKIP }, () => {
+    const links = [[sender, null, null, receiver, type, channelType, INTERNAL_KEY_FLAGS]];
+    assert.deepEqual(shownLinks(render(links, {}, 'LINK', iface)), [`${sender}->${receiver}[delete]`]);
   });
 }

@@ -11,6 +11,78 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0292 (2026-12-29)
+
+* harden the web server of ReGaHss, which serves the pages of the WebUI: what
+  the request of a page can make ReGaHss do now depends on the user logged
+  in with its session.
+  - Only an administrator can send a script with the request of a page. The
+    request of another user can pass data: declarations of variables with
+    constant values (`string action = "x"; integer id = 5;`) and
+    `system.SetSessionVar()` with constant arguments. A script is answered
+    with the status 403 and logged as a warning (`refuses the request of
+    ...: its POST data is a script`). A request without a logged in user
+    passes no data.
+  - The URL parameters of a page are constants or text and are no longer
+    evaluated as expressions.
+  - The variables `sessionId`, `sessionUserID`, `sessionUserName` and
+    `httpUserAgent` of a page are set by ReGaHss only, and the rights the
+    script engine checks are the ones of the user of the session.
+  - `system.Exec()` is refused in a page not requested by an administrator.
+  - The access level of a page is derived from the normalized path of the
+    requested file, and a path with a `..` segment is answered with 404.
+  - A session without a user only gets the pages of the login.
+
+  The remote script interface (`/rega.exe`, e.g. by tclrega or port 8181) is
+  not changed: it executes any script and evaluates its URL parameters as
+  before. Pages of add-ons which send a script as a user who is no
+  administrator have to pass data instead. Updating is recommended.
+  (cf. [OpenCCU/OpenCCU-Base#580](https://github.com/OpenCCU/OpenCCU-Base/pull/580),
+  [#100](https://github.com/OpenCCU/ReGaHss/pull/100), @jens-maus)
+
+## R1.00.0388.0291 (2026-12-26)
+
+* fix ReGaHss ending itself with `terminate called after throwing an
+  instance of 'XmlRpc::XmlRpcException'` (SIGABRT) when an interface process
+  answered a request with a value of an unexpected type, e.g.
+  `getDeviceDescription` with an empty string instead of a fault for
+  a device it does not know: ReGaHss read the answer like the description
+  the method is specified to return. Opening the device list of the WebUI
+  was enough for that, as it asks for the type of every device. The same
+  applied to `getParamsetDescription` (changing the transmission mode of
+  a channel) and `listDevices` (`xmlrpc.ListDevices()`,
+  `xmlrpc.CreateDevices()`), and to the descriptions of the channels and
+  data points ReGaHss keeps from the interface processes, if they are of
+  an unexpected form. Such an answer is now logged (`result is of type
+  string instead of struct`) and treated like a failed call.
+  (cf. [#99](https://github.com/OpenCCU/ReGaHss/pull/99), @jens-maus)
+
+## R1.00.0388.0290 (2026-12-25)
+
+* a monthly time module can be due on the last day of the month, whether
+  this is the 28th, 29th, 30th or 31st: `Period(0)` without weekdays. So far
+  this only worked for every month; for every n-th month the time module
+  was due on the last day of the month before.
+  (cf. [OpenCCU/OpenCCU#4883](https://github.com/OpenCCU/OpenCCU/issues/4883),
+  [#98](https://github.com/OpenCCU/ReGaHss/pull/98), @jens-maus)
+* a monthly or yearly time module can be due on the last of a weekday in the
+  month, whether this is the fourth or the fifth one, e.g. on the last
+  Friday: `Period(6)` with weekdays, after 1 to 5 for the first to the
+  fifth one.
+  (cf. [OpenCCU/OpenCCU#4883](https://github.com/OpenCCU/OpenCCU/issues/4883),
+  [#98](https://github.com/OpenCCU/ReGaHss/pull/98), @jens-maus)
+* fix time modules on the fifth weekday of a month (e.g. "monthly, on the
+  fifth Monday") triggering on a wrong day in months without a fifth
+  weekday, e.g. on the first Monday (2027-02-01) or on a Saturday
+  (2027-06-05): ReGaHss counted on into the following month and used the
+  day number of that date. Such months are skipped now. `Next()` of
+  a time module no longer returns a day of the following month if the month
+  does not have the day (e.g. July 1st for the 31st of every month, or
+  March 1st for February 29th), and returns the date in the same year for
+  a yearly time module whose month is still to come (it was one year late).
+  (cf. [OpenCCU/OpenCCU#4960](https://github.com/OpenCCU/OpenCCU/issues/4960),
+  [#97](https://github.com/OpenCCU/ReGaHss/pull/97), @jens-maus)
+
 ## R1.00.0388.0289 (2026-12-22)
 
 * fix ReGaHss not noticing that an interface process forgot its registration

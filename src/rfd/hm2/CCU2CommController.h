@@ -72,6 +72,12 @@ public:
 	*/
 	bool startReceiver();
 
+	/** \brief Called when the coprocessor does not answer while it is started or restored, although it is connected.
+	* \details Restores the coprocessor in a thread of its own, which repeats that until it succeeds. A LAN gateway is
+	* connected again instead (see CCU2LGWCommController), which restores its coprocessor as well.
+	*/
+	virtual void handleCoprocessorRecoveryFailure();
+
 	/**\brief Stops the receive thread.
 	* \return True on success.
 	*/
@@ -171,6 +177,9 @@ protected:
 	/** \brief Number of device requests deferred to a restore (deferUntilRestored()), guarded by mutexBidcosTelegramRequest.*/
 	unsigned int deferredRequests;
 
+	/** \brief Number of restarts of the coprocessor (startCoprocessorApp()), guarded by mutexBidcosTelegramRequest.*/
+	unsigned int coprocessorRestarts;
+
 	/** \brief Receive thread. Responsible for reading and handling incoming messages.*/
 	pthread_t receiveThread;
 	/** \brief PThread attributes for 'receive thread'. */
@@ -182,6 +191,13 @@ protected:
 	pthread_t startCoprocessorAppThread;
 	/** \brief Thread attributes for startCoprocessorAppThread.*/
 	pthread_attr_t startCoprocessorAppThreadAttributes;
+
+	/** \brief Thread to repeat the restore of the coprocessor, see handleCoprocessorRecoveryFailure().*/
+	pthread_t restoreThread;
+	/** \brief True until restoreThread has decided to end, guarded by mutexBidcosTelegramRequest.*/
+	bool restoreThreadRunning;
+	/** \brief Set by the destructor: ends restoreThread, and no request is sent any more that it would wait for.*/
+	std::atomic<bool> shutdownRequested;
 
 	/** \brief Mutex for coprocessorState.*/
 	pthread_mutex_t mutexCoprocessorState;
@@ -336,8 +352,7 @@ protected:
 
 	bool restoreConfigToCoprocessor();
 
-	/** Called after asynchronous coprocessor recovery fails while the interface is still in REINIT. */
-	virtual void handleCoprocessorRecoveryFailure();
+	static void* restoreThreadFunction(void* params);
 
 };
 

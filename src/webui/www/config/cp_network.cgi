@@ -106,33 +106,6 @@ proc get_serial { } {
   return [read_var /var/ids SerialNumber]
 }
 
-proc get_user_email {} {
-  global sid
-
-  set session [string trim $sid "@" ]
-  
-  set isecmd ""
-  append isecmd "var user=system.GetSessionVarStr('$session');"
-  array set user [rega_script $isecmd]
-  
-  set userid [lindex [split $user(user) ";"] 0]
-  
-  set isecmd ""
-  append isecmd "string mail = '';"
-  append isecmd "object user = dom.GetObject($userid);"
-  append isecmd "if (user)"
-  append isecmd "{"
-  append isecmd "mail = user.UserMailAddress();"
-  #append isecmd "if (mail == \"\")"
-  #append isecmd "{"
-  #append isecmd "mail = 'info@eq-3.com';"
-  #append isecmd "}"
-  append isecmd "}"
-  array set result [rega_script $isecmd]  
-  
-  return $result(mail);
-}
-
 
 
 proc read_var { filename varname} {
@@ -377,8 +350,6 @@ proc action_put_page {} {
         }
         table_data {class="CLASS21113"} {width="400"} {
           table {class="CLASS21111"} {
-            set email [get_user_email]
-
             table_row {
               table_data {width="20"} {}
               table_data {colspan="2" align="left"} {

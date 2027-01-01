@@ -41,6 +41,10 @@
   font-weight: bold;
 }
 
+.bidcosrf_tableheader_active {
+  background-color: $_(active);
+}
+
 .bidcosrf_tablecell {
   background-color: $_(inactiveBackground);
   color: $_(textColorB);
