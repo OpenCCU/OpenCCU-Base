@@ -304,7 +304,10 @@ std::string LGWPortWrapper::getSerial()
 
 void LGWPortWrapper::writeLGWStatusToFile(const std::string& serial, const std::string& statusText)
 {
-	std::string filepath("/var/status/");
+#ifndef HS485D_LGW_STATUS_DIR
+#define HS485D_LGW_STATUS_DIR "/var/status/"
+#endif
+	std::string filepath(HS485D_LGW_STATUS_DIR);
 	filepath.append(serial);
 	filepath.append(".connstat");
 	std::ofstream os(filepath.c_str(), std::ofstream::out);

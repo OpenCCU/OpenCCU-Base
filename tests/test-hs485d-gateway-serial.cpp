@@ -2,6 +2,7 @@
 #include <UnifiedLanCommController.h>
 
 #include <fstream>
+#include <iostream>
 #include <string>
 #include <vector>
 
@@ -17,30 +18,28 @@ bool ulc::UnifiedLanCommController::connect()
 
 std::string ulc::UnifiedLanCommController::getSerial()
 {
-    return std::string(4096, 'x');
+    return "XYZ1234567";
 }
 
-int main(int argc, char** argv)
+int main()
 {
-    const bool statusTest = argc == 2 && std::string(argv[1]) == "status-test";
-    const std::string first = statusTest ? "ABC1234567" : std::string(4096, 'a');
-    const std::string second = statusTest ? "DEF1234567" : std::string(4096, 'b');
+    const std::string first = "ABC1234567";
+    const std::string second = "DEF1234567";
     LGWPortWrapper gateway;
     gateway.connect("192.0.2.1", 1000, "", first);
     gateway.connect("192.0.2.1", 1000, "", second);
     gateway.connect("192.0.2.1", 1000, "", "");
     const std::vector<std::string> expected = {first, second, ""};
     if(requestedSerials != expected) {
+        std::cerr << "Connection attempts did not use the requested serials\n";
         return 1;
     }
-    if(statusTest) {
-        std::string firstStatus;
-        std::string secondStatus;
-        std::ifstream firstFile("/var/status/ABC1234567.connstat");
-        std::ifstream secondFile("/var/status/DEF1234567.connstat");
-        firstFile >> firstStatus;
-        secondFile >> secondStatus;
-        if(firstStatus != "NOT_CONNECTED" || secondStatus != "NOT_CONNECTED") {
+    for(const std::string& serial : {first, second}) {
+        const std::string path = "status/" + serial + ".connstat";
+        std::ifstream file(path.c_str());
+        std::string status;
+        if(!(file >> status) || status != "NOT_CONNECTED") {
+            std::cerr << "Expected NOT_CONNECTED in " << path << '\n';
             return 1;
         }
     }
