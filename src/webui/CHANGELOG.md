@@ -191,6 +191,10 @@ is published.
   opened far away from the button in a scrolled list.
   ([#542](https://github.com/OpenCCU/OpenCCU-Base/pull/542),
   fixes [OpenCCU#4954](https://github.com/OpenCCU/OpenCCU/issues/4954), @jens-maus)
+* in Firefox, the column titles and the filter row of the system variable
+  and the program selection stay opaque while the list scrolls; before, the
+  rows showed through a transparent line between them.
+  ([#552](https://github.com/OpenCCU/OpenCCU-Base/pull/552), @MichaelN0815)
 * the lists keep their scroll position: programs, system variables, rooms,
   functions, the device list, the inbox and the pages of "Status and control"
   are shown at the same row again after Back, OK or Cancel of a page opened
