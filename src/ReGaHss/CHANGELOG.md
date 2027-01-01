@@ -11,6 +11,18 @@ version and date with the next release (Release workflow, `version.sh`).
 The versions up to R1.00.0388.0267 come from the former `ChangeLog` and are
 dated with their newest entry.
 
+## R1.00.0388.0293 (2027-01-01)
+
+* fix a script of the remote script interfaces (`/rega.exe`, `/tclrega.exe`,
+  e.g. by tclrega) ending with its first `Call()` of a function of a file of
+  the web server (`Call("/esp/system.fn::...")`): the statements after the
+  call were not executed (an empty `ScriptRuntimeError` in the log), and
+  depending on the script and the function ReGaHss crashed (SIGSEGV).
+  A function is parsed with its first call after a start, and ReGaHss parsed
+  it into the code buffer that held the calling script. Later calls of the
+  same function and the pages of the WebUI were not affected.
+  (cf. [#101](https://github.com/OpenCCU/ReGaHss/pull/101), @jens-maus)
+
 ## R1.00.0388.0292 (2026-12-29)
 
 * harden the web server of ReGaHss, which serves the pages of the WebUI: what
