@@ -301,8 +301,11 @@ test('a refused save is answered, so that the pages can show it', () => {
   // a description: the answer DENIED, and the cell shows the saved description again
   const description = body('system.fn', 'saveDesc');
   assert.match(description, /else\s*\{(?:\s*![^\n]*\n)*\s*Write\( "DENIED" \);\s*\}\s*return;/);
-  assert.match(ise, /saveDesc: function\(id, desc, onRefused\) \{/);
-  assert.match(ise, /if \(onRefused && \/\^\\s\*DENIED\/\.test\(t\.responseText\)\) \{ onRefused\(\); \}/);
-  const restore = script('functions.js').match(/var prevValInfo = sPrevValInfo;\s*if\( id !==? 0 \) \{? ?iseSystem\.saveDesc\(id, newVal, function\(\) \{ if \(\$\(divId\)\) \{ \$\(divId\)\.innerHTML = prevValInfo; \} \}\);/g);
+  assert.match(ise, /saveDesc: function\(id, desc, onRefused, onDone\) \{/);
+  assert.match(ise, /if \(onRefused && \/\^\\s\*DENIED\/\.test\(t\.responseText\)\) \{ onRefused\(\); \}\s*if \(onDone\) \{ onDone\(\); \}/);
+  // (the cell is not edited again before the answer, so the text it showed before the edit is the saved one)
+  const editors = script('functions.js');
+  const restore = editors.match(/var prevValInfo = sPrevValInfo;\s*if\( id !==? 0 \)\s*\{\s*infoSavePending\[divId\] = true;\s*iseSystem\.saveDesc\(id, newVal, function\(\) \{ if \(\$\(divId\)\) \{ \$\(divId\)\.innerHTML = prevValInfo; \} \}, function\(\) \{ delete infoSavePending\[divId\]; \}\);/g);
   assert.equal(restore.length, 2, 'both editors of a description');
+  assert.match(editors, /textEditInfo = function\(ctrlId, id, allowEmptyString\)\s*\{\s*if \(infoSavePending\[ctrlId\]\) \{ return; \}/);
 });

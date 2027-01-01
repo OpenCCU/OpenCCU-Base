@@ -962,8 +962,9 @@ ise.System.prototype = {
     new Ajax.Request(url, opts);  
   },
   
-  // onRefused (optional) is called when the server did not save the description
-  saveDesc: function(id, desc, onRefused) {
+  // onRefused (optional) is called when the server did not save the description,
+  // onDone (optional) when the server has answered, whatever the answer
+  saveDesc: function(id, desc, onRefused, onDone) {
     var url = "/esp/system.htm?sid="+SessionId;
     var pb = "integer objId = " + id + ";";
     pb += "string desc   = '"+desc+"';";
@@ -972,6 +973,7 @@ ise.System.prototype = {
     new Ajax.Request(url, {postBody: ReGa.encode(pb),onComplete:function(t){
       if(dbg){alert(t.responseText);}
       if (onRefused && /^\s*DENIED/.test(t.responseText)) { onRefused(); }
+      if (onDone) { onDone(); }
     }});
   },
   
