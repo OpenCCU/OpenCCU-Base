@@ -1,4 +1,11 @@
 <%
+  ! The level the user of the session needs at least for an action of this page.
+  ! An action that is not listed here is for administrators only.
+  integer iActionLevel = iulAdmin;
+  boolean bActionAllowed = false;
+  Call( "/esp/system.fn::CheckActionLevel()" );
+  if( ! bActionAllowed ) { action = ""; }
+
   if (action == "setReadyConfig") {
     Call("devices.fn::setReadyConfig()");
   }

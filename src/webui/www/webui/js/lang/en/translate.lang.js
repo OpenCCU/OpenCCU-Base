@@ -428,6 +428,7 @@ jQuery.extend(true,langJSON, {
     "programEditLocked" : "The program editor has been open elsewhere since %s (program %22%s%22). Saving there will no longer be possible. Open it here anyway?",
     "programEditLockLost" : "Editing was taken over elsewhere. The changes cannot be saved.",
     "programEditCopyLost" : "The editing copy no longer exists. The changes could not be saved.",
+    "favListSaveDenied" : "The changes were not saved: meanwhile the favourites page is assigned to another user as well, or no longer to you, and can only be changed by an administrator. Use <b>Cancel</b> to leave the editor.",
     "programEditBackKept" : "Editing was taken over elsewhere. The program is kept.",
     "dialogQuestionRemoveLink" : "Do you really want to delete the connection '%s'?",
     "dialogQuestionRemoveUser" : "Do you really want to delete the user '%s'?",

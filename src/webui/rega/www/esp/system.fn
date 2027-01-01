@@ -1,3 +1,161 @@
+! [iActionLevel] -> [bActionAllowed]
+! Whether the user of the session has at least the level an action needs. The pages
+! of /esp call it before they run an action (see the list of levels at their top).
+function ::CheckActionLevel()
+{
+  bActionAllowed = false;
+  object oActionUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
+  if( oActionUser )
+  {
+    if( oActionUser.IsTypeOf( OT_USER ) )
+    {
+      if( oActionUser.UserLevel() >= iActionLevel ) { bActionAllowed = true; }
+    }
+  }
+  return;
+}
+
+! [iOperateId] -> [bOperateAllowed]
+! Whether the user of the session may operate an object: a channel, a datapoint of a
+! channel, a system variable or a program.
+! - Administrators operate everything.
+! - Other users operate what is set operable (a datapoint: its channel; a program has
+!   to be visible, too), as the status pages show it.
+! - Guests operate, of that, only the entries of their favorite lists that are not
+!   shown as status only.
+function ::CheckOperate()
+{
+  bOperateAllowed = false;
+  object oOperateUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
+  object oOperateObj = dom.GetObject( iOperateId );
+  if( oOperateUser && oOperateObj )
+  {
+    integer iOperateLevel = iulNone;
+    if( oOperateUser.IsTypeOf( OT_USER ) ) { iOperateLevel = oOperateUser.UserLevel(); }
+    if( iOperateLevel == iulAdmin )
+    {
+      bOperateAllowed = true;
+    }
+    elseif( iOperateLevel != iulNone )
+    {
+      ! the object that holds the setting
+      object oOperateOwner = oOperateObj;
+      boolean bOperateKnown = false;
+      if( oOperateObj.IsTypeOf( OT_PROGRAM ) )
+      {
+        bOperateKnown = oOperateObj.Visible();
+      }
+      elseif( oOperateObj.IsTypeOf( OT_VARDP ) || oOperateObj.IsTypeOf( OT_ALARMDP ) || oOperateObj.IsTypeOf( OT_CHANNEL ) )
+      {
+        bOperateKnown = true;
+      }
+      elseif( oOperateObj.IsTypeOf( OT_DP ) )
+      {
+        object oOperateChannel = dom.GetObject( oOperateObj.Channel() );
+        if( oOperateChannel )
+        {
+          if( oOperateChannel.IsTypeOf( OT_CHANNEL ) )
+          {
+            oOperateOwner = oOperateChannel;
+            bOperateKnown = true;
+          }
+        }
+      }
+      if( bOperateKnown )
+      {
+        bOperateAllowed = ( oOperateOwner.UserAccessRights( iulOtherThanAdmin ) == iarFullAccess );
+      }
+      if( bOperateAllowed && (iOperateLevel == iulGuest) )
+      {
+        bOperateAllowed = false;
+        object oOperateFavorites = dom.GetObject( ID_FAVORITES ).Get( "_USER" # oOperateUser.ID() );
+        if( oOperateFavorites )
+        {
+          integer iOperateCount = oOperateFavorites.Count();
+          integer iOperateIndex = 0;
+          while( iOperateIndex < iOperateCount )
+          {
+            object oOperateList = oOperateFavorites.GetAt( iOperateIndex );
+            if( oOperateList )
+            {
+              if( oOperateList.IsTypeOf( OT_FAVORITE ) )
+              {
+                if( oOperateList.Get( oOperateOwner.ID() ) )
+                {
+                  if( ! oOperateList.FavControlIDs().Get( oOperateOwner.ID() ) ) { bOperateAllowed = true; }
+                }
+              }
+            }
+            iOperateIndex = iOperateIndex + 1;
+          }
+        }
+      }
+    }
+  }
+  return;
+}
+
+! [iFavCheckId] -> [bFavCheckAllowed], [bFavCheckOwnLists]
+! Whether the user of the session may change a favorite list: administrators every
+! list, other users (not guests) the lists assigned to them alone and the copy of
+! such a list they are editing, as the list of the favorites offers it. A list that
+! is also assigned to another user is changed and deleted by administrators only.
+! bFavCheckOwnLists: the list is the list of the lists of such a user. It only says
+! which lists are assigned to the user, so the user may change the order in it and
+! nothing else.
+function ::CheckFavoriteList()
+{
+  bFavCheckAllowed = false;
+  boolean bFavCheckOwnLists = false;
+  object oFavCheckUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
+  object oFavCheckList = dom.GetObject( iFavCheckId );
+  if( oFavCheckUser && oFavCheckList )
+  {
+    integer iFavCheckLevel = iulNone;
+    if( oFavCheckUser.IsTypeOf( OT_USER ) && oFavCheckList.IsTypeOf( OT_FAVORITE ) ) { iFavCheckLevel = oFavCheckUser.UserLevel(); }
+    if( iFavCheckLevel == iulAdmin )
+    {
+      bFavCheckAllowed = true;
+    }
+    elseif( (iFavCheckLevel != iulNone) && (iFavCheckLevel != iulGuest) )
+    {
+      object oFavCheckOwn = dom.GetObject( ID_FAVORITES ).Get( "_USER" # oFavCheckUser.ID() );
+      if( oFavCheckOwn )
+      {
+        if( oFavCheckOwn.ID() == oFavCheckList.ID() ) { bFavCheckOwnLists = true; }
+        ! the list itself, for the copy in the editor the list it is a copy of
+        integer iFavCheckOrig = oFavCheckList.ID();
+        if( oFavCheckList.EnCopyID() != ID_ERROR ) { iFavCheckOrig = oFavCheckList.EnCopyID(); }
+        if( oFavCheckOwn.Get( iFavCheckOrig ) )
+        {
+          bFavCheckAllowed = true;
+          ! ... unless it is assigned to another user, too
+          object oFavCheckUsers = dom.GetObject( ID_USERS );
+          integer iFavCheckCount = oFavCheckUsers.Count();
+          integer iFavCheckIndex = 0;
+          while( iFavCheckIndex < iFavCheckCount )
+          {
+            object oFavCheckOther = oFavCheckUsers.GetAt( iFavCheckIndex );
+            if( oFavCheckOther )
+            {
+              if( oFavCheckOther.ID() != oFavCheckUser.ID() )
+              {
+                object oFavCheckOtherLists = dom.GetObject( ID_FAVORITES ).Get( "_USER" # oFavCheckOther.ID() );
+                if( oFavCheckOtherLists )
+                {
+                  if( oFavCheckOtherLists.Get( iFavCheckOrig ) ) { bFavCheckAllowed = false; }
+                }
+              }
+            }
+            iFavCheckIndex = iFavCheckIndex + 1;
+          }
+        }
+      }
+    }
+  }
+  return;
+}
+
 function ::CheckUserFavorite()
 {
   object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
@@ -234,7 +392,22 @@ function ::buildJsFilterObj() {
 function ::saveName()
 {
   object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
-  if( (oUser.UserLevel() != iulGuest) && (oUser.UserLevel() != iulNone) && (system.IsVar("id")) && (system.IsVar("name")))
+  ! administrators rename every object, other users the favorite lists they may change
+  boolean bNameAllowed = false;
+  if( system.IsVar("id") )
+  {
+    var iFavCheckId = system.GetVar("id");
+    boolean bFavCheckAllowed = false;
+    Call("/esp/system.fn::CheckFavoriteList()");
+    bNameAllowed = ( (oUser.UserLevel() == iulAdmin) || bFavCheckAllowed );
+    ! (the lists of the lists of the users have these names)
+    if( (oUser.UserLevel() != iulAdmin) && system.IsVar("name") )
+    {
+      string sFavCheckName = system.GetVar("name");
+      if( sFavCheckName.Trim().Substr(0,5) == "_USER" ) { bNameAllowed = false; }
+    }
+  }
+  if( bNameAllowed && (system.IsVar("name")) )
   {
     object o = dom.GetObject( system.GetVar("id") );
     if( o )
@@ -265,6 +438,16 @@ function ::saveName()
       Write(sNewName.HtmlEncode());
     }
   }
+  else
+  {
+    ! (a refused name: the response is set as the content of the name cell, so it is
+    ! the unchanged name)
+    if( system.IsVar("id") )
+    {
+      object oNameKept = dom.GetObject( system.GetVar("id") );
+      if( oNameKept ) { Write( oNameKept.Name().HtmlEncode() ); }
+    }
+  }
   return;
 }
 
@@ -278,8 +461,12 @@ function ::checkName() {
 ! [objId], [desc]
 function ::saveDesc() {
   object oUser = dom.GetObject( system.GetSessionVar("sessionUserID") );
-  if( (oUser.UserLevel() != iulGuest) && (oUser.UserLevel() != iulNone) )
-  {  
+  ! administrators describe every object, other users the favorite lists they may change
+  var iFavCheckId = system.GetVar("objId");
+  boolean bFavCheckAllowed = false;
+  Call("/esp/system.fn::CheckFavoriteList()");
+  if( (oUser.UserLevel() == iulAdmin) || bFavCheckAllowed )
+  {
     object obj = dom.GetObject(system.GetVar("objId"));
     if (obj)
     {
@@ -287,6 +474,11 @@ function ::saveDesc() {
       if( obj.IsTypeOf( OT_DP ) ) { Write( "DP|"#obj.DPInfo(system.GetVar("desc")) ); }
       if( obj.IsTypeOf( OT_PROGRAM ) ) { Write( "PRG|"#obj.PrgInfo(system.GetVar("desc")) ); }
     }
+  }
+  else
+  {
+    ! (the editor of the description shows the saved text again on this answer)
+    Write( "DENIED" );
   }
   return;
 }
@@ -1433,7 +1625,10 @@ function ::deleteUser()
 function ::ExecuteProgram()
 {
   object obj = dom.GetObject( system.GetVar("dpid") );
-  if (obj)
+  var iOperateId = system.GetVar("dpid");
+  boolean bOperateAllowed = false;
+  Call("/esp/system.fn::CheckOperate()");
+  if (obj && bOperateAllowed)
   {
     if (obj.IsTypeOf(OT_PROGRAM))
     {
@@ -1453,7 +1648,10 @@ function ::ExecuteProgram()
 function ::setDpState()
 {
   object obj = dom.GetObject(system.GetVar("dpid"));
-  if (obj)
+  var iOperateId = system.GetVar("dpid");
+  boolean bOperateAllowed = false;
+  Call("/esp/system.fn::CheckOperate()");
+  if (obj && bOperateAllowed)
   {
     Write( obj.State( system.GetVar("iState") ) );
   }

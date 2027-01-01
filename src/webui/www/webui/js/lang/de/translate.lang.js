@@ -429,6 +429,7 @@ jQuery.extend(true,langJSON, {
     "programEditLocked" : "Der Programmeditor ist seit %s an anderer Stelle ge%F6ffnet (Programm %22%s%22). Dort kann dann nicht mehr gespeichert werden. Trotzdem hier %F6ffnen?",
     "programEditLockLost" : "Die Bearbeitung wurde an anderer Stelle %FCbernommen. Die %C4nderungen k%F6nnen nicht gespeichert werden.",
     "programEditCopyLost" : "Die Bearbeitungskopie existiert nicht mehr. Die %C4nderungen konnten nicht gespeichert werden.",
+    "favListSaveDenied" : "Die %C4nderungen wurden nicht gespeichert: Die Favoritenseite ist inzwischen auch einem anderen Benutzer zugewiesen oder Ihnen nicht mehr zugewiesen und kann nur noch von einem Administrator ge%E4ndert werden. Mit <b>Abbrechen</b> verlassen Sie die Bearbeitung.",
     "programEditBackKept" : "Die Bearbeitung wurde an anderer Stelle %FCbernommen. Das Programm bleibt erhalten.",
     "dialogQuestionRemoveLink" : "M%F6chten Sie die Verkn%FCpfung '%s' wirklich l%F6schen?",
     "dialogQuestionRemoveUser" : "M%F6chten Sie den Benutzer '%s' wirklich l%F6schen?",

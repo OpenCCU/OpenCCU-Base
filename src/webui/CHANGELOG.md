@@ -9,6 +9,27 @@ is published.
 
 ## Unreleased
 
+* the actions of the WebUI pages under `/esp` check the level of the logged
+  in user themselves, where so far mostly the pages decided which functions
+  they offer. Administrators are not affected. For the other users:
+  - changes of the configuration (devices, channels, rooms, functions,
+    programs, system variables, users) are for administrators only;
+  - users and guests operate (set a value, start a program) what is set
+    operable ("bedienbar", for a datapoint the setting of its channel; a
+    program has to be visible, too), as "Status und Bedienung" and the
+    favorites show it. Guests operate, of that, the entries of their own
+    favorite lists that are not shown as status only;
+  - users change and delete the favorite lists assigned to them alone,
+    including name and description, as the list of the favorites offers it;
+    a list that is also assigned to another user is changed by
+    administrators, and only they assign a favorite list to other users;
+  - reading the pages, the own account and the own settings stay as they are.
+
+  An action that is not listed for a lower level at the top of its page is
+  for administrators. If a favorite list gets another user while it is
+  edited, saving it is refused with a hint and the editor stays open. A
+  separator of a favorite list is deleted with the last list that has it.
+  ([#602](https://github.com/OpenCCU/OpenCCU-Base/pull/602), @jens-maus)
 * the interface assignment of the BidCos-RF devices ("LAN gateway
   configuration" in the control panel) can be sorted and filtered by name,
   serial number and gateway, with the same filters as in the device list. They

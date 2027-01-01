@@ -1,4 +1,17 @@
 <%
+  ! The level the user of the session needs at least for an action of this page.
+  ! An action that is not listed here is for administrators only.
+  integer iActionLevel = iulAdmin;
+  if( (action == "showOverlay") || (action == "dimmerOldVal") || (action == "servoOldVal") ||
+      (action == "fanOldVal") || (action == "airflapOldVal") ||
+      (action == "saveDisplayValues") )
+  {
+    iActionLevel = iulGuest;
+  }
+  boolean bActionAllowed = false;
+  Call( "/esp/system.fn::CheckActionLevel()" );
+  if( ! bActionAllowed ) { action = ""; }
+
   if (action == "Test")           { Call("channels.fn::Test()"); }
   if (action == "setReadyConfig") { Call("channels.fn::setReadyConfig()"); }
   if (action == "setHandling")    { Call("channels.fn::setHandling()"); }
