@@ -125,6 +125,11 @@ is published.
   own system variables, or as administrator) and `checkName`. Needed for the
   ReGaHss versions following R1.00.0388.0291.
   ([#580](https://github.com/OpenCCU/OpenCCU-Base/pull/580), @jens-maus)
+* the list of the programs in "Status und Bedienung" loads faster with many
+  programs: the buttons of each program translated the whole page again when
+  they were written, now only themselves. In a test with 300 programs, the
+  list took 0.2 instead of 4 seconds in the browser.
+  ([#540](https://github.com/OpenCCU/OpenCCU-Base/pull/540), @MichaelN0815)
 * the device list shows the RSSI values of a BidCos-RF device for the gateway
   the device is assigned to. With several gateways or a direct link it could
   show those of any other gateway or of the linked device. If the device may
