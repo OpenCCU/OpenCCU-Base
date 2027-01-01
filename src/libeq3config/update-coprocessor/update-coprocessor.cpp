@@ -16,6 +16,7 @@
 #include <iomanip>
 #include <sstream>
 #include <memory>
+#include <chrono>
 #include <fstream>
 #include <vector>
 #include <strings.h>
@@ -587,7 +588,12 @@ bool CoprocessorUpdate::performGatewayCoproUpdate(const std::string& rfdconfPath
 		}
 		if(updateSuccess) {
 			bool verified = false;
-			for(int attempt = 0; attempt < 15; ++attempt) {
+			// The coprocessor may start the new application itself and report it. Give it
+			// time for that, then keep the check short: all gateways share the timeout
+			// of the caller.
+			usleep(2000000);
+			const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+			while(std::chrono::steady_clock::now() < deadline) {
 				version.clear();
 				if(getApplicationVersion(commController.get(), &version) && version == availableFirmwareVersion) {
 					verified = true;

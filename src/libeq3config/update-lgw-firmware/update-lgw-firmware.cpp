@@ -13,6 +13,7 @@
 #include <fstream>
 #include <iomanip>
 #include <sstream>
+#include <chrono>
 #include <LanDeviceUtils.h>
 #include <md5.h>
 #include <PropertyMap.h>
@@ -560,7 +561,10 @@ void LGWFirmwareUpdate::trim(string& str)
 
 bool LGWFirmwareUpdate::waitForApp(LDU::LanDeviceUtils& ldUtils, LDU::LanDevice& ld, const std::string& serial)
 {
-	for(unsigned int i = 0; i < 30; i++) {
+	// A search without an answer takes several seconds, so limit the time and not the
+	// number of tries: all gateways share the timeout of the caller.
+	const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+	while(std::chrono::steady_clock::now() < deadline) {
 		if(ldUtils.searchDeviceBySerial(serial, ld) && ld.getSerialNumber() == serial &&
 		   ld.getType().find("App") != std::string::npos && ldUtils.readRuntimeNetworkConfiguration(ld) &&
 		   ld.getRuntimeIPConfiguration().getIPAddress() != "127.0.0.1") {
