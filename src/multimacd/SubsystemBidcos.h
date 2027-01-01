@@ -25,6 +25,7 @@ public:
 	SubsystemBidcos(void);
 	~SubsystemBidcos(void);
 	std::size_t ConsumeDownstreamBytes( uint8_t* buf, std::size_t len );
+	void ResetDownstreamParser() override { _rxBufLength = 0; }
 protected:
 	bool CheckIfResponsibleForUpstreamFrame( const SerialFrame* frame );
 	bool ProcessUpstreamFrame( SerialFrame* frame );

@@ -30,6 +30,7 @@ public:
 	bool UpstreamDisconnect( IUpstreamSerialFrameSink* frameSink );
 	void SetDownstreamFrameSink( IDownstreamSerialFrameSink* frameSink );
 	virtual std::size_t ConsumeDownstreamBytes( uint8_t* buf, std::size_t len ) = 0;
+	virtual void ResetDownstreamParser() {}
 protected:
 	Subsystem(MacSubsystemType subsystemType, const char* subsystemName);
 	virtual bool CheckIfResponsibleForUpstreamFrame( const SerialFrame* frame ) = 0;
