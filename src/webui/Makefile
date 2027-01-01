@@ -25,10 +25,6 @@ install: preinstall subdirs_install scripts_install
 	$(ROMFSINST) -s ${HM_ROOT}/www/tcl/eq3_old/once.tcl      /www/config/once.tcl
 	$(ROMFSINST) -s ${HM_ROOT}/www/tcl/eq3_old/user.tcl      /www/config/user.tcl
 
-	$(ROMFSINST) -s ${HM_ROOT}/www/tcl/extern/cgi.tcl        /www/config/display/cgi.tcl
-	$(ROMFSINST) -s ${HM_ROOT}/www/tcl/eq3_old/once.tcl      /www/config/display/once.tcl
-	$(ROMFSINST) -s ${HM_ROOT}/www/tcl/eq3_old/common.tcl    /www/config/display/common.tcl  
-
 	$(ROMFSINST) -s ${HM_ROOT}/www/tcl/eq3/rega.tcl              /www/api/eq3/rega.tcl
 	$(ROMFSINST) -s ${HM_ROOT}/www/tcl/eq3/session.tcl           /www/api/eq3/session.tcl
 

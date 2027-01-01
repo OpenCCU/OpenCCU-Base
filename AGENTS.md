@@ -63,6 +63,7 @@ node --test tests/webui/test-room-function-channels.js  # WebUI status pages of 
 node --test tests/webui/test-control-no-paramset.js      # WebUI channel lists: controls whose device configuration cannot be read
 node --test tests/webui/test-action-parameters.js       # WebUI: starting a program, sorting the own system variables and the name check pass parameters of actions
 node --test tests/webui/test-action-levels.js           # WebUI: levels of the actions of /esp, rules for operating objects and changing favorite lists
+node --test tests/webui/test-config-pages.js            # WebUI: sessions of the Tcl pages of the device configuration, files of the profile templates
 node --test tests/webui/test-hmip-display-text.js       # WebUI HmIP display tile texts (MAIN_TEXT/SUB_TEXT): UTF-8, 16 characters, "?" beyond Latin-1
 node --test tests/webui/test-hmip-weekly-program.js     # HmIP weekly editor astro selection and entry limits
 node --test tests/webui/test-rega-encode.js            # WebUI ReGa.encode(): characters beyond ISO-8859-1 as "?"
@@ -178,6 +179,12 @@ what you could and could not test.
   objects such a user may change (`CheckOperate()` and `CheckFavoriteList()`
   in `esp/system.fn`). Their requests pass data only (declarations with
   constant values), ReGaHss refuses scripts from them.
+- **Sessions of the Tcl pages:** a page of `src/webui/www/config` asks for the
+  session with the level it needs (`session_requestisvalid <level>`) before it
+  uses anything of the request for a path, a file or a command, and writes
+  values of a request into a Tcl file as data (`list`).
+  `tests/webui/test-config-pages.js` lists the pages that answer without a
+  session, with the reason.
 - **No new synchronous requests in the WebUI.** New code calls
   `homematic(method, params, callback)` with a callback and sends no
   `asynchronous: false`/`async: false` request: a synchronous request blocks

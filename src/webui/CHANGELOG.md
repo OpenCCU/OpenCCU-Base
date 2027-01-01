@@ -9,6 +9,11 @@ is published.
 
 ## Unreleased
 
+* the page of the profile templates of the direct links (`ic_neweasymode.cgi`)
+  needs the session of an administrator. It takes plain names for the paths
+  of its files and stores the values of a template as data. The pages of the
+  display of the first CCU (`config/display`), which no system of OpenCCU
+  uses, are removed.
 * the actions of the WebUI pages under `/esp` check the level of the logged
   in user themselves, where so far mostly the pages decided which functions
   they offer. Administrators are not affected. For the other users:

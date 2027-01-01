@@ -39,6 +39,7 @@ NewEasyModeForm.prototype = Object.extend(new MsgBox(), {
   },
   StoreNewProfile: function() {
   ResetPostString();
+  AddParam(document.getElementById('global_sid'));
   profile = is_newProfile(this.ps_id); 
   poststr += "&cmd=SAVE";
   poststr += "&base_pnr="     +this.base_pnr;

@@ -13,7 +13,7 @@ proc create_profile {pBASEPROFILE pNEWPROFILE new_pnr} {
 
   global env base_pnr
 
-  set IGNORE_PARAMS {EasyModeName base_pnr cmd ps_id ps_ids sensor actor _}
+  set IGNORE_PARAMS {EasyModeName base_pnr cmd ps_id ps_ids sensor actor new_profilepath sid icsessionid _}
 
   upvar $pBASEPROFILE BASEPROFILE
   upvar $pNEWPROFILE  PROFILE_TMP
@@ -61,7 +61,8 @@ proc StoreUserProfiles {} {
   }
   array set PROFILE_$new_pnr ""
   create_profile PROFILE_$base_pnr PROFILE_$new_pnr $new_pnr
-  set PROFILES_MAP($new_pnr) $EasyModeName
+  # the name is shown as HTML and inside a string of a script
+  set PROFILES_MAP($new_pnr) [string map [list "'" "&#39;" "\\" "&#92;" "\n" " " "\r" " "] [cgi_quote_html $EasyModeName]]
   #=======================================================================================
 
   if {![StoreFile PROFILES_MAP]} then { return -2 }
@@ -108,7 +109,8 @@ proc StoreFile {pPROFILES_MAP} {
 
       incr profilescount
 
-      puts $f "set PROFILES_MAP($pnr) \"[cgi_quote_html $PROFILES_MAP($pnr)]\""
+      # every value is written as data (list): nothing of it is evaluated when the file is read
+      puts $f [list set PROFILES_MAP($pnr) $PROFILES_MAP($pnr)]
 
       upvar PROFILE_$pnr PROFILE
       foreach pname [array names PROFILE] {
@@ -116,14 +118,14 @@ proc StoreFile {pPROFILES_MAP} {
         if {$pname == "UI_SUBSETS"} then { continue }
         
         if { [lsearch -exact $STRINGS $pname] >= 0 } then {
-          puts $f "set PROFILE_${pnr}($pname) \"$PROFILE($pname)\""
+          puts $f [list set PROFILE_${pnr}($pname) $PROFILE($pname)]
         } elseif {[lsearch -exact $LISTS $pname] >= 0 } then {
-          puts $f "set PROFILE_${pnr}($pname) \{$PROFILE($pname)\}"
+          puts $f [list set PROFILE_${pnr}($pname) $PROFILE($pname)]
         } else {
           if {$pname == "NAME"} {
-            puts $f "##set PROFILE_${pnr}($pname) \"$PROFILE($pname)\""
+            puts $f "##[string map [list "\n" " " "\r" " "] [list set PROFILE_${pnr}($pname) $PROFILE($pname)]]"
           } else {
-            puts $f "set PROFILE_${pnr}($pname) [lindex $PROFILE($pname) 0]"
+            puts $f [list set PROFILE_${pnr}($pname) [lindex $PROFILE($pname) 0]]
           }  
         }
       }
@@ -186,9 +188,27 @@ cgi_eval {
   catch {unset PROFILEFILE} 
   catch {unset USERPROFILEFILE}
 
+  # The page reads and writes the profiles of the links: it is for administrators.
+  if {[session_requestisvalid 8] <= 0} then { return }
+
+  if {[lindex [split $ps_id "-"] 0] == "$actor/$sensor"} { set new_profilepath $ps_id }
+
+  # The names of the channel types become parts of the paths of the profile files:
+  # plain names only, in the path of the profile separated by a slash.
+  set namePattern {[A-Za-z0-9_()+-][A-Za-z0-9_()+.-]*}
+  if {
+    ![regexp "^${namePattern}\$" $sensor] || ![regexp "^${namePattern}\$" $actor]
+    || ![regexp "^(${namePattern}(/${namePattern})*)?\$" $new_profilepath]
+    || [string match "*..*" "$sensor $actor $new_profilepath"]
+    || ![regexp {^-?[0-9]+(\.[0-9]+)?$} $base_pnr]
+  } then {
+    puts "<script type=\"text/javascript\">ShowErrorMsg('invalid parameter');</script>"
+    return
+  }
+
   if {[lindex [split $ps_id "-"] 0] != "$actor/$sensor"} {
     if {[file exists $USERPROFILESPATH/$actor] != 1 } {file mkdir $USERPROFILESPATH/$actor}
-  } else { set new_profilepath $ps_id }
+  }
 
   set PROFILEFILE    easymodes/$actor/$sensor.tcl
   set USERPROFILEFILE $USERPROFILESPATH/$new_profilepath.tcl
@@ -218,8 +238,14 @@ cgi_eval {
 
   } elseif {$cmd == "DELETE"} then {
 
+    set pnr ""
+    set special_input_id ""
     catch {import pnr}
     catch {import special_input_id}
+    if { ![regexp {^[0-9]+(\.[0-9]+)?$} $pnr] || ![regexp {^[a-z_]+$} $special_input_id] } then {
+      puts "<script type=\"text/javascript\">ShowErrorMsg('invalid parameter');</script>"
+      return
+    }
     puts "<script type=\"text/javascript\">"
 
     set ret [DeleteUserProfile $pnr]
