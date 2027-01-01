@@ -174,7 +174,17 @@ function ::SetValueParam()
     object oTmp = dom.GetObject( system.GetVar("id") );
     if( oTmp )
     {
-      Write( oTmp.DestinationValueParam( system.GetVar("value") ) );
+      ! The delay of an activity (hh:mm:ss). ReGa keeps it as a time of day and reads a longer one
+      ! wrong without an error (24:00:00 as 0, 48:00:00 as 8 hours), so only valid times are stored.
+      string sDelay = system.GetVar("value");
+      if( ("2007-01-01 "#sDelay).ToTime().Format("%H:%M:%S") == sDelay )
+      {
+        Write( oTmp.DestinationValueParam( sDelay ) );
+      }
+      else
+      {
+        Write( "false" );
+      }
     }
   }
 }

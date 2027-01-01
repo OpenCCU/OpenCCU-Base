@@ -9,6 +9,15 @@ is published.
 
 ## Unreleased
 
+* the delay of an activity ("verzögert um") in the program editor is stored
+  without loading the activity again: the first click on the list of the unit
+  opens it, and e.g. 120 minutes stay as entered while the program is edited.
+  A delay longer than 23:59:59 was stored without a hint as another one (24
+  hours as 0, 48 hours as 8 hours), an empty or invalid input as 1 hour. Now
+  a hint appears and the maximum of the unit (23 hours, 1439 minutes or 86399
+  seconds) or the previous value is used, the program is only saved after the
+  hint was confirmed. The limits are shown as tooltip
+  (@MichaelN0815)
 * the actions of the WebUI pages under `/esp` check the level of the logged
   in user themselves, where so far mostly the pages decided which functions
   they offer. Administrators are not affected. For the other users:

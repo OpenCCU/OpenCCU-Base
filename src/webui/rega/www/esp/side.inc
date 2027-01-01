@@ -194,8 +194,8 @@
       if( iSeconds > 0 ) { iVal = iSeconds + (iMinutes*60) + (iHours*3600); iMinutes = 0; iHours = 0; }
       if( iMinutes > 0 ) { iVal = iMinutes + (iHours*60); iHours = 0; }
       if( iHours > 0 ) { iVal = iHours; }
-      Write( ' <input type="text" size="10" class="SelectBox" value="'#iVal#'" id="delay'#oSD.ID()#'" onchange="SetDelay('#oSD.ID()#',this.value);" /> ' );
-      Write( '<select id="tm'#oSD.ID()#'unit" class="SelectBox" onchange="ChangeDelayUnit('#oSD.ID()#');">' );
+      Write( ' <input type="text" size="10" class="SelectBox programDelay" value="'#iVal#'" id="delay'#oSD.ID()#'" onchange="iseProgramDelay.changed('#oSD.ID()#');" onblur="iseProgramDelay.left('#oSD.ID()#',event);" /> ' );
+      Write( '<select id="tm'#oSD.ID()#'unit" class="SelectBox programDelay" onchange="iseProgramDelay.changed('#oSD.ID()#');" onblur="iseProgramDelay.left('#oSD.ID()#',event);">' );
       string sSelected = "";
       if( iSeconds > 0 ) { sSelected = " selected"; } else { sSelected = ""; }
       !Write( '<option'#sSelected#'>Sekunden</option>' );

@@ -1020,6 +1020,9 @@ jQuery.extend(true,langJSON, {
     "ruleActivitySelectSeconds" : "Seconds",
     "ruleActivitySelectMinutes" : "Minutes",
     "ruleActivitySelectHours" : "Hours",
+    "programDelayLimits" : "Whole number, at most %s hours, %s minutes or %s seconds. 0 = immediately.",
+    "programDelayTooLong" : "The delay is too long and was set to %s %s.",
+    "programDelayInvalid" : "The input is not a valid delay, the previous value is kept.",
 
     "ruleActivity" : "Activity:",
     "ruleActivityThen" : "Activity: Then...",

@@ -71,6 +71,7 @@ node --test tests/webui/test-led-brightness.js          # WebUI advanced setting
 node --test tests/webui/test-extern-libs.js             # WebUI libraries: Prototype keeps Array.prototype.reduce (CodeMirror 6), versions, spectrum keeps its value
 node --test tests/webui/test-script-check.js           # WebUI script dialogs: syntax check, execution and marker of the reported error
 node --test tests/webui/test-script-lint.js            # WebUI script editor: strings and "!" comments as ReGa reads them, local warnings, brace pairs
+node --test tests/webui/test-program-delay.js           # WebUI program editor: delay of an activity: limits, hints, no reload while it is entered
 node --test tests/webui/test-program-notes.js           # WebUI program editor: notes of branches, conditions and activities
 node --test tests/webui/test-print.js                   # WebUI print view: script lines, time module lines, ESP actions, texts, print buttons
 node --test tests/webui/test-condition-any-value.js     # WebUI program editor: condition "any value" of programs: space before its selection, name of its data point (editor, print, program list)

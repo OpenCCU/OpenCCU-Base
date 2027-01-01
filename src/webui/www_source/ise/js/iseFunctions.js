@@ -1969,7 +1969,8 @@ ise.SingleDestination.prototype =
       onComplete:function(t)
       {
         if(dbg){alert( t.responseText );}
-        ReloadSingleDestination(id);
+        // (the editor shows the value already: a reload would close a list just opened)
+        if(t.responseText.strip() != "true") { ReloadSingleDestination(id); }
       }
     };
     new Ajax.Request(url,opts);    
