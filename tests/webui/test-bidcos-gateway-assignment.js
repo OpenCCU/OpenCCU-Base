@@ -36,6 +36,8 @@ function setup() {
     DeviceList: { updateInterfaceDisplayName() {}, refreshBidCosGateways() {} },
   };
   const page = vm.runInNewContext(ESCAPE_HTML + source + '\nBidcosRfPage;', sandbox);
+  // (the rows are sorted and filtered in test-bidcos-gateway-filter.js)
+  page.updateAllocationRows = () => {};
   const standard = gateway('LOCAL00001', '');
   const buero = gateway('CCU2GWBUER', 'FLGW_Buero');
   page.m_gateways = [gateway('WIRED00001', '', 'Wired'), buero, gateway('UNNAMED001', '')];
@@ -100,7 +102,26 @@ test('a stale serial is labelled and can only be replaced by an explicit choice'
   assert.equal(dialog.closed, true);
 });
 
-test('Apply prompts once and writes only the expressly selected migrations', () => {
+test('the gateways are saved with the button in the footer', () => {
+  const { page, sandbox } = setup();
+  let footer;
+  Object.assign(sandbox, {
+    MainMenu: { select() {} },
+    setPath() {},
+    setFooter(html) { footer = html; },
+    InterfaceMonitor: { stop() {} },
+    WebUI: { setContent() {} },
+  });
+  for (const method of ['create', 'loadGateways', 'loadDevices', 'onUpdate', 'updateAllocationHead']) { page[method] = () => {}; }
+  page.enter();
+  assert.deepEqual(Array.from(footer.matchAll(/onclick='([^']*)'>([^<]*)</g), match => [match[1], match[2]]), [
+    ['WebUI.goBack();', 'footerBtnPageBack'],
+    ['BidcosRfPage.onApply();', 'dialogSettingsBidCosRFConfBtnSave'],
+    ['BidcosRfPage.resetFilters();', 'footerBtnResetFilter'],
+  ]);
+});
+
+test('Save prompts once and writes only the expressly selected migrations', () => {
   const calls = [];
   const messages = [];
   const devices = [
@@ -188,7 +209,7 @@ test('Apply prompts once and writes only the expressly selected migrations', () 
   assert.equal(calls[0].args.interfaces[0].migrateFrom, '');
 });
 
-test('Apply does not save when the devices cannot be read', () => {
+test('Save changes nothing when the devices cannot be read', () => {
   const calls = [];
   const messages = [];
   const page = vm.runInNewContext(source + '\nBidcosRfPage;', {
@@ -719,7 +740,7 @@ function applySetup() {
   return { page, pending, saves };
 }
 
-test('a late answer to Apply saves nothing once the page was left', () => {
+test('a late answer to Save changes nothing once the page was left', () => {
   const { page, pending, saves } = applySetup();
   page.onApply();
   assert.equal(pending.length, 1);
@@ -732,7 +753,7 @@ test('a late answer to Apply saves nothing once the page was left', () => {
   assert.deepEqual(saves, [], 'an empty gateway list was saved');
 });
 
-test('Apply decides anew when the gateways were edited during the read', () => {
+test('Save decides anew when the gateways were edited during the read', () => {
   const { page, pending, saves } = applySetup();
   page.onApply();
   page.m_configGeneration++;

@@ -28,6 +28,20 @@ is published.
   An action that is not listed for a lower level at the top of its page is
   for administrators.
   ([#602](https://github.com/OpenCCU/OpenCCU-Base/pull/602), @jens-maus)
+* the interface assignment of the BidCos-RF devices ("LAN gateway
+  configuration" in the control panel) can be sorted and filtered by name,
+  serial number and gateway, with the same filters as in the device list. They
+  are kept when the page is opened again, "Filter zurücksetzen" at the bottom
+  of the window removes them. The head of the table stays visible while the
+  page scrolls. "Übernehmen" for added, changed or deleted gateways is now
+  "Speichern" next to "Zurück" at the bottom of the window, because it was
+  often overlooked
+  ([#603](https://github.com/OpenCCU/OpenCCU-Base/pull/603),
+  fixes [OpenCCU#595](https://github.com/OpenCCU/OpenCCU/issues/595), @jens-maus)
+* a text filter, e.g. in the device list, is empty again after "Filter
+  zurücksetzen". Before, it showed the previous text for up to 5 minutes when
+  it was opened again, and "Setzen" filtered by it once more
+  ([#603](https://github.com/OpenCCU/OpenCCU-Base/pull/603), @jens-maus)
 * a list wider than the window, e.g. the programs, the devices or the direct
   links with long names, now scrolls to the right in the list. Before, it
   widened the whole page: on tablets the page was shrunk and left the lower
@@ -274,11 +288,28 @@ is published.
   browser.
   ([#564](https://github.com/OpenCCU/OpenCCU-Base/pull/564),
   fixes [OpenCCU#4964](https://github.com/OpenCCU/OpenCCU/issues/4964), @jens-maus)
+* the status column of the device list shows icons instead of the texts
+  `UNREACH`, `SABOTAGE`, `OVERHEAT` (red), `LOWBAT`, `DUTYCYCLE` (orange),
+  `CONFIG`, `UPDATE` (yellow) and `NO SERVICEMSG` (blue), which were nearly all
+  yellow before. A tooltip explains them, on touch screens after a tap, with the
+  keyboard after Tab. Each flag has a CSS class of its own
+  ([#599](https://github.com/OpenCCU/OpenCCU-Base/pull/599),
+  fixes [OpenCCU#1173](https://github.com/OpenCCU/OpenCCU/issues/1173), @jens-maus)
 * the internet check of the watchdog works again at once after it was switched
   on in the advanced settings. Before, it stayed off until the next reboot. The
   status LED shows a changed setting at once as well
   ([#597](https://github.com/OpenCCU/OpenCCU-Base/pull/597),
   refs [OpenCCU#3164](https://github.com/OpenCCU/OpenCCU/issues/3164), @jens-maus)
+* the name filter of the device list (Settings > Devices) finds the names of the
+  channels, too. A device found by them is expanded and shows only the channels
+  found, all of them after it was collapsed and expanded. Before, only the list
+  sorted by a column could be filtered by channel names
+  ([#605](https://github.com/OpenCCU/OpenCCU-Base/pull/605),
+  fixes [OpenCCU#244](https://github.com/OpenCCU/OpenCCU/issues/244), @jens-maus)
+* "Baumstruktur öffnen" in the device list shows the same channels as a device
+  expanded by hand. Before, it also showed the channels of the week programs
+  and the condition switch transmitters of alarms
+  ([#605](https://github.com/OpenCCU/OpenCCU-Base/pull/605), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 
