@@ -1,7 +1,5 @@
 :root {
   --btnGradient: linear-gradient(to bottom, #ffffff, #a1a1a1);
-  --headerMessageWidth: 250px;
-  --headerNavWidth: 190px;
 }
 
 .j_translate, .j_startPage
@@ -509,7 +507,7 @@ a img {
 
   color: $_(textColorB); /* black */
   font-weight: bold;
-  width: var(--headerNavWidth);
+  width: 190px;
   /* height: 52px; */
   /* line-height: 52px; */
   text-align: center;
@@ -575,7 +573,7 @@ a img {
   text-align: center;
   color: $_(textColorB); /* black */
   font-weight: bold;
-  width: var(--headerMessageWidth);
+  width: 250px;
   border: solid 1px $_(black); /* black */
 }
 
