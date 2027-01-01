@@ -255,6 +255,13 @@ is published.
   browser.
   ([#564](https://github.com/OpenCCU/OpenCCU-Base/pull/564),
   fixes [OpenCCU#4964](https://github.com/OpenCCU/OpenCCU/issues/4964), @jens-maus)
+* the status column of the device list shows icons instead of the texts
+  `UNREACH`, `SABOTAGE`, `OVERHEAT` (red), `LOWBAT`, `DUTYCYCLE` (orange),
+  `CONFIG`, `UPDATE` (yellow) and `NO SERVICEMSG` (blue), which were nearly all
+  yellow before. A tooltip explains them, on touch screens after a tap, with the
+  keyboard after Tab. Each flag has a CSS class of its own
+  ([#599](https://github.com/OpenCCU/OpenCCU-Base/pull/599),
+  fixes [OpenCCU#1173](https://github.com/OpenCCU/OpenCCU/issues/1173), @jens-maus)
 * the internet check of the watchdog works again at once after it was switched
   on in the advanced settings. Before, it stayed off until the next reboot. The
   status LED shows a changed setting at once as well
