@@ -270,6 +270,27 @@ is published.
   assignment had been removed, while "Geräte" showed it.
   ([#545](https://github.com/OpenCCU/OpenCCU-Base/pull/545),
   see [OpenCCU#4756](https://github.com/OpenCCU/OpenCCU/issues/4756), @jens-maus)
+* the help button of the main menu and the path of its page are called "Hilfe &
+  Infos" ("Help & info") instead of "Hilfe", since the page also shows the
+  system info; the heading above the documentation links stays "Hilfe"
+  ([#530](https://github.com/OpenCCU/OpenCCU-Base/pull/530), fixes
+  [OpenCCU/OpenCCU#4938](https://github.com/OpenCCU/OpenCCU/issues/4938),
+  @MichaelN0815)
+* the help page has a copy icon in the upper right corner of the system info,
+  which copies it as plain text (one "label: value" line each) and at the
+  same time as a table, which e.g. GitHub turns into a Markdown table and
+  office programs take as a table. It works over HTTP as well; if copying
+  fails, the info is selected for copying by hand
+  ([#530](https://github.com/OpenCCU/OpenCCU-Base/pull/530), fixes
+  [OpenCCU/OpenCCU#4939](https://github.com/OpenCCU/OpenCCU/issues/4939),
+  @MichaelN0815)
+* the help page shows the average CPU speed since boot from the cpufreq
+  statistics of the kernel ("Load Average @ avg. CPU Speed") instead of the
+  current one, which was mostly at its maximum while the page was built.
+  Without these statistics (e.g. in a VM) it shows the current speed as
+  before ([#530](https://github.com/OpenCCU/OpenCCU-Base/pull/530), fixes
+  [OpenCCU/OpenCCU#4935](https://github.com/OpenCCU/OpenCCU/issues/4935),
+  @MichaelN0815)
 * the channel lists of "Status und Bedienung" are translated and can be
   filtered again if the interface of a power meter or of an HmIP light with
   effects does not answer, e.g. after a backup was restored on a system
