@@ -15,7 +15,6 @@
 #include <vector>
 #include <iomanip>
 #include <sstream>
-#include <memory>
 #include <chrono>
 #include <fstream>
 #include <vector>
@@ -506,7 +505,10 @@ bool CoprocessorUpdate::performGatewayCoproUpdate(const std::string& rfdconfPath
 		}
 		//HM2Mod::LGWPortWrapper* portWrapper = new HM2Mod::LGWPortWrapper();
 		//std::string key = calculateMD5(gwInfo.key);
-		std::unique_ptr<CCU2LGWCommControllerMod> commController(new CCU2LGWCommControllerMod());
+		// Not deleted on purpose, the program ends soon: after a connection loss a detached
+		// thread of the controller still uses it to reconnect, and deleting it waits for
+		// its keepalive threads, 10 seconds and more per gateway.
+		CCU2LGWCommControllerMod* commController = new CCU2LGWCommControllerMod();
 		bool connected = commController->init(gwInfo.ip, tcpPort, gwInfo.key, gwInfo.serial, true);
 
 		//bool connected = portWrapper->connect(gwInfo.ip, tcpPort, key, gwInfo.serial);
@@ -534,7 +536,7 @@ bool CoprocessorUpdate::performGatewayCoproUpdate(const std::string& rfdconfPath
 		if(!skipStartApp) {
 			// known from the identify of init(), before the application is started
 			const bool wasInBootloader = commController->isInBootloader();
-			if(this->getApplicationVersion(commController.get(), &version)) {
+			if(this->getApplicationVersion(commController, &version)) {
 
 				if(version.compare(availableFirmwareVersion) != 0) {
 					LOG(Logger::LOG_INFO, "Update necessary, installed: %s, avaiable %s\n", version.c_str(), availableFirmwareVersion);
@@ -555,7 +557,7 @@ bool CoprocessorUpdate::performGatewayCoproUpdate(const std::string& rfdconfPath
 				continue;
 			}
 			//Start bootloader and do the update
-			if(!this->startBootloader(commController.get()))
+			if(!this->startBootloader(commController))
 			{
 				allSucceeded = false;
 				continue;
@@ -574,7 +576,7 @@ bool CoprocessorUpdate::performGatewayCoproUpdate(const std::string& rfdconfPath
 			if(!commController->sendSystemCommand((HM2Mod::SystemCommand)SEND_UPDATEFRAME_COMMAND, data, &r))
 			{
 				if(_skipStartApp) {
-					this->startBootloader(commController.get());
+					this->startBootloader(commController);
 					usleep(500000);
 					i = -1;
 					_skipStartApp = false;
@@ -595,7 +597,7 @@ bool CoprocessorUpdate::performGatewayCoproUpdate(const std::string& rfdconfPath
 			const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
 			while(std::chrono::steady_clock::now() < deadline) {
 				version.clear();
-				if(getApplicationVersion(commController.get(), &version) && version == availableFirmwareVersion) {
+				if(getApplicationVersion(commController, &version) && version == availableFirmwareVersion) {
 					verified = true;
 					break;
 				}
