@@ -11,12 +11,14 @@ webui/js/common/debug.js
 webui/js/common/jsonrpc.js
 webui/js/common/securityHint.js
 webui/js/common/drag.js
+webui/js/common/listposition.js
 webui/js/configdata.js
 webui/js/webui.js
 webui/js/controlbtn.js
 webui/js/cursor.js
 webui/js/filter/stringfilter.js
 webui/js/filter/listfilter.js
+webui/js/filter/linklistfilter.js
 
 # UI-Komponenten
 webui/js/ui/ui.js
@@ -46,7 +48,6 @@ webui/js/model/devicelist.js
 
 # Popups
 webui/js/layer.js
-webui/js/dialog/dialogbox.js
 webui/js/dialog/messagebox.js
 webui/js/dialog/yesnodialog.js
 webui/js/dialog/euladialog.js
@@ -142,6 +143,7 @@ webui/js/homematic.com.js
 # ise
 ise/js/rega.js
 ise/js/iseFunctions.js
+ise/js/iseConditionAnyValue.js
 ise/js/iseProgramSort.js
 ise/js/iseProgramEditLock.js
 ise/js/iseRefresher.js

@@ -1557,12 +1557,14 @@ function ::dcCreate()
   {
     cId = chnId;
     WriteLine("<script type='text/javascript'>");
-    string sLastTime = "";
-    Call("/esp/system.fn::getLastTime()");
     if( cObj.IsTypeOf( OT_PROGRAM ) ) {
+      string sLastTime = "";
+      Call("/esp/system.fn::getLastTime()");
       WriteLine("updateChannelControl(" # chnId # ", '" # sLastTime # cObj.Active() # "');");
     } else {
-      WriteLine("updateChannelControl(" # chnId # ", '" # sLastTime # "');");
+      string sUpdateTime = "";
+      Call("/esp/system.fn::getUpdateTime()");
+      WriteLine("updateChannelControl(" # chnId # ", '" # sUpdateTime # "');");
     }    WriteLine("</script>");
   }  
 

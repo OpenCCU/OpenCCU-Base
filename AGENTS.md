@@ -30,43 +30,63 @@ node --test tests/webui/test-rega-escapestring.js      # WebUI ReGa.escapeString
 node --test tests/webui/test-translate.js               # WebUI translateString() tests
 node --test tests/webui/test-programs-else-rule.js     # WebUI program editor ELSE rule tests
 node --test tests/webui/test-program-sort.js           # WebUI program editor drag and drop sorting tests
+node --test tests/webui/test-counter-programs.js       # WebUI/hm_autoconf: conditions of the internal programs of counters and displays, their repair in hm_startup
+node --test tests/webui/test-easymode-profiles.js       # WebUI direct links: detection of the profile of a saved link (SWITCH/SHUTTER_CONTACT)
+node --test tests/webui/test-channel-last-change.js     # WebUI "Status und Bedienung": refresh of a channel and the time of its last change
+node --test tests/webui/test-dialog-drag.js             # WebUI dialogs stay reachable while they are dragged
+node --test tests/webui/test-dialog-pages.js            # WebUI dialogs: IDs, pages and jsfiles.txt fit together
 node --test tests/webui/test-program-edit-lock.js      # WebUI program editor lock: one editor per CCU (tabs/browsers)
 node --test tests/webui/test-extended-description.js   # WebUI getExtendedDescription() tests
 node --test tests/webui/test-lgw-serial.js             # WebUI LAN gateway serial number check tests
 node --test tests/webui/test-bidcos-gateway-assignment.js    # WebUI BidCos-RF interface assignment: unknown and pending gateways, correction, device list
 node --test tests/webui/test-bidcos-gateway-configuration.js # WebUI BidCos-RF gateway configuration (Tcl): approved serial replacements, rfd.conf header
+node --test tests/webui/test-bidcos-gateway-filter.js        # WebUI BidCos-RF interface assignment: sorting and filters of the devices
+node --test tests/webui/test-device-rssi.js               # WebUI RSSI values of BidCos-RF devices in the device list: used gateway, roaming, linked devices
 node --test tests/webui/test-syslog-server.js          # WebUI syslog server address check tests (JS and Tcl)
+node --test tests/webui/test-firmware-refresh.js       # WebUI device firmware: read again after adding/deleting one (JS and Tcl)
 node --test tests/webui/test-file-button.js            # WebUI file upload button markup tests (Tcl)
 node --test tests/webui/test-error-pages.js            # WebUI "please wait" error pages: hint without translation, readiness check
 node --test tests/webui/test-multimode-input.js        # WebUI multi mode input channels: rows of the operation mode per channel (Tcl)
 node --test tests/webui/test-edit-script.js            # WebUI script editor: the stored script is HTML encoded into its textarea
-node --test tests/webui/test-linkpeerlist.js           # WebUI list of direct links: merged sender/receiver cells (Tcl)
-node --test tests/webui/test-devicelist-tree.js        # WebUI device list: tree state and its footer button
+node --test tests/webui/test-linkpeerlist.js           # WebUI list of direct links: merged sender/receiver cells, hidden internal keys (Tcl)
+node --test tests/webui/test-link-channel-filter.js     # WebUI channel list for a new direct link: filters for function and room are kept
+node --test tests/webui/test-link-list-filter.js        # WebUI list of direct links: filter row, merged cells of the links shown
+node --test tests/webui/test-devicelist-tree.js        # WebUI device list: tree state, its footer button and the name filter
+node --test tests/webui/test-list-filter.js            # WebUI device list and channel selection: filter for devices and channels without a room or function
+node --test tests/webui/test-device-pending.js         # WebUI device list: hourglass of devices and channels without a status since the start
 node --test tests/webui/test-programlist.js            # WebUI program list: setting to show system internal programs, column of the last save
 node --test tests/webui/test-insert-value.js           # WebUI dialog for the value of a program activity: editor preset with the value
 node --test tests/webui/test-logging-levels.js         # WebUI logging settings: log levels of rfd/hs485d while not running (Tcl)
 node --test tests/webui/test-statusdisplay-defaults.js  # WebUI status display presets of program activities match their dialog
 node --test tests/webui/test-program-visibility.js      # WebUI program list and favorites: programs set visible/operable
+node --test tests/webui/test-room-function-channels.js  # WebUI status pages of rooms and functions: which channels are listed (assigned alarm variable)
+node --test tests/webui/test-control-no-paramset.js      # WebUI channel lists: controls whose device configuration cannot be read
+node --test tests/webui/test-action-parameters.js       # WebUI: starting a program, sorting the own system variables and the name check pass parameters of actions
 node --test tests/webui/test-hmip-display-text.js       # WebUI HmIP display tile texts (MAIN_TEXT/SUB_TEXT): UTF-8, 16 characters, "?" beyond Latin-1
 node --test tests/webui/test-hmip-weekly-program.js     # HmIP weekly editor astro selection and entry limits
 node --test tests/webui/test-rega-encode.js            # WebUI ReGa.encode(): characters beyond ISO-8859-1 as "?"
+node --test tests/webui/test-internet-check.js          # WebUI advanced settings: switching the internet check resumes it in monit (Tcl)
 node --test tests/webui/test-led-brightness.js          # WebUI advanced settings: brightness of the radio LED (Tcl)
 node --test tests/webui/test-extern-libs.js             # WebUI libraries: Prototype keeps Array.prototype.reduce (CodeMirror 6), versions, spectrum keeps its value
 node --test tests/webui/test-script-check.js           # WebUI script dialogs: syntax check, execution and marker of the reported error
 node --test tests/webui/test-script-lint.js            # WebUI script editor: strings and "!" comments as ReGa reads them, local warnings, brace pairs
 node --test tests/webui/test-program-notes.js           # WebUI program editor: notes of branches, conditions and activities
 node --test tests/webui/test-print.js                   # WebUI print view: script lines, time module lines, ESP actions, texts, print buttons
+node --test tests/webui/test-condition-any-value.js     # WebUI program editor: condition "any value" of programs: space before its selection, name of its data point (editor, print, program list)
 node --test tests/webui/test-sysvar-selection-filter.js # WebUI system variable selection: saved filters applied while loading, variable type filter kept
 node --test tests/webui/test-text-edit.js               # WebUI names and descriptions edited by a click: HTML encoded output, input fields with the text as value
 node --test tests/webui/test-sync-xhr.js                # WebUI: no more synchronous XMLHttpRequests than tests/webui/sync-xhr/baseline.json (update: node tests/webui/sync-xhr/scan.js --update)
 node --test tests/webui/test-load-text-resource.js      # WebUI: language files, header and main menu are loaded without synchronous requests
 node --test tests/webui/test-homematic-preload.js       # WebUI: homematic.preload() keeps the results of the requests of the start
-node --test tests/webui/test-homematic-send.js          # WebUI: homematic.send() sends requests that write in order without blocking; a synchronous request that follows sends the waiting ones first, synchronously
+node --test tests/webui/test-homematic-send.js          # WebUI: homematic.send() sends requests that write in order without blocking; a synchronous request that follows sends the waiting ones first, synchronously unless they have a callback
 node --test tests/webui/test-sticky-header.js           # WebUI lists: titles and filter row in the sticky head (table.StickyHeader), filter menus inside the window
-node --test tests/webui/test-config-entries.js         # WebUI session timeout and logging settings keep the other entries of rega.conf and syslog (Tcl)
+node --test tests/webui/test-ui-button.js               # WebUI UI.Button: frame and clickable face keep the same size
+node --test tests/webui/test-list-position.js           # WebUI lists: scroll position kept on the way back and on a reload, top when opened from the menu
+node --test tests/webui/test-config-entries.js          # WebUI session timeout and logging settings keep the other entries of rega.conf and syslog (Tcl)
 python3 tests/test-hm-scripts.py                       # bin/hm_* equal src/webui/rega/bin/hm_*
 python3 tests/test-devicetypes.py                      # device XMLs parse, devdescr images exist
 python3 tests/test-changelog-links.py                  # changelog link check tests
+python3 tests/test-ssdpd.py                            # ssdpd: delay of the answers to searches (needs a C++ compiler)
 python3 scripts/check-changelog-links.py origin/main   # new changelog entries link their change
 ```
 

@@ -67,6 +67,7 @@ proc put_page {} {
       puts "  s += \"<table cellspacing='8'>\";"
       puts "  s += \"<tr>\";"
       puts "  s += \"<td  style='text-align:center; vertical-align:middle;'><div class='FooterButton' onclick='WebUI.goBack()'>\" + translateKey('footerBtnPageBack') + \"</div></td>\";"
+      puts "  s += \"<td  style='text-align:center; vertical-align:middle;'><div class='FooterButton CLASS21901' onclick='LinkListFilter.reset();' >\"+ translateKey('footerBtnResetFilter') +\"</div></td>\";"
       puts "  s += \"<td  style='text-align:center; vertical-align:middle;'><div class='FooterButton CLASS22100' onclick='loadNewLinkPage();' >\"+ translateKey('footerBtnNewLink') +\"</div></td>\";"
       puts "  s += \"<td  style='text-align:center; vertical-align:middle;'><div class='FooterButton' onclick='isePrint.page();'>\"+ translateKey('footerBtnPrint') +\"</div></td>\";"
       puts "  s += \"</tr>\";"
@@ -114,6 +115,7 @@ proc put_page {} {
   puts "<script type=\"text/javascript\">"
   puts "translatePage(\"#ic_linkpeerlist\");"
   puts "\$('ic_linkpeerlist').style.display = 'contents';"
+  puts "LinkListFilter.init();"
   puts "</script>"
 }
 
@@ -248,6 +250,16 @@ proc put_tablebody {} {
 
       catch {array set sender_descr   $link(SENDER_DESCRIPTION)}
       catch {array set receiver_descr $link(RECEIVER_DESCRIPTION)}
+
+      # The channel types of both sides. getLinks returns no description of
+      # a side that is no channel the interface knows, e.g. the second
+      # internal key of an actuator with one channel (HM-LC-Sw1PBU-FM,
+      # HM-LC-Bl1PBU-FM: link :2 -> :1, channel 2 does not exist). Such a
+      # side has no type (OpenCCU/OpenCCU#4972).
+      set senderChType ""
+      set receiverChType ""
+      if {[info exists sender_descr(TYPE)]} { set senderChType $sender_descr(TYPE) }
+      if {[info exists receiver_descr(TYPE)]} { set receiverChType $receiver_descr(TYPE) }
       array set SENTRY ""
 
       #FLAGS auslesen=======
@@ -300,15 +312,15 @@ proc put_tablebody {} {
             || ([string equal -nocase -length 8 $devType "HMIP-PSM"] == 1)
             || ([string equal -nocase -length 8 $devType "HMIP-PDT"] == 1)
             || ([string equal -nocase -length 9 $devType "HMIP-PCBS"] == 1)
-            || (![isInExceptionList $sender_descr(TYPE) $receiver_descr(TYPE)]) } {
+            || (![isInExceptionList $senderChType $receiverChType]) } {
             set hideBtnDelete 1
           }
         }
-        catch {
-          if {([string index $senderParent 0] != "@")  && ([string index $receiverParent 0] != "@") && ![isInExceptionList $sender_descr(TYPE) $receiver_descr(TYPE)]} {
-            set internalLink 1
-            set hideBtnDelete 1
-          }
+        # (not in a catch: a side without description must not show the
+        # link, whose "delete" would remove the internal key from the device)
+        if {([string index $senderParent 0] != "@")  && ([string index $receiverParent 0] != "@") && ![isInExceptionList $senderChType $receiverChType]} {
+          set internalLink 1
+          set hideBtnDelete 1
         }
         catch {
           set devType $sender_descr(PARENT_TYPE)
@@ -506,6 +518,7 @@ proc put_tablebody {} {
               puts "homematic(\"Interface.getMetadata\", {\"objectId\" : channel.id, \"dataId\" : \"channelMode\"}, function(result) {"
                 puts "if (result == \"null\") {result = 1;}"
                 puts "jQuery(\"#senderNameExtension_$loop\").html(translateKey(\"chType_MULTI_MODE_INPUT_TRANSMITTER_\"+result));"
+                puts "LinkListFilter.refresh();"
               puts "});"
             puts "}"
           }
@@ -705,9 +718,9 @@ proc put_tableheader {} {
   puts "<TR>"
 
 
-  puts "<TH COLSPAN=\"2\" align=\"center\" onclick=\"WebUI.enter(LinkListPage, {'LINKLISTSORTBY':'SENDER'});\"  [expr {$sortby=="SENDER"?"class=\"header_active\"":""} ]>\${thSender}</TH>"
-  puts "<TH COLSPAN=\"3\" align=\"center\" onclick=\"WebUI.enter(LinkListPage, {'LINKLISTSORTBY':'LINK'});\"    [expr {$sortby=="LINK"?"class=\"header_active\"":""} ]>\${thLink}</TH>"
-  puts "<TH COLSPAN=\"2\" align=\"center\" onclick=\"WebUI.enter(LinkListPage, {'LINKLISTSORTBY':'RECEIVER'});\" [expr {$sortby=="RECEIVER"?"class=\"header_active\"":""} ]>\${thReceiver}</TH>"
+  puts "<TH COLSPAN=\"2\" align=\"center\" onclick=\"LinkListPage.sort('SENDER');\"  [expr {$sortby=="SENDER"?"class=\"header_active\"":""} ]>\${thSender}</TH>"
+  puts "<TH COLSPAN=\"3\" align=\"center\" onclick=\"LinkListPage.sort('LINK');\"    [expr {$sortby=="LINK"?"class=\"header_active\"":""} ]>\${thLink}</TH>"
+  puts "<TH COLSPAN=\"2\" align=\"center\" onclick=\"LinkListPage.sort('RECEIVER');\" [expr {$sortby=="RECEIVER"?"class=\"header_active\"":""} ]>\${thReceiver}</TH>"
   puts "</TR>"
 
   puts "<TR>"
@@ -719,6 +732,9 @@ proc put_tableheader {} {
   puts "<TD  style=\"text-align:center;\" [expr {$sortby=="RECEIVER"?"class=\"header_active\"":""} ]>\${thName}</TD>"
   puts "<TD  style=\"text-align:center;\">\${thSerialNumber}</TD>"
   puts "</TR>"
+
+  # (filled by linklistfilter.js)
+  puts "<TR class=\"LinkListFilterRow\"></TR>"
   puts "</THEAD>"
 }
 

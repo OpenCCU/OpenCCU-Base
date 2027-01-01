@@ -52,7 +52,7 @@ ConfigPendingMsgBox.prototype = Object.extend(new MsgBox(), {
     switch (this.url)
     {
       case "IC_LINKPEERLIST":
-        WebUI.enter(LinkListPage);
+        LinkListPage.reopen();
         break;
       case "IC_SETPROFILES":
         WebUI.enter(LinkEditProfilePage, {

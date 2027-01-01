@@ -204,6 +204,11 @@ public:
 	bool SetInterfaceTo10kMode(int address);
 	bool SendUpdataFrame(const std::string &uFrame, int deviceAddress);
 	bool DutyCycleForUpdate(int address,UpdateFile &uFile);
+    //! Keeps a device on its interface, whatever is received or fails meanwhile, e.g. during a firmware update
+    /*!
+     *  If its interface is not connected, a roaming device is moved to another one before.
+     */
+    void KeepInterface(int address, bool keep);
 private:
     //! Klasse f�r die von einem BidcosConcentrator f�r ein Ger�t gespeicherten Informationen
 	class DeviceData
@@ -216,41 +221,33 @@ private:
             FLAG_TEMPORARY=4, //!< Es handelt sich um ein tempor�res Ger�t w�hrend des Anlernvorganges
             FLAG_ROAM_INHIBIT=8, //!< Roaming ist f�r das Ger�t zeitweilig nicht erlaubt
             FLAG_LAZY_CONFIG=16, //!< Ger�t soll mit LazyConfig konfiguriert werden
-			FLAG_TRIPLE_BURST=32 //!< Ger�t unterst�tzt Triple Burst anstatt Single Burst
+			FLAG_TRIPLE_BURST=32, //!< Ger�t unterst�tzt Triple Burst anstatt Single Burst
+			FLAG_KEEP_INTERFACE=64 //!< The device must not change its interface, e.g. during a firmware update
 		};
         //! Konstruktor
 		DeviceData();
         //! Destruktor
 		~DeviceData();
-        //! Liefert den Sendefolgez�her f�r das Ger�t zur�ck
-		int GetTxCounter();
-		//! Liefert den Sendefolgez�hler f�r das Ger�t zur�ck ohne ihn zu inkrementieren. ACHTUNG: Nnu
-		int GetTxCounterWithoutIncrement();
-		//! ACHTUNG: NUR F�R SONDERF�LLE: �berschreibt den Sendefolgez�hler f�r das Ger�t. 
-		void SetTxCounter(const int counter);
-        //! Aktualisiert den Sendefolgez�hler f�r das Ger�t
-        /*!
-         *  \param received_counter Empfangener Sendefolgez�hler
-         */
-		void UpdateTxCounter(int received_counter);
         //! Bidcos-Adresse des Ger�tes
 		int address;
         //! Seriennummer des zugeordneten Interfaces
         std::string cur_interface_id;
+        //! The interface passed to AddDevice(), the current one may differ from it
+        std::string assigned_interface_id;
         //! Bitfeld f�r Flags
 		int flags;
         //! Index des vom Ger�t verwendeten AES-Schl�ssels
 		int aes_key;
         //! Empfangsfolgez�hler
 		int rx_counter;
-        //! Sendefolgez�hler
-		int tx_counter;
         //! Zeitstempel in ms f�r die G�ltigkeit des Flags \c FLAG_ROAM_INHIBIT
         unsigned int roam_inhibit_valid_until;
         //! Bitfeld der Kan�le des Ger�tes, f�r die AES aktiviert ist
 		uint64 aes_channels;
         //! Kopie des letzten vom Ger�t empfangenen Rahmens
 		BidcosFrame last_received_frame;
+        //! Copy of the last frame other than a response passed on for processing, to recognize it when another interface delivers it later
+		BidcosFrame last_processed_frame;
 	};
 
     //! F�gt ein Interface hinzu
@@ -259,6 +256,8 @@ private:
 	bool RemoveInterface(const std::string& serial);
     //! Entfernt ein Ger�t vom aktuell Interface DeviceData::cur_interface_id
 	bool RemoveDeviceFromInterface(DeviceData& dev_data);
+    //! Asks the interfaces again to remove the devices they could not remove before, see BidcosInterface::RetryRemovals()
+    void RetryRemovals();
     //! F�gt ein Ger�t zum Interface DeviceData::cur_interface_id hinzu
 	bool AddDeviceToInterface(DeviceData& dev_data);
     //! Setzt ein neues Standardinterface, falls das alte nicht mehr existiert oder es noch keines gab
@@ -269,6 +268,35 @@ private:
     //! Setzt das Interface aus DeviceData::last_received_frame als neues Interface
     bool CheckAndUpdateInterfaceAssociation(DeviceData& dev_data);
 
+    //! Moves a device to another interface, including its AES policy and a pending wakeup request
+    /*!
+     *  \return false if the new interface did not accept the device, which stays with its interface then
+     */
+    bool ChangeInterfaceAssociation(DeviceData& dev_data, const std::string& interface_id);
+    //! Returns true if an interface is connected and supports the burst type of the device
+    bool CanUseInterface(const DeviceData& dev_data, const std::string& interface_id);
+    //! Moves a roaming device away from an interface that is not connected
+    /*!
+     *  \param dev_data The device
+     *  \param interface_id Serial number of the new interface
+     *  \return false if the new interface did not accept the device
+     */
+    bool LeaveFailedInterface(DeviceData& dev_data, const std::string& interface_id);
+    //! Returns true if roaming is enabled for the device and its current interface is not connected
+    bool IsRoamingDeviceOnFailedInterface(DeviceData& dev_data);
+    //! Before sending: uses another interface while the one of a roaming device is not connected
+    /*!
+     *  Takes the connected interface with the best known RSSI. Once the previous interface is connected again,
+     *  the device returns to it, unless another interface received it in the meantime and roaming decides.
+     */
+    void CheckInterfaceConnection(DeviceData& dev_data);
+    //! Returns the connected interface with the best known RSSI for a device, NULL if there is none
+    /*!
+     *  \param dev_data The device
+     *  \param excluded Serial numbers of the interfaces not to take, besides the current one of the device
+     */
+    BidcosInterface* FindConnectedInterface(const DeviceData& dev_data, const std::set<std::string>& excluded);
+
 	//! Interne Methode zum Senden eines Frames �ber das jeweilige Interface.
 	bool SendFrame(BidcosFrame*	frame, BidcosInterface* iface, const int receiver, uint64_t& waitTime);
 
@@ -277,11 +305,16 @@ private:
 	};
     enum{
         ROAMING_CHECK_DELAY=150, //!< Zeitpunkt in ms nach dem Empfang eines Rahmens, zu dem die Interfacezuordnung �berpr�ft wird
-        AFTER_SEND_ROAM_INHIBIT_TIME=300 //!< Zeitspanne in ms nach dem Senden eines Rahmens in der kein Roaming statt findet
+        AFTER_SEND_ROAM_INHIBIT_TIME=300, //!< Zeitspanne in ms nach dem Senden eines Rahmens in der kein Roaming statt findet
+        DUPLICATE_FRAME_TIME=2000, //!< Time in ms in which the same frame from another interface is a copy
+        REMOVAL_RETRY_DELAY=10000, //!< Time in ms until the interfaces are asked again to remove devices
+        MAX_REMOVAL_RETRY_DELAY=160000 //!< The time doubles up to this one while an interface does not answer
     };
     enum{
         //! Timer-ID f�r die �berpr�fung der Interfacezuordnung. Die unteren drei Byte enthalten die Bidcos-Adresse des Ger�tes.
-        TIMER_ID_CHECK_ROAMING=0x01000000 
+        TIMER_ID_CHECK_ROAMING=0x01000000,
+        //! Timer ID for RetryRemovals()
+        TIMER_ID_RETRY_REMOVAL=0x02000000
     };
     //! Typedef f�r Interface-Map
 	typedef std::map<std::string, BidcosInterface*> t_map_interfaces;
@@ -295,6 +328,84 @@ private:
 	typedef std::map<int, DeviceData> t_map_devices;
     //! Map adresse -> DeviceData der angelernten Ger�te
 	t_map_devices map_devices;
+
+    //! Time in ms until the next RetryRemovals(), see REMOVAL_RETRY_DELAY. Guarded by mutex_devices.
+	int removal_retry_delay;
+    //! True if the timer for RetryRemovals() is running. Guarded by mutex_devices.
+	bool removal_retry_requested;
+    //! Starts the timer for RetryRemovals() unless it is running, a later removal must not put it off
+	void RequestRemovalRetry();
+
+    //! The interface a device was moved away from because it is not connected
+	struct FailedInterface
+	{
+        //! Serial number of the interface
+		std::string interface_id;
+        //! Serial numbers of the other interfaces which received the device since then
+		std::set<std::string> received_by;
+        //! DeviceData::last_processed_frame when the device was moved, to recognize a copy of it
+		BidcosFrame last_frame;
+        //! The device returned to the interface, but that one has not received it yet
+		bool returned;
+		FailedInterface():returned(false){}
+	};
+    //! Typedef for the map address -> interface the device was moved away from
+	typedef std::map<int, FailedInterface> t_failed_interfaces;
+    //! Interfaces the devices return to, see CheckInterfaceConnection()
+	t_failed_interfaces failed_interfaces;
+    //! Mutex for failed_interfaces, for the same reason and with the same order as mutex_tx_counters
+	pthread_mutex_t mutex_failed_interfaces;
+    //! Gets the interface a device was moved away from, returns false if there is none
+	bool GetFailedInterface(int address, FailedInterface* failed);
+    //! Remembers the current interface of a device as the one to return to
+    /*!
+     *  To be called before the device is moved: this takes a while, and the new interface may receive the device meanwhile.
+     *  A device that was moved before returns to the last interface that received it.
+     */
+	void SetFailedInterface(const DeviceData& dev_data);
+    //! The device returned to the interface it was moved away from
+    /*!
+     *  The receptions are kept until the interface received the device itself or the next frame is sent to it.
+     */
+	void SetInterfaceReturned(int address);
+    //! The device does not return to the interface it was moved away from any more
+    /*!
+     *  \param keep_receptions does nothing if another interface received the device since it was moved
+     */
+	void ClearFailedInterface(int address, bool keep_receptions=false);
+    //! Notes which interface received a device, does nothing if the device was not moved away from an interface
+	void AddReception(const BidcosFrame& frame);
+    //! Returns the interfaces which received a device after it was moved away and can be used
+	std::set<std::string> GetReceivingInterfaces(const DeviceData& dev_data);
+    //! Moves a device to the first of these interfaces that accepts it, returns false if there is none
+	bool MoveToReceivingInterface(DeviceData& dev_data);
+    //! Returns true if both are the same telegram, received by different interfaces
+    /*!
+     *  The same telegram can only be a new one much later, e.g. after the device started again.
+     */
+	static bool IsCopy(const BidcosFrame& earlier, const BidcosFrame& frame);
+
+    //! Adds the counter of the frames sent to a device, unless it exists already
+	void AddTxCounter(int address);
+    //! Removes the counter of the frames sent to a device
+	void RemoveTxCounter(int address);
+    //! Increments the counter of the frames sent to a device, returns false for an unknown device
+	bool GetNextTxCounter(int address, int* counter);
+    //! Returns the counter of the frames sent to a device without incrementing it, 0 for an unknown device
+	int GetTxCounterWithoutIncrement(int address);
+    //! Sets the counter of the frames sent to a device, does nothing for an unknown device
+	void SetTxCounter(int address, int counter);
+
+    //! Typedef for the map address -> counter of the frames sent to the device
+	typedef std::map<int, int> t_tx_counters;
+    //! Counters of the frames sent to the devices in map_devices
+	t_tx_counters tx_counters;
+    //! Mutex for tx_counters, may be locked while mutex_devices is held, but not the other way round
+    /*!
+     *  The thread of an interface which delivers the received frames also reads the answers to our requests. It must
+     *  not wait for mutex_devices, which is held during such requests, or the request ends without an answer.
+     */
+	pthread_mutex_t mutex_tx_counters;
 
     //! Bidcos-Adresse des Bidcos-Service
 	int bidcos_address;

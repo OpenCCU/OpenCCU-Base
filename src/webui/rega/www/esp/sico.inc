@@ -110,6 +110,8 @@
       {
         !Write( ' <i>bei</i> ' );
         !Write( ' <i>${ruleConditionLblWhen}</i> ' );
+        ! (the space that otherwise comes with "when" / "not when")
+        if( bAnyValue ) { Write( '&nbsp;' ); }
         Write( '<select id="selectConditionWhen'#oSC.ID()#'" name="selectConditionWhen" onchange="SetLeftValue('#oSC.ID()#',this.value); setOptionWidthSelectConditionWhen();" class="SelectBox">' );
       }
 
@@ -175,7 +177,7 @@
                   }
                 }
                 ! (any value of the data point, labeled with its name by
-                ! SetConditionAnyValueLabels() of the program page)
+                ! iseConditionAnyValue.labelOptions())
                 if( bDPShown )
                 {
                   if( (oDP.ID() == iLV) && (bAnyValue) ) { sSelected = " selected"; } else { sSelected = ""; }
@@ -342,9 +344,10 @@
         }
         if( bOptionList || bBinary )
         {
-          ! (any value of the system variable)
+          ! (any value of the system variable: its name is already shown, so the marker
+          ! keeps iseConditionAnyValue.labelOptions() from adding one)
           if( bAnyValue ) { sSelected = " selected"; } else { sSelected = ""; }
-          Write( '<option value="'#oLV.ID()#':[ANY]"'#sSelected#'>${ruleConditionLblAnyValue}</option>' );
+          Write( '<option value="'#oLV.ID()#':[ANY]" data-any-value-labeled="true"'#sSelected#'>${ruleConditionLblAnyValue}</option>' );
         }
       }
 

@@ -74,7 +74,7 @@ MainMenu = Singleton.create({
     cell.appendChild(document.createTextNode(" "+translateKey(submenuItem.id)));
     Event.observe(cell, "mouseover", function() { MainMenu.highlightOn(this); });
     Event.observe(cell, "mouseout", function()  { MainMenu.highlightOff(this); });
-    Event.observe(cell, "click", function() { MainMenu.beginHideSubmenu(_menuItem_); _submenuItem_.action.defer(); });
+    Event.observe(cell, "click", function() { MainMenu.beginHideSubmenu(_menuItem_); ListPosition.runMenuAction.defer(_submenuItem_.action); });
     
     return cell;
   },
@@ -101,7 +101,7 @@ MainMenu = Singleton.create({
     caption.className = "MainMenuItemCaption";
     //caption.appendChild(document.createTextNode("${"+menuItem.id+"}"));
     caption.appendChild(document.createTextNode(translateKey(menuItem.id)));
-    Event.observe(caption, "click", function() { MainMenu.beginHideSubmenu(_menuItem_); _menuItem_.action.defer(); });
+    Event.observe(caption, "click", function() { MainMenu.beginHideSubmenu(_menuItem_); ListPosition.runMenuAction.defer(_menuItem_.action); });
     menuElement.appendChild(caption);
     
     var submenu = menuItem.submenu;

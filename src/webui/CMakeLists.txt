@@ -15,8 +15,6 @@ add_custom_target(webui-assets
   COMMAND "${CMAKE_COMMAND}" -E create_symlink tcl/eq3_old/user.tcl "${ROOTFS_DIR}/www/user.tcl"
   COMMAND "${CMAKE_COMMAND}" -E create_symlink ../../tcl/eq3/rega.tcl "${ROOTFS_DIR}/www/api/eq3/rega.tcl"
   COMMAND "${CMAKE_COMMAND}" -E create_symlink ../../tcl/eq3/session.tcl "${ROOTFS_DIR}/www/api/eq3/session.tcl"
-  COMMAND "${CMAKE_COMMAND}" -E create_symlink ../../tcl/eq3/rega.tcl "${ROOTFS_DIR}/www/pda/eq3/rega.tcl"
-  COMMAND "${CMAKE_COMMAND}" -E create_symlink ../../tcl/eq3/session.tcl "${ROOTFS_DIR}/www/pda/eq3/session.tcl"
   COMMAND "${CMAKE_COMMAND}" -E create_symlink ../tcl/extern/cgi.tcl "${ROOTFS_DIR}/www/config/cgi.tcl"
   COMMAND "${CMAKE_COMMAND}" -E create_symlink ../tcl/eq3_old/common.tcl "${ROOTFS_DIR}/www/config/common.tcl"
   COMMAND "${CMAKE_COMMAND}" -E create_symlink ../tcl/eq3_old/once.tcl "${ROOTFS_DIR}/www/config/once.tcl"

@@ -591,6 +591,27 @@ proc action_put_page {} {
   
 }
 
+# Tells monit about the saved settings. monit stops watching the internet
+# connection while its check is switched off (monitrc) and resumes it only on
+# request. This takes until its next cycle and a reload would drop the request,
+# so it replaces the reload until monit watches the connection again. If monit
+# does not answer, this is an error: a reload reports success even then.
+proc update_monit { inetcheckDisabled } {
+  set command "reload"
+  if {!$inetcheckDisabled} {
+    if {[catch {exec /usr/bin/monit summary -B 2>/dev/null} summary]} {
+      return "error monit summary: $summary\n"
+    }
+    if {[regexp {internetCheck +Not monitored} $summary]} {
+      set command "monitor internetCheck"
+    }
+  }
+  if {[catch {eval exec /usr/bin/monit $command 2>/dev/null >/dev/null} e]} {
+    return "error monit $command: $e\n"
+  }
+  return ""
+}
+
 proc action_save_settings {} {
   http_head
 
@@ -642,6 +663,7 @@ proc action_save_settings {} {
     append errMsg [set_systemname $systemName]
   }
   
+  set inetcheckChanged [expr {[file exists $INETCHECKFILENAME] != $inetcheckDisabled}]
   if {$inetcheckDisabled} {
     append errMsg [createfile $INETCHECKFILENAME]
   } else {
@@ -790,10 +812,11 @@ proc action_save_settings {} {
     append errMsg [writefile $HBRFETHIPADDRESSFILENAME $hbrfethIPAddress]
   }
   
-  # reload monit
-  if {[catch {exec /usr/bin/monit reload 2>/dev/null >/dev/null} e]} {
-    append errMsg "error monit reload: $e\n"
+  # update the result of the internet check at once, the status LED shows it
+  if {$inetcheckChanged} {
+    catch {exec /bin/checkInternet >/dev/null 2>/dev/null &}
   }
+  append errMsg [update_monit $inetcheckDisabled]
 
   # an empty response means success for the dialog
   if {$errMsg != ""} {

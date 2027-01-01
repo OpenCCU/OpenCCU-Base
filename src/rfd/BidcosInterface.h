@@ -100,6 +100,8 @@ public:
      *  \return \c true im Erfolgsfall, \c false im Fehlerfall
      */
 	virtual bool RemoveDevice(int address);
+    //! Returns true if the device is in the list of this interface, i.e. was added and not removed
+	bool HasDevice(int address);
     //! Setzt den AES-Schl�ssel und die gesicherten Kan�le f�r ein Ger�t 
     /*
      *  \param address Bidcos-Adresse des Ger�tes, dessen AES-Regel modifiziert werden soll
@@ -143,6 +145,15 @@ public:
     virtual bool Init(std::map<std::string, std::string>& params);
     //! Gibt an, ob aktuell eine Verbindung zum physikalischen Interface besteht
     virtual bool IsConnected()=0;
+    //! Tells if a device can be assigned to the interface now, i.e. it takes over the settings of the device at once
+    virtual bool IsReady(){return IsConnected();};
+    //! Tells if devices are left which RemoveDevice() could not remove from the physical interface yet
+    virtual bool HasPendingRemovals(){return false;};
+    //! Tries to remove these devices again if the interface is ready
+    /*!
+     *  \return \c false if the interface did not answer, which ends the attempt
+     */
+    virtual bool RetryRemovals(){return true;};
     //! Gibt die in der Produktion vergebene und die in der Installation gesetzte Adresse des Interfaces zur�ck
     /*!
      *  Wird beim ersten Start des Bidcos-Service aufgerufen, um eine eindeutige Bidcos-Adresse f�r den 

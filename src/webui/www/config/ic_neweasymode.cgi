@@ -112,6 +112,8 @@ proc StoreFile {pPROFILES_MAP} {
 
       upvar PROFILE_$pnr PROFILE
       foreach pname [array names PROFILE] {
+        # (only for the detection of the profiles of the WebUI, see get_cur_profile2)
+        if {$pname == "UI_SUBSETS"} then { continue }
         
         if { [lsearch -exact $STRINGS $pname] >= 0 } then {
           puts $f "set PROFILE_${pnr}($pname) \"$PROFILE($pname)\""
