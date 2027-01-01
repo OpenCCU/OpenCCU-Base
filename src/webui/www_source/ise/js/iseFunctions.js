@@ -906,11 +906,12 @@ ise.System.prototype = {
   
   checkName: function(name,divid)
   {
-    var url = "/esp/exec.htm?sid="+SessionId;
+    // (the parameters of an action of /esp/system.htm instead of a script)
+    var url = "/esp/system.htm?sid="+SessionId;
     var pb = '';
-    pb += 'string sUniqueName;';
-    pb += 'dom.CheckName("'+name+'", &sUniqueName, ID_SYSTEM_VARIABLES );';
-    pb += 'Write( sUniqueName );';
+    pb += 'string action = "checkName";';
+    pb += 'string checkName = "'+name+'";';
+    pb += 'integer checkTypeId = ID_SYSTEM_VARIABLES;';
     var opts = { postBody: ReGa.encode(pb) };
     new Ajax.Updater(divid,url,opts);
   },
@@ -2019,9 +2020,9 @@ ise.User.prototype =
 
   sortSysVarTable: function(uid) {                                                                 
     var url = "/esp/system.htm?sid="+SessionId;      
-    var pb = "((dom.GetObject(ID_USERS)).Get(" + uid + ")).UserSharedObjects().SortByName();";
-    pb += "string action = 'BuildUserSvTable';";                
-    pb += "integer userId = "+ uid +";";         
+    // (the parameters of an action of /esp/system.htm instead of a script)
+    var pb = "string action = 'UserSortSysVarBuildTable';";
+    pb += "integer userId = "+ uid +";";
     var opts = {                                                                               
       postBody: ReGa.encode(pb),                                                           
       onComplete: function(response) {               

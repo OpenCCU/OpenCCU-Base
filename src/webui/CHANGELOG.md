@@ -9,11 +9,122 @@ is published.
 
 ## Unreleased
 
-* the entries of the filters for functions, rooms, transmission mode etc. in
-  the device list, in the channel selection and in the channel list for a new
-  direct link are shown in black instead of white on light gray, as in the
-  other lists.
-  ([#578](https://github.com/OpenCCU/OpenCCU-Base/pull/578), @MichaelN0815)
+* the interface assignment of the BidCos-RF devices ("LAN gateway
+  configuration" in the control panel) can be sorted and filtered by name,
+  serial number and gateway, with the same filters as in the device list. They
+  are kept when the page is opened again, "Filter zurücksetzen" at the bottom
+  of the window removes them. The head of the table stays visible while the
+  page scrolls. "Übernehmen" for added, changed or deleted gateways is now
+  "Speichern" next to "Zurück" at the bottom of the window, because it was
+  often overlooked
+  ([#603](https://github.com/OpenCCU/OpenCCU-Base/pull/603),
+  fixes [OpenCCU#595](https://github.com/OpenCCU/OpenCCU/issues/595), @jens-maus)
+* a text filter, e.g. in the device list, is empty again after "Filter
+  zurücksetzen". Before, it showed the previous text for up to 5 minutes when
+  it was opened again, and "Setzen" filtered by it once more
+  ([#603](https://github.com/OpenCCU/OpenCCU-Base/pull/603), @jens-maus)
+* a list wider than the window, e.g. the programs, the devices or the direct
+  links with long names, now scrolls to the right in the list. Before, it
+  widened the whole page: on tablets the page was shrunk and left the lower
+  part of the screen empty, on a PC the right part could not be reached. The
+  position in the list is kept while a program or device is edited
+  ([#596](https://github.com/OpenCCU/OpenCCU-Base/pull/596),
+  fixes [OpenCCU#4981](https://github.com/OpenCCU/OpenCCU/issues/4981), @jens-maus)
+* unused code was removed: dialogs that nothing opened any more (e.g. the
+  old user account dialog, the channel overview, "Skript erstellen" and
+  "Systemvariable löschen") with their pages, styles and texts, the class
+  `DialogBox`, two leftovers of the network settings and the unreachable
+  selection of end devices (PC, PDA, CCU) of a favorites list. End devices
+  already assigned are kept. Add-ons can no longer open these dialogs with
+  `CreatePopup()`
+  ([#595](https://github.com/OpenCCU/OpenCCU-Base/pull/595),
+  fixes [OpenCCU#4798](https://github.com/OpenCCU/OpenCCU/issues/4798), @jens-maus)
+* the old interface for PDAs under `/pda` was removed. It was no longer
+  linked and could not be used, because the Tcl files it needs were missing
+  ([#595](https://github.com/OpenCCU/OpenCCU-Base/pull/595),
+  fixes [OpenCCU#4798](https://github.com/OpenCCU/OpenCCU/issues/4798), @jens-maus)
+* the list of direct links can be filtered by the name and serial number of
+  the sender and receiver and by the name and description of the link, with
+  the same filters as in the device list. They are kept when a link is edited
+  or deleted or the list is sorted, the links of a single channel or device
+  have filters of their own. The print view contains only the links shown.
+  Sorting the links of a single channel or device or editing or deleting one
+  of them no longer opens the list with the links of all channels
+  ([#592](https://github.com/OpenCCU/OpenCCU-Base/pull/592),
+  fixes [OpenCCU#4983](https://github.com/OpenCCU/OpenCCU/issues/4983),
+  [OpenCCU#246](https://github.com/OpenCCU/OpenCCU/issues/246), @jens-maus)
+* text filters with double quotes or HTML code, e.g. in the device list, are
+  shown as entered when the list is opened again
+  ([#592](https://github.com/OpenCCU/OpenCCU-Base/pull/592), @jens-maus)
+* the print button of the print view no longer crashes Safari on macOS. The
+  button called print() within the click, Safari then crashed in its print
+  preview; print() now runs only after the click has been handled
+  ([#553](https://github.com/OpenCCU/OpenCCU-Base/pull/553),
+  fixes [OpenCCU#4963](https://github.com/OpenCCU/OpenCCU/issues/4963), @MichaelN0815)
+* the program editor no longer offers the script editor for a new activity
+  without a selected type. A script entered there was stored, but never
+  executed, and it was lost when "Skript" was selected afterwards. The link
+  stays for activities that already have such a script, so that it can still
+  be copied. An activity of the type "Skript" without a script now shows the
+  button "Skript erstellen" instead of the link "...".
+  ([#554](https://github.com/OpenCCU/OpenCCU-Base/pull/554),
+  fixes [OpenCCU#4962](https://github.com/OpenCCU/OpenCCU/issues/4962), @MichaelN0815)
+* dialogs can no longer be dragged completely out of the browser window,
+  where they could neither be used nor dragged back. A part of the dialog
+  now always stays in the window. It can still be moved partly aside, and a
+  dialog higher than the window up to its lower edge, to reach the buttons
+  there
+  ([#591](https://github.com/OpenCCU/OpenCCU-Base/pull/591),
+  fixes [OpenCCU#4998](https://github.com/OpenCCU/OpenCCU/issues/4998), @jens-maus)
+* "Zeit- und Positionseinstellung" is moved as a whole when it is dragged.
+  Only its content was moved within the dialog and was cut off
+  ([#591](https://github.com/OpenCCU/OpenCCU-Base/pull/591),
+  fixes [OpenCCU#4998](https://github.com/OpenCCU/OpenCCU/issues/4998), @jens-maus)
+* the column "Letzte Änderung" in "Status und Bedienung" - "Geräte",
+  "Räume" and "Gewerke" no longer shows the time of the first value a device
+  reports after a start of the CCU as the time of a change. This happened if
+  the WebUI, a program or a script had read the value before (also in vain)
+  and got another one, usually the default 0 (`LastDPActionTime()` of the
+  channel counts this as a change). The column now shows the latest
+  `ValueChangeTimestamp()` of the visible datapoints of the channel, as for
+  system variables, and "unverändert seit Start" until a value changes. For
+  keys each press still counts, including the first one after the start. An
+  open page still loads the control of a channel again with the first value
+  reported
+  ([#582](https://github.com/OpenCCU/OpenCCU-Base/pull/582),
+  fixes [OpenCCU#4994](https://github.com/OpenCCU/OpenCCU/issues/4994), @jens-maus)
+* direct links of a BidCos-RF contact with a switch actuator show the profile
+  they were saved with: "Switch - on/off" with the direction "Open - off /
+  Closed - on" or with a delay, and "Change signal" with any setting, were
+  shown as "Unknown profile" or "Expert" when the link was opened again. The
+  links themselves worked. Links with conditions which these profiles do not
+  offer, e.g. to toggle the switch each time the contact opens, are still
+  shown as "Expert".
+  ([#581](https://github.com/OpenCCU/OpenCCU-Base/pull/581),
+  fixes [OpenCCU#4991](https://github.com/OpenCCU/OpenCCU/issues/4991), @jens-maus)
+* the counters of newly taught-in devices count again: with OpenCCU-Base
+  3.89.15 and 3.89.16, the internal programs which the WebUI and
+  `hm_autoconf` create for the energy, gas, water flow, rain and sunshine
+  counters of a device, and for the number of service and alarm messages on
+  a display, had a condition which was never met ("in the range of 0 and
+  less than 0, trigger on change" instead of "greater than or equal to 0,
+  trigger on update"), so that their system variables stayed unchanged.
+  Programs already created this way are repaired at the next start by
+  `hm_startup`, which writes their names to the log. For authors of scripts
+  that create programs: ReGaHss resets the comparison and the trigger of a
+  condition if its left value changes (since R1.00.0388.0270), so
+  `ConditionType()` and `ConditionType2()` have to be set after
+  `LeftValType()`, `LeftVal()` and `ConditionChannel()`.
+  ([#579](https://github.com/OpenCCU/OpenCCU-Base/pull/579),
+  fixes [OpenCCU#4989](https://github.com/OpenCCU/OpenCCU/issues/4989), @jens-maus)
+* starting a program in "Status und Bedienung" and in the favorites,
+  sorting the own system variables in the user settings and the check of a
+  new name pass the parameters of an action of `/esp/system.htm` to ReGaHss
+  instead of a script, like the other functions of these pages: the actions
+  `ExecuteProgram` (only executes programs), `UserSortSysVarBuildTable` (the
+  own system variables, or as administrator) and `checkName`. Needed for the
+  ReGaHss versions following R1.00.0388.0291.
+  ([#580](https://github.com/OpenCCU/OpenCCU-Base/pull/580), @jens-maus)
 * the device list shows the RSSI values of a BidCos-RF device for the gateway
   the device is assigned to. With several gateways or a direct link it could
   show those of any other gateway or of the linked device. If the device may
@@ -41,6 +152,11 @@ is published.
   filter.
   ([#570](https://github.com/OpenCCU/OpenCCU-Base/pull/570),
   fixes [OpenCCU#688](https://github.com/OpenCCU/OpenCCU/issues/688), @jens-maus)
+* the entries of the filters for functions, rooms, transmission mode etc. in
+  the device list, in the channel selection and in the channel list for a new
+  direct link are shown in black instead of white on light gray, as in the
+  other lists.
+  ([#578](https://github.com/OpenCCU/OpenCCU-Base/pull/578), @MichaelN0815)
 * a new direct link: the filters for function and room of the channel list
   are kept for the selection of the link partner and the next new link, until
   they are reset or the WebUI is loaded again. Before, all filters were lost
@@ -158,6 +274,28 @@ is published.
   browser.
   ([#564](https://github.com/OpenCCU/OpenCCU-Base/pull/564),
   fixes [OpenCCU#4964](https://github.com/OpenCCU/OpenCCU/issues/4964), @jens-maus)
+* the status column of the device list shows icons instead of the texts
+  `UNREACH`, `SABOTAGE`, `OVERHEAT` (red), `LOWBAT`, `DUTYCYCLE` (orange),
+  `CONFIG`, `UPDATE` (yellow) and `NO SERVICEMSG` (blue), which were nearly all
+  yellow before. A tooltip explains them, on touch screens after a tap, with the
+  keyboard after Tab. Each flag has a CSS class of its own
+  ([#599](https://github.com/OpenCCU/OpenCCU-Base/pull/599),
+  fixes [OpenCCU#1173](https://github.com/OpenCCU/OpenCCU/issues/1173), @jens-maus)
+* the internet check of the watchdog works again at once after it was switched
+  on in the advanced settings. Before, it stayed off until the next reboot. The
+  status LED shows a changed setting at once as well
+  ([#597](https://github.com/OpenCCU/OpenCCU-Base/pull/597),
+  refs [OpenCCU#3164](https://github.com/OpenCCU/OpenCCU/issues/3164), @jens-maus)
+* the name filter of the device list (Settings > Devices) finds the names of the
+  channels, too. A device found by them is expanded and shows only the channels
+  found, all of them after it was collapsed and expanded. Before, only the list
+  sorted by a column could be filtered by channel names
+  ([#605](https://github.com/OpenCCU/OpenCCU-Base/pull/605),
+  fixes [OpenCCU#244](https://github.com/OpenCCU/OpenCCU/issues/244), @jens-maus)
+* "Baumstruktur öffnen" in the device list shows the same channels as a device
+  expanded by hand. Before, it also showed the channels of the week programs
+  and the condition switch transmitters of alarms
+  ([#605](https://github.com/OpenCCU/OpenCCU-Base/pull/605), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 

@@ -994,6 +994,20 @@ proc get_cur_profile2 {pps pPROFILES_MAP pPROFILE_TMP peer_type} {
       set match "false"
     }
 
+    # UI_SUBSETS: the values of the parameters of the subsets are lists in the
+    # profile. Only the combinations the profile offers belong to it.
+    if {$match == "true" && [info exists PROFILE(UI_SUBSETS)]} then {
+      set match "false"
+      foreach subset $PROFILE(UI_SUBSETS) {
+        set active "true"
+        foreach {param value} $subset {
+          if {$param == "NAME" || $param == "SUBSET_OPTION_VALUE" || ! [info exists ps($param)]} then { continue }
+          if {$ps($param) != $value} then { set active "false" }
+        }
+        if {$active == "true"} then { set match "true" }
+      }
+    }
+
     if {$match == "true"} then {
       set cur_profile $pnr
       break

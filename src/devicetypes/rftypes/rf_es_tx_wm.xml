@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="iso-8859-1"?>
 <?xml-stylesheet type="text/xsl" href="device.xsl"?>
-<device version="34" rx_modes="CONFIG,WAKEUP" supports_aes="true" cyclic_timeout="600">
+<device version="35" rx_modes="CONFIG,WAKEUP" supports_aes="true" cyclic_timeout="600">
 
   <docu brief="Funk-Sender für Energiezähler-Sensor" target="internal,user,oem">
   </docu>
@@ -329,8 +329,8 @@
           <conversion type="float_integer_scale" factor="1000"/>
         </parameter>
         <parameter id="GAS_POWER" operations="read,event" control="POWERMETER_IEC1.GAS_POWER">
-          <docu default="false" brief="Gasverbrauch">Der Parameter beinhaltet den Gasverbrauch zwischen den letzten zwei Impulsen in m3.</docu>
-          <logical type="float" min="0.00" max="16777.215" unit="m3"/>
+          <docu default="false" brief="Gasverbrauch">Der Parameter gibt den auf eine Stunde hochgerechneten Gasverbrauch in m3/h an.</docu>
+          <logical type="float" min="0.00" max="16777.215" unit="m3/h"/>
           <physical type="integer" interface="command" value_id="GAS_POWER" no_init="true">
           <event frame="GAS_POWER_EVENT_CYCLIC"/>
           <event frame="GAS_POWER_EVENT"/>

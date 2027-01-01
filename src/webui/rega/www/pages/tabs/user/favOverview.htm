@@ -255,12 +255,6 @@ Bitte w&auml;hlen Sie "Neu", um einen Favoriten anzulegen.</td>
               Write('<td class="tCell">'#sColumnAlign#'</td>');
               Write('<td class="tCell">'#sNamePosition#'</td>');
 
-! Endgerät          
-!              Write('<td class="tCell">' );
-                string endDevices = "";
-!                Call( '/esp/favorites.fn::WriteEndDevices()' );
-!              Write('</td>');
-
               Write('<td class="tCell">');
                 string favUserIds = "";
                 Call( '/esp/favorites.fn::WriteUsers()' );
@@ -333,7 +327,6 @@ Bitte w&auml;hlen Sie "Neu", um einen Favoriten anzulegen.</td>
               Write("tmp['users'] = '"#favUserIds#"';");
               Write("tmp['name'] = '"#sJsName#"';");
               Write("tmp['colpos'] = '"#oFav.FavColumnAlign().ToString()#"';");
-              Write("tmp['enddevices'] = '"#endDevices#"';");
               
               boolean bEndDevPC = false;
               if( oPC )

@@ -60,8 +60,8 @@
       {if !device.inInbox}
         <tr id="${PREFIX}${device.id}" class="DeviceListRow" onclick="DeviceListPage.selectDevice('${device.id}');" onmouseover="this.className='DeviceListRow_Highlight';" onmouseout="this.className='DeviceListRow';">
           <td class="DeviceListCell_Invisible" onclick="if (event) { Event.stop(event); } else { Event.stop(window.event); }">
-            <img id="${PREFIX}${device.id}PLUS" onclick="DeviceListPage.expandDevice(event, '${device.id}');" src="/ise/img/plus.png" width="16px" height="16px" alt="Kan&auml;le anzeigen" title="Kan&auml;le anzeigen" {if device._expanded} style="display:none;"{/if}/>
-            <img id="${PREFIX}${device.id}MINUS" onclick="DeviceListPage.collapseDevice(event, '${device.id}');" src="/ise/img/minus.png" width="16px" height="16px" alt="Kan&auml;le verbergen" title="Kan&auml;le verbergen" {if !device._expanded} style="display:none;"{/if}/>
+            <img id="${PREFIX}${device.id}PLUS" onclick="DeviceListPage.expandDevice(event, '${device.id}');" src="/ise/img/plus.png" width="16px" height="16px" alt="Kan&auml;le anzeigen" title="Kan&auml;le anzeigen" {if device._isOpen} style="display:none;"{/if}/>
+            <img id="${PREFIX}${device.id}MINUS" onclick="DeviceListPage.collapseDevice(event, '${device.id}');" src="/ise/img/minus.png" width="16px" height="16px" alt="Kan&auml;le verbergen" title="Kan&auml;le verbergen" {if !device._isOpen} style="display:none;"{/if}/>
           </td>
           <td class="DeviceListCell" colspan="3">${device.name}</td>
           <td class="DeviceListCell" >${device.typeName}</td>
@@ -88,11 +88,11 @@
           </td>
         </tr>
         {for group in device.groups}
-          <tr id="${PREFIX}${group.id}"class="DeviceListRow" {if !device._expanded}style="display:none;"{/if}>
+          <tr id="${PREFIX}${group.id}"class="DeviceListRow" {if !group._isShown}style="display:none;"{/if}>
             <td class="DeviceListCell_Invisible" onclick="if (event) { Event.stop(event); } else { Event.stop(window.event); }">&#160;</td>
             <td class="DeviceListCell_Invisible" onclick="if (event) { Event.stop(event); } else { Event.stop(window.event); }">
-              <img id="${PREFIX}${group.id}PLUS" onclick="DeviceListPage.expandGroup(event, '${group.id}');" src="/ise/img/plus.png" width="16px" height="16px" alt="Kan&auml;le anzeigen" title="Kan&auml;le anzeigen" {if group._expanded} style="display:none;"{/if}/>
-              <img id="${PREFIX}${group.id}MINUS" onclick="DeviceListPage.collapseGroup(event, '${group.id}');" src="/ise/img/minus.png" width="16px" height="16px" alt="Kan&auml;le verbergen" title="Kan&auml;le verbergen" {if !group._expanded} style="display:none;"{/if}/>
+              <img id="${PREFIX}${group.id}PLUS" onclick="DeviceListPage.expandGroup(event, '${group.id}');" src="/ise/img/plus.png" width="16px" height="16px" alt="Kan&auml;le anzeigen" title="Kan&auml;le anzeigen" {if group._isOpen} style="display:none;"{/if}/>
+              <img id="${PREFIX}${group.id}MINUS" onclick="DeviceListPage.collapseGroup(event, '${group.id}');" src="/ise/img/minus.png" width="16px" height="16px" alt="Kan&auml;le verbergen" title="Kan&auml;le verbergen" {if !group._isOpen} style="display:none;"{/if}/>
             </td>
             <td class="DeviceListCell" colspan="2">${group.name}</td>
             <td class="DeviceListCell" >${group.typeName}</td>
@@ -114,7 +114,7 @@
             </td>
           </tr>
           {for channel in group.channels}
-            <tr id="${PREFIX}${channel.id}" onclick="DeviceListPage.selectChannel('${channel.id}');" class="DeviceListRow" {if (!group._expanded) | (!device._expanded)}style="display:none;"{/if} onmouseover="this.className='DeviceListRow_Highlight';" onmouseout="this.className='DeviceListRow';">
+            <tr id="${PREFIX}${channel.id}" onclick="DeviceListPage.selectChannel('${channel.id}');" class="DeviceListRow" {if !channel._isShown}style="display:none;"{/if} onmouseover="this.className='DeviceListRow_Highlight';" onmouseout="this.className='DeviceListRow';">
               <td class="DeviceListCell_Invisible" colspan="3" onclick="if (event) { Event.stop(event); } else { Event.stop(window.event); }">&#160;</td>
               <td class="DeviceListCell" >${channel.name}<br/>${channel.nameExtention}</td>
               <td class="DeviceListCell" >${channel.typeName}</td>
@@ -141,9 +141,9 @@
 
         {if channel._isVisible}
             {if channel.highlightChannel}
-              <tr id="${PREFIX}${channel.id}" onclick="DeviceListPage.selectChannel('${channel.id}');" class="DeviceListRow virtualChannelBckGndA" {if !device._expanded} style="display:none;"{/if} onmouseover="this.className='DeviceListRow_Highlight';" onmouseout="this.className='DeviceListRow virtualChannelBckGndA';">
+              <tr id="${PREFIX}${channel.id}" onclick="DeviceListPage.selectChannel('${channel.id}');" class="DeviceListRow virtualChannelBckGndA" {if !channel._isShown} style="display:none;"{/if} onmouseover="this.className='DeviceListRow_Highlight';" onmouseout="this.className='DeviceListRow virtualChannelBckGndA';">
             {else}
-              <tr id="${PREFIX}${channel.id}" onclick="DeviceListPage.selectChannel('${channel.id}');" class="DeviceListRow" {if !device._expanded} style="display:none;"{/if} onmouseover="this.className='DeviceListRow_Highlight';" onmouseout="this.className='DeviceListRow';">
+              <tr id="${PREFIX}${channel.id}" onclick="DeviceListPage.selectChannel('${channel.id}');" class="DeviceListRow" {if !channel._isShown} style="display:none;"{/if} onmouseover="this.className='DeviceListRow_Highlight';" onmouseout="this.className='DeviceListRow';">
             {/if}
 
               <td class="DeviceListCell_Invisible" colspan="2" onclick="if (event) { Event.stop(event); } else { Event.stop(window.event); }">&#160;</td>

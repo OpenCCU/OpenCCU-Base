@@ -73,6 +73,74 @@
   cursor:pointer;
 }
 
+/* icons of the status of a device, see Device.FLAGS */
+.DeviceFlags {
+  max-width: 78px; /* three flags in a row */
+  margin: 0 auto;
+  font-size: 0; /* no gaps between the flags */
+}
+
+.DeviceFlag {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  margin: 1px;
+  border-radius: 4px;
+  background: no-repeat center;
+  background-size: 18px 18px;
+  vertical-align: middle;
+  cursor: help;
+}
+
+.DeviceFlag:focus-visible {
+  outline: 2px solid $_(textColorB);
+  outline-offset: 1px;
+}
+
+/* touch screens: 44 x 44 px for each flag, its icon keeps the size */
+@media (pointer: coarse) {
+  .DeviceFlags {
+    width: 88px; /* two flags in a row, also in a narrow table */
+    max-width: none;
+  }
+
+  .DeviceFlag {
+    margin: 0;
+    padding: 10px;
+    border-radius: 14px; /* 4px at the icon */
+    background-clip: content-box;
+  }
+}
+
+.DeviceFlag_UNREACH,
+.DeviceFlag_SABOTAGE,
+.DeviceFlag_OVERHEAT {
+  background-color: #FF0000;
+}
+
+.DeviceFlag_LOWBAT,
+.DeviceFlag_DUTYCYCLE {
+  background-color: #FFA500;
+}
+
+.DeviceFlag_CONFIG,
+.DeviceFlag_UPDATE {
+  background-color: #FFFF00;
+}
+
+.DeviceFlag_NOSERVICEMSG {
+  background-color: #00BBFF;
+}
+
+.DeviceFlag_UNREACH { background-image: url(/ise/img/flag_unreach.svg); }
+.DeviceFlag_SABOTAGE { background-image: url(/ise/img/flag_sabotage.svg); }
+.DeviceFlag_OVERHEAT { background-image: url(/ise/img/flag_overheat.svg); }
+.DeviceFlag_LOWBAT { background-image: url(/ise/img/flag_lowbat.svg); }
+.DeviceFlag_DUTYCYCLE { background-image: url(/ise/img/flag_dutycycle.svg); }
+.DeviceFlag_CONFIG { background-image: url(/ise/img/flag_config.svg); }
+.DeviceFlag_UPDATE { background-image: url(/ise/img/flag_update.svg); }
+.DeviceFlag_NOSERVICEMSG { background-image: url(/ise/img/flag_noservicemsg.svg); }
+
 .DeviceListThumbnail {
   border: 1px solid $_(black); /* black */
   text-align:center;
