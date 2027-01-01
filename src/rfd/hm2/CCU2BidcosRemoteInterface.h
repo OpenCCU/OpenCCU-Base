@@ -220,7 +220,12 @@ private:
 		std::string previousKey;
 	};
 
+	/** \brief Keys of the last SetAesKeyUser(), set again by each restore. Guarded by mutexAesKeys.*/
 	AESKeyData aesKeys;
+	/** \brief The coprocessor did not answer when aesKeys were set, so StartInterface() has to leave them to a restore.*/
+	std::atomic<bool> aesKeysPending;
+	/** \brief Held while aesKeys are changed and sent, so a restore does not send the previous keys after the new ones.*/
+	std::mutex mutexAesKeys;
 
 	/** \brief Held while the data of a device is read, changed and sent to the coprocessor.
 	* \details Otherwise republishAllDevices() could register a device again that was just removed, or overwrite a
@@ -242,6 +247,9 @@ private:
 //	bool SetAESKeyInternally(AesKeyType type, int index, const std::string &key);
 	/** \brief Sets given aes key remotely*/
 	bool SetAESKeyRemote(AesKeyType type, int index, const std::string &key);
+
+	/** \brief Sends aesKeys to the coprocessor and updates aesKeysPending. mutexAesKeys must be held.*/
+	bool sendAesKeys();
 
 	/** \brief Registers a device of the local list with the coprocessor.
 	* \param rejected Set to true if the coprocessor answered with an error, see CCU2CommController::sendBidcosRequest(). [out]*/
