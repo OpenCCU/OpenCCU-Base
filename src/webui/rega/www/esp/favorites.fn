@@ -168,9 +168,9 @@ function ::MovePosition()
 
 ! [flid], [id], [target], [after]
 ! Moves the entry id of the favorite list flid directly before (after 0) or
-! after (after 1) its entry target and writes OK, otherwise ERR. Only the list
-! edited in newFav.htm (sessionFAVID) and the user's own list of favorites (an
-! administrator: the lists of all users) are sorted.
+! after (after 1) its entry target and writes OK, otherwise ERR. Only a list the
+! user of the session may change and the list of the user's own lists are sorted
+! (see CheckFavoriteList() in system.fn).
 function ::MovePositionTo()
 {
   boolean bMoveDone = false;
@@ -210,9 +210,35 @@ function ::SaveFavoriteList()
       object oOrig = dom.GetObject( iOrigID );
       if( oOrig )
       {
+        ! the separators removed in the editor: the list loses them now
+        string sFavGone = "";
+        integer iFavGoneCount = oOrig.Count();
+        integer iFavGoneIndex = 0;
+        while( iFavGoneIndex < iFavGoneCount )
+        {
+          object oFavGone = oOrig.GetAt( iFavGoneIndex );
+          if( oFavGone )
+          {
+            if( (oFavGone.Type() == OT_OBJECT) && (!oCopy.Get( oFavGone.ID() )) )
+            {
+              if( sFavGone != "" ) { sFavGone = sFavGone # "\t"; }
+              sFavGone = sFavGone # oFavGone.ID().ToString();
+            }
+          }
+          iFavGoneIndex = iFavGoneIndex + 1;
+        }
         oCopy.EnumCopyTo( oOrig.ID() );
         dom.DeleteObject( oCopy.ID() );
         oOrig.EnCopyID( ID_ERROR );
+        ! ... and they are deleted unless another list still has them
+        string sFavGoneId;
+        foreach( sFavGoneId, sFavGone )
+        {
+          integer iFavEntryId = sFavGoneId.ToInteger();
+          boolean bFavEntryUsed = false;
+          Call("/esp/favorites.fn::IsFavoriteEntry()");
+          if( ! bFavEntryUsed ) { dom.DeleteObject( iFavEntryId ); }
+        }
       }
       else
       {
@@ -283,6 +309,35 @@ function ::SaveFavoriteList()
       }
     }
   }
+}
+
+! [iFavEntryId] -> [bFavEntryUsed]
+! Whether an object is an entry of a favorite list. The copy of a list in the
+! editor has the entries of the list, so a separator can be an entry of both: it
+! is deleted when the last list loses it, otherwise a list would keep the ID of a
+! deleted object, which a new object gets.
+function ::IsFavoriteEntry()
+{
+  bFavEntryUsed = false;
+  object oFavEntryLists = dom.GetObject( ID_FAVORITES );
+  if( oFavEntryLists )
+  {
+    integer iFavEntryCount = oFavEntryLists.Count();
+    integer iFavEntryIndex = 0;
+    while( iFavEntryIndex < iFavEntryCount )
+    {
+      object oFavEntryList = oFavEntryLists.GetAt( iFavEntryIndex );
+      if( oFavEntryList )
+      {
+        if( oFavEntryList.IsTypeOf( OT_FAVORITE ) )
+        {
+          if( oFavEntryList.Get( iFavEntryId ) ) { bFavEntryUsed = true; }
+        }
+      }
+      iFavEntryIndex = iFavEntryIndex + 1;
+    }
+  }
+  return;
 }
 
 function ::AddSeparator()
@@ -365,7 +420,12 @@ function ::RemoveFromList()
         oFavList.FavControlIDs().Remove( oTmp.ID() );
         if( oTmp.Type() == OT_OBJECT )
         {
-          dom.DeleteObject( oTmp.ID() );
+          ! (a separator is deleted with its last list: the list a copy in the editor
+          ! was made of still has it until the copy is saved)
+          integer iFavEntryId = oTmp.ID();
+          boolean bFavEntryUsed = false;
+          Call("/esp/favorites.fn::IsFavoriteEntry()");
+          if( ! bFavEntryUsed ) { dom.DeleteObject( oTmp.ID() ); }
         }
       }
     }

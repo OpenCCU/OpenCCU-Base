@@ -217,6 +217,31 @@ test('only an entry of a favorite list is removed from it and, as a separator, d
   assert.equal(remove.match(/bFavIsEntry = true/g).length, 1);
 });
 
+test('a separator is deleted when the last favorite list loses it', () => {
+  // The copy of a list in the editor has the entries of the list. A separator that
+  // is removed in the copy stays an object until the copy is saved: otherwise the
+  // list would keep the ID of a deleted object, which a new object gets.
+  const used = body('favorites.fn', 'IsFavoriteEntry');
+  assert.match(used, /^\s*\{\s*bFavEntryUsed = false;\s*object oFavEntryLists = dom\.GetObject\( ID_FAVORITES \);/);
+  assert.match(used, /while\( iFavEntryIndex < iFavEntryCount \)\s*\{\s*object oFavEntryList = oFavEntryLists\.GetAt\( iFavEntryIndex \);/);
+  assert.match(used, /if\( oFavEntryList\.IsTypeOf\( OT_FAVORITE \) \)\s*\{\s*if\( oFavEntryList\.Get\( iFavEntryId \) \) \{ bFavEntryUsed = true; \}/);
+  assert.match(used, /iFavEntryIndex = iFavEntryIndex \+ 1;/);
+  const unused = /integer iFavEntryId = [^;]+;\s*boolean bFavEntryUsed = false;\s*Call\("\/esp\/favorites\.fn::IsFavoriteEntry\(\)"\);\s*if\( ! bFavEntryUsed \) \{ dom\.DeleteObject\( \S+ \); \}/g;
+  // removing an entry: after the list lost it
+  const remove = body('favorites.fn', 'RemoveFromList');
+  assert.equal(remove.match(unused).length, 1);
+  assert.equal(remove.match(/dom\.DeleteObject\(/g).length, 1, 'no other delete of an entry');
+  assert.ok(remove.search(unused) > remove.indexOf('oFavList.Remove('));
+  // saving the copy: the separators the list has and the copy does not, after the list took the entries of the copy
+  const save = body('favorites.fn', 'SaveFavoriteList');
+  assert.match(save, /if\( \(oFavGone\.Type\(\) == OT_OBJECT\) && \(!oCopy\.Get\( oFavGone\.ID\(\) \)\) \)/);
+  assert.equal(save.match(unused).length, 1);
+  assert.ok(save.search(unused) > save.indexOf('oCopy.EnumCopyTo( oOrig.ID() );'));
+  assert.ok(save.indexOf('oFavGone.Type() == OT_OBJECT') < save.indexOf('oCopy.EnumCopyTo( oOrig.ID() );'), 'collected before the list changes');
+  // (the copy itself is the only other object a save deletes)
+  assert.deepEqual(save.match(/dom\.DeleteObject\( \S+ \)/g), ['dom.DeleteObject( oCopy.ID() )', 'dom.DeleteObject( iFavEntryId )']);
+});
+
 test('only administrators assign a favorite list to other users', () => {
   for (const name of ['CopyToNew', 'SaveFavoriteList']) {
     const source = body('favorites.fn', name);
