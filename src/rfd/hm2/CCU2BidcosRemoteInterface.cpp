@@ -705,7 +705,9 @@ bool CCU2BidcosRemoteInterface::republishAllDevices()
 	bool retVal = false;
 	{
 		std::lock_guard<std::mutex> lock(mutexAesKeys);
-		retVal = sendAesKeys();
+		//Without an answer the restore is tried again. A refusal would be repeated each time and keep the interface
+		//inactive for good.
+		retVal = sendAesKeys() || !aesKeysPending;
 	}
 
 	//Republish devices. A device added meanwhile (e.g. while rfd loads its devices) can miss the list read here, and
