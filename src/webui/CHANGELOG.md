@@ -338,6 +338,12 @@ is published.
   sorted by a column could be filtered by channel names
   ([#605](https://github.com/OpenCCU/OpenCCU-Base/pull/605),
   fixes [OpenCCU#244](https://github.com/OpenCCU/OpenCCU/issues/244), @jens-maus)
+* long requests to the JSON API are read much faster. A single character outside
+  of ASCII, e.g. an umlaut in a comment, or many parameters were enough to delay
+  a request by many seconds, e.g. a long script in "Skript testen". Invalid
+  `\u` escapes are refused
+  ([#614](https://github.com/OpenCCU/OpenCCU-Base/pull/614),
+  fixes [OpenCCU#5015](https://github.com/OpenCCU/OpenCCU/issues/5015), @jens-maus)
 * "Baumstruktur öffnen" in the device list shows the same channels as a device
   expanded by hand. Before, it also showed the channels of the week programs
   and the condition switch transmitters of alarms

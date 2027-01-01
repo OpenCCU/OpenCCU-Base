@@ -302,6 +302,7 @@ jobs:
           tests/webui/test-load-text-resource.js
           tests/webui/test-homematic-preload.js
           tests/webui/test-homematic-send.js
+          tests/webui/test-json-parser.js
           tests/webui/test-sticky-header.js
           tests/webui/test-ui-button.js
           tests/webui/test-list-position.js
