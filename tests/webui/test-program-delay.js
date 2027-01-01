@@ -171,6 +171,27 @@ test('the fields use iseProgramDelay and the order of its units', () => {
 
 test('the activity is loaded again only if ReGa refused the delay', () => {
   const body = ISE_FUNCTIONS.slice(ISE_FUNCTIONS.indexOf('  SetValueParam: function'), ISE_FUNCTIONS.indexOf('  SetValueParamType: function'));
-  assert.match(body, /if\(t\.responseText\.strip\(\) != "true"\) \{ ReloadSingleDestination\(id\); \}/);
+  assert.match(body, /if\(iseProgramDelay\.requestDone\(id, false, t\.responseText\.strip\(\) != "true"\)\) \{ ReloadSingleDestination\(id\); \}/);
+  assert.match(body, /iseProgramDelay\.requestStarted\(id, false\);\n    new Ajax\.Request/);
   assert.match(SIDE_FN, /if\( \("2007-01-01 "#sDelay\)\.ToTime\(\)\.Format\("%H:%M:%S"\) == sDelay \)/);
+});
+
+test('the activity is loaded again after a delay was stored while it was loading', () => {
+  const RELOAD = true, STORE = false;
+  const run = (...steps) => {
+    const { delay } = editor(5, SECONDS);
+    return steps.map(([done, kind, failed]) => (done ? delay.requestDone(7, kind, failed) : delay.requestStarted(7, kind)))
+      .filter((answer) => answer !== undefined);
+  };
+  // one after the other
+  assert.deepEqual(run([0, STORE], [1, STORE], [0, RELOAD], [1, RELOAD]), [false, false]);
+  // at the same time: once, after the last answer
+  assert.deepEqual(run([0, RELOAD], [0, STORE], [1, RELOAD], [1, STORE]), [false, true]);
+  assert.deepEqual(run([0, RELOAD], [0, STORE], [1, STORE], [1, RELOAD]), [false, true]);
+  assert.deepEqual(run([0, STORE], [0, RELOAD], [1, STORE], [1, RELOAD], [0, RELOAD], [1, RELOAD]), [false, true, false]);
+  // refused by ReGa
+  assert.deepEqual(run([0, STORE], [1, STORE, true]), [true]);
+  const page = read('rega', 'www', 'pages', 'tabs', 'admin', 'views', 'programs.htm');
+  assert.match(page, /iseProgramDelay\.requestStarted\(sdid, true\);\n    new Ajax\.Updater\("side"\+sdid/);
+  assert.match(page, /var outdated = iseProgramDelay\.requestDone\(sdid, true\);/);
 });

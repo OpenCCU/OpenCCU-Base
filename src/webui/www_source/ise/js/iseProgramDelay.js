@@ -11,6 +11,11 @@
  * - iseProgramDelay.discard(container)  the editor is left without saving: back to the stored delays
  *                                    without a hint (a browser may report the lost focus only when the
  *                                    fields are removed)
+ * - iseProgramDelay.requestStarted(id, isReload), iseProgramDelay.requestDone(id, isReload, failed)
+ *                                    a delay is stored (isReload: the activity is loaded again).
+ *                                    requestDone() answers true if the activity has to be loaded again:
+ *                                    nothing is running any more, but both ran at the same time, so that
+ *                                    the activity may show the previous delay, or ReGa refused the delay
  * - iseProgramDelay.setTooltips(container)  the limits as tooltip
  * id: ID of the activity (single destination)
  **/
@@ -27,6 +32,8 @@
   var DIALOG_WIDTH = 400;
   var DIALOG_HEIGHT = 110;
   var hintOpen = false;
+  // Running requests by activity: number of reloads and stores, outdated: load the activity again.
+  var requests = {};
 
   function twoDigits(value) {
     return (value < 10 ? '0' : '') + value;
@@ -123,6 +130,21 @@
       var elem = fields(this.id.substr('delay'.length));
       restore(elem.number, elem.unit);
     });
+  };
+
+  delay.requestStarted = function (id, isReload) {
+    var running = requests[id] = requests[id] || { reloads: 0, stores: 0, outdated: false };
+    running[isReload ? 'reloads' : 'stores']++;
+    if (running.reloads && running.stores) { running.outdated = true; }
+  };
+
+  delay.requestDone = function (id, isReload, failed) {
+    var running = requests[id];
+    running[isReload ? 'reloads' : 'stores']--;
+    if (failed) { running.outdated = true; }
+    if (running.reloads || running.stores) { return false; }
+    delete requests[id];
+    return running.outdated;
   };
 
   delay.setTooltips = function (container) {

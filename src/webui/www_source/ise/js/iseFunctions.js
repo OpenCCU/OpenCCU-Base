@@ -1970,9 +1970,10 @@ ise.SingleDestination.prototype =
       {
         if(dbg){alert( t.responseText );}
         // (the editor shows the value already: a reload would close a list just opened)
-        if(t.responseText.strip() != "true") { ReloadSingleDestination(id); }
+        if(iseProgramDelay.requestDone(id, false, t.responseText.strip() != "true")) { ReloadSingleDestination(id); }
       }
     };
+    iseProgramDelay.requestStarted(id, false);
     new Ajax.Request(url,opts);    
   },
   SetValueParamType: function(id,value)

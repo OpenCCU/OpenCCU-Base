@@ -1158,9 +1158,12 @@
     pb += 'string action = "ReloadSiDe";';
     pb += 'string id = "'+sdid+'";';
     var opts = { postBody: pb, onComplete: function(t) {
+      var outdated = iseProgramDelay.requestDone(sdid, true);
       ReloadSiDeCallback(t);
+      if (outdated) { ReloadSingleDestination(sdid, onReloaded); return; }
       if (onReloaded) { onReloaded(); }
     } };
+    iseProgramDelay.requestStarted(sdid, true);
     new Ajax.Updater("side"+sdid,url,opts);
   };
   ReloadSiCoCallback = function(t)
