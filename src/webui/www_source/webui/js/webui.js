@@ -542,6 +542,7 @@ WebUI = Singleton.create({
   {
     Debug.assert(Interface.isImplemented(page, IPage), "WebUI.enter: Interface IPage not implemented");
     
+    ListPosition.leave();
     if (this.currentPage) { this.currentPage.leave(); }
     
     this.previousPage        = this.currentPage;
@@ -562,6 +563,7 @@ WebUI = Singleton.create({
   {
     if (this.currentPage)
     {
+      ListPosition.leave();
       this.currentPage.leave();
       this.currentPage.enter(this.currentPageOptions);
     }

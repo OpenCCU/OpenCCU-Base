@@ -40,48 +40,6 @@ html, body {
   background-image:url(/ise/img/tr50.gif);
 }
 
-.DialogBoxWrapper {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  background-image:url(/ise/img/tr50.gif);
-}
-
-.DialogBox {
-  position: absolute;
-  background-color: $_(black); /* black */
-}
-
-.DialogBoxTitle {
-  position: absolute;
-  background-color: $_(white); /* white */
-  text-indent: 5px;
-  color: $_(textColorB); /* black */
-}
-
-.DialogBoxContent {
-  position:absolute;
-  background-color: $_(white); /* white */
-  color: $_(textColorB); /* black */
-}
-
-.DialogBoxFooter {
-  position: absolute;
-  background-color:$_(white); /* white */
-}
-
-.DialogButton {
-  float:left;
-  background-color:$_(black); /* black */
-}
-
-.DialogButtonCaption {
-  text-align: center;
-  background-color: $_(clickable);
-  color: $_(textColorA); /* white */
-  cursor: pointer;
-}
-
 /* #messagebox made resizable by enableDialogResize() (ise/js/functions.js): title
    and content as a column, so a content area with height: 100% takes the space
    below the title and scrolls itself; other dialogs keep their own layout */

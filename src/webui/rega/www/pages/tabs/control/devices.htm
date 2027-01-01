@@ -147,6 +147,11 @@
     if (! specialFlag) {
       jQuery('body').data('loadCh_'+id, false );
     }
+    // The controls of a blind load their device again after a delay: not if
+    // another device was selected meanwhile.
+    else if (! jQuery("#" + id + "name").hasClass("ButtonStatusRoomsSelected")) {
+      return;
+    }
 
     iseInitUpdateArrays();
     if( id )
@@ -169,9 +174,12 @@
       var opts = 
       {
         postBody: pb,
-        evalScripts: true
+        onComplete: function(response) {
+          ListPosition.partLoaded(request, "chnList", response.responseText);
+        }
       };
-      new Ajax.Updater("chnList", "/pages/tabs/control/hdevichannels.htm?sid=" + SessionId, opts);
+      var request = ListPosition.partLoading(id);
+      new Ajax.Request("/pages/tabs/control/hdevichannels.htm?sid=" + SessionId, opts);
     }
     else
     {

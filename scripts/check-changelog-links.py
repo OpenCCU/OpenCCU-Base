@@ -46,13 +46,14 @@ def has_change_link(entry):
 def missing_links(old, new):
     """Return [(path, heading, entry), ...] of the new entries without a link.
     The entries are those that scripts/changelog-sections.py prints for the
-    release notes: for a changelog that does not exist in <old>, the entries
+    release notes and those whose text or links were changed: for a changelog that does not exist in <old>, the entries
     of its "Unreleased" section and of the sections dated on or after the
     commit date of <old>."""
     cutoff = cs.git("log", "-1", "--format=%cs", old).strip()
     result = []
     for path in cs.changelogs(new):
-        picked = cs.new_entries(cs.show(old, path), cs.show(new, path), cutoff)
+        picked = cs.new_entries(cs.show(old, path), cs.show(new, path), cutoff,
+                                changed=True)
         for heading, groups in picked:
             for _, _, entries in groups:
                 result += [(path, heading, e) for e in entries

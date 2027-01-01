@@ -7,6 +7,7 @@
 */
 
 #include "CCU2BidcosRemoteInterface.h"
+#include <unistd.h>
 #include <CCU2LGWCommController.h>
 #include <CCU2SerialPortCommController.h>
 #include <OSCompat.h>
@@ -117,11 +118,28 @@ bool CCU2BidcosRemoteInterface::StartInterface(int bidcos_address)
 	//(republishAllDevices()). Stored before the send, so a restore running meanwhile either sees it or runs before the
 	//send, and a failed send leaves it for the next restore.
 	pendingRFAddress = bidcos_address;
-	bool done = pCommController->sendBidcosRequest( BIDCOSCMD_SET_RF_ADDRESS, addrStr );
+	bool rejected = false;
+	bool done = pCommController->sendBidcosRequest( BIDCOSCMD_SET_RF_ADDRESS, addrStr, NULL, &rejected );
 	if(done) {
 		int expected = bidcos_address;
 		pendingRFAddress.compare_exchange_strong(expected, 0);
 		pCommController->startReceiver();
+	}
+	else if(rejected) {
+		//The same request would be refused again
+		LOG(Logger::LOG_ERROR, "(%s) CCU2BidcosRemoteInterface::StartInterface(): The coprocessor refused the BidCoS address.", GetSerialNumber().c_str());
+	}
+	else {
+		//No answer. A restore that is running meanwhile may have missed the pending address: let it republish once more.
+		DeferUntilRestored();
+		if(pendingRFAddress == 0) {
+			done = true;//set by a restore, which also switches the interface to active
+		}
+		else if(pCommController->isDeviceOpen()) {
+			//Connected, so nothing else would start the interface. A restore sets the address and registers the devices.
+			LOG(Logger::LOG_ERROR, "(%s) CCU2BidcosRemoteInterface::StartInterface(): No answer to the BidCoS address. Retrying in the background.", GetSerialNumber().c_str());
+			pCommController->handleCoprocessorRecoveryFailure();
+		}
 	}
 	return done;
 }
@@ -145,7 +163,9 @@ bool CCU2BidcosRemoteInterface::SendFrameTripleBurst(BidcosFrame* frame)
 }
 
 bool CCU2BidcosRemoteInterface::AddDevice(int address) {
+	std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
 	LOG(Logger::LOG_ALL, "CCU2BidcosRemoteInterface::AddDevice()");
+	pendingRemovals.erase(address);
 	bool done = BidcosInterface::AddDevice(address); 
 	if(done) {
 		bool rejected = false;
@@ -166,6 +186,7 @@ bool CCU2BidcosRemoteInterface::AddDevice(int address) {
 }
 
 bool CCU2BidcosRemoteInterface::AddDeviceRemote(int address, std::string* authChannels, bool* rejected) {
+	std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
 	if(rejected != NULL) {
 		*rejected = false;
 	}
@@ -208,40 +229,64 @@ bool CCU2BidcosRemoteInterface::AddDeviceRemote(int address, std::string* authCh
   
 bool CCU2BidcosRemoteInterface::RemoveDevice(int address) 
 {
+	std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
 	std::string response;
+	bool rejected = false;
 	std::string addrStr = convertBidcosAddressToBigEndianString( address );
-	bool done = pCommController->sendBidcosRequest( BIDCOSCMD_REMOVE_LINK_PEER, addrStr, &response);
+	bool done = pCommController->sendBidcosRequest( BIDCOSCMD_REMOVE_LINK_PEER, addrStr, &response, &rejected);
 	LOG(Logger::LOG_ALL, "BidcosRemoteInterface::RemoveDevice(): Removed device remotely: %s.", toDebugHexStr(addrStr).c_str() );
-	if(done) {
-		done = BidcosInterface::RemoveDevice(address);//Remove address from map.
-	}
-	else if(DeferUntilRestored()) {
-		//Not connected: remove it from the list republishAllDevices() registers once the coprocessor is restored
-		LOG(Logger::LOG_INFO, "BidcosRemoteInterface::RemoveDevice(): Interface not connected, device %s is not registered again.", toDebugHexStr(addrStr).c_str() );
-		done = BidcosInterface::RemoveDevice(address);
+	if(done || rejected) {
+		//The coprocessor would refuse it again
+		pendingRemovals.erase(address);
 	}
 	else {
-		LOG(Logger::LOG_ERROR, "BidcosRemoteInterface::RemoveDevice(): Can't remove device remotely: %s.", toDebugHexStr(addrStr).c_str() );
+		//It may still know the device, e.g. a LAN gateway that only lost its connection or did not answer in time
+		pendingRemovals.insert(address);
 	}
-	return done;
+	if(!done) {
+		if(!rejected && DeferUntilRestored()) {
+			LOG(Logger::LOG_INFO, "BidcosRemoteInterface::RemoveDevice(): Interface not connected, device %s is not registered again.", toDebugHexStr(addrStr).c_str() );
+			done = true;
+		}
+		else {
+			LOG(Logger::LOG_ERROR, "BidcosRemoteInterface::RemoveDevice(): Can't remove device remotely: %s.", toDebugHexStr(addrStr).c_str() );
+		}
+	}
+	//In any case republishAllDevices() must not register it again
+	return BidcosInterface::RemoveDevice(address) && done;
 }
   
 bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uint64 aes_channels) 
 {
+	return SetDeviceAesPolicy(address, aes_key, aes_channels, NULL);
+}
+
+bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uint64 aes_channels, bool* rejected)
+{
+	std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
 	//set aes channels internally (important to do this first, because AddDeviceRemote calls that)
 	bool done = BidcosInterface::SetDeviceAesPolicy(address, aes_key, aes_channels);
 	//Get current aes_channels values
 	std::string devChannels;
-	if(!AddDeviceRemote(address, &devChannels) && done && !IsConnected()) {
+	bool addRejected = false;
+	const bool added = AddDeviceRemote(address, &devChannels, &addRejected);
+	if(rejected != NULL) {
+		*rejected = addRejected;
+	}
+	if(!added && done && !pCommController->isDeviceOpen()) {
 		//Not connected: republishAllDevices() applies the policy stored above once the coprocessor is restored.
 		//While connected, e.g. during that restore, go on as before.
 		return true;
 	}
-	uint64 devAuthChannels = toUInt64(devChannels);
+	//If aes is active for any channel, it must be active for channel 0 too
+	const uint64 requiredChannels = aes_channels != 0 ? (aes_channels | 1) : 0;
+	//If the values are not known set all channels, those which are already set stay as they are
+	const uint64 devAuthChannels = devChannels.empty() ? requiredChannels : toUInt64(devChannels);
 	LOG(Logger::LOG_ALL, "CCU2BidcosRemoteInterface::SetDeviceAesPolicy(): dev aes_channels: %ld", devAuthChannels);
 	//Invert bidcos aes_channels value (bidcos 0 is off; device: 1 is off)
-	const uint64 bidcosAuthChannels = ~ aes_channels ;
-	done = false;
+	const uint64 bidcosAuthChannels = ~ requiredChannels ;
+	//Nothing to update is a success as well, if the current values are known
+	done = added;
 	//Compare with aes_channels value from device
 	if(devAuthChannels != bidcosAuthChannels) {
 		//not equal -> update device auth channels
@@ -255,7 +300,7 @@ bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uin
 				LOG(Logger::LOG_ALL, "Deactivating channel authentication for channel nr %d (address: %s)", inactiveChannels.at(i), toDebugHexStr(convertBidcosAddressToBigEndianString( address )).c_str());
 				
 			}
-			done = pCommController->sendBidcosRequest(BIDCOSCMD_AUTHENTICATION_OFF, params); 
+			done = pCommController->sendBidcosRequest(BIDCOSCMD_AUTHENTICATION_OFF, params, NULL, rejected);
 			if(!done) {
 				LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::SetDeviceAesPolicy(): Error disabling channel authentication.");
 				return false;
@@ -268,12 +313,20 @@ bool CCU2BidcosRemoteInterface::SetDeviceAesPolicy(int address, int aes_key, uin
 				params.append(1, (char)activeChannels.at(i));
 				LOG(Logger::LOG_ALL, "Activating channel authentication for channel nr %d (address: %s)", activeChannels.at(i), toDebugHexStr(convertBidcosAddressToBigEndianString( address )).c_str());
 			}
-			done = pCommController->sendBidcosRequest(BIDCOSCMD_AUTHENTICATION_ON, params); 
+			done = pCommController->sendBidcosRequest(BIDCOSCMD_AUTHENTICATION_ON, params, NULL, rejected);
 			if(!done) {
 				LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::SetDeviceAesPolicy(): Error enabling channel authentication.");
 				return false;
 			}
 		}
+	}
+	if(!added) {
+		//Only that request contains the key index
+		LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::SetDeviceAesPolicy(): Error setting the key index.");
+		if(rejected != NULL) {
+			*rejected = addRejected;
+		}
+		return false;
 	}
 	return done;
 }
@@ -302,8 +355,8 @@ void CCU2BidcosRemoteInterface::setupAuthChannelNrDistribution(const uint64& bid
 			}
 		}
 	}
-	//if aes is active for any channel, it must be active for channel 0 too
-	if(!activeChannels.empty()) {
+	//channel 0 is always contained, also if it needs no update
+	if((bidcosAuthChannels & 1) == 0) {
 		activeChannels.insert(activeChannels.begin(), 0);
 	}
 	else {
@@ -381,12 +434,9 @@ bool CCU2BidcosRemoteInterface::Init(std::map<std::string, std::string>& params)
 		LOG(Logger::LOG_FATAL_ERROR, "CCU2BidcosRemoteInterface::Init(): Could not get interface type.");
 		return false;
 	}
-	if(retVal) {
-		//Set interface clock. A LAN gateway that is not connected yet (CCU2LGWCommController::init() retries in the
-		//background) gets it when its coprocessor is restored.
-		if((type.compare("HMLGW2") != 0) || IsConnected()) {
-			retVal = SetInterfaceClockBySystemTime();
-		}
+	if(retVal && (type.compare("HMLGW2") != 0)) {
+		//Set interface clock. CCU2LGWCommController::init() does it for a LAN gateway.
+		retVal = SetInterfaceClockBySystemTime();
 	}
 	return retVal;
 }
@@ -407,6 +457,9 @@ bool CCU2BidcosRemoteInterface::InitCCU2SerialPortCommController(std::map<std::s
 		LOG(Logger::LOG_ERROR, "Init failed. Parameter 'ComPortFile' not set in bidcos configuration file.");
 		return false;
 	}
+	//FixPath() would turn an empty path into the program directory
+	const std::string stateFile = params["ConnectionStateFile"];
+	connectionStateFile = stateFile.empty() ? stateFile : OSCompat::FixPath(stateFile);
 	std::string access = params["AccessFile"];
 	if(!improvedCoproInit && access.empty()) {
 		LOG(Logger::LOG_ERROR, "Init failed. Parameter 'AccessFile' not set in bidcos configuration file.");
@@ -478,7 +531,38 @@ bool CCU2BidcosRemoteInterface::InitHMLGWPortCommController(std::map<std::string
 
 bool CCU2BidcosRemoteInterface::IsConnected() 
 {
-	return pCommController->isDeviceOpen();
+	return pCommController->isDeviceOpen() && IsRadioModuleConnected();
+}
+
+bool CCU2BidcosRemoteInterface::IsReady()
+{
+	return pCommController->isActive() && IsRadioModuleConnected();
+}
+
+bool CCU2BidcosRemoteInterface::HasPendingRemovals()
+{
+	std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
+	return !pendingRemovals.empty();
+}
+
+bool CCU2BidcosRemoteInterface::RetryRemovals()
+{
+	return !IsReady() || removePendingDevices();
+}
+
+bool CCU2BidcosRemoteInterface::IsRadioModuleConnected() const
+{
+	if(connectionStateFile.empty()) {
+		return true;
+	}
+	//Only a "0" means that the connection is lost: a missing file must not disable a working interface
+	bool connected = true;
+	FILE* file = fopen(connectionStateFile.c_str(), "r");
+	if(file != NULL) {
+		connected = (fgetc(file) != '0');
+		fclose(file);
+	}
+	return connected;
 }
 
 bool CCU2BidcosRemoteInterface::IsRestorePending()
@@ -545,6 +629,34 @@ bool CCU2BidcosRemoteInterface::SetInterfaceClock(const unsigned int utcSeconds,
 {
 	return pCommController->setInterfaceClock(utcSeconds, offsetMinutes);
 }
+bool CCU2BidcosRemoteInterface::removePendingDevices()
+{
+	std::vector<int> devices;
+	{
+		std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
+		//A device whose removal is never answered must not keep back the others
+		const std::set<int>::const_iterator first = pendingRemovals.upper_bound(lastUnansweredRemoval);
+		devices.assign(first, pendingRemovals.cend());
+		devices.insert(devices.end(), pendingRemovals.cbegin(), first);
+	}
+	for(std::vector<int>::const_iterator it = devices.begin(); it != devices.end(); ++it) {
+		usleep(1000);//see republishAllDevices()
+		std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
+		if(pendingRemovals.find(*it) == pendingRemovals.end()) {
+			continue;//added again meanwhile
+		}
+		bool rejected = false;
+		if(!pCommController->sendBidcosRequest( BIDCOSCMD_REMOVE_LINK_PEER, convertBidcosAddressToBigEndianString( *it ), NULL, &rejected) && !rejected) {
+			LOG(Logger::LOG_WARNING, "CCU2BidcosRemoteInterface::removePendingDevices(): No answer to the removal of the device with address %d(dec).", *it);
+			lastUnansweredRemoval = *it;
+			return false;
+		}
+		//A refusal means that the coprocessor does not know the device, e.g. after its restart
+		pendingRemovals.erase(*it);
+	}
+	return true;
+}
+
 bool CCU2BidcosRemoteInterface::republishAllDevices()
 {
 	//BidCoS address StartInterface() could not set (a LAN gateway that was not connected); it stays pending until a
@@ -572,6 +684,12 @@ bool CCU2BidcosRemoteInterface::republishAllDevices()
 				continue;
 			}
 			listChanged = true;
+			//Requests for other devices may wait for the lock, they must not wait until all devices were republished
+			usleep(1000);
+			std::lock_guard<std::recursive_mutex> lock(mutexDeviceRequests);
+			if(!HasDevice(devices.at(i))) {
+				continue;//removed meanwhile
+			}
 			bool rejected = false;
 			bool done = AddDeviceRemote(devices.at(i), NULL, &rejected);
 			if(done) {
@@ -579,8 +697,13 @@ bool CCU2BidcosRemoteInterface::republishAllDevices()
 				//Restore the channel authentication policy, as it is set after adding a device on startup
 				int aes_key;
 				uint64 aes_channels;
-				if(GetDeviceAesPolicy(devices.at(i), &aes_key, &aes_channels)) {
-					SetDeviceAesPolicy(devices.at(i), aes_key, aes_channels);
+				if(GetDeviceAesPolicy(devices.at(i), &aes_key, &aes_channels) &&
+					!SetDeviceAesPolicy(devices.at(i), aes_key, aes_channels, &rejected)) {
+					LOG(Logger::LOG_ERROR, "CCU2BidcosRemoteInterface::republishAllDevices(): Could not restore the channel authentication of the device with address %d(dec).",devices.at(i));
+					//Without an answer the restore is tried again, a refusal would be repeated each time
+					if(!rejected) {
+						retVal = false;
+					}
 				}
 			}
 			else if(rejected) {
@@ -594,6 +717,10 @@ bool CCU2BidcosRemoteInterface::republishAllDevices()
 				retVal = false;
 			}
 		}
+	}
+	if(retVal) {
+		//Not worth failing the restore of the other devices, see RetryRemovals()
+		removePendingDevices();
 	}
 	if(retVal && rfAddress != 0) {
 		//unless StartInterface() stored another one meanwhile

@@ -10,10 +10,11 @@ Every src/<component>/CHANGELOG.md of <new> is compared with the same
 file of <old>. An entry (a "* " list item) that the old file does not
 contain is printed under its component and the heading of its section
 (e.g. "2.6.9 (2026-11-10)" or "Unreleased"), so a renamed section or a version
-bump does not repeat entries that were already part of <old> (the
-authors at the end of an entry, "@login", are ignored for this). A
-changelog that does not exist in <old> contributes the sections dated
-on or after the commit date of <old>, and its "Unreleased" section.
+bump does not repeat entries that were already part of <old> (the links
+and authors at the end of an entry are ignored for this, and an entry
+whose text was only changed behind its beginning is known by its links). A
+changelog that does not exist in <old> contributes the sections dated on
+or after the commit date of <old>, and its "Unreleased" section.
 
 The output starts with "## Component changes" and uses "###" for the
 components, "####" for their sections and "#####" for subsections. It is
@@ -42,8 +43,11 @@ SKIPPED_SECTIONS = ("Older versions",)
 RELEASE_VERSIONED = ("webui", "devicetypes", "hmipserver")
 DATE_RE = re.compile(r"\((\d{4}-\d{2}-\d{2})\)\s*$")
 AUTHORS_RE = re.compile(r"(, | \()@[A-Za-z0-9-]+(?:, @[A-Za-z0-9-]+)*\)$")
+# the authors at the end of the references, "@a, @b" or "[#1](...), @a"
+AUTHOR_RE = re.compile(r"(?:^|, )@[A-Za-z0-9-]+(?:, @[A-Za-z0-9-]+)*$")
 # a pull request link written as "[#123](<repository URL>/pull/123)"
 PR_LINK_RE = re.compile(r"\[#(\d+)\]\(([^)\s]*)/pull/(\d+)\)")
+LINK_URL_RE = re.compile(r"\]\(([^)\s]+)\)")
 DEFAULT_REPO_URL = "https://github.com/OpenCCU/OpenCCU-Base"
 # "rfd: ", "libelvutils, hs485d: ", "fix(webui): " at the start of a title
 TITLE_PREFIX_RE = re.compile(
@@ -108,30 +112,58 @@ def sections(text):
 
 
 def normalize(entry):
-    """Return entry with its whitespace collapsed and without its authors at
-    the end ("([#1](...), @a, @b)" or "(@a)"), for comparisons, so that adding
-    the authors to an entry later does not make it a new one."""
+    """Return entry with its whitespace collapsed and without the parenthesis
+    of links and authors at its end ("([#1](...), @a, @b)", "(cf. [#1](...))"
+    or "(@a)"), for comparisons, so that adding or changing them later does
+    not make it a new entry."""
+    text, references = split_references(entry)
+    if "](" in references or AUTHOR_RE.search(references):
+        return text
+    return " ".join(entry.split())[2:].rstrip(" .")
+
+
+def without_authors(entry):
+    """Return entry with its whitespace collapsed and without the authors at
+    its end, but with its links."""
     return AUTHORS_RE.sub(lambda m: ")" if m.group(1) == ", " else "",
                           " ".join(entry.split()))
 
 
-def new_entries(old_text, new_text, cutoff):
-    """Return the sections of new_text with only their new entries."""
+def identities(entry):
+    """Return the beginning of an entry combined with each of its links, which
+    an entry keeps if the rest of its text is changed later."""
+    text, references = split_references(entry)
+    if not references:
+        # an incomplete parenthesis, e.g. "([#1](...); refs"
+        references = " ".join(entry.split()).rpartition(" ([")[2]
+    return {(first_clause(text), url) for url in LINK_URL_RE.findall(references)}
+
+
+def new_entries(old_text, new_text, cutoff, changed=False):
+    """Return the sections of new_text with only their new entries, with
+    changed also those that only got other links or a partly changed text."""
     if old_text is None:
-        known = set()
+        known, known_ids = set(), set()
         keep = lambda h: (h == "Unreleased" or
                           (DATE_RE.search(h) and DATE_RE.search(h).group(1) >= cutoff))
     else:
-        known = {normalize(e) for _, gs in sections(old_text)
-                 for _, _, es in gs for e in es}
+        old_entries = [e for _, gs in sections(old_text)
+                       for _, _, es in gs for e in es]
+        known = {normalize(e) for e in old_entries}
+        known_ids = {i for e in old_entries for i in identities(e)}
+        if changed:
+            known = {without_authors(e) for e in old_entries}
+            known_ids = set()
         keep = lambda h: True
+    key = without_authors if changed else normalize
     picked = []
     for heading, groups in sections(new_text):
         if not keep(heading):
             continue
         kept = []
         for sub, paras, entries in groups:
-            added = [e for e in entries if normalize(e) not in known]
+            added = [e for e in entries if key(e) not in known
+                     and not identities(e) & known_ids]
             if added:
                 kept.append((sub, paras, added))
         if kept:

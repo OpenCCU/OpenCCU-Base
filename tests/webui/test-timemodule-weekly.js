@@ -4,9 +4,11 @@
 // shown in one row and preselected as each week on each day, the dialog only
 // saves a weekly time module with at least one weekday (a time module without
 // weekday is due each day), and a loaded time module shows its weekdays (all
-// for one without weekday) (OpenCCU/OpenCCU#4828). The script of the page is
-// run in a small stub of Prototype and the WebUI functions; the part of its
-// ReGa script loading the weekdays is run as JavaScript.
+// for one without weekday) (OpenCCU/OpenCCU#4828). Each selected weekday is
+// saved, Sunday too: the page keeps the constants of the WebUI. The script of
+// the page is run in a small stub of Prototype and the WebUI functions with the
+// constants of the time modules; the part of its ReGa script loading the
+// weekdays is run as JavaScript.
 // Run with: node --test tests/webui/test-timemodule-weekly.js
 'use strict';
 
@@ -20,12 +22,29 @@ const WEBUI = path.join(__dirname, '..', '..', 'src', 'webui');
 const PAGE = fs.readFileSync(path.join(WEBUI, 'rega', 'www', 'pages', 'tabs', 'admin', 'msg', 'timemodule.htm'), 'latin1')
   .replace(/\r\n/g, '\n');
 
+const FUNCTIONS = fs.readFileSync(path.join(WEBUI, 'www_source', 'ise', 'js', 'functions.js'), 'latin1')
+  .replace(/\r\n/g, '\n');
+
 const DAYS = ['ptwMo', 'ptwTu', 'ptwWe', 'ptwTh', 'ptwFr', 'ptwSa', 'ptwSu'];
 
-// the script of the page without its ReGa script (an ID written into the
-// script is 0: a new time module)
+// the constants of the time modules of the WebUI (TM_WEEKLY, TM_MON etc.)
+const CONSTANTS = FUNCTIONS.split('\n').filter((line) => /^TM_\w+ = /.test(line)).join('\n');
+
+// the sunrise and sunset of the preview of a time range as the ReGa script of
+// the page writes them into its script
+const SUN = "[{date: '04.12.', rise: '08:00:00', set: '15:54:00', rise2: '08:01:00'}, "
+  + "{date: '21.06.', rise: '04:43:00', set: '21:31:00', rise2: '04:43:00'}, "
+  + "{date: '21.12.', rise: '08:13:00', set: '15:55:00', rise2: '08:13:00'}];";
+
+// the script of the page: an ID written by its ReGa script is 0 (a new time
+// module), the sunrise and sunset of the preview are written as by the page
+// and the other parts of its ReGa script are left out
 const SCRIPT = /<script type="text\/javascript">([\s\S]*?)<\/script>/.exec(PAGE)[1]
-  .replace(/<%[\s\S]*?%>/g, (esp) => (esp.includes('\n') ? '' : '0'));
+  .replace(/<%[\s\S]*?%>/g, (esp) => {
+    if (!esp.includes('\n')) { return '0'; }
+    const sun = /Write\("(\w+ = )\["\);/.exec(esp);
+    return (sun && esp.includes('system.SunriseTime(')) ? sun[1] + SUN : '';
+  });
 
 // Runs the script of the page and returns its context, the inputs and the alerts.
 function load() {
@@ -69,6 +88,7 @@ function load() {
     Date,
   };
   vm.createContext(context);
+  vm.runInContext(CONSTANTS, context);
   vm.runInContext(SCRIPT, context);
   return { context, inputs, alerts };
 }
@@ -134,6 +154,46 @@ test('the weekdays are not checked for the other serial patterns', () => {
   env.context.onChangePattern('ptDaily');
   assert.equal(env.context.checkInputs(), true);
   assert.deepEqual(env.alerts, []);
+});
+
+// the statements of the page that take over the weekly pattern into tm
+const SAVE = (() => {
+  const start = PAGE.indexOf('    if ($("ptWeekly").checked) {\n      tm.type');
+  assert.notEqual(start, -1, 'saving of the weekly pattern not found');
+  return PAGE.slice(start, PAGE.indexOf('\n    }\n', start) + 7);
+})();
+
+// the weekdays (bits) the dialog saves with only the given weekdays selected
+function savedWeekdays(ids) {
+  const env = load();
+  selectWeekly(env);
+  for (const id of DAYS) { env.inputs[id].checked = ids.includes(id); }
+  env.context.tm = { wd: 0 };
+  vm.runInContext(SAVE, env.context);
+  assert.equal(env.context.tm.type, 5);
+  return env.context.tm.wd;
+}
+
+test('the script of the page gets the sunrise and sunset of the preview', () => {
+  // (as on the CCU: the weekdays are saved by a page that has written them)
+  assert.match(SCRIPT, /^ {2}\w+ = \[\{date: '04\.12\.', rise: /m);
+});
+
+test('the dialog saves each selected weekday', () => {
+  DAYS.forEach((id, i) => assert.equal(savedWeekdays([id]), 1 << i, id));
+  assert.equal(savedWeekdays(['ptwMo', 'ptwWe', 'ptwFr']), 1 | 4 | 16);
+  assert.equal(savedWeekdays(['ptwSa', 'ptwSu']), 32 | 64);
+  assert.equal(savedWeekdays(DAYS), 127);
+});
+
+test('the page keeps the constants of the WebUI', () => {
+  // (a constant set again by the page or by its ReGa script, like the weekday
+  // TM_SUN by the sunrise and sunset of the preview, is lost for the WebUI)
+  const constants = [...FUNCTIONS.matchAll(/^([A-Z][A-Z0-9_]*) = /gm)].map((m) => m[1]);
+  assert.ok(constants.includes('TM_SUN') && constants.includes('TM_WEEKLY'));
+  for (const name of constants) {
+    assert.equal(new RegExp(`(^|[^\\w.$])${name} *=(?!=)`, 'm').test(PAGE), false, name);
+  }
 });
 
 // the part of the ReGa script of the page loading the weekdays (iWdays), as JavaScript

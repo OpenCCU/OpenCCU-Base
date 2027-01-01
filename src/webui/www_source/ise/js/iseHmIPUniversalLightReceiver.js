@@ -251,6 +251,13 @@ function setURLEffectBtnActive (chnId, devAddress) {
     effect, subEffect, btnEffect,
     effectActive = false, cntSubEffect;
 
+  // null if the interface did not answer: an exception here would also stop
+  // the other scripts of the channel list. The buttons stay as they are.
+  if (!paramSet) {
+    console.error("setURLEffectBtnActive: cannot read the MASTER paramset of " + devAddress + " (HmIP-RF)");
+    return;
+  }
+
   for (var effect = 1; effect <= 10; effect++) {
     btnEffect =  jQuery("#ulrEffect_" + effect + "_" + chnId);
     cntSubEffect = 0;

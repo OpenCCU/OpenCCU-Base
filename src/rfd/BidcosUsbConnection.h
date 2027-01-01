@@ -11,6 +11,7 @@
 
 #include "BidcosInterfaceConnection.h"
 
+#include <atomic>
 #include <map>
 #include <string>
 #include <queue>
@@ -47,6 +48,9 @@ private:
     //! Füllt den Eingabequeue und wartet dabei maximal \c msTime ms auf Daten
 	bool FillInputBuffer(int msTime);
 
+    //! Tells if the USB device is open, regardless of errors
+    bool IsOpened();
+
     //! Konstanten
     enum {
         VENDOR_ID = 0x1B1F,//!< USB-Vendor-ID
@@ -77,7 +81,7 @@ private:
     unsigned int dev_index;
 
     //! Gibt an, ob ein Verbindungsfehler aufgetreten ist
-    bool connection_error;
+    std::atomic<bool> connection_error;
 };
 
 #endif

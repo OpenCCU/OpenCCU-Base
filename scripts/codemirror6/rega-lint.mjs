@@ -35,7 +35,7 @@ const STRING_DELIMITERS = "\"'^";
 const STATEMENT_END = ";{}";
 
 // Runs of characters outside ISO-8859-1.
-const NON_LATIN1 = /[^\u0000-ÿ]+/g;
+const NON_LATIN1 = /[^\u0000-\u00FF]+/g;
 
 // Characters that do not change where a statement can begin (see prev of
 // isCommentStart), the line break included.

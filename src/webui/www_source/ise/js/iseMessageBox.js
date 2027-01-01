@@ -98,12 +98,6 @@ iseMessageBox.prototype =
         }
         
         break;
-      case ID_CHANNEL_LIST:
-        this.setTitle( translateKey("dialogChannelOverView") /*"Kanal&uuml;bersicht"*/ );
-        //this.stretchToMax();
-        this.setHeight(700);
-        this.setFile( "/pages/msg/channelList.htm" );
-        break;
       case ID_NEW_SYSVAR:
         this.setTitle( translateKey("dialogCreateNewSysVar") /*"Systemvariable neu anlegen"*/ );
         this.addToPostBody( 'integer varid = 0;' );
@@ -125,12 +119,6 @@ iseMessageBox.prototype =
         this.addToPostBody( 'boolean editValueOnly = 1;' );
         this.setWidth(240);
         this.setFile( "/pages/tabs/admin/msg/newSysVar.htm" );
-        break;
-      case ID_CREATE_SCRIPT:
-        this.setTitle( translateKey("dialogCreateScript") /*"Skript erstellen"*/ );
-        this.addToPostBody( 'string iSDID = "'+this.type+'";' );
-        this.setWidth(800);
-        this.setFile( "/pages/msg/createScript.htm" );
         break;
       case ID_EDIT_SCRIPT:
         this.setTitle( translateKey("dialogEditScript") /*"Skript bearbeiten"*/ );
@@ -154,19 +142,9 @@ iseMessageBox.prototype =
         this.addToPostBody( 'string frameHeight = "'+this.height+'";' );
         this.setFile( "/pages/msg/editScript.htm" );
         break;
-      case ID_CONTROL_TEST:
-        this.setWidth(800);
-        this.setFile( "/pages/msg/controls.htm" );
-        break;
       case ID_INSERT_VALUE:
         this.setTitle( translateKey("dialogEnterValue") /*"Wert eingeben"*/ );
         this.addToPostBody( 'string type = "'+this.type+'";' );
-        this.setWidth(800);
-        this.setFile( "/pages/msg/insertValue.htm" );
-        break;
-      case ID_INSERT_STRING:
-        this.setTitle( translateKey("dialogEnterText") /*"Text eingeben" */);
-        this.addToPostBody( 'integer type = '+this.type+';' );
         this.setWidth(800);
         this.setFile( "/pages/msg/insertValue.htm" );
         break;
@@ -175,11 +153,6 @@ iseMessageBox.prototype =
         this.addToPostBody( 'integer type = '+this.type+';' );
         this.setWidth(500);
         this.setFile( "/pages/msg/setValueRange.htm" );
-        break;
-      case ID_DEL_SYS_VARIABLE:
-        this.setTitle( translateKey("dialogDeleteSysVar") /*"Systemvariable l&ouml;schen" */);
-        this.setWidth(800);
-        this.setFile( "/pages/msg/delSysVariable.htm" );
         break;
       case ID_SYS_VARS_SELECTION:
         this.setTitle( translateKey("dialogProgChoseSysVar") );
@@ -203,16 +176,6 @@ iseMessageBox.prototype =
         this.setWidth(700);
         this.setFile( "/pages/tabs/admin/msg/timemodule.htm" );
         break;
-      case ID_STATUSINFO:
-        this.setTitle( translateKey("dialogStateInfoDataTransferToDeviceSuccess") /*"Statusinfo: Daten&uuml;bertragung zum Ger&auml;t erfolgreich abgeschlossen!" */);
-        this.setWidth(800);
-        this.setFile( "/pages/msg/statusinfo.htm" );
-        break;
-      case ID_STATUSINFO_WARNING:
-        this.setTitle( translateKey("dialogWarningDataTransferToDeviceNotPossible") /*"Warnung: &Uuml;bertragung der Daten zum Ger&auml;t nicht m&ouml;glich!" */);
-        this.setWidth(800);
-        this.setFile( "/pages/msg/statusinfoWarning.htm" );
-        break;
       case ID_USER_ACCOUNT_CONFIG_ADMIN:
         this.setTitle(translateKey("dialogUserAccountTitle")/*"Benutzerkonto - Konfiguration"*/);
         this.addToPostBody( 'integer userid = '+this.type+';' );
@@ -229,11 +192,6 @@ iseMessageBox.prototype =
         };
         this.setFile( "/pages/msg/userAccountConfigAdmin.htm" );
         break;   
-      case ID_USER_ACCOUNT_CONFIG_USER:
-        this.setTitle(translateKey("dialogUserAccountTitle")/*"Benutzerkonto - Konfiguration" */);
-        this.setWidth(1000);
-        this.setFile( "/pages/msg/userAccountConfigUser.htm" );
-        break;
       case ID_AUTO_LOGIN_CONFIG:
         this.setTitle( translateKey("dialogConfigAutomaticLogin") /*"Automatische Anmeldung - Konfiguration" */);
         this.setWidth(800);
@@ -274,12 +232,6 @@ iseMessageBox.prototype =
         this.setWidth(480);
         this.setFile( "/pages/msg/setHBOURGBWLEDFXMode.htm" );
         break;
-        case ID_SET_STATUS_DISPLAY:
-        this.setTitle( translateKey("dialogEnterValue") /*"Wert eingeben" */);
-        this.addToPostBody( 'string type = "'+this.type+'";' );
-        this.setWidth(400);
-        this.setFile( "/pages/msg/setStatusDisplay.htm" );
-        break;
       //ConfigTool
       case ID_BIDCOS_INTERFACE:
         ResetPostString();
@@ -294,8 +246,10 @@ iseMessageBox.prototype =
     }
 
     if (this.draggable) {
-      jQuery("#messagebox").draggable({
-        cancel: "input,textarea,button,select,option,.FooterButton,.StdButton,.CodeMirror,.CodeMirror-line,.cm-editor,.cm-line"
+      makeDialogDraggable("#messagebox", {
+        cancel: "input,textarea,button,select,option,.FooterButton,.StdButton,.CodeMirror,.CodeMirror-line,.cm-editor,.cm-line",
+        // an open filter menu of a list with a sticky head moves along
+        drag: function() { setTimeout(iseSubMenuControl.placeOpenMenus, 0); }
       });
     } else if (this.secondary && jQuery("#messagebox").hasClass("ui-draggable")) {
       // a secondary dialog shares #messagebox with its parent, whose draggable
@@ -427,14 +381,7 @@ iseMessageBox.prototype =
       newDiv.setAttributeNode(newDivId);
       var newDivStyle = document.createAttribute("style");
       
-      if ((this.baseId != ID_CHANNEL_LIST))
-      {
-        newDivStyle.nodeValue = "width:"+this.width+"px;height:"+this.height+"px;padding: 0px;position:absolute;left: 50%;margin-left: -"+(this.width/2)+"px;margin-top: -"+(this.height/2)+"px;";
-      }
-      else
-      {
-        newDivStyle.nodeValue = "width:"+this.width+"px;height:"+this.height+"px;padding: 0px;position:absolute;";
-      }
+      newDivStyle.nodeValue = "width:"+this.width+"px;height:"+this.height+"px;padding: 0px;position:absolute;left: 50%;margin-left: -"+(this.width/2)+"px;margin-top: -"+(this.height/2)+"px;";
       
       if( typeof( newDiv.style.cssText ) == "string" )
         newDiv.style.cssText = newDivStyle.nodeValue;
@@ -457,12 +404,9 @@ iseMessageBox.prototype =
   {
     if ( $('messagebox') )
     {
-      if ((this.baseId != ID_CHANNEL_LIST))
-      {
-        var h = $("messagebox").getHeight();
-        $('messagebox').style.marginLeft = ($('messagebox').style.width.replace(/px$/,"")/2)*(-1)+"px";
-        $('messagebox').style.marginTop = (h/2)*(-1)+"px";
-      }
+      var h = $("messagebox").getHeight();
+      $('messagebox').style.marginLeft = ($('messagebox').style.width.replace(/px$/,"")/2)*(-1)+"px";
+      $('messagebox').style.marginTop = (h/2)*(-1)+"px";
     }
   },
   show: function()
