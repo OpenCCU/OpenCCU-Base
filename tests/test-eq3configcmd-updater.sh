@@ -23,6 +23,13 @@ for type in CCU2 HM-MOD-UART; do
     grep -q '2\.8\.6' "$scratch/output"
 done
 
+# a LAN gateway gets its own firmware, wherever -t is given
+for options in "-s ABC1234567 -t CCU2" "-t CCU2 -s ABC1234567" "-lgw -t HM-MOD-UART" "-t HM-MOD-UART -lgw"; do
+    # shellcheck disable=SC2086
+    "$cmd" update-coprocessor -c -av $options -d "$scratch" > "$scratch/output" 2>&1
+    grep -q '1\.4\.1' "$scratch/output"
+done
+
 if "$cmd" update-coprocessor -av -t invalid -d "$scratch" > "$scratch/output" 2>&1; then
     echo "An invalid coprocessor type was accepted" >&2
     exit 1

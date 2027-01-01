@@ -76,7 +76,7 @@ std::string CoprocessorUpdate::help()
 	usage.append("\t-c: Log to console instead of syslog.\n");
 	usage.append("\t-l: Loglevel.\n");
 	usage.append("\t-d: Path to firmware directory which contains firware files and fwmap file. Default is /firmware.\n");
-	usage.append("\t-t: Coprocessor type: CCU2 or HM-MOD-UART. Default ist CCU2.");
+	usage.append("\t-t: Coprocessor type: CCU2 or HM-MOD-UART. Default ist CCU2. Ignored for a LAN gateway (-s or -lgw).");
 	return usage;
 }
 
@@ -104,7 +104,6 @@ int CoprocessorUpdate::execute()
 		else if((params.at(i).compare("-s") == 0) && ((i+1)<paramsSize) ) {
 			i++;
 			serial.assign(params.at(i));
-			coproType = CCU2_RFLGW;
 		}
 		else if((params.at(i).compare("-k") == 0) && ((i+1)<paramsSize) ) {
 			i++;
@@ -131,7 +130,6 @@ int CoprocessorUpdate::execute()
 		}
 		else if((params.at(i).compare("-lgw") == 0)) {
 			updateTargetLGW = true;
-			coproType = CCU2_RFLGW;
 		}
 		else if((params.at(i).compare("-rfdconf") == 0) && ((i+1)<paramsSize)) {
 			i++;
@@ -178,6 +176,11 @@ int CoprocessorUpdate::execute()
 			}
 		}
 
+	}
+
+	//A LAN gateway always gets its own firmware, wherever -t is given.
+	if(updateTargetLGW || !serial.empty()) {
+		coproType = CCU2_RFLGW;
 	}
 
 	//Parse args
