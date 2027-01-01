@@ -438,6 +438,16 @@ function ::saveName()
       Write(sNewName.HtmlEncode());
     }
   }
+  else
+  {
+    ! (a refused name: the response is set as the content of the name cell, so it is
+    ! the unchanged name)
+    if( system.IsVar("id") )
+    {
+      object oNameKept = dom.GetObject( system.GetVar("id") );
+      if( oNameKept ) { Write( oNameKept.Name().HtmlEncode() ); }
+    }
+  }
   return;
 }
 
@@ -464,6 +474,11 @@ function ::saveDesc() {
       if( obj.IsTypeOf( OT_DP ) ) { Write( "DP|"#obj.DPInfo(system.GetVar("desc")) ); }
       if( obj.IsTypeOf( OT_PROGRAM ) ) { Write( "PRG|"#obj.PrgInfo(system.GetVar("desc")) ); }
     }
+  }
+  else
+  {
+    ! (the editor of the description shows the saved text again on this answer)
+    Write( "DENIED" );
   }
   return;
 }

@@ -279,3 +279,30 @@ test('names and descriptions: administrators of every object, other users of the
     assert.doesNotMatch(source, /iulGuest/, 'no rule by the level alone');
   }
 });
+
+test('a refused save is answered, so that the pages can show it', () => {
+  const WEBUI = path.join(ESP, '..', '..', '..');
+  const script = (file) => fs.readFileSync(path.join(WEBUI, 'www_source', 'ise', 'js', file), 'latin1');
+  // saving a favorite list: the answer DENIED, a hint, and the editor stays open
+  for (const name of ['SaveFavoriteList', 'CopyToNew']) {
+    const source = body('favorites.fn', name);
+    assert.match(source, /Call\("\/esp\/system\.fn::CheckFavoriteList\(\)"\);\s*(?:![^\n]*\n\s*)*if\( ! bFavCheckAllowed \) \{ Write\( "DENIED" \); \}/, name);
+  }
+  const ise = script('iseFunctions.js');
+  assert.match(ise, /isSaveDenied: function\(t\)\s*\{\s*if \(!\/\^\\s\*DENIED\/\.test\(t\.responseText\)\) \{ return false; \}\s*var dlg = new YesNoDialog\(translateKey\("dialogHint"\), translateKey\("favListSaveDenied"\)/);
+  assert.equal(ise.match(/if \(iseFavorites\.isSaveDenied\(t\)\) \{ return; \}\s*WebUI\.enter\(FavoriteListPage\);/g).length, 2, 'both ways of saving a list');
+  for (const lang of ['de', 'en']) {
+    assert.match(fs.readFileSync(path.join(WEBUI, 'www', 'webui', 'js', 'lang', lang, 'translate.lang.js'), 'latin1'), /"favListSaveDenied" : "[^"]{40,}",/);
+  }
+  // a name: the response becomes the content of the name cell, so a refused name is answered with the unchanged one
+  const name = body('system.fn', 'saveName');
+  assert.match(name, /else\s*\{(?:\s*![^\n]*\n)*\s*if\( system\.IsVar\("id"\) \)\s*\{\s*object oNameKept = dom\.GetObject\( system\.GetVar\("id"\) \);\s*if\( oNameKept \) \{ Write\( oNameKept\.Name\(\)\.HtmlEncode\(\) \); \}/);
+  assert.match(ise, /var name = translateString\(resp\.responseText\);/);
+  // a description: the answer DENIED, and the cell shows the saved description again
+  const description = body('system.fn', 'saveDesc');
+  assert.match(description, /else\s*\{(?:\s*![^\n]*\n)*\s*Write\( "DENIED" \);\s*\}\s*return;/);
+  assert.match(ise, /saveDesc: function\(id, desc, onRefused\) \{/);
+  assert.match(ise, /if \(onRefused && \/\^\\s\*DENIED\/\.test\(t\.responseText\)\) \{ onRefused\(\); \}/);
+  const restore = script('functions.js').match(/var prevValInfo = sPrevValInfo;\s*if\( id !==? 0 \) \{? ?iseSystem\.saveDesc\(id, newVal, function\(\) \{ if \(\$\(divId\)\) \{ \$\(divId\)\.innerHTML = prevValInfo; \} \}\);/g);
+  assert.equal(restore.length, 2, 'both editors of a description');
+});

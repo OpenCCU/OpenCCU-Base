@@ -72,6 +72,8 @@ function ::CopyToNew()
   if( system.IsVar("flid") ) { iFavCheckId = system.GetVar("flid"); }
   boolean bFavCheckAllowed = false;
   Call("/esp/system.fn::CheckFavoriteList()");
+  ! (the editor stays open on this answer, see isSaveDenied() in iseFunctions.js)
+  if( ! bFavCheckAllowed ) { Write( "DENIED" ); }
   if( bFavCheckAllowed && system.IsVar("flid") && system.IsVar("bIsPC") && system.IsVar("bIsPDA") && system.IsVar("bIsCENTRAL") && system.IsVar("sargs") )
   {
     integer iFavID = system.GetVar("flid");
@@ -200,6 +202,8 @@ function ::SaveFavoriteList()
   if( system.IsVar("flid") ) { iFavCheckId = system.GetVar("flid"); }
   boolean bFavCheckAllowed = false;
   Call("/esp/system.fn::CheckFavoriteList()");
+  ! (the editor stays open on this answer, see isSaveDenied() in iseFunctions.js)
+  if( ! bFavCheckAllowed ) { Write( "DENIED" ); }
   if( bFavCheckAllowed && system.IsVar("flid") && system.IsVar("bIsPC") && system.IsVar("bIsPDA") && system.IsVar("bIsCENTRAL") && system.IsVar("sargs") )
   {
     integer iFavID = system.GetVar("flid");

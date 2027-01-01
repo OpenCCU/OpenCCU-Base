@@ -2202,7 +2202,9 @@ if (PLATFORM == "Central")
     else if ( isTextAllowed(newVal,minLen) )
     {
       $(divId).innerHTML = newVal;
-      if( id !== 0 ) { iseSystem.saveDesc(id, newVal); }
+      // (a refused description: the cell shows the saved one again)
+      var prevValInfo = sPrevValInfo;
+      if( id !== 0 ) { iseSystem.saveDesc(id, newVal, function() { if ($(divId)) { $(divId).innerHTML = prevValInfo; } }); }
     }
     else 
     {
@@ -2284,7 +2286,9 @@ else
     else if ( isTextAllowed(newVal,minLen) )
     {
       $(divId).innerHTML = newVal;
-      if( id != 0 ) iseSystem.saveDesc(id, newVal);
+      // (a refused description: the cell shows the saved one again)
+      var prevValInfo = sPrevValInfo;
+      if( id != 0 ) iseSystem.saveDesc(id, newVal, function() { if ($(divId)) { $(divId).innerHTML = prevValInfo; } });
     }
     else 
     {

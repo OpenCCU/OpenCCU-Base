@@ -26,7 +26,9 @@ is published.
   - reading the pages, the own account and the own settings stay as they are.
 
   An action that is not listed for a lower level at the top of its page is
-  for administrators.
+  for administrators. If a favorite list gets another user while it is
+  edited, saving it is refused with a hint and the editor stays open. A
+  separator of a favorite list is deleted with the last list that has it.
   ([#602](https://github.com/OpenCCU/OpenCCU-Base/pull/602), @jens-maus)
 * the interface assignment of the BidCos-RF devices ("LAN gateway
   configuration" in the control panel) can be sorted and filtered by name,
