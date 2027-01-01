@@ -1111,9 +1111,13 @@ bool CCU2CommControllerMod::isDualCoprocessor()
 	return coprocessorType == COPROCESSOR_TYPE_HMIP;
 }
 
-bool CCU2CommControllerMod::isInBootloader() const
+bool CCU2CommControllerMod::isInBootloader()
 {
-	return coprocessorState == COPROCESSOR_STATE_BOOTLOADER;
+	//The state is written by the receive thread.
+	checkedLock( &mutexCoprocessorState );
+	const bool inBootloader = (coprocessorState == COPROCESSOR_STATE_BOOTLOADER);
+	pthread_mutex_unlock( &mutexCoprocessorState );
+	return inBootloader;
 }
 
 bool HM2Mod::CCU2CommControllerMod::setRFLGWInfoLED(const unsigned int state)

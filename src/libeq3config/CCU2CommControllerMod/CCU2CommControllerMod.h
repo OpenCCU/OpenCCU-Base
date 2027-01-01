@@ -82,7 +82,7 @@ public:
 	/** \brief Checks if the coprocessor is in its bootloader.
 	* \return True if the last known state of the coprocessor is the bootloader.
 	*/
-	bool isInBootloader() const;
+	bool isInBootloader();
 
 	bool startCoprocessorApp(bool wait = true);
 	bool startCoprocessorBootloader(bool wait = true);
