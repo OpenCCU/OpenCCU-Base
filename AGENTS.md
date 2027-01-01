@@ -41,6 +41,7 @@ node --test tests/webui/test-extended-description.js   # WebUI getExtendedDescri
 node --test tests/webui/test-lgw-serial.js             # WebUI LAN gateway serial number check tests
 node --test tests/webui/test-bidcos-gateway-assignment.js    # WebUI BidCos-RF interface assignment: unknown and pending gateways, correction, device list
 node --test tests/webui/test-bidcos-gateway-configuration.js # WebUI BidCos-RF gateway configuration (Tcl): approved serial replacements, rfd.conf header
+node --test tests/webui/test-bidcos-gateway-filter.js        # WebUI BidCos-RF interface assignment: sorting and filters of the devices
 node --test tests/webui/test-device-rssi.js               # WebUI RSSI values of BidCos-RF devices in the device list: used gateway, roaming, linked devices
 node --test tests/webui/test-syslog-server.js          # WebUI syslog server address check tests (JS and Tcl)
 node --test tests/webui/test-firmware-refresh.js       # WebUI device firmware: read again after adding/deleting one (JS and Tcl)
@@ -51,7 +52,7 @@ node --test tests/webui/test-edit-script.js            # WebUI script editor: th
 node --test tests/webui/test-linkpeerlist.js           # WebUI list of direct links: merged sender/receiver cells, hidden internal keys (Tcl)
 node --test tests/webui/test-link-channel-filter.js     # WebUI channel list for a new direct link: filters for function and room are kept
 node --test tests/webui/test-link-list-filter.js        # WebUI list of direct links: filter row, merged cells of the links shown
-node --test tests/webui/test-devicelist-tree.js        # WebUI device list: tree state and its footer button
+node --test tests/webui/test-devicelist-tree.js        # WebUI device list: tree state, its footer button and the name filter
 node --test tests/webui/test-list-filter.js            # WebUI device list and channel selection: filter for devices and channels without a room or function
 node --test tests/webui/test-device-pending.js         # WebUI device list: hourglass of devices and channels without a status since the start
 node --test tests/webui/test-programlist.js            # WebUI program list: setting to show system internal programs, column of the last save
@@ -65,6 +66,7 @@ node --test tests/webui/test-action-parameters.js       # WebUI: starting a prog
 node --test tests/webui/test-hmip-display-text.js       # WebUI HmIP display tile texts (MAIN_TEXT/SUB_TEXT): UTF-8, 16 characters, "?" beyond Latin-1
 node --test tests/webui/test-hmip-weekly-program.js     # HmIP weekly editor astro selection and entry limits
 node --test tests/webui/test-rega-encode.js            # WebUI ReGa.encode(): characters beyond ISO-8859-1 as "?"
+node --test tests/webui/test-internet-check.js          # WebUI advanced settings: switching the internet check resumes it in monit (Tcl)
 node --test tests/webui/test-led-brightness.js          # WebUI advanced settings: brightness of the radio LED (Tcl)
 node --test tests/webui/test-extern-libs.js             # WebUI libraries: Prototype keeps Array.prototype.reduce (CodeMirror 6), versions, spectrum keeps its value
 node --test tests/webui/test-script-check.js           # WebUI script dialogs: syntax check, execution and marker of the reported error
@@ -84,6 +86,7 @@ node --test tests/webui/test-list-position.js           # WebUI lists: scroll po
 python3 tests/test-hm-scripts.py                       # bin/hm_* equal src/webui/rega/bin/hm_*
 python3 tests/test-devicetypes.py                      # device XMLs parse, devdescr images exist
 python3 tests/test-changelog-links.py                  # changelog link check tests
+python3 tests/test-ssdpd.py                            # ssdpd: delay of the answers to searches (needs a C++ compiler)
 python3 scripts/check-changelog-links.py origin/main   # new changelog entries link their change
 ```
 

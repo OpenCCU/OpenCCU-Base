@@ -186,6 +186,12 @@ StringFilter = function(name, callback)
   {
     m_value = "";
     try { localStorage.removeItem(m_id); } catch (e) {}
+    // the text kept for 5 minutes as well, or show() would enter it again
+    if ((typeof oFilterStorage != "undefined") && oFilterStorage[m_name])
+    {
+      clearTimeout(oTimerStorage[m_name]);
+      oFilterStorage[m_name] = null;
+    }
     this.close();
   };
 

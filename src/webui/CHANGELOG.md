@@ -9,12 +9,20 @@ is published.
 
 ## Unreleased
 
-* the device list opens much faster on a CCU with many multi mode inputs
-  (e.g. HmIPW-DRI32) when it is opened right after the start of the WebUI.
-  Loading the devices then wrote the operation mode of each of these channels
-  back although it had just been read, one request after the other, and the
-  status of the devices had to wait for them
-  ([#601](https://github.com/OpenCCU/OpenCCU-Base/pull/601), @jramm)
+* the interface assignment of the BidCos-RF devices ("LAN gateway
+  configuration" in the control panel) can be sorted and filtered by name,
+  serial number and gateway, with the same filters as in the device list. They
+  are kept when the page is opened again, "Filter zurücksetzen" at the bottom
+  of the window removes them. The head of the table stays visible while the
+  page scrolls. "Übernehmen" for added, changed or deleted gateways is now
+  "Speichern" next to "Zurück" at the bottom of the window, because it was
+  often overlooked
+  ([#603](https://github.com/OpenCCU/OpenCCU-Base/pull/603),
+  fixes [OpenCCU#595](https://github.com/OpenCCU/OpenCCU/issues/595), @jens-maus)
+* a text filter, e.g. in the device list, is empty again after "Filter
+  zurücksetzen". Before, it showed the previous text for up to 5 minutes when
+  it was opened again, and "Setzen" filtered by it once more
+  ([#603](https://github.com/OpenCCU/OpenCCU-Base/pull/603), @jens-maus)
 * a list wider than the window, e.g. the programs, the devices or the direct
   links with long names, now scrolls to the right in the list. Before, it
   widened the whole page: on tablets the page was shrunk and left the lower
@@ -117,6 +125,11 @@ is published.
   own system variables, or as administrator) and `checkName`. Needed for the
   ReGaHss versions following R1.00.0388.0291.
   ([#580](https://github.com/OpenCCU/OpenCCU-Base/pull/580), @jens-maus)
+* the list of the programs in "Status und Bedienung" loads faster with many
+  programs: the buttons of each program translated the whole page again when
+  they were written, now only themselves. In a test with 300 programs, the
+  list took 0.2 instead of 4 seconds in the browser.
+  ([#540](https://github.com/OpenCCU/OpenCCU-Base/pull/540), @MichaelN0815)
 * the device list shows the RSSI values of a BidCos-RF device for the gateway
   the device is assigned to. With several gateways or a direct link it could
   show those of any other gateway or of the linked device. If the device may
@@ -178,6 +191,10 @@ is published.
   opened far away from the button in a scrolled list.
   ([#542](https://github.com/OpenCCU/OpenCCU-Base/pull/542),
   fixes [OpenCCU#4954](https://github.com/OpenCCU/OpenCCU/issues/4954), @jens-maus)
+* in Firefox, the column titles and the filter row of the system variable
+  and the program selection stay opaque while the list scrolls; before, the
+  rows showed through a transparent line between them.
+  ([#552](https://github.com/OpenCCU/OpenCCU-Base/pull/552), @MichaelN0815)
 * the lists keep their scroll position: programs, system variables, rooms,
   functions, the device list, the inbox and the pages of "Status and control"
   are shown at the same row again after Back, OK or Cancel of a page opened
@@ -253,6 +270,27 @@ is published.
   assignment had been removed, while "Geräte" showed it.
   ([#545](https://github.com/OpenCCU/OpenCCU-Base/pull/545),
   see [OpenCCU#4756](https://github.com/OpenCCU/OpenCCU/issues/4756), @jens-maus)
+* the help button of the main menu and the path of its page are called "Hilfe &
+  Infos" ("Help & info") instead of "Hilfe", since the page also shows the
+  system info; the heading above the documentation links stays "Hilfe"
+  ([#530](https://github.com/OpenCCU/OpenCCU-Base/pull/530), fixes
+  [OpenCCU/OpenCCU#4938](https://github.com/OpenCCU/OpenCCU/issues/4938),
+  @MichaelN0815)
+* the help page has a copy icon in the upper right corner of the system info,
+  which copies it as plain text (one "label: value" line each) and at the
+  same time as a table, which e.g. GitHub turns into a Markdown table and
+  office programs take as a table. It works over HTTP as well; if copying
+  fails, the info is selected for copying by hand
+  ([#530](https://github.com/OpenCCU/OpenCCU-Base/pull/530), fixes
+  [OpenCCU/OpenCCU#4939](https://github.com/OpenCCU/OpenCCU/issues/4939),
+  @MichaelN0815)
+* the help page shows the average CPU speed since boot from the cpufreq
+  statistics of the kernel ("Load Average @ avg. CPU Speed") instead of the
+  current one, which was mostly at its maximum while the page was built.
+  Without these statistics (e.g. in a VM) it shows the current speed as
+  before ([#530](https://github.com/OpenCCU/OpenCCU-Base/pull/530), fixes
+  [OpenCCU/OpenCCU#4935](https://github.com/OpenCCU/OpenCCU/issues/4935),
+  @MichaelN0815)
 * the channel lists of "Status und Bedienung" are translated and can be
   filtered again if the interface of a power meter or of an HmIP light with
   effects does not answer, e.g. after a backup was restored on a system
@@ -261,6 +299,34 @@ is published.
   browser.
   ([#564](https://github.com/OpenCCU/OpenCCU-Base/pull/564),
   fixes [OpenCCU#4964](https://github.com/OpenCCU/OpenCCU/issues/4964), @jens-maus)
+* the status column of the device list shows icons instead of the texts
+  `UNREACH`, `SABOTAGE`, `OVERHEAT` (red), `LOWBAT`, `DUTYCYCLE` (orange),
+  `CONFIG`, `UPDATE` (yellow) and `NO SERVICEMSG` (blue), which were nearly all
+  yellow before. A tooltip explains them, on touch screens after a tap, with the
+  keyboard after Tab. Each flag has a CSS class of its own
+  ([#599](https://github.com/OpenCCU/OpenCCU-Base/pull/599),
+  fixes [OpenCCU#1173](https://github.com/OpenCCU/OpenCCU/issues/1173), @jens-maus)
+* the internet check of the watchdog works again at once after it was switched
+  on in the advanced settings. Before, it stayed off until the next reboot. The
+  status LED shows a changed setting at once as well
+  ([#597](https://github.com/OpenCCU/OpenCCU-Base/pull/597),
+  refs [OpenCCU#3164](https://github.com/OpenCCU/OpenCCU/issues/3164), @jens-maus)
+* the device list opens much faster on a CCU with many multi mode inputs
+  (e.g. HmIPW-DRI32) when it is opened right after the start of the WebUI.
+  Loading the devices then wrote the operation mode of each of these channels
+  back although it had just been read, one request after the other, and the
+  status of the devices had to wait for them
+  ([#601](https://github.com/OpenCCU/OpenCCU-Base/pull/601), @jramm)
+* the name filter of the device list (Settings > Devices) finds the names of the
+  channels, too. A device found by them is expanded and shows only the channels
+  found, all of them after it was collapsed and expanded. Before, only the list
+  sorted by a column could be filtered by channel names
+  ([#605](https://github.com/OpenCCU/OpenCCU-Base/pull/605),
+  fixes [OpenCCU#244](https://github.com/OpenCCU/OpenCCU/issues/244), @jens-maus)
+* "Baumstruktur öffnen" in the device list shows the same channels as a device
+  expanded by hand. Before, it also showed the channels of the week programs
+  and the condition switch transmitters of alarms
+  ([#605](https://github.com/OpenCCU/OpenCCU-Base/pull/605), @jens-maus)
 
 ## 3.89.15 (2026-12-21)
 

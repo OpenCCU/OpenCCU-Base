@@ -135,6 +135,7 @@ jobs:
 
               if [ "${TARGET_PLATFORM}" = "x86_64-linux-gnu" ]; then
                 python3 tests/test-components.py -v
+                python3 tests/test-ssdpd.py -v
                 python3 tests/test-webui-firmware-space.py -v
               fi
 
@@ -253,6 +254,7 @@ jobs:
           tests/webui/test-lgw-serial.js
           tests/webui/test-bidcos-gateway-assignment.js
           tests/webui/test-bidcos-gateway-configuration.js
+          tests/webui/test-bidcos-gateway-filter.js
           tests/webui/test-device-rssi.js
           tests/webui/test-dialog-resize.js
           tests/webui/test-dialog-drag.js
@@ -285,6 +287,7 @@ jobs:
           tests/webui/test-hmip-display-text.js
           tests/webui/test-hmip-weekly-program.js
           tests/webui/test-rega-encode.js
+          tests/webui/test-internet-check.js
           tests/webui/test-led-brightness.js
           tests/webui/test-shutter-control.js
           tests/webui/test-extern-libs.js

@@ -118,11 +118,28 @@ bool CCU2BidcosRemoteInterface::StartInterface(int bidcos_address)
 	//(republishAllDevices()). Stored before the send, so a restore running meanwhile either sees it or runs before the
 	//send, and a failed send leaves it for the next restore.
 	pendingRFAddress = bidcos_address;
-	bool done = pCommController->sendBidcosRequest( BIDCOSCMD_SET_RF_ADDRESS, addrStr );
+	bool rejected = false;
+	bool done = pCommController->sendBidcosRequest( BIDCOSCMD_SET_RF_ADDRESS, addrStr, NULL, &rejected );
 	if(done) {
 		int expected = bidcos_address;
 		pendingRFAddress.compare_exchange_strong(expected, 0);
 		pCommController->startReceiver();
+	}
+	else if(rejected) {
+		//The same request would be refused again
+		LOG(Logger::LOG_ERROR, "(%s) CCU2BidcosRemoteInterface::StartInterface(): The coprocessor refused the BidCoS address.", GetSerialNumber().c_str());
+	}
+	else {
+		//No answer. A restore that is running meanwhile may have missed the pending address: let it republish once more.
+		DeferUntilRestored();
+		if(pendingRFAddress == 0) {
+			done = true;//set by a restore, which also switches the interface to active
+		}
+		else if(pCommController->isDeviceOpen()) {
+			//Connected, so nothing else would start the interface. A restore sets the address and registers the devices.
+			LOG(Logger::LOG_ERROR, "(%s) CCU2BidcosRemoteInterface::StartInterface(): No answer to the BidCoS address. Retrying in the background.", GetSerialNumber().c_str());
+			pCommController->handleCoprocessorRecoveryFailure();
+		}
 	}
 	return done;
 }
@@ -417,12 +434,9 @@ bool CCU2BidcosRemoteInterface::Init(std::map<std::string, std::string>& params)
 		LOG(Logger::LOG_FATAL_ERROR, "CCU2BidcosRemoteInterface::Init(): Could not get interface type.");
 		return false;
 	}
-	if(retVal) {
-		//Set interface clock. A LAN gateway that is not connected yet (CCU2LGWCommController::init() retries in the
-		//background) gets it when its coprocessor is restored.
-		if((type.compare("HMLGW2") != 0) || IsConnected()) {
-			retVal = SetInterfaceClockBySystemTime();
-		}
+	if(retVal && (type.compare("HMLGW2") != 0)) {
+		//Set interface clock. CCU2LGWCommController::init() does it for a LAN gateway.
+		retVal = SetInterfaceClockBySystemTime();
 	}
 	return retVal;
 }
