@@ -84,6 +84,7 @@ node --test tests/webui/test-json-parser.js            # WebUI parser of the JSO
 node --test tests/webui/test-sticky-header.js           # WebUI lists: titles and filter row in the sticky head (table.StickyHeader), filter menus inside the window
 node --test tests/webui/test-ui-button.js               # WebUI UI.Button: frame and clickable face keep the same size
 node --test tests/webui/test-list-position.js           # WebUI lists: scroll position kept on the way back and on a reload, top when opened from the menu
+node --test tests/webui/test-config-entries.js          # WebUI session timeout and logging settings keep the other entries of rega.conf and syslog (Tcl)
 python3 tests/test-hm-scripts.py                       # bin/hm_* equal src/webui/rega/bin/hm_*
 python3 tests/test-devicetypes.py                      # device XMLs parse, devdescr images exist
 python3 tests/test-changelog-links.py                  # changelog link check tests

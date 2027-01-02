@@ -320,6 +320,16 @@ is published.
   browser.
   ([#564](https://github.com/OpenCCU/OpenCCU-Base/pull/564),
   fixes [OpenCCU#4964](https://github.com/OpenCCU/OpenCCU/issues/4964), @jens-maus)
+* saving the session timeout ("Sicherheit") or the logging settings
+  ("Zentralen-Wartung") keeps the other entries of `/etc/config/rega.conf`
+  and `/etc/config/syslog`: both files were written anew with only the
+  entries of the dialog, so that own settings like `ProgramWorkerThreads`,
+  `ScriptVariableScope` or `BindAddress` of ReGaHss and
+  `LOGLEVEL_MULTIMACD` were lost without a notice. If a file can not be
+  written, it stays unchanged and the dialog reports the failure. The
+  session timeout is checked to be a whole number before it is used, and
+  the dialog shows the stored session timeout instead of an empty field.
+  ([#537](https://github.com/OpenCCU/OpenCCU-Base/pull/537), @MichaelN0815)
 * the status column of the device list shows icons instead of the texts
   `UNREACH`, `SABOTAGE`, `OVERHEAT` (red), `LOWBAT`, `DUTYCYCLE` (orange),
   `CONFIG`, `UPDATE` (yellow) and `NO SERVICEMSG` (blue), which were nearly all
