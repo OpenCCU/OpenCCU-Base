@@ -1025,6 +1025,11 @@ jQuery.extend(true,langJSON, {
      "hintInternalLinkExists" :
        "Bei %C4nderung des Kanalverhaltens, sollte die interne Verkn%FCpfung des Ger%E4tes gel%F6scht und neu erstellt werden.<br/>" +
        "Andernfalls wird die interne Verkn%FCpfung sich nicht mehr erwartungsgem%E4%DF verhalten.",
+     "dialogFirmwareUpdateConfirmTitle" : "Ger%E4te-Firmware aktualisieren",
+     "dialogFirmwareUpdateConfirm" :
+       "Das Ger%E4t startet w%E4hrend des Firmware-Updates neu. Ein Schaltaktor kann dabei ausschalten: " +
+       "Angeschlossene Ger%E4te (z. B. ein Server) sind dann ohne Strom.<br/><br/>" +
+       "Soll das Firmware-Update jetzt gestartet werden?",
      "hintDevFwUpdateDCHigh" :
        "<b><span class='attention'>Achtung: Der Duty Cycle der "+HMIdentifier.de.CCUShortName+" ist derzeit sehr hoch!</span></b><br/><br/>" +
        "Ein Ger%E4tefirmwareupdate ist daher im Moment nicht m%F6glich.<br/><br/>"+

@@ -205,6 +205,13 @@ is published.
   a device that was deleted are still shown and can be deleted.
   ([#563](https://github.com/OpenCCU/OpenCCU-Base/pull/563),
   fixes [OpenCCU#4972](https://github.com/OpenCCU/OpenCCU/issues/4972), @jens-maus, @MichaelN0815)
+* "Update" in the overview of the device firmware asks before it starts the
+  update. The dialog names the device with its installed and new firmware and
+  warns that the device restarts: a switch actuator may turn off meanwhile, and
+  what is connected to it is then without power. Before, the update started at
+  once with the first click
+  ([#615](https://github.com/OpenCCU/OpenCCU-Base/pull/615),
+  fixes [OpenCCU#1741](https://github.com/OpenCCU/OpenCCU/issues/1741), @jens-maus)
 * after a device firmware was added or deleted, the page of the device
   firmware shows a message if `rfd` or the HmIP server did not read the
   firmware on the CCU again, e.g. as it was not reachable: a new firmware
