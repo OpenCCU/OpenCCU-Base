@@ -45,6 +45,7 @@ node --test tests/webui/test-bidcos-gateway-filter.js        # WebUI BidCos-RF i
 node --test tests/webui/test-device-rssi.js               # WebUI RSSI values of BidCos-RF devices in the device list: used gateway, roaming, linked devices
 node --test tests/webui/test-syslog-server.js          # WebUI syslog server address check tests (JS and Tcl)
 node --test tests/webui/test-firmware-refresh.js       # WebUI device firmware: read again after adding/deleting one (JS and Tcl)
+node --test tests/webui/test-firmware-transfer.js      # WebUI device firmware overview: progress of transfers to HmIP devices from the log of the HmIP server (Tcl)
 node --test tests/webui/test-file-button.js            # WebUI file upload button markup tests (Tcl)
 node --test tests/webui/test-error-pages.js            # WebUI "please wait" error pages: hint without translation, readiness check
 node --test tests/webui/test-multimode-input.js        # WebUI multi mode input channels: rows of the operation mode per channel (Tcl)

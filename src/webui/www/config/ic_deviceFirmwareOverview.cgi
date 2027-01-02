@@ -4,6 +4,7 @@ sourceOnce cgi.tcl
 sourceOnce session.tcl
 sourceOnce ic_common.tcl
 sourceOnce common.tcl
+sourceOnce ic_fwtransfer.tcl
 loadOnce tclrpc.so
 
 proc logDeviceAttributes {} {
@@ -156,7 +157,7 @@ proc getActionPanel {} {
                 set helpIdentifier "j_hmIPWDeliverFirmwareHelp"
               }
             }
-             set fw_update_rows "<tr><td class=\"_CLASS22008 noBorder\"><div>\${lblDeviceFwDeliverFwImage}</div><div class=\"StdTableBtnHelp\"><img class=$helpIdentifier height=\"24\" width=\"24\"src=\"/ise/img/help.png\"></div></td></tr>"
+             set fw_update_rows "<tr><td class=\"_CLASS22008 noBorder\"><div>\${lblDeviceFwDeliverFwImage}</div>[fwtransfer_getHTML $dev_descr(ADDRESS)]<div class=\"StdTableBtnHelp\"><img class=$helpIdentifier height=\"24\" width=\"24\"src=\"/ise/img/help.png\"></div></td></tr>"
           }
 
           "DO_UPDATE_PENDING" -
