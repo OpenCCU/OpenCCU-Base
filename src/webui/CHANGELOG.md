@@ -16,7 +16,9 @@ is published.
   hours as 0, 48 hours as 8 hours), an empty or invalid input as 1 hour. Now
   a hint appears and the maximum of the unit (23 hours, 1439 minutes or 86399
   seconds) or the previous value is used, the program is only saved after the
-  hint was confirmed. The limits are shown as tooltip
+  hint was confirmed. The limits are shown as tooltip.
+  "OK" and saving as a new program wait until all changed fields are stored
+  (at most 5 seconds, then a message appears and nothing is saved)
   ([#609](https://github.com/OpenCCU/OpenCCU-Base/pull/609), @MichaelN0815)
 * the actions of the WebUI pages under `/esp` check the level of the logged
   in user themselves, where so far mostly the pages decided which functions

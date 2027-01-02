@@ -176,8 +176,11 @@ function ::SetValueParam()
     {
       ! The delay of an activity (hh:mm:ss). ReGa keeps it as a time of day and reads a longer one
       ! wrong without an error (24:00:00 as 0, 48:00:00 as 8 hours), so only valid times are stored.
+      ! Not any more after the change to "immediately": the value would change the type to a time.
       string sDelay = system.GetVar("value");
-      if( ("2007-01-01 "#sDelay).ToTime().Format("%H:%M:%S") == sDelay )
+      boolean bIsDelay = ( oTmp.DestinationValueParamType() == ivtDelay );
+      boolean bIsValid = ( ("2007-01-01 "#sDelay).ToTime().Format("%H:%M:%S") == sDelay );
+      if( bIsDelay && bIsValid )
       {
         Write( oTmp.DestinationValueParam( sDelay ) );
       }

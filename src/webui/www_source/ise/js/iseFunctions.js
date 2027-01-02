@@ -1956,7 +1956,8 @@ ise.SingleDestination.prototype =
     };
     new Ajax.Request(url,opts);
   },
-  SetValueParam: function(id,value)
+  // onStored: called with true, or with false if ReGa refused the value
+  SetValueParam: function(id,value,onStored)
   {
     var url = "/esp/side.htm?sid="+SessionId;
     var pb = '';
@@ -1970,10 +1971,9 @@ ise.SingleDestination.prototype =
       {
         if(dbg){alert( t.responseText );}
         // (the editor shows the value already: a reload would close a list just opened)
-        iseProgramDelay.storeDone(id, t.responseText.strip() == "true");
+        onStored(t.responseText.strip() == "true");
       }
     };
-    iseProgramDelay.storeStarted(id);
     new Ajax.Request(url,opts);    
   },
   SetValueParamType: function(id,value)

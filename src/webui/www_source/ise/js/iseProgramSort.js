@@ -7,9 +7,10 @@
  * changes the editor copy of the program (esp/programs.fn: DnDReorder,
  * DnDReorderBranches, DnDMove, ElseIfToElse).
  * The editor page (pages/tabs/admin/views/programs.htm) calls
- * iseProgramSort.open() when it is loaded, iseProgramSort.beforeSave() before
- * it saves the program and iseProgramSort.elseIfToElse() for the selection
- * "Else..." of an ELSE IF branch.
+ * iseProgramSort.open() when it is loaded, iseProgramSort.beforeSave() and
+ * iseProgramSort.whenFieldsSaved() before it saves the program and
+ * iseProgramSort.elseIfToElse() for the selection "Else..." of an ELSE IF
+ * branch.
  **/
 (function (win) {
   'use strict';
@@ -877,6 +878,13 @@
     if (S.saveTimer) { win.clearTimeout(S.saveTimer); }
     S.saveTimer = win.setTimeout(function () { S.saveLocked = false; S.saveTimer = null; }, SAVE_LOCK_MS);
     return true;
+  };
+
+  // Called by the editor page after beforeSave(): calls save when the open requests of the editor are done, so
+  // that no changed field is missing in the saved program. When one is still open after IDLE_WAIT_MS nothing
+  // is saved, and the user is asked to try again.
+  ruleSort.whenFieldsSaved = function (save) {
+    whenIdle(save, ruleSort.saveAborted);
   };
 
   // Called by the editor page when the CCU refused the saving and the editor stays open (iseProgramEditLock.js):

@@ -2,6 +2,9 @@
  * Input of the delay of an activity ("delayed by") in the program editor, esp/side.inc.
  * ReGa keeps the delay as a time of day, the longest one is 23:59:59. It takes longer ones without an
  * error, but reads them wrong (24 hours as 0, 48 hours as 8), so they are not sent.
+ * ReGa may process requests in another order than they were sent. So the delays of an activity are sent
+ * one after the other, and an activity that was loaded while its delay was stored is loaded again, as it
+ * may show the previous delay.
  * - iseProgramDelay.changed(id)      the number or the unit was changed: store the delay, if it is valid
  * - iseProgramDelay.left(id, event)  the number or the unit lost the focus: correct a delay that is not
  *                                    valid. Not on the way from the number to the unit and back: "130"
@@ -11,12 +14,9 @@
  * - iseProgramDelay.discard(container)  the editor is left without saving: back to the stored delays
  *                                    without a hint (a browser may report the lost focus only when the
  *                                    fields are removed)
- * - iseProgramDelay.readStarted(), iseProgramDelay.readDone()
- *                                    an activity or a branch with its activities is loaded again
- * - iseProgramDelay.storeStarted(id), iseProgramDelay.storeDone(id, stored)
- *                                    a delay is stored, stored: false if ReGa refused it.
- *                                    An activity whose delay was stored while something was loading may
- *                                    show the previous delay: it is loaded again after the last answer
+ * - iseProgramDelay.readStarted(isNew), iseProgramDelay.readDone(isNew)
+ *                                    an activity or a branch with its activities is loaded, isNew: it is
+ *                                    added, nothing shown is replaced
  * - iseProgramDelay.setTooltips(container)  the limits as tooltip
  * id: ID of the activity (single destination)
  **/
@@ -33,9 +33,12 @@
   var DIALOG_WIDTH = 400;
   var DIALOG_HEIGHT = 110;
   var hintOpen = false;
-  // Number of running reads, and the activities with a delay that is being stored or has to be loaded
-  // again: id -> { running: number of stores, outdated: load the activity again }
+  // Number of running reads, and of those that replace activities already shown.
   var reads = 0;
+  var replacing = 0;
+  // The activities whose delay is being stored or that have to be loaded again:
+  // id -> { running: a request is running, next: delay to send afterwards or null,
+  //         outdated: load the activity again }
   var stores = {};
 
   function twoDigits(value) {
@@ -81,7 +84,7 @@
       unit.options[i].defaultSelected = (i === selected);
     }
     unit.selectedIndex = selected;
-    win.iseSingleDestination.SetValueParam(id, delay.format(value, selected));
+    queue(id, delay.format(value, selected));
   }
 
   function restore(number, unit) {
@@ -147,26 +150,35 @@
     });
   }
 
-  delay.readStarted = function () {
+  function send(id) {
+    var store = stores[id];
+    var value = store.next;
+    store.next = null;
+    store.running = true;
+    win.iseSingleDestination.SetValueParam(id, value, function (stored) {
+      if (store.next !== null) { send(id); return; }
+      store.running = false;
+      if (!stored) { store.outdated = true; }
+      reloadOutdated();
+    });
+  }
+
+  function queue(id, value) {
+    var store = stores[id] = stores[id] || { running: false, next: null, outdated: false };
+    store.next = value;
+    if (replacing) { store.outdated = true; }
+    if (!store.running) { send(id); }
+  }
+
+  delay.readStarted = function (isNew) {
     reads++;
+    if (!isNew) { replacing++; }
     Object.keys(stores).forEach(function (id) { stores[id].outdated = true; });
   };
 
-  delay.readDone = function () {
+  delay.readDone = function (isNew) {
     reads--;
-    reloadOutdated();
-  };
-
-  delay.storeStarted = function (id) {
-    var store = stores[id] = stores[id] || { running: 0, outdated: false };
-    store.running++;
-    if (reads) { store.outdated = true; }
-  };
-
-  delay.storeDone = function (id, stored) {
-    var store = stores[id];
-    store.running--;
-    if (!stored) { store.outdated = true; }
+    if (!isNew) { replacing--; }
     reloadOutdated();
   };
 

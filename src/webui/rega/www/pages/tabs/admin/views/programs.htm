@@ -1086,20 +1086,25 @@
   };
   // iseProgramSort.beforeSave() answers false while a sorting of the program
   // logic is running or could not be confirmed, iseProgramDelay.beforeSave()
-  // while the hint about a corrected delay is open.
+  // while the hint about a corrected delay is open. iseProgramSort.whenFieldsSaved()
+  // waits until the changed fields are saved.
   SaveProgramEdit = function(orig,copy)
   {
     if( !iseProgramDelay.beforeSave() ) { return; }
     if( !iseProgramSort.beforeSave() ) { return; }
-    setTimeout( "isePrograms.Restore("+orig+","+copy+", '<% Write(prevPage); %>')", 500 );
+    iseProgramSort.whenFieldsSaved( function() {
+      setTimeout( "isePrograms.Restore("+orig+","+copy+", '<% Write(prevPage); %>')", 500 );
+    } );
   };
   CopyToNewProgram = function(copy)
   {
     if( !iseProgramDelay.beforeSave() ) { return; }
     if( !iseProgramSort.beforeSave() ) { return; }
-    // a new program is edited in place: its editor copy is the program itself
-    var inPlace = ( String(copy) === '<% Write(oOrigPrg.ID()); %>' );
-    setTimeout( "isePrograms.CopyToNewProgram("+copy+", '<% Write(prevPage); %>', "+inPlace+")", 500 );
+    iseProgramSort.whenFieldsSaved( function() {
+      // a new program is edited in place: its editor copy is the program itself
+      var inPlace = ( String(copy) === '<% Write(oOrigPrg.ID()); %>' );
+      setTimeout( "isePrograms.CopyToNewProgram("+copy+", '<% Write(prevPage); %>', "+inPlace+")", 500 );
+    } );
   };
   AddSubRuleSelectChange = function(idx,rid)
   {
@@ -1252,7 +1257,11 @@
     pb += 'string action = "LoadRule";';
     pb += 'string pid = "'+pid+'";';
     pb += 'string rid = "'+rid+'";';
-    var opt = { postBody: pb, onComplete: LoadRuleCallback }
+    var opt = { postBody: pb, onComplete: function(t) {
+      LoadRuleCallback(t);
+      iseProgramDelay.readDone(true);
+    } };
+    iseProgramDelay.readStarted(true);
     new Ajax.Request(url,opt);
   };
   iseProgramSort.open(<% Write(oPrg.ID()); %>);
