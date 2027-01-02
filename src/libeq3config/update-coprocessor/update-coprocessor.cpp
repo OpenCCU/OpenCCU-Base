@@ -15,8 +15,10 @@
 #include <vector>
 #include <iomanip>
 #include <sstream>
+#include <chrono>
 #include <fstream>
 #include <vector>
+#include <strings.h>
 
 #include <LanDeviceUtils.h>
 
@@ -57,7 +59,7 @@ std::string CoprocessorUpdate::help()
 	usage.append("Usage:\n");
 	usage.append("update-coprocessor (<-p port> | <-s serial> [-k Aes-Key]) (-u | -v | -av | -bl | -app | -se | -sg) [-c] [-l LOGLEVEL] [-d FIRMWARE-DIRECTORY] [-t CoprocessorType]\n");
 	usage.append("or\n");
-	usage.append("update-coprocessor -lgw -u ( <-rfdconf rfd.conf> | <-s serial> <-k Aes-Key> [-c] [-l LOGLEVEL]) [-d FIRMWARE-DIRECTORY]\n");
+	usage.append("update-coprocessor -lgw -u <-rfdconf rfd.conf> [-c] [-l LOGLEVEL] [-d FIRMWARE-DIRECTORY]\n");
 	usage.append("\t-p: Serial port of CCU2/HM-MOD-UART coprocessor (Alternatively use -s)\n");
 	usage.append("\t-s: Serial number of lan gateway. (Alternatively use -p)\n");
 	usage.append("\t-k: Aes-Key (passphrase) of lan gateway; Needed if encryption is enabled\n");
@@ -159,10 +161,10 @@ int CoprocessorUpdate::execute()
 			if((i+1) < paramsSize) {
 				i++;
 				std::string typeStr = params.at(i);
-				if(typeStr.compare("CCU2")) {
+				if(typeStr == "CCU2") {
 					coproType = CCU2;
 				}
-				else if(typeStr.compare("HM-MOD-UART")) {
+				else if(typeStr == "HM-MOD-UART") {
 					coproType = HM_MOD_UART;
 				}
 				else {
@@ -224,10 +226,12 @@ int CoprocessorUpdate::execute()
 	
 	if(updateTargetLGW) {
 		if(!rfdconfPath.empty()) {
-			performGatewayCoproUpdate(rfdconfPath, firmwareFileName, availableFirmwareVersion, skipStartApp);
+			if(!performGatewayCoproUpdate(rfdconfPath, firmwareFileName, availableFirmwareVersion, skipStartApp)) {
+				return 8;
+			}
 		}
-		else if(serial.empty()) {
-			LOG(Logger::LOG_ERROR, "Wether -rfdconf path, nor -s supplied\n");
+		else {
+			LOG(Logger::LOG_ERROR, "The -rfdconf path is required for gateway updates.\n");
 			printUsage();
 			return 1;
 		}
@@ -301,6 +305,8 @@ int CoprocessorUpdate::execute()
 
 				if(!doupdate)
 				{
+					// known from the identify of init(), before the application is started
+					const bool wasInBootloader = pPortWrapper->isInBootloader();
 					if(this->getApplicationVersion(pPortWrapper, &version))
 					{
 						if(version.compare(availableFirmwareVersion) != 0) {
@@ -308,9 +314,15 @@ int CoprocessorUpdate::execute()
 							doupdate = true;
 						}
 					}
-					else {
-						LOG(Logger::LOG_ERROR, "Error reading firmware version. Enforce update.\n");
+					else if(wasInBootloader && pPortWrapper->isInBootloader()) {
+						// e.g. after an aborted update: only flashing the application again helps
+						LOG(Logger::LOG_ERROR, "Coprocessor does not leave its bootloader. Enforce update.\n");
 						doupdate = true;
+					}
+					else {
+						LOG(Logger::LOG_ERROR, "Error reading firmware version; refusing update.\n");
+						delete pPortWrapper;
+						return 7;
 					}
 				}
 			
@@ -476,19 +488,26 @@ bool CoprocessorUpdate::performGatewayCoproUpdate(const std::string& rfdconfPath
 //Read rfd config file
 	std::vector<GWInfo> gwInfos;
 	bool done = readRFDConfigFile(rfdconfPath, gwInfos);
-	if(!done) {
-		LOG(Logger::LOG_DEBUG, "No updatable gateways found in rfd.conf file.");
+	if(!done || gwInfos.empty()) {
+		LOG(Logger::LOG_ERROR, "No updatable gateways found in rfd.conf file.");
 		return false;
 	}
 //for each configured RF Lan Gateway (Second Version) -> perform the coprocessor update
+	bool allSucceeded = true;
 	for(unsigned int i = 0; i < gwInfos.size(); i++) {
 		LOG(Logger::LOG_INFO, "performGatewayCoproUpdate(): updating %s\n", gwInfos.at(i).serial.c_str());
 		GWInfo gwInfo = gwInfos.at(i);
 		//Find device by ip or serial number
 		int tcpPort;
-		determineIPAddress(gwInfo.serial, gwInfo.ip, tcpPort, gwInfo.key);
+		if(determineIPAddress(gwInfo.serial, gwInfo.ip, tcpPort, gwInfo.key) != 0) {
+			allSucceeded = false;
+			continue;
+		}
 		//HM2Mod::LGWPortWrapper* portWrapper = new HM2Mod::LGWPortWrapper();
 		//std::string key = calculateMD5(gwInfo.key);
+		// Not deleted on purpose, the program ends soon: after a connection loss a detached
+		// thread of the controller still uses it to reconnect, and deleting it waits for
+		// its keepalive threads, 10 seconds and more per gateway.
 		CCU2LGWCommControllerMod* commController = new CCU2LGWCommControllerMod();
 		bool connected = commController->init(gwInfo.ip, tcpPort, gwInfo.key, gwInfo.serial, true);
 
@@ -496,7 +515,7 @@ bool CoprocessorUpdate::performGatewayCoproUpdate(const std::string& rfdconfPath
 		if(!connected)
 		{
 			LOG(Logger::LOG_ERROR, "Could not connect to Lan Gateway ip: %s.\n", gwInfo.ip.c_str());
-			//delete portWrapper;
+			allSucceeded = false;
 			continue;
 		}
 	//perform the update
@@ -507,7 +526,7 @@ bool CoprocessorUpdate::performGatewayCoproUpdate(const std::string& rfdconfPath
 		firmwareFilePath.append(firmwareFileName);
 		if (!readFirmwareFile(firmwareFilePath.c_str(), &frameList)) {
 			LOG(Logger::LOG_ERROR, "Error reading firmware.\n");
-			//delete portWrapper;
+			allSucceeded = false;
 			continue;
 		}
 
@@ -515,6 +534,8 @@ bool CoprocessorUpdate::performGatewayCoproUpdate(const std::string& rfdconfPath
 		//check if update is necessary
 		std::string version;
 		if(!skipStartApp) {
+			// known from the identify of init(), before the application is started
+			const bool wasInBootloader = commController->isInBootloader();
 			if(this->getApplicationVersion(commController, &version)) {
 
 				if(version.compare(availableFirmwareVersion) != 0) {
@@ -526,13 +547,19 @@ bool CoprocessorUpdate::performGatewayCoproUpdate(const std::string& rfdconfPath
 					continue;
 				}
 			}
+			else if(wasInBootloader && commController->isInBootloader()) {
+				// e.g. after an aborted update: only flashing the application again helps
+				LOG(Logger::LOG_ERROR, "Coprocessor does not leave its bootloader. Enforce update.\n");
+			}
 			else {
-				LOG(Logger::LOG_ERROR, "Error reading version. Enforce update.\n");
+				LOG(Logger::LOG_ERROR, "Error reading version; refusing update.\n");
+				allSucceeded = false;
+				continue;
 			}
 			//Start bootloader and do the update
 			if(!this->startBootloader(commController))
 			{
-				//delete portWrapper;
+				allSucceeded = false;
 				continue;
 			}
 		}
@@ -562,10 +589,31 @@ bool CoprocessorUpdate::performGatewayCoproUpdate(const std::string& rfdconfPath
 			}
 		}
 		if(updateSuccess) {
-			LOG(Logger::LOG_INFO, "Firmwareupdate successfull\n");
+			bool verified = false;
+			// The coprocessor may start the new application itself and report it. Give it
+			// time for that, then keep the check short: all gateways share the timeout
+			// of the caller.
+			usleep(2000000);
+			const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+			while(std::chrono::steady_clock::now() < deadline) {
+				version.clear();
+				if(getApplicationVersion(commController, &version) && version == availableFirmwareVersion) {
+					verified = true;
+					break;
+				}
+				usleep(1000000);
+			}
+			if(verified) {
+				LOG(Logger::LOG_INFO, "Firmware update verified.\n");
+			} else {
+				LOG(Logger::LOG_ERROR, "Firmware version was not confirmed.\n");
+				allSucceeded = false;
+			}
+		} else {
+			allSucceeded = false;
 		}
 	}
-	return true;
+	return allSucceeded;
 }
 
 bool CoprocessorUpdate::readRFDConfigFile(const std::string& confFilePath, std::vector<GWInfo>& gwInfos)
@@ -683,9 +731,9 @@ bool CoprocessorUpdate::getApplicationVersion(HM2Mod::CCU2CommControllerMod* pPo
 	}
 	else
 	{
-		pVersion->append("0.0.0");
-		LOG(Logger::LOG_ERROR, "Could not start Application, maybe no application on device, do update with dummy Version: %s\n", pVersion->c_str());
-		return true;
+		pVersion->clear();
+		LOG(Logger::LOG_ERROR, "Could not start application to read its version.\n");
+		return false;
 	}
 }
 
@@ -737,9 +785,16 @@ int CoprocessorUpdate::determineIPAddress(const std::string& serial, std::string
 			return 3;
 		}
 	}
+	// the configured serial number may differ in letter case
+	const std::string reportedSerial = lgw.getSerialNumber();
+	if(strcasecmp(reportedSerial.c_str(), serial.c_str()) != 0) {
+		LOG(Logger::LOG_ERROR, "Gateway serial number does not match the configured target.\n");
+		return 3;
+	}
 	bool done = ldUtils.readRuntimeNetworkConfiguration(lgw);
 	if(!done) {
 		LOG(Logger::LOG_ERROR, "Could not determine IP Address of Lan Gateway with serial number %s\n", serial.c_str());
+		return 3;
 	}
 	if(ipAddress.empty()) {
 		ipAddress = lgw.getRuntimeIPConfiguration().getIPAddress();
@@ -775,7 +830,7 @@ int CoprocessorUpdate::determineIPAddress(const std::string& serial, std::string
 			return  0x17;
 		}
 		
-		done = ldUtils.searchDeviceBySerial(serial, lgw);
+		done = ldUtils.searchDeviceBySerial(reportedSerial, lgw);
 		if(!done) 
 		{
 			LOG(Logger::LOG_ERROR, "Could not find Lan Gateway using serial number %s after application start\n",serial.c_str());
@@ -848,7 +903,7 @@ int CoprocessorUpdate::readFilenameMap(const std::string& fwmapFilePath, const C
 			desiredTypeStr = "CCU2";
 			break;
 		case HM_MOD_UART:
-			desiredTypeStr = "HM-MOD-UART";
+			desiredTypeStr = "CCU2";
 			break;
 		case CCU2_RFLGW:
 			desiredTypeStr = "CCU2-RFLGW";

@@ -6,6 +6,16 @@ first.
 Changes not yet released are collected under `Unreleased` and get the
 version and date with the next version bump (`version.sh`).
 
+## Unreleased
+
+* fix coprocessor and LAN gateway firmware update checks, target selection and
+  error reporting; verify the installed version after an update. A gateway
+  with another serial number than the configured one is not updated any
+  more. If the version of a coprocessor can not be read, its update is
+  refused, unless the coprocessor is in its bootloader and does not start
+  its application, e.g. after an aborted update
+  ([#594](https://github.com/OpenCCU/OpenCCU-Base/pull/594), @MaGeHome)
+
 ## 1.0.0 (2026-11-02)
 
 * first version with a version string (`version.sh`), returned by
