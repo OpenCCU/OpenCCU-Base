@@ -461,6 +461,7 @@ jQuery.extend(true,langJSON, {
     "channelConfigBtnRemoveCentralLink" : "Deaktivieren",
     "dialogRangeOfValues" : "Wertebereich einstellen",
     "dialogCreateFavChooseProg" : "Favoritenerstellung - Programmauswahl",
+    "dialogCreateFavChooseSysVar" : "Favoritenerstellung - Systemvariablenauswahl",
     "dialogSetTimeModul" : "Zeitmodul einstellen",
     "dialogConfigAutomaticLogin" : "Konfiguration - Automatisches Anmelden",
     "dialogConfigSystemLanguage" : "Konfiguration - Systemsprache",
