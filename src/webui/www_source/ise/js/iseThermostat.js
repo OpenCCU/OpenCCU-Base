@@ -518,11 +518,19 @@ iseThermostatHMIP.prototype = {
 
     var paramSetMaster = homematic('Interface.getParamset', {"interface": this.iface, "address" : this.chAddress, "paramsetKey" : "MASTER"});
 
-    this.confTempMin = parseFloat(paramSetMaster["TEMPERATURE_MINIMUM"]); // Configured min temp (device settings)
-    this.confTempMax = parseFloat(paramSetMaster["TEMPERATURE_MAXIMUM"]); // Configured max temp (device settings);
-
     this.offTemp = 4.5;
     this.onTemp = 30.5;
+
+    // null if the interface did not answer: an exception here would also stop
+    // the other scripts of the channel list. The whole range is offered then,
+    // like with the default configuration of the devices.
+    if (!paramSetMaster) {
+      console.error("iseThermostatHMIP: cannot read the MASTER paramset of " + this.chAddress + " (" + this.iface + ")");
+      paramSetMaster = {};
+    }
+    this.confTempMin = parseFloat(this.checkValue(paramSetMaster["TEMPERATURE_MINIMUM"], this.offTemp)); // Configured min temp (device settings)
+    this.confTempMax = parseFloat(this.checkValue(paramSetMaster["TEMPERATURE_MAXIMUM"], this.onTemp)); // Configured max temp (device settings);
+
     this.min = (this.confTempMin < 5) ? 5 : this.confTempMin;
     this.max = (this.confTempMax > 30) ? 30 : this.confTempMax;
     this.off = (this.confTempMin < 5) ? this.offTemp : this.confTempMin;
@@ -1005,7 +1013,8 @@ iseThermostatHMIP.prototype = {
             arLinkPeers = homematic("Interface.getLinkPeers", {'interface': self.iface, 'address': chn.address});
             jQuery.each(arLinkPeers, function (index, chnAddress) {
               chn = DeviceList.getChannelByAddress(chnAddress);
-              if (chn.channelType == "CLIMATECONTROL_FLOOR_TRANSCEIVER") {
+              // undefined if the WebUI does not know the linked device (yet)
+              if ((typeof chn != "undefined") && (chn.channelType == "CLIMATECONTROL_FLOOR_TRANSCEIVER")) {
                 self.heatingCoolingAllowed = false;
               }
             });
