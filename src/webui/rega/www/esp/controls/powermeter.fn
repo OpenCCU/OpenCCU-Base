@@ -19,7 +19,9 @@ function ::CreatePowermeterControl() {
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   var energyCounter = "unknown";
 
@@ -247,7 +249,9 @@ function ::CreatePowermeterIGLControl() {
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   var energyCounter = "unknown";
 
@@ -416,7 +420,9 @@ function ::CreatePowermeterPSMControl() {
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   string energyCounter = "unknown";
   string energyCounterFeedIn = "unknown";
@@ -951,7 +957,9 @@ function ::CreatePowermeterIECControl() {
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   var energyCounter = "unknown";
 
@@ -1276,7 +1284,9 @@ function ::CreatePowermeterESIControl_TotalConsumption() {
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   string energyCounter30Days = oChannel.MetaData("energyCounter30Days");
 
@@ -1833,7 +1843,9 @@ function ::CreatePowermeterESIIndControl_2() {
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   string energyCounter30Days = oChannel.MetaData("energyCounter30Days");
 

@@ -1,68 +1,79 @@
 ##
 # json.tcl
 # JSON-Parser.
+#
+# Der Text einer Anfrage bleibt beim Parsen unverändert, die Prozeduren rücken
+# nur die Position des nächsten Zeichens weiter. Den gelesenen Teil jeweils
+# abzuschneiden, kopiert den ganzen Rest. Enthält er ein Zeichen außerhalb von
+# ASCII, dauert das bei langen Anfragen viele Sekunden (OpenCCU/OpenCCU#5015).
 ##
 
 ##
-# Liest das erste Zeichen aus einem Text
+# Liefert das erste Zeichen ab der Position, liest es jedoch nicht
 ##
-proc json_getc { p_text {mode 0} } {
-  upvar $p_text text
+proc json_preview { p_text p_pos {mode 0} } {
+  upvar $p_text text $p_pos pos
   
-  if { "-nospace" == $mode } then { set text [string trimleft $text] }
-  if { ""         == $text } then { return -code error "unexpected end of text" }
+  set c [string index $text $pos]
+  if { ("-nospace" == $mode) && [string is space $c] } then {
+    if { [regexp -start $pos -indices -- {\S} $text range] } then {
+      set pos [lindex $range 0]
+      set c   [string index $text $pos]
+    } else {
+      set c ""
+    }
+  }
+  if { "" == $c } then { return -code error "unexpected end of text" }
   
-  set c    [string index $text 0]
-  set text [string range $text 1 end]
-
   return $c
 }
 
 ##
-# Liefert das erste Zeichen aus einem Text, entfernt es jedoch nicht
+# Liest das erste Zeichen ab der Position
 ##
-proc json_preview { p_text {mode 0} } {
-  upvar $p_text text
+proc json_getc { p_text p_pos {mode 0} } {
+  upvar $p_text text $p_pos pos
   
-  if { "-nospace" == $mode } then { set text [string trimleft $text] }
-  if { ""         == $text } then { return -code error "unexpected end of text" }
+  set c [json_preview text pos $mode]
+  incr pos
   
-  return [string index $text 0]
+  return $c
 }
 
 ##
 # Parst ein JSON-Object in ein assoziatives Array
 ##
 proc json_parse { text } {
-  return [json_parseObject text]
+  set pos 0
+  return [json_parseObject text pos]
 }
 
 ##
 # Parst ein JSON-Object in ein assoziatives Array
 ##
-proc json_parseObject { p_text } {
-  upvar $p_text text
+proc json_parseObject { p_text p_pos } {
+  upvar $p_text text $p_pos pos
   set object ""
   set c      ","
   
-  if { "\{" != [json_getc text -nospace] } then {
+  if { "\{" != [json_getc text pos -nospace] } then {
     return -code error "\"\{\" expected"
   }
   
-  if { "\}" != [json_preview text -nospace] } then {
+  if { "\}" != [json_preview text pos -nospace] } then {
     while { "," == $c } {
-      set name  [json_parseString text]
-      set c     [json_getc text -nospace]
+      set name  [json_parseString text pos]
+      set c     [json_getc text pos -nospace]
       set value ""    
     
       if { ":" == $c } then {
-        set value [json_parseValue text]
-        set c     [json_getc text -nospace]
+        set value [json_parseValue text pos]
+        set c     [json_getc text pos -nospace]
       }
       lappend object $name $value
     }
   } else {
-    set c [json_getc text -nospace]
+    set c [json_getc text pos -nospace]
   }
   
   if { "\}" != $c } then {
@@ -75,22 +86,22 @@ proc json_parseObject { p_text } {
 ##
 # Parst ein JSON-Array in eine Liste
 ##
-proc json_parseArray { p_text } {
-  upvar $p_text text
+proc json_parseArray { p_text p_pos } {
+  upvar $p_text text $p_pos pos
   set values ""
   set c      ","
   
-  if { "\[" != [json_getc text -nospace] } then {
+  if { "\[" != [json_getc text pos -nospace] } then {
     return -code error "\"\[\" expected"
   }
     
-  if { "\]" != [json_preview text -nospace] } then {
+  if { "\]" != [json_preview text pos -nospace] } then {
     while { "," == $c } {
-      lappend values [json_parseValue text]
-      set c [json_getc text -nospace]
+      lappend values [json_parseValue text pos]
+      set c [json_getc text pos -nospace]
     }
   } else {
-    set c [json_getc text -nospace]
+    set c [json_getc text pos -nospace]
   }
   
   if { "\]" != $c } then {
@@ -104,18 +115,18 @@ proc json_parseArray { p_text } {
 # Parst einen JSON-Wert
 # ACHTUNG: Rekursion
 ##
-proc json_parseValue { p_text } {
-  upvar $p_text text
+proc json_parseValue { p_text p_pos } {
+  upvar $p_text text $p_pos pos
   set value ""
   
-  switch -exact -- [json_preview text -nospace] {
-    "\""    { set value [json_parseString text] }
-    "\{"    { set value [json_parseObject text] }
-    "\["    { set value [json_parseArray  text] }
-    "n"     { set value [json_parseConstant text null] }
-    "t"     { set value [json_parseConstant text true] }
-    "f"     { set value [json_parseConstant text false] }
-    default { set value [json_parseNumber text] }
+  switch -exact -- [json_preview text pos -nospace] {
+    "\""    { set value [json_parseString text pos] }
+    "\{"    { set value [json_parseObject text pos] }
+    "\["    { set value [json_parseArray  text pos] }
+    "n"     { set value [json_parseConstant text pos null] }
+    "t"     { set value [json_parseConstant text pos true] }
+    "f"     { set value [json_parseConstant text pos false] }
+    default { set value [json_parseNumber text pos] }
   }
   
   return $value
@@ -123,78 +134,86 @@ proc json_parseValue { p_text } {
 
 ##
 # Parst eine Zeichenkette
+#
+# Alles bis zum nächsten Anführungszeichen oder Backslash wird in einem Stück
+# übernommen.
 ##
-proc json_parseString { p_text } {
-  upvar $p_text text
+proc json_parseString { p_text p_pos } {
+  upvar $p_text text $p_pos pos
   set str ""
   
-  if { "\"" != [json_getc text -nospace]} then {
+  if { "\"" != [json_getc text pos -nospace]} then {
     return -code error "\" expected"
   }
   
-  while { "\"" != [set c [json_getc text]] } {
-    if { "\\" == $c } then {
-      switch -exact -- [json_getc text] {
-        "\"" { set c "\"" }
-        "\\" { set c "\\" }
-        "/"  { set c "/"  }
-        "b"  { set c "\b" }
-        "f"  { set c "\f" }
-        "n"  { set c "\n" }
-        "r"  { set c "\r" }
-        "t"  { set c "\t" }
-        "u"  { set c "[json_parseUnicodeChar text]" }
-        default { return -code error "invaild escape code (\"\\$c\")" }
-      }
+  while { [regexp -start $pos -indices -- {["\\]} $text range] } {
+    set end [lindex $range 0]
+    append str [string range $text $pos [expr {$end - 1}]]
+    set pos [expr {$end + 1}]
+    if { "\"" == [string index $text $end] } then { return $str }
+    
+    switch -exact -- [set c [json_getc text pos]] {
+      "\"" { append str "\"" }
+      "\\" { append str "\\" }
+      "/"  { append str "/"  }
+      "b"  { append str "\b" }
+      "f"  { append str "\f" }
+      "n"  { append str "\n" }
+      "r"  { append str "\r" }
+      "t"  { append str "\t" }
+      "u"  { append str [json_parseUnicodeChar text pos] }
+      default { return -code error "invalid escape code (\"\\$c\")" }
     }
-    append str $c
   }
   
-  return $str
+  return -code error "unexpected end of text"
 }
 
 ##
 # Parst einen JSON-Zahlenwert
 ##
-proc json_parseNumber { p_text } {
-  upvar $p_text text
+proc json_parseNumber { p_text p_pos } {
+  upvar $p_text text $p_pos pos
+  
   set template {^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-][0-9]+)?}
   
-  if { ![regexp -- $template $text number] } then {
+  # die Zeichen ab der Position, aus denen eine Zahl bestehen kann
+  regexp -start $pos -- {[-+.0-9eE]*} $text chars
+  if { ![regexp -- $template $chars number] } then {
     return -code error "number expected"
   }
 
-  set text [string range $text [string length $number] end]
+  incr pos [string length $number]
   return $number  
 }
 
 ##
 # Parst eine Konstante
 ##
-proc json_parseConstant { p_text const } {
-  upvar $p_text text
+proc json_parseConstant { p_text p_pos const } {
+  upvar $p_text text $p_pos pos
   
-  set text [string trimleft $text]
-  if { 0 == [string first $const $text] } then {
-    set text [string range $text [string length $const] end]
-  } else {
+  set end [expr {$pos + [string length $const]}]
+  if { $const != [string range $text $pos [expr {$end - 1}]] } then {
     return -code error "\"$const\" expected"
   }
+  set pos $end
   return $const
 }
 
 ##
 # Parst ein Unicode-Zeichen, welches über \uXXXX angegeben wurde
 ##
-proc json_parseUnicodeChar { p_text } {
-  upvar $p_text text
+proc json_parseUnicodeChar { p_text p_pos } {
+  upvar $p_text text $p_pos pos
   
-  set    c [json_getc text]
-  append c [json_getc text]
-  append c [json_getc text]
-  append c [json_getc text]
+  set code [string range $text $pos [expr {$pos + 3}]]
+  if { ![regexp -- {^[0-9a-fA-F]{4}$} $code] } then {
+    return -code error "invalid escape code (\"\\u$code\")"
+  }
+  incr pos 4
   
-  return [subst "\\u$c"]
+  return [format %c [scan $code %x]]
 }
 
 ##

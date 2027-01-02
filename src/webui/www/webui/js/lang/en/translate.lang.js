@@ -959,6 +959,11 @@ jQuery.extend(true,langJSON, {
     "ruleConditionSelectDeviceList" : "Device selection",
     "ruleConditionLblWhen" : "when",
     "ruleConditionLblAnyValue" : "on any value",
+    "ruleMissingInterface" : "The interface of this channel",
+    "ruleMissingInterfaceGone" : "no longer exists.",
+    "ruleMissingInterfaceCheckAddon" : "Check whether the corresponding addon is installed and running, or select another channel.",
+    "ruleMissingInterfaceOtherId" : "It is now registered with another ID",
+    "ruleMissingInterfaceSelectOther" : "The channel still belongs to the old one, select another channel.",
 
     "ruleConditionSelectSystemState" : "System state",
     "ruleConditionLblWithinValueRange" : "within value range / with value",

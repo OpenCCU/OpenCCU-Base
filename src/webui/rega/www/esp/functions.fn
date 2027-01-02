@@ -591,10 +591,69 @@ function ::showHideHmIPChannel() {
   }
 }
 
+! Sets the name of an interface that no longer exists, e.g. after removing an addon or restoring a
+! backup (OpenCCU/OpenCCU#4951), from a data point of the channel, e.g. "CUxD.CUX9000001:1.MEAN". So
+! the controls still treat the channel like one of its interface, e.g. show a stored alarm as alarm.
+! Caller declares: object cObj (the channel), string sInterface.
+function ::getMissingInterfaceName()
+{
+  object oMissIfNameDP = dom.GetObject( cObj.DPs().GetAt(0) );
+  if( oMissIfNameDP ) { sInterface = oMissIfNameDP.Name().StrValueByIndex(".", 0); }
+}
+
+! Writes a hint above a condition or an activity of the program editor if the interface of its
+! channel no longer exists, e.g. after removing an addon or restoring a backup
+! (OpenCCU/OpenCCU#4951). The name of the interface is taken from a data point of the channel, e.g.
+! "CUxD.CUX9000001:1.MEAN". An interface of that name can be registered again with another ID: the
+! channel still belongs to the old one then, and checking the addon does not help.
+! Channels without an interface (ID_ERROR), e.g. of the system variables, are normal.
+! Caller declares: object oMissIfChn.
+function ::WriteMissingInterfaceHint()
+{
+  integer iMissIfId = oMissIfChn.Interface();
+  object oMissIf = dom.GetObject( iMissIfId );
+  boolean bMissIf = true;
+  if( oMissIf ) { bMissIf = false; }
+  ! (the print view only shows the program)
+  if( (iMissIfId == ID_ERROR) || system.IsVar("ruleReadOnly") ) { bMissIf = false; }
+  if( bMissIf )
+  {
+    string sMissIfName = "";
+    integer iMissIfNewId = ID_ERROR;
+    object oMissIfDP = dom.GetObject( oMissIfChn.DPs().GetAt(0) );
+    if( oMissIfDP ) { sMissIfName = oMissIfDP.Name().StrValueByIndex(".", 0); }
+    string sMissIfTmp;
+    foreach( sMissIfTmp, dom.GetObject(ID_INTERFACES).EnumIDs() )
+    {
+      object oMissIfOther = dom.GetObject( sMissIfTmp );
+      if( oMissIfOther )
+      {
+        if( (sMissIfName != "") && (oMissIfOther.Name() == sMissIfName) ) { iMissIfNewId = oMissIfOther.ID(); }
+      }
+    }
+    string sMissIfLabel = "ID "#iMissIfId;
+    if( sMissIfName != "" ) { sMissIfLabel = sMissIfName#", "#sMissIfLabel; }
+    Write( '<span class="MissingInterfaceHint"><img src="/ise/img/dialog-warning.png" alt="" />' );
+    Write( '<span>${ruleMissingInterface} ('#sMissIfLabel.HtmlEncode()#') ${ruleMissingInterfaceGone} ' );
+    if( iMissIfNewId == ID_ERROR )
+    {
+      Write( '${ruleMissingInterfaceCheckAddon}' );
+    }
+    else
+    {
+      Write( '${ruleMissingInterfaceOtherId} ('#iMissIfNewId#'). ${ruleMissingInterfaceSelectOther}' );
+    }
+    Write( '</span></span><br />' );
+  }
+}
+
 ! [showChannelParam]
 function ::conditionIsParameterVisible() {
   object _oIface = dom.GetObject(oCC.Interface());
-  string sInterface = _oIface.Name();
+  ! The interface can be missing, e.g. of a removed addon (see WriteMissingInterfaceHint()). Its name
+  ! is then taken from the data point, so that the same parameters are hidden as before.
+  string sInterface = oDP.Name().StrValueByIndex(".", 0);
+  if( _oIface ) { sInterface = _oIface.Name(); }
 
   string hmIPRFIdentifier = "HmIP-RF";
   string hmIPWIdentifier = "HmIP-Wired";

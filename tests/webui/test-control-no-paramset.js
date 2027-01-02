@@ -2,9 +2,9 @@
 // Tests for the controls of the channel lists ("Status and control") whose
 // device configuration cannot be read, e.g. as its interface is not available
 // (src/webui/www_source/ise/js/PowerMeter.js, PowerMeterESI.js and
-// iseHmIPUniversalLightReceiver.js): an exception of one control stops the
-// scripts of all channels after it, so the list stays untranslated
-// (OpenCCU/OpenCCU#4964).
+// iseHmIPUniversalLightReceiver.js, rega/www/esp/controls/universal_light_receiver.fn):
+// an exception of one control stops the scripts of all channels after it, so
+// the list stays untranslated (OpenCCU/OpenCCU#4964).
 // Run with: node --test tests/webui/test-control-no-paramset.js
 'use strict';
 
@@ -15,6 +15,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const JS = path.join(__dirname, '..', '..', 'src', 'webui', 'www_source', 'ise', 'js');
+const LIGHT_RECEIVER = path.join(JS, '..', '..', '..', 'rega', 'www', 'esp', 'controls', 'universal_light_receiver.fn');
 const read = (file) => fs.readFileSync(path.join(JS, file), 'latin1').replace(/\r\n/g, '\n');
 
 // Loads a file with a jQuery that records the texts and the visibility of the
@@ -78,6 +79,7 @@ test('PowerMeter: a channel type that only measures electricity keeps its unit',
     assert.equal(type, 'Electricity', chType);
     assert.equal(unit, 'Wh', chType);
     assert.equal(elements["[name='7channelActiv']"].shown, true, chType);
+    assert.notEqual(elements['#7resetEnergyCounter'].shown, false, chType);
     assert.deepEqual(errors, ['PowerMeter: cannot read the MASTER paramset of ABC0000001:2 (BidCos-RF)']);
   }
 });
@@ -88,6 +90,7 @@ test('PowerMeter: the sensor of the other channel types is unknown', () => {
     assert.equal(type, 'Unknown', chType);
     assert.equal(unit, '', chType);
     assert.equal(elements['#7EnergyCostCCU'], undefined, chType + ': no costs');
+    assert.equal(elements['#7resetEnergyCounter'].shown, false, chType + ': which counter to set is unknown');
     assert.equal(errors.length, 1, chType);
   }
   // the channel for the energy fed in is only shown with an IEC sensor
@@ -150,4 +153,20 @@ test('universal light receiver: the button of an effect without a color is disab
   assert.equal(elements['#ulrEffect_1_7'].clicks, 1);
   assert.equal(elements['#ulrEffect_3_7'].clicks, 0);
   assert.deepEqual(errors, []);
+});
+
+test('universal light receiver: default range of the color temperature', () => {
+  // the script that the control writes: from reading the configuration to the range
+  const blocks = fs.readFileSync(LIGHT_RECEIVER, 'latin1').match(/^ *WriteLine\("var chnDescription[^]*?opts\.colorTempMax = .*$/gm);
+  assert.equal(blocks.length, 2);
+  for (const block of blocks) {
+    const script = [...block.matchAll(/^ *WriteLine\("(.*)"\);$/gm)].map((m) => m[1].replace(/"#\w+#"/g, 'x')).join('\n');
+    const range = (paramset) => {
+      const context = vm.createContext({ homematic: () => paramset, colorTemp: 0 });
+      vm.runInContext(script, context);
+      return [context.opts.colorTempMin, context.opts.colorTempMax];
+    };
+    assert.deepEqual(range(null), [2000, 6500]);
+    assert.deepEqual(range({ HARDWARE_COLOR_TEMPERATURE_WARM_WHITE: '2200', HARDWARE_COLOR_TEMPERATURE_COLD_WHITE: '5000' }), [2200, 5000]);
+  }
 });

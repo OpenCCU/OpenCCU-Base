@@ -15,6 +15,16 @@ is published.
   display of the first CCU (`config/display`), which no system of OpenCCU
   uses, are removed.
   ([#611](https://github.com/OpenCCU/OpenCCU-Base/pull/611), @jens-maus)
+* the program editor tells when the interface of a channel no longer exists,
+  e.g. after an addon was removed or a backup was restored. The hint at the
+  condition or activity names the interface and its ID and says what to check.
+  If the interface is registered again with another ID, it says so. Before,
+  there was only an error in the log
+  ([#607](https://github.com/OpenCCU/OpenCCU-Base/pull/607),
+  fixes [OpenCCU#4951](https://github.com/OpenCCU/OpenCCU/issues/4951), @jens-maus)
+* "Status and control" shows all channels of a room or function again if the
+  interface of one of them no longer exists. Before, the list ended at this
+  channel ([#607](https://github.com/OpenCCU/OpenCCU-Base/pull/607), @jens-maus)
 * the actions of the WebUI pages under `/esp` check the level of the logged
   in user themselves, where so far mostly the pages decided which functions
   they offer. Administrators are not affected. For the other users:
@@ -344,6 +354,12 @@ is published.
   sorted by a column could be filtered by channel names
   ([#605](https://github.com/OpenCCU/OpenCCU-Base/pull/605),
   fixes [OpenCCU#244](https://github.com/OpenCCU/OpenCCU/issues/244), @jens-maus)
+* long requests to the JSON API are read much faster. A single character outside
+  of ASCII, e.g. an umlaut in a comment, or many parameters were enough to delay
+  a request by many seconds, e.g. a long script in "Skript testen". Invalid
+  `\u` escapes are refused
+  ([#614](https://github.com/OpenCCU/OpenCCU-Base/pull/614),
+  fixes [OpenCCU#5015](https://github.com/OpenCCU/OpenCCU/issues/5015), @jens-maus)
 * "Baumstruktur öffnen" in the device list shows the same channels as a device
   expanded by hand. Before, it also showed the channels of the week programs
   and the condition switch transmitters of alarms

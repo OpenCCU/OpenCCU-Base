@@ -297,12 +297,14 @@ jobs:
           tests/webui/test-program-notes.js
           tests/webui/test-print.js
           tests/webui/test-condition-any-value.js
+          tests/webui/test-missing-interface.js
           tests/webui/test-sysvar-selection-filter.js
           tests/webui/test-text-edit.js
           tests/webui/test-sync-xhr.js
           tests/webui/test-load-text-resource.js
           tests/webui/test-homematic-preload.js
           tests/webui/test-homematic-send.js
+          tests/webui/test-json-parser.js
           tests/webui/test-sticky-header.js
           tests/webui/test-ui-button.js
           tests/webui/test-list-position.js

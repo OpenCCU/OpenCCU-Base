@@ -138,7 +138,9 @@ function ::CreateRGBWControlMode01()
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   ! object oDevice = dom.GetObject(cObj.Device());
   object oEffect = cObj.DPByControl("UNIVERSAL_LIGHT_RECEIVER.EFFECT");
@@ -299,7 +301,9 @@ function ::CreateRGBWControlMode2()
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   object oChannel = dom.GetObject(chnId);
   string chAddress = oChannel.Address();
@@ -479,7 +483,8 @@ function ::CreateRGBWControlMode2()
     }
 
 
-    WriteLine("var chnDescription = homematic('Interface.getParamset', {'interface':'"#sInterface#"', 'address':'"#chAddress#"', 'paramsetKey': 'MASTER'});");
+    ! (null if the interface did not answer: an exception would also stop the scripts of the other channels)
+    WriteLine("var chnDescription = homematic('Interface.getParamset', {'interface':'"#sInterface#"', 'address':'"#chAddress#"', 'paramsetKey': 'MASTER'}) || {};");
     WriteLine("var defaultColorTempMin = 2000, defaultColorTempMax = 6500, colorTempMin, colorTempMax;");
 
     WriteLine("var opts = {};");
@@ -525,7 +530,9 @@ function ::CreateRGBWControlMode3()
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   object oChannel = dom.GetObject(chnId);
   string chAddress = oChannel.Address();
@@ -595,7 +602,9 @@ function ::CreateRGBWControlMode_RGB_TW()
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   object oChannel = dom.GetObject(chnId);
   string chAddress = oChannel.Address();
@@ -866,7 +875,8 @@ function ::CreateRGBWControlMode_RGB_TW()
       WriteLine("if (isNaN(colorTemp)) {colorTemp = 0;}");
     } else {WriteLine("colorTemp = 0;");}
 
-    WriteLine("var chnDescription = homematic('Interface.getParamset', {'interface':'"#sInterface#"', 'address':'"#chAddress#"', 'paramsetKey': 'MASTER'});");
+    ! (null if the interface did not answer: an exception would also stop the scripts of the other channels)
+    WriteLine("var chnDescription = homematic('Interface.getParamset', {'interface':'"#sInterface#"', 'address':'"#chAddress#"', 'paramsetKey': 'MASTER'}) || {};");
 
     WriteLine("var defaultColorTempMin = 2000, defaultColorTempMax = 6500, colorTempMin, colorTempMax;");
 
@@ -915,7 +925,9 @@ function ::CreateRGBWControlModeLSI()
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   object oDevice = dom.GetObject(cObj.Device());
   object oEffect = cObj.DPByControl("UNIVERSAL_LIGHT_RECEIVER.EFFECT");
