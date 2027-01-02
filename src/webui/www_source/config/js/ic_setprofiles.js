@@ -471,7 +471,8 @@ ShowNewEasyModeDialog = function (special_input_id) {
     ps_ids = $F('receiver_paramids');
   }
   NewEasyModeDialog = new NewEasyModeForm(450, 200, base_pnr, ps_id, ps_ids, special_input_id);
-  NewEasyModeDialog.LoadFromFile("ic_neweasymode.cgi?base_pnr=" + base_pnr + "&ps_id=" + ps_id + "&ps_ids=" + ps_ids + "&new_profilepath=" + is_newProfile(ps_id) + "&sensor=" + sensor + "&actor=" + actor);
+  var sidElem = document.getElementById('global_sid');
+  NewEasyModeDialog.LoadFromFile("ic_neweasymode.cgi?" + sidElem.name + "=" + encodeURIComponent(sidElem.value) + "&base_pnr=" + base_pnr + "&ps_id=" + ps_id + "&ps_ids=" + ps_ids + "&new_profilepath=" + is_newProfile(ps_id) + "&sensor=" + sensor + "&actor=" + actor);
   NewEasyModeDialog.show();
 };
 
@@ -493,6 +494,7 @@ DeleteEasyMode = function (special_input_id) {
   }
 
   ResetPostString();
+  AddParam(document.getElementById('global_sid'));
   poststr += "&cmd=DELETE";
   poststr += "&pnr=" + pnr;
   poststr += "&ps_id=" + ps_id;

@@ -9,6 +9,12 @@ is published.
 
 ## Unreleased
 
+* the page of the profile templates of the direct links (`ic_neweasymode.cgi`)
+  needs the session of an administrator. It takes plain names for the paths
+  of its files and stores the values of a template as data. The pages of the
+  display of the first CCU (`config/display`), which no system of OpenCCU
+  uses, are removed.
+  ([#611](https://github.com/OpenCCU/OpenCCU-Base/pull/611), @jens-maus)
 * the program editor tells when the interface of a channel no longer exists,
   e.g. after an addon was removed or a backup was restored. The hint at the
   condition or activity names the interface and its ID and says what to check.
