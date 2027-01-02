@@ -809,41 +809,6 @@
     });
   };
 
-  ChangeDelayUnit = function( sdid )
-  {
-    SetDelay( sdid, $F("delay"+sdid) );
-  };
-
-  SetDelay = function( sdid, tmval)
-  {
-    tmval = parseInt(tmval);
-    var iHours = 0;
-    var iMins = 0;
-    var iSecs = 0;
-    
-    switch($('tm'+sdid+'unit').selectedIndex)
-    {
-      case 0:
-        iSecs = tmval;
-        break;
-      case 1:
-        iMins = tmval;
-        break;
-      case 2:
-        iHours = tmval;
-        break;
-    }
-    iMins = iMins + Math.floor(iSecs/60);
-    iSecs = iSecs % 60;
-    iHours = iHours + Math.floor(iMins/60);
-    iMins = iMins % 60;
-    if( iSecs < 10 ) iSecs = "0" + iSecs;
-    if( iMins < 10 ) iMins = "0" + iMins;
-    if( iHours < 10 ) iHours = "0" + iHours;
-    var paramDelay = iHours+":"+iMins+":"+iSecs;
-    iseSingleDestination.SetValueParam(sdid,paramDelay);
-  };
-    
   EditScript = function( sdid )
   {
     dlgResult = "";
@@ -1115,22 +1080,31 @@
   };
   CancelProgramEdit = function(copy)
   {
+    iseProgramDelay.discard('#prgrulecontent');
     iseProgramSort.close();
     isePrograms.Delete(copy, '<% Write(prevPage); %>');
   };
   // iseProgramSort.beforeSave() answers false while a sorting of the program
-  // logic is running or could not be confirmed.
+  // logic is running or could not be confirmed, iseProgramDelay.beforeSave()
+  // while the hint about a corrected delay is open. iseProgramSort.whenFieldsSaved()
+  // waits until the changed fields are saved.
   SaveProgramEdit = function(orig,copy)
   {
+    if( !iseProgramDelay.beforeSave() ) { return; }
     if( !iseProgramSort.beforeSave() ) { return; }
-    setTimeout( "isePrograms.Restore("+orig+","+copy+", '<% Write(prevPage); %>')", 500 );
+    iseProgramSort.whenFieldsSaved( function() {
+      setTimeout( "isePrograms.Restore("+orig+","+copy+", '<% Write(prevPage); %>')", 500 );
+    } );
   };
   CopyToNewProgram = function(copy)
   {
+    if( !iseProgramDelay.beforeSave() ) { return; }
     if( !iseProgramSort.beforeSave() ) { return; }
-    // a new program is edited in place: its editor copy is the program itself
-    var inPlace = ( String(copy) === '<% Write(oOrigPrg.ID()); %>' );
-    setTimeout( "isePrograms.CopyToNewProgram("+copy+", '<% Write(prevPage); %>', "+inPlace+")", 500 );
+    iseProgramSort.whenFieldsSaved( function() {
+      // a new program is edited in place: its editor copy is the program itself
+      var inPlace = ( String(copy) === '<% Write(oOrigPrg.ID()); %>' );
+      setTimeout( "isePrograms.CopyToNewProgram("+copy+", '<% Write(prevPage); %>', "+inPlace+")", 500 );
+    } );
   };
   AddSubRuleSelectChange = function(idx,rid)
   {
@@ -1168,6 +1142,7 @@
       translatePage('#prgrulecontent');
       translateButtons(buttons);
       iseConditionAnyValue.labelOptions('#prgrulecontent');
+      iseProgramDelay.setTooltips('#prgrulecontent');
 
       // Set the width of the selectbox for the condition rules to the width of the selected option.
       // Otherwise the width of the selectbox equals the size of the longest option
@@ -1188,9 +1163,11 @@
     pb += 'string action = "ReloadSiDe";';
     pb += 'string id = "'+sdid+'";';
     var opts = { postBody: pb, onComplete: function(t) {
+      iseProgramDelay.readDone();
       ReloadSiDeCallback(t);
       if (onReloaded) { onReloaded(); }
     } };
+    iseProgramDelay.readStarted();
     new Ajax.Updater("side"+sdid,url,opts);
   };
   ReloadSiCoCallback = function(t)
@@ -1264,9 +1241,11 @@
       if (read === reloadRuleLast[rid] && ruleElem && t.request.success()) {
         ruleElem.update(t.responseText.stripScripts());
       }
+      iseProgramDelay.readDone();
       ReloadRuleCallback(t);
       if (typeof onReloaded == "function") { onReloaded(t); }
     } };
+    iseProgramDelay.readStarted();
     new Ajax.Request(url,opt);
   };
   LoadRule = function(pid,rid)
@@ -1278,7 +1257,11 @@
     pb += 'string action = "LoadRule";';
     pb += 'string pid = "'+pid+'";';
     pb += 'string rid = "'+rid+'";';
-    var opt = { postBody: pb, onComplete: LoadRuleCallback }
+    var opt = { postBody: pb, onComplete: function(t) {
+      LoadRuleCallback(t);
+      iseProgramDelay.readDone(true);
+    } };
+    iseProgramDelay.readStarted(true);
     new Ajax.Request(url,opt);
   };
   iseProgramSort.open(<% Write(oPrg.ID()); %>);
@@ -1287,7 +1270,8 @@
   var s = "";
   s += "<table cellspacing='8'>";
   s += "<tr>";
-    s += "<td style='text-align:center; vertical-align:middle;'><div class='FooterButton' onclick='CancelProgramEdit(<% Write(oPrg.ID()); %>);'>${footerBtnPageBack}</div></td>";
+    // (onmousedown: an input field keeps the focus, so that leaving the editor does not check its value)
+    s += "<td style='text-align:center; vertical-align:middle;'><div class='FooterButton' onmousedown='return false;' onclick='CancelProgramEdit(<% Write(oPrg.ID()); %>);'>${footerBtnPageBack}</div></td>";
     s += "<td style='text-align:center; vertical-align:middle;'><div class='FooterButton' onclick='SaveProgramEdit(<% Write(oOrigPrg.ID()); %>,<% Write(oPrg.ID()); %>);'>${footerBtnOk}</div></td>";
     s += "<td style='text-align:center; vertical-align:middle;'><div class='FooterButton CLASS04800' onclick='CopyToNewProgram(<% Write(oPrg.ID()); %>);' >${footerBtnSaveNewProgram}</div></td>";
     s += "<td style='text-align:center; vertical-align:middle;'><div class='FooterButton CLASS04801' onclick='new HMScriptExecutor();'>${footerBtnTestScript}</div></td>";

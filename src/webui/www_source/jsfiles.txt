@@ -144,6 +144,7 @@ webui/js/homematic.com.js
 ise/js/rega.js
 ise/js/iseFunctions.js
 ise/js/iseConditionAnyValue.js
+ise/js/iseProgramDelay.js
 ise/js/iseProgramSort.js
 ise/js/iseProgramEditLock.js
 ise/js/iseRefresher.js

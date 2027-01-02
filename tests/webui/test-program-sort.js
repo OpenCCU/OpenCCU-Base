@@ -244,6 +244,54 @@ test('a refused sorting (ERR) changes nothing and does not block saving', () => 
   assert.equal(env.sort.beforeSave(), true);
 });
 
+test('the program is saved when the changed fields are saved', () => {
+  const env = opened(100);
+  const saved = [];
+  const field = {};
+  // nothing open: at once
+  assert.equal(env.sort.beforeSave(), true);
+  env.sort.whenFieldsSaved(() => saved.push('first'));
+  assert.deepEqual(saved, ['first']);
+  // a field is being saved
+  openPage(env, 101);
+  env.webuiRequest('onCreate', field);
+  assert.equal(env.sort.beforeSave(), true);
+  env.sort.whenFieldsSaved(() => { saved.push('second'); });
+  assert.equal(env.sort.beforeSave(), false, 'a second click does not save twice');
+  env.webuiRequest('onComplete', field);
+  assert.deepEqual(saved, ['first']);
+  env.runTimers();
+  assert.deepEqual(saved, ['first', 'second']);
+});
+
+test('the program is not saved while a field is still being saved after the longest wait', () => {
+  const env = opened(100);
+  const field = {};
+  env.webuiRequest('onCreate', field);
+  assert.equal(env.sort.beforeSave(), true);
+  env.sort.whenFieldsSaved(() => assert.fail('saved'));
+  env.runTimers();
+  assert.equal(env.status(), 'ruleSortFieldPending');
+  // the editor can be used again and the next click saves
+  env.webuiRequest('onComplete', field);
+  assert.equal(env.state.saveLocked, false);
+  assert.equal(env.sort.beforeSave(), true);
+  let saved = 0;
+  env.sort.whenFieldsSaved(() => saved++);
+  assert.equal(saved, 1);
+});
+
+test('the program is not saved any more when the editor was left meanwhile', () => {
+  const env = opened(100);
+  const field = {};
+  env.webuiRequest('onCreate', field);
+  assert.equal(env.sort.beforeSave(), true);
+  env.sort.whenFieldsSaved(() => assert.fail('saved'));
+  env.sort.close();
+  env.webuiRequest('onComplete', field);
+  env.runTimers();
+});
+
 test('a saving refused by the CCU unlocks sorting again', () => {
   const env = opened(100);
   assert.equal(env.sort.beforeSave(), true);
