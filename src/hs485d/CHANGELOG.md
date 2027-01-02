@@ -9,6 +9,12 @@ Changes not yet released are collected under `Unreleased` and get the
 version and date with the next version bump (`version.sh` and
 `generated-hs485d-version.h`).
 
+## Unreleased
+
+* check the configured Wired LAN gateway serial on the first connection as
+  well as on reconnect, and report connection errors for the configured
+  gateway (follow-up to [#520](https://github.com/OpenCCU/OpenCCU-Base/pull/520), @MaGeHome)
+
 ## 1.5.1 (2026-12-21)
 
 * fix hs485d never connecting again to a Wired LAN gateway (HMW-LGW) whose

@@ -138,6 +138,7 @@ bool LGWPortWrapper::connect(const std::string& hostIP, const unsigned int port,
 	this->port = port;
 	this->encKey = encKey;
 
+	pCommController->setDesiredSerial(desiredSerial);
 	bool connected = pCommController->connect();
 	if(connected) {
 		const std::string determinedSerial = pCommController->getSerial();
@@ -151,9 +152,6 @@ bool LGWPortWrapper::connect(const std::string& hostIP, const unsigned int port,
 			}
 		}
 		else {
-			if(desiredSerial.compare(determinedSerial) != 0) {
-				LOG(Logger::LOG_WARNING, "LGWPortWrapper::connect(): Desired and determined serial numbers do not match. Storing desired serial number: %s", desiredSerial.c_str());
-			}
 			this->serial = desiredSerial;
 		}
 
@@ -165,7 +163,8 @@ bool LGWPortWrapper::connect(const std::string& hostIP, const unsigned int port,
 			encryptionEnabled = pCommController->isEncryptionEnabled();
 		}
 	}
-	writeLGWStatusToFile(pCommController->getSerial(), pCommController->getConnectErrorAsString());
+	writeLGWStatusToFile(desiredSerial.empty() ? pCommController->getSerial() : desiredSerial,
+			pCommController->getConnectErrorAsString());
 	return connected;
 }
 
@@ -305,7 +304,10 @@ std::string LGWPortWrapper::getSerial()
 
 void LGWPortWrapper::writeLGWStatusToFile(const std::string& serial, const std::string& statusText)
 {
-	std::string filepath("/var/status/");
+#ifndef HS485D_LGW_STATUS_DIR
+#define HS485D_LGW_STATUS_DIR "/var/status/"
+#endif
+	std::string filepath(HS485D_LGW_STATUS_DIR);
 	filepath.append(serial);
 	filepath.append(".connstat");
 	std::ofstream os(filepath.c_str(), std::ofstream::out);

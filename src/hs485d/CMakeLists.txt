@@ -63,3 +63,12 @@ target_include_directories(hs485d PRIVATE
 )
 target_link_libraries(hs485d PRIVATE pthread UnifiedLanComm LanDeviceUtils elvutils hsscomm xmlparser XmlRpc crypto m)
 openccu_stage_target(hs485d bin)
+
+if(BUILD_TESTING AND UNIX AND NOT CMAKE_CROSSCOMPILING)
+  add_test(NAME hs485d-gateway-serial
+    COMMAND sh "${CMAKE_SOURCE_DIR}/tests/test-hs485d-gateway-serial.sh"
+      "${CMAKE_SOURCE_DIR}" "${CMAKE_CXX_COMPILER}"
+      "$<TARGET_FILE:LanDeviceUtils>" "$<TARGET_FILE:UnifiedLanComm>"
+      "$<TARGET_FILE:elvutils>" "$<TARGET_FILE:hsscomm>"
+      "$<TARGET_FILE:xmlparser>" "$<TARGET_FILE:XmlRpc>")
+endif()

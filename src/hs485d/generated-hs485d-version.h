@@ -1,1 +1,1 @@
-#define HS485D_VERSION "1.5.1"
+#define HS485D_VERSION "1.5.2"
