@@ -178,6 +178,11 @@ is published.
   filter.
   ([#570](https://github.com/OpenCCU/OpenCCU-Base/pull/570),
   fixes [OpenCCU#688](https://github.com/OpenCCU/OpenCCU/issues/688), @jens-maus)
+* the entries of the filters for functions, rooms, transmission mode etc. in
+  the device list, in the channel selection and in the channel list for a new
+  direct link are shown in black instead of white on light gray, as in the
+  other lists.
+  ([#578](https://github.com/OpenCCU/OpenCCU-Base/pull/578), @MichaelN0815)
 * a new direct link: the filters for function and room of the channel list
   are kept for the selection of the link partner and the next new link, until
   they are reset or the WebUI is loaded again. Before, all filters were lost

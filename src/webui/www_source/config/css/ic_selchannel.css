@@ -63,7 +63,7 @@
 #ic_selchannel .ChnListTbl .filterBox {
 	visibility: hidden;
 	background-color: $_(inactiveBackground);
-	color: $_(textColorA); /* white */
+	color: $_(textColorB); /* black */
 	position: relative;
 	left: 0;
 	top: 0;
@@ -80,7 +80,7 @@
 	margin:  0; 
 	height:  auto;
 	width: auto;
-	color:   $_(white); /* white */
+	color:   $_(textColorB); /* black */
 	background-color: $_(inactiveBackground);
 }
 
