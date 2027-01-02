@@ -9,6 +9,15 @@ is published.
 
 ## Unreleased
 
+* the device firmware overview shows how far the transfer of a firmware to a
+  HmIP device is: the part the device has confirmed in percent and bytes, the
+  time of the last confirmation, and since when the transfer is paused (e.g.
+  due to the duty cycle) or interrupted. Before, it only showed that the
+  transfer runs, which can take days. The values come from the log of the HmIP
+  server and need an OpenCCU version that enables these log messages; without
+  them, the overview looks as before
+  ([#616](https://github.com/OpenCCU/OpenCCU-Base/pull/616),
+  refs [#573](https://github.com/OpenCCU/OpenCCU-Base/issues/573), @MichaelN0815)
 * the program editor tells when the interface of a channel no longer exists,
   e.g. after an addon was removed or a backup was restored. The hint at the
   condition or activity names the interface and its ID and says what to check.
