@@ -706,7 +706,9 @@ function ::CreateShutterTransmitter()
   ! Determine the name of the interface
   integer iFaceID = cObj.Interface();
   object oIface = dom.GetObject(iFaceID);
-  string sInterface = oIface.Name();
+  ! (the interface can be missing, e.g. of a removed addon: OpenCCU/OpenCCU#4951)
+  string sInterface = "";
+  if( oIface ) { sInterface = oIface.Name(); } else { Call("/esp/functions.fn::getMissingInterfaceName()"); }
 
   object oChannel = dom.GetObject(chnId);
   string chAddress = oChannel.Address();
