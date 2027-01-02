@@ -1023,6 +1023,11 @@ jQuery.extend(true, langJSON, {
     "hintInternalLinkExists" :
       "If the channel behaviour changes, the internal connection of the device should be deleted and recreated.<br/> " +
       " Otherwise the internal connection will no longer behave as expected.",
+    "dialogFirmwareUpdateConfirmTitle" : "Update device firmware",
+    "dialogFirmwareUpdateConfirm" :
+      "The device restarts during the firmware update. A switch actuator may turn off meanwhile: " +
+      "equipment connected to it (e.g. a server) is then without power.<br/><br/>" +
+      "Start the firmware update now?",
     "hintDevFwUpdateDCHigh" :
       "<b><span class='attention'>Please note: The duty cycle of the "+HMIdentifier.en.CCUShortName+" is currently very high!</span></b><br/><br/>" +
       "A device firmware update is therefore currently not possible.<br/><br/>"+

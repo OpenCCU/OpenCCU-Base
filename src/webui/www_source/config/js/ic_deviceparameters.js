@@ -55,28 +55,58 @@ isDutyCycleOK4DevUpdate = function() {
   return dcOK;
 };
 
+// The question before the firmware update of a device: name, serial number and,
+// if the firmware overview shows them, the installed and the new version.
+getFirmwareUpdateQuestion = function(address) {
+  var device = DeviceList.getDeviceByAddress(address),
+    installedCell = jQuery(document.getElementById("deviceFirmware_" + address)),
+    installed = jQuery.trim(installedCell.text()),
+    available = jQuery.trim(installedCell.closest("tr").children("[name='AVAILABLE_FIRMWARE']").text()),
+    html = "";
+
+  if (device && device.name && device.name != address) {
+    html += String(device.name).escapeHTML() + " (" + address.escapeHTML() + ")";
+  } else {
+    html += address.escapeHTML();
+  }
+  if (installed && /\d/.test(available)) {
+    html += "<br/>" + translateKey("thFirmware") + ": " + installed.escapeHTML() + " &rarr; " + available.escapeHTML();
+  }
+  return html + "<br/><br/>" + translateKey("dialogFirmwareUpdateConfirm");
+};
+
+// Starts the update only after the user has confirmed it: the device restarts
+// and what is connected to an actuator may lose its power.
 FirmwareUpdate = function(devType) {
-  var isHmIPWired = false;
+  var isHmIPWired = false,
+    iface = $F('global_iface'),
+    address = $F('global_address');
   if (devType) {
    isHmIPWired =  isDevTypeHmIPW(devType);
   }
 
   if ((isHmIPWired) || isDutyCycleOK4DevUpdate()) {
-    ResetPostString();
-    AddParam($('global_sid'));
-    poststr += "&iface=" + $F('global_iface');
-    poststr += "&address=" + $F('global_address');
-    poststr += "&cmd=firmware_update";
-    SendPOSTRequest('ic_ifacecmd.cgi');
-    ProgressBar = new ProgressBarMsgBox(translateKey("performingFirmwareUpdate"), 1);
-    ProgressBar.show();
-    ProgressBar.StartKnightRiderLight();
+    new YesNoDialog(translateKey("dialogFirmwareUpdateConfirmTitle"), getFirmwareUpdateQuestion(address), function(result) {
+      if (result == YesNoDialog.RESULT_YES) {
+        startFirmwareUpdate(iface, address);
+      }
+    }, "html");
   } else {
     MessageBox.show(translateKey("dialogHint"), translateKey("hintDevFwUpdateDCHigh"), "", 400, 120);
   }
 };
 
-
+startFirmwareUpdate = function(iface, address) {
+  ResetPostString();
+  AddParam($('global_sid'));
+  poststr += "&iface=" + iface;
+  poststr += "&address=" + address;
+  poststr += "&cmd=firmware_update";
+  SendPOSTRequest('ic_ifacecmd.cgi');
+  ProgressBar = new ProgressBarMsgBox(translateKey("performingFirmwareUpdate"), 1);
+  ProgressBar.show();
+  ProgressBar.StartKnightRiderLight();
+};
 
 isHeatingControl = function() {
   if (window.P1_tom || window.P2_tom || window.P3_tom || window.P4_tom || window.P5_tom || window.P6_tom) {
