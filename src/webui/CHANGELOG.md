@@ -16,7 +16,8 @@ is published.
   transfer runs, which can take days. The values come from the log of the HmIP
   server and need an OpenCCU version that enables these log messages; without
   them, the overview looks as before
-  (refs [#573](https://github.com/OpenCCU/OpenCCU-Base/issues/573), @MichaelN0815)
+  ([#616](https://github.com/OpenCCU/OpenCCU-Base/pull/616),
+  refs [#573](https://github.com/OpenCCU/OpenCCU-Base/issues/573), @MichaelN0815)
 * the program editor tells when the interface of a channel no longer exists,
   e.g. after an addon was removed or a backup was restored. The hint at the
   condition or activity names the interface and its ID and says what to check.
