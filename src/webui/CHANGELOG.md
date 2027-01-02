@@ -342,6 +342,12 @@ is published.
   status LED shows a changed setting at once as well
   ([#597](https://github.com/OpenCCU/OpenCCU-Base/pull/597),
   refs [OpenCCU#3164](https://github.com/OpenCCU/OpenCCU/issues/3164), @jens-maus)
+* the device list opens much faster on a CCU with many multi mode inputs
+  (e.g. HmIPW-DRI32) when it is opened right after the start of the WebUI.
+  Loading the devices then wrote the operation mode of each of these channels
+  back although it had just been read, one request after the other, and the
+  status of the devices had to wait for them
+  ([#601](https://github.com/OpenCCU/OpenCCU-Base/pull/601), @jramm)
 * the name filter of the device list (Settings > Devices) finds the names of the
   channels, too. A device found by them is expanded and shows only the channels
   found, all of them after it was collapsed and expanded. Before, only the list

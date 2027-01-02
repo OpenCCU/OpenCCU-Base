@@ -206,13 +206,6 @@ Channel = Class.create({
         }
       }
 
-      if ((ConfigData.isPresent) && (this.channelType == "MULTI_MODE_INPUT_TRANSMITTER")) {
-        if (! isNaN(this.multiMode)) {
-          data.multiMode = this.multiMode;
-          homematic.send("Interface.setMetadata", {"objectId": data.id, "dataId": "channelMode", "value": this.multiMode});
-        }
-      }
-
       this.isUsable = (this.isWritable && data["isUsable"]);
       this.thumbnailHTML = deviceType.getThumbnailHTML(this.index);
       this.imageHTML = deviceType.getImageHTML(this.index);

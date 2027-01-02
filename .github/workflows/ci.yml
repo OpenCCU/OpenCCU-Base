@@ -239,6 +239,7 @@ jobs:
           tests/webui/test-easymode-translate.js
           tests/webui/test-easymode-profiles.js
           tests/webui/test-channel-last-change.js
+          tests/webui/test-channel-mode-metadata.js
           tests/webui/test-programs-else-rule.js
           tests/webui/test-program-sort.js
           tests/webui/test-counter-programs.js
